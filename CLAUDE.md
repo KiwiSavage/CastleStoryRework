@@ -117,7 +117,9 @@ Pour un petit correctif : developpeur puis code-reviewer.
   suivantes du cycle complètent ces entrées sans changer le numéro (`git diff origin/main --stat -- mods/<Mod>` dit si le
   mod a déjà changé). Toucher `mods/Commun/` compte pour les cinq mods.
 - À la fusion, `.github/workflows/tags.yml` pose le tag `<mod>-v<version>` (`ia-`, `logistique-`, `magique-`, `perf-`,
-  `diag-`) de chaque nouvelle version (`outils/Taguer-Versions.py`) ; une release se crée ensuite sur ce tag.
+  `diag-`) de chaque nouvelle version (`outils/Taguer-Versions.py`) ; une release se crée ensuite sur ce tag. Si le
+  commit de fusion modifie `.github/workflows/`, GitHub refuse ce tag au jeton du workflow : le poser depuis le poste
+  (`git fetch origin --tags` puis `python outils\Taguer-Versions.py --ref origin/main --pousser`).
 - `VERSIONS.md` (versions, historique, liens « comparer » entre tags) et les badges en tête du README sont générés par
   `python outils\Generer-Versions.py`, à relancer après chaque changement de version ou de CHANGELOG.
 - `python outils\Verifier-Depot.py --base origin/main` contrôle tout cela (la CI le lance sur chaque pull request).
@@ -139,5 +141,7 @@ Pour un petit correctif : developpeur puis code-reviewer.
   `Appliquer-Patchs.ps1` ne sert plus qu'aux anciennes copies patchées.
 
 ## Documentation
+- `README.md` (page d'accueil du dépôt, en anglais) et `README.fr.md` (en français) : même contenu, à modifier ensemble ;
+  leurs badges de version sont réécrits par `outils\Generer-Versions.py`.
 - `docs/CHANGELOG.md` : journal détaillé par version de plugin (le plus récent en haut) — à compléter à chaque changement.
 - `notes/CHANGELOG.md` : historique des premiers patchs (octets, Lua) ; `notes/analyse-perf.md`, `notes/inventaire.md`.

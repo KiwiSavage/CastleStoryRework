@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
-"""Génère VERSIONS.md (versions et historique des mods) et les badges de version du README.
+"""Génère VERSIONS.md (versions et historique des mods) et les badges de version des README (README.md anglais, README.fr.md).
 
-  python outils/Generer-Versions.py             # réécrit VERSIONS.md et les badges du README
+  python outils/Generer-Versions.py             # réécrit VERSIONS.md et les badges des README
   python outils/Generer-Versions.py --verifier  # code 1 s'ils ne sont pas à jour (utilisé par Verifier-Depot.py)
 
 Sources : la constante Version de mods/<Mod>/Plugin.cs et les titres « ## <version> » de
@@ -96,7 +96,9 @@ def lire(p):
 
 def ecarts():
     """Liste des fichiers pas à jour, avec leur contenu attendu."""
-    attendus = {RACINE / "VERSIONS.md": versions_md(), RACINE / "README.md": readme_avec_badges(lire(RACINE / "README.md"))}
+    attendus = {RACINE / "VERSIONS.md": versions_md()}
+    for nom in ("README.md", "README.fr.md"):  # README anglais (page d'accueil) et français : mêmes badges
+        attendus[RACINE / nom] = readme_avec_badges(lire(RACINE / nom))
     return {p: t for p, t in attendus.items() if lire(p) != t}
 
 
@@ -114,7 +116,7 @@ def main():
                 fh.write(texte)
             print(f"{nom} réécrit.")
     if not a_faire:
-        print("VERSIONS.md et badges du README à jour.")
+        print("VERSIONS.md et badges des README à jour.")
     return 1 if (args.verifier and a_faire) else 0
 
 

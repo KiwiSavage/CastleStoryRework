@@ -1,156 +1,154 @@
 # Castle Story Rework
 
+**English** · [Français](README.fr.md)
+
 <!-- versions:debut -->
 [![IA 0.41.0](https://img.shields.io/badge/IA-0.41.0-2f6fb3)](VERSIONS.md#ia) [![Logistique 0.1.0](https://img.shields.io/badge/Logistique-0.1.0-a0703c)](VERSIONS.md#logistique) [![Magique 0.1.0](https://img.shields.io/badge/Magique-0.1.0-7b3fb3)](VERSIONS.md#magique) [![Perf 0.9.0](https://img.shields.io/badge/Perf-0.9.0-2e8b57)](VERSIONS.md#perf) [![Diag 0.14.0](https://img.shields.io/badge/Diag-0.14.0-6c757d)](VERSIONS.md#diag)
 <!-- versions:fin -->
 
-**Des mods pour redonner vie à Castle Story** : des Bricktrons plus malins, un jeu plus fluide, du nouveau contenu.
+**Mods to bring Castle Story back to life**: smarter Bricktrons, a smoother game, new content.
 
-> **Le jeu :** [Castle Story sur Steam](https://store.steampowered.com/app/227860/Castle_Story/) ·
-> développé et édité par [Sauropod Studio](https://store.steampowered.com/developer/sauropodstudio) (Montréal) ·
+> **The game:** [Castle Story on Steam](https://store.steampowered.com/app/227860/Castle_Story/) ·
+> developed and published by [Sauropod Studio](https://store.steampowered.com/developer/sauropodstudio) (Montreal) ·
 > [Wikipedia](https://en.wikipedia.org/wiki/Castle_Story).
-> Projet de fans **non officiel**, sans lien avec le studio et non approuvé par lui.
-
-*English: unofficial fan-made mods for **[Castle Story](https://store.steampowered.com/app/227860/Castle_Story/)
-v1.8.8** ([Sauropod Studio](https://store.steampowered.com/developer/sauropodstudio), abandoned since 2019): smarter
-Bricktrons, better performance, new content (ladders, wheelbarrows, magic crystals, portals). Each mod has an English
-README (Logistique and Magique require AI): [AI](mods/AI/publication/README.md) · [Logistique](mods/Logistique/publication/README.md) ·
-[Magique](mods/Magique/publication/README.md) · [Perf](mods/Perf/publication/README.md) · [Diag](mods/Diag/publication/README.md).
-Bug reports in English are welcome.*
+> **Unofficial** fan project, not affiliated with or endorsed by the studio.
 
 ---
 
-## C'est quoi ?
+## What is it?
 
-[Castle Story](https://store.steampowered.com/app/227860/Castle_Story/) est un jeu de construction de châteaux en
-voxels du studio montréalais [Sauropod Studio](https://store.steampowered.com/developer/sauropodstudio), financé sur
-Kickstarter en 2012 et sorti le 17 août 2017. Le studio a cessé son activité en 2019 et le jeu n'est plus mis à jour. Il souffre
-de défauts jamais corrigés : des Bricktrons qui restent plantés sans rien faire, des priorités qui ne servent presque
-à rien, des freezes réguliers sur les grandes cartes.
+[Castle Story](https://store.steampowered.com/app/227860/Castle_Story/) is a voxel castle-building game by the
+Montreal studio [Sauropod Studio](https://store.steampowered.com/developer/sauropodstudio), funded on Kickstarter in
+2012 and released on 17 August 2017. The studio ceased operations in 2019 and the game is no longer updated. It suffers
+from flaws that were never fixed: Bricktrons standing idle doing nothing, priorities that barely matter, regular
+freezes on large maps.
 
-Ce projet les corrige avec des **plugins [BepInEx](https://github.com/BepInEx/BepInEx)**, qui modifient le jeu en
-mémoire au lancement : **aucun fichier d'origine du jeu n'est modifié**, et on désinstalle en retirant une DLL (détail
-dans [Transparence](#transparence)). Il faut posséder Castle Story sur Steam ; ce dépôt ne contient aucun fichier du jeu.
+This project fixes them with **[BepInEx](https://github.com/BepInEx/BepInEx) plugins**, which modify the game in
+memory at launch: **no original game file is modified**, and you uninstall by removing a DLL (details in
+[Transparency](#transparency)). You need to own Castle Story on Steam; this repository contains no game files.
 
-## Les mods
+The project is developed in French: code, logs and in-game settings (F1 menu) are in French. Bug reports in English
+are welcome.
 
-| | Mod | Pour qui | En bref |
+## The mods
+
+| | Mod | For whom | In short |
 |---|---|---|---|
-| <img src="mods/AI/publication/icon.png" width="64"> | **[IA](mods/AI/publication/README.md)** | Tous les joueurs | Bricktrons qui se remettent au travail, choix des tâches selon la distance et l'accès, priorités ×10, Bricktrons bloqués détectés (F7), vitesses jusqu'à ×4. Base des deux mods de contenu ci-dessous. |
-| <img src="mods/Logistique/publication/icon.png" width="64"> | **[Logistique](mods/Logistique/publication/README.md)** | Tous les joueurs (nécessite IA) | Nouveau contenu : **échelles** et demi-échelles qu'on grimpe chargé, **brouettes** et leur abri. |
-| <img src="mods/Magique/publication/icon.png" width="64"> | **[Magique](mods/Magique/publication/README.md)** | Tous les joueurs (nécessite IA) | Nouveau contenu : **cristaux bleus**, **fournaise magique**, **portails de téléportation**, palettes lumineuses. |
-| <img src="mods/Perf/publication/icon.png" width="64"> | **[Perf](mods/Perf/publication/README.md)** | Tous les joueurs | Moins de freezes et un chargement plus rapide, sans rien changer au gameplay : mémoire Lua mieux gérée, statistiques GameAnalytics coupées. |
-| <img src="mods/Diag/publication/icon.png" width="64"> | **[Diag](mods/Diag/publication/README.md)** | Pour aider à chasser un bug | Mesure les freezes et la mémoire (F10, F11, F8). À installer seulement le temps d'une enquête. |
+| <img src="mods/AI/publication/icon.png" width="64"> | **[AI](mods/AI/publication/README.md)** | All players | Bricktrons that get back to work, tasks chosen by distance and access, priorities ×10, stuck Bricktrons detected (F7), speeds up to ×4. Base of the two content mods below. |
+| <img src="mods/Logistique/publication/icon.png" width="64"> | **[Logistique](mods/Logistique/publication/README.md)** | All players (requires AI) | New content: **ladders** and half-ladders you can climb while carrying, **wheelbarrows** and their shelter. |
+| <img src="mods/Magique/publication/icon.png" width="64"> | **[Magique](mods/Magique/publication/README.md)** | All players (requires AI) | New content: **blue crystals**, **magic furnace**, **teleportation portals**, glowing pallets. |
+| <img src="mods/Perf/publication/icon.png" width="64"> | **[Perf](mods/Perf/publication/README.md)** | All players | Fewer freezes and faster loading, without changing gameplay: better Lua memory management, GameAnalytics statistics turned off. |
+| <img src="mods/Diag/publication/icon.png" width="64"> | **[Diag](mods/Diag/publication/README.md)** | To help hunt down a bug | Measures freezes and memory (F10, F11, F8). Install it only for the duration of an investigation. |
 
-Les mods s'installent séparément : on peut prendre Perf seul, IA + Perf, ou IA + Logistique + Magique + Perf.
-Logistique et Magique ont besoin d'IA ; IA seule ne change pas le contenu du jeu. Chacun a sa page avec ses fonctions, ses
-réglages (F1 en jeu) et sa compatibilité (multijoueur, sauvegardes).
+The mods install separately: you can take Perf alone, AI + Perf, or AI + Logistique + Magique + Perf.
+Logistique and Magique need AI; AI alone does not change the game's content. Each one has its own page (in English,
+then French) with its features, its settings (F1 in game) and its compatibility (multiplayer, saves).
 
-## Installer
+## Installing
 
-> **État : en préparation de la première version publique.** Les paquets ne sont pas encore en ligne.
+> **Status: preparing the first public release.** The packages are not online yet.
 
-Quand ils le seront :
-- **Avec un gestionnaire de mods** (le plus simple) : [r2modman](https://thunderstore.io/c/castle-story/p/ebkr/r2modman/)
-  ou [Gale](https://thunderstore.io/c/castle-story/p/Kesomannen/GaleModManager/), communauté *Castle Story* sur
-  Thunderstore, puis installer *CastleStoryRework_AI*, *_Logistique*, *_Magique*, *_Perf* ou *_Diag*. BepInEx (et l'IA pour
-  Logistique et Magique) est installé avec.
-- **À la main** : installer [BepInEx 5.4.x x64](https://github.com/BepInEx/BepInEx/releases) dans le dossier du jeu,
-  lancer le jeu une fois, puis extraire le zip du mod (page [Releases](../../releases) ou Nexus Mods) dans le dossier
-  du jeu. Pour Logistique ou Magique, extraire aussi le zip de l'IA (même version ou plus récente), sinon BepInEx refuse
-  de les charger.
-- **Copie du jeu hors du dossier Steam** (pour tester sans toucher à l'installation Steam) : ajouter à côté de
-  `Castle Story.exe` un fichier `steam_appid.txt` contenant `227860`. Sans lui, le jeu démarre mais sans Steam (ni
-  Workshop, ni multijoueur).
+Once they are:
+- **With a mod manager** (the easiest): [r2modman](https://thunderstore.io/c/castle-story/p/ebkr/r2modman/)
+  or [Gale](https://thunderstore.io/c/castle-story/p/Kesomannen/GaleModManager/), *Castle Story* community on
+  Thunderstore, then install *CastleStoryRework_AI*, *_Logistique*, *_Magique*, *_Perf* or *_Diag*. BepInEx (and AI for
+  Logistique and Magique) is installed along with it.
+- **By hand**: install [BepInEx 5.4.x x64](https://github.com/BepInEx/BepInEx/releases) in the game folder, launch
+  the game once, then extract the mod's zip ([Releases](../../releases) page or Nexus Mods) into the game folder. For
+  Logistique or Magique, also extract the AI zip (same version or newer), otherwise BepInEx refuses to load them.
+- **Copy of the game outside the Steam folder** (to test without touching the Steam install): add a
+  `steam_appid.txt` file containing `227860` next to `Castle Story.exe`. Without it, the game starts but without Steam
+  (no Workshop, no multiplayer).
 
-Jeu requis : **Castle Story v1.8.8** (Steam), Windows.
+Required game: **Castle Story v1.8.8** (Steam), Windows.
 
-## Un bug, une idée ?
+## Found a bug, have an idea?
 
-1. En jeu, juste après le problème, appuyer sur **Ctrl+F12** : un dossier `BepInEx\rapports\<date>` s'ouvre, avec
-   les journaux et les réglages.
-2. Le compresser en zip et le joindre à un [ticket](../../issues/new/choose) (français ou anglais).
+1. In game, right after the problem, press **Ctrl+F12**: a `BepInEx\rapports\<date>` folder opens, with the logs and
+   settings.
+2. Zip it and attach it to an [issue](../../issues/new/choose) (English or French).
 
-Toutes les plateformes (Thunderstore, Nexus Mods) renvoient ici : c'est le seul endroit à suivre.
+All platforms (Thunderstore, Nexus Mods) point here: it is the only place to follow.
 
-## Ce qui a été trouvé dans le jeu
+## What we found in the game
 
-En lisant le code du jeu, on a trouvé entre autres :
-- les chantiers prenaient la **première** tâche de la liste au lieu de la plus proche ou de la plus accessible ;
-- un Bricktron qui échouait à atteindre sa cible pouvait rester **inactif indéfiniment** ;
-- la carte des zones accessibles n'était recalculée que toutes les ~6,7 s ;
-- les priorités Haute / Moyenne / Basse ne pesaient presque rien ;
-- les freezes viennent du ramasse-miettes de Unity 5.6, qui parcourt près de 2 Go de données à chaque passage.
+Reading the game's code, we found among other things:
+- construction sites took the **first** task in the list instead of the closest or most accessible one;
+- a Bricktron that failed to reach its target could stay **idle forever**;
+- the map of reachable areas was only recomputed every ~6.7 s;
+- the High / Medium / Low priorities weighed almost nothing;
+- the freezes come from Unity 5.6's garbage collector, which scans nearly 2 GB of data on every pass.
 
-Le détail, version par version : [docs/CHANGELOG.md](docs/CHANGELOG.md) (journal technique) et
+Details, version by version (in French): [docs/CHANGELOG.md](docs/CHANGELOG.md) (technical log) and
 [notes/analyse-perf.md](notes/analyse-perf.md).
 
 ---
 
-## Transparence
+## Transparency
 
-**Ce que les mods changent.** Tout se fait en mémoire, pendant que le jeu tourne : code du jeu (patchs Harmony),
-scripts Lua, textes et tableaux sont modifiés au chargement, sans réécrire les fichiers d'origine. Retirer la DLL rend
-le jeu d'origine. Deux exceptions, écrites dans le dossier du jeu :
-- Logistique ajoute **un plan de construction** (*AbriBrouettes*) dans `Info\Blueprints`, une seule fois. Le jeu ne lit les
-  plans que sur le disque. C'est un plan ordinaire : il reste si on désinstalle le mod, et on peut le supprimer ;
-- Perf enregistre lui-même la **miniature des sauvegardes**, en plus petit, à la place du jeu.
+**What the mods change.** Everything happens in memory, while the game runs: game code (Harmony patches), Lua
+scripts, texts and tables are modified at load time, without rewriting the original files. Removing the DLL restores
+the original game. Two exceptions, written to the game folder:
+- Logistique adds **one blueprint** (*AbriBrouettes*) to `Info\Blueprints`, once. The game only reads blueprints from
+  disk. It is an ordinary blueprint: it stays if you uninstall the mod, and you can delete it;
+- Perf saves the **save-game thumbnail** itself, at a smaller size, instead of the game.
 
-Tout le reste (journaux, réglages, rapports de bug, mesures de Diag) est écrit dans le dossier `BepInEx`.
+Everything else (logs, settings, bug reports, Diag measurements) is written to the `BepInEx` folder.
 
-**Données.** Aucun mod n'envoie quoi que ce soit sur Internet : le code ne contient aucun accès réseau. Le rapport
-Ctrl+F12 reste sur votre disque, et c'est vous qui choisissez de le joindre à un ticket. Perf coupe même les envois
-de statistiques GameAnalytics que faisait le jeu, vers un serveur qui n'existe plus.
+**Data.** No mod sends anything over the Internet: the code contains no network access. The Ctrl+F12 report stays on
+your disk, and you choose whether to attach it to an issue. Perf even turns off the GameAnalytics statistics the game
+used to send, to a server that no longer exists.
 
-**Méthode.** Les corrections viennent de la lecture du code du jeu décompilé, sur la machine du développeur. Ce code
-décompilé, comme les fichiers du jeu, n'est **jamais publié** : il appartient à Sauropod Studio. Le dépôt garde seulement
-de courts extraits de scripts, qui servent de repères pour les modifications en mémoire
-(`mods/*/Superpositions/remplacements.txt`).
+**Method.** The fixes come from reading the game's decompiled code, on the developer's machine. That decompiled code,
+like the game files, is **never published**: it belongs to Sauropod Studio. The repository only keeps short excerpts of
+scripts, used as anchors for the in-memory changes (`mods/*/Superpositions/remplacements.txt`).
 
-**Développement assisté par IA.** Le code est écrit avec l'aide de Claude (Anthropic), sous la direction d'un joueur
-qui teste chaque version en jeu. Les commits concernés portent la mention `Co-Authored-By: Claude`, et les rôles
-utilisés sont décrits dans [`.claude/agents/`](.claude/agents/).
+**AI-assisted development.** The code is written with the help of Claude (Anthropic), directed by a player who tests
+each version in game. The commits concerned carry the `Co-Authored-By: Claude` trailer, and the roles used are
+described in [`.claude/agents/`](.claude/agents/) (in French).
 
-**Où trouver quoi.**
+**Where to find what.**
 
-| Je veux… | Où |
+| I want to… | Where |
 |---|---|
-| Savoir ce qui change d'une version à l'autre | `CHANGELOG.md` de chaque mod (joueurs), [docs/CHANGELOG.md](docs/CHANGELOG.md) (technique) |
-| Voir comment les paquets sont construits et publiés | [docs/PUBLICATION.md](docs/PUBLICATION.md), [outils/Construire-Paquets.ps1](outils/Construire-Paquets.ps1), [.github/workflows/](.github/workflows/) |
-| Vérifier un téléchargement | `SHA256SUMS.txt`, joint à chaque release |
-| Signaler un bug ou suivre sa correction | [Tickets](../../issues) |
+| Know what changes from one version to the next | Each mod's `CHANGELOG.md` (players), [VERSIONS.md](VERSIONS.md) and [docs/CHANGELOG.md](docs/CHANGELOG.md) (technical, in French) |
+| See how packages are built and published | [docs/PUBLICATION.md](docs/PUBLICATION.md), [outils/Construire-Paquets.ps1](outils/Construire-Paquets.ps1), [.github/workflows/](.github/workflows/) |
+| Verify a download | `SHA256SUMS.txt`, attached to each release |
+| Report a bug or follow its fix | [Issues](../../issues) |
 
 ---
 
-## Pour les développeurs
+## For developers
 
-Plugins C# (`net35`, profil Unity 5.6) avec [HarmonyX](https://github.com/BepInEx/HarmonyX). Prérequis : SDK .NET 8 et
-une copie de Castle Story **hors du dossier Steam** (les scripts refusent `steamapps\common`), avec BepInEx installé.
+C# plugins (`net35`, Unity 5.6 profile) with [HarmonyX](https://github.com/BepInEx/HarmonyX). Requirements: .NET 8 SDK
+and a copy of Castle Story **outside the Steam folder** (the scripts refuse `steamapps\common`), with BepInEx installed.
 
 ```powershell
-Installer.bat                                   # copie le jeu depuis Steam, installe BepInEx, compile tout
-mods\AI\build.bat                               # compile un plugin et l'installe dans work\Castle Story
-mods\Logistique\build.bat                       # (Logistique et Magique : compiler l'IA d'abord)
+Installer.bat                                   # copies the game from Steam, installs BepInEx, builds everything
+mods\AI\build.bat                               # builds a plugin and installs it into work\Castle Story
+mods\Logistique\build.bat                       # (Logistique and Magique: build AI first)
 dotnet build mods\AI\CastleStoryRework.AI.csproj -c Release -p:GameDir="D:\Jeux\Castle Story\"
-outils\Construire-Paquets.ps1                   # paquets Thunderstore / Nexus / GitHub dans dist\
+outils\Construire-Paquets.ps1                   # Thunderstore / Nexus / GitHub packages in dist\
 ```
 
-| Dossier | Contenu |
+| Folder | Contents |
 |---|---|
-| `mods/AI`, `mods/Logistique`, `mods/Magique`, `mods/Perf`, `mods/Diag` | Les plugins (Logistique et Magique dépendent de l'IA) ; `publication/` contient le manifest, le README, le changelog joueur et l'icône de chaque paquet. |
-| `mods/Commun` | Code compilé dans chaque plugin : ligne de versions dans le journal, rapport Ctrl+F12. |
-| `mods/ConfigManager` | Copie de BepInEx.ConfigurationManager (LGPL) avec les noms de réglages en français : menu F1. |
-| `patches/` | Ancienne méthode (modification des fichiers du jeu sur disque), remplacée par les superpositions en mémoire de l'IA ; gardée pour les copies déjà patchées. |
-| `outils/`, `notes/tools/` | Génération des icônes et des superpositions, construction des paquets, analyse des DLL .NET. |
-| `docs/` | Journal technique, [publication](docs/PUBLICATION.md), fiches de design. |
+| `mods/AI`, `mods/Logistique`, `mods/Magique`, `mods/Perf`, `mods/Diag` | The plugins (Logistique and Magique depend on AI); `publication/` holds each package's manifest, README, player changelog and icon. |
+| `mods/Commun` | Code compiled into every plugin: version line in the log, Ctrl+F12 report. |
+| `mods/ConfigManager` | Copy of BepInEx.ConfigurationManager (LGPL) with setting names in French: F1 menu. |
+| `patches/` | Old method (modifying game files on disk), replaced by AI's in-memory overlays; kept for already-patched copies. |
+| `outils/`, `notes/tools/` | Icon and overlay generation, package building, .NET DLL analysis. |
+| `docs/` | Technical log, [publishing](docs/PUBLICATION.md), design sheets. |
 
-Le code, les commentaires et les journaux sont en français. Les tests se font en jeu : il n'y a pas de tests
-automatisés. [CLAUDE.md](CLAUDE.md) décrit l'architecture en détail.
+Code, comments and logs are in French. Testing happens in game: there are no automated tests of the game.
+[CLAUDE.md](CLAUDE.md) describes the architecture in detail (in French). Work happens on the `development` branch;
+`main` only receives versions validated in game, through pull requests.
 
-## Licence et mentions
+## License and credits
 
-Le code de ce dépôt est sous licence **MIT** ([LICENSE](LICENSE)), sauf `mods/ConfigManager` (LGPL, d'après
-BepInEx.ConfigurationManager). Projet non officiel, sans lien avec [Sauropod Studio](https://store.steampowered.com/developer/sauropodstudio)
-et non approuvé par lui : [Castle Story](https://store.steampowered.com/app/227860/Castle_Story/), ses fichiers et ses
-assets restent la propriété de leurs ayants droit. Ce dépôt n'en contient aucun, ni code décompilé du jeu, en dehors des
-courts extraits de repérage cités plus haut. Pour soutenir le jeu, achetez-le sur Steam.
+The code in this repository is under the **MIT** license ([LICENSE](LICENSE)), except `mods/ConfigManager` (LGPL, based
+on BepInEx.ConfigurationManager). Unofficial project, not affiliated with or endorsed by
+[Sauropod Studio](https://store.steampowered.com/developer/sauropodstudio):
+[Castle Story](https://store.steampowered.com/app/227860/Castle_Story/), its files and its assets remain the property
+of their rights holders. This repository contains none of them, nor any decompiled game code, apart from the short
+anchor excerpts mentioned above. To support the game, buy it on Steam.
