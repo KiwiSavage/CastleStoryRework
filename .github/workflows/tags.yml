@@ -1,0 +1,36 @@
+# Tags des versions des mods : à chaque arrivée sur main (fusion d'une pull request depuis development), pose le tag
+# <mod>-v<version> (ia-v0.41.0, magique-v0.1.0…) de chaque mod dont la version est nouvelle, sur le commit de fusion.
+# Les versions déjà taguées ne bougent pas. Un tag poussé par ce workflow ne déclenche aucun autre workflow : la
+# publication (publier.yml) n'a lieu qu'à la création d'une release sur l'un de ces tags.
+# En local, simulation : python outils/Taguer-Versions.py --ref origin/main
+name: Tags des versions
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tags
+  cancel-in-progress: false
+
+jobs:
+  taguer:
+    name: Taguer les nouvelles versions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Créer et pousser les tags
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python outils/Taguer-Versions.py --pousser
