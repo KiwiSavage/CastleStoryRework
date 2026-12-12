@@ -15,7 +15,7 @@ Install it **only to help track down a freeze or a bug**, then remove it: the me
 ## Installation
 - **Mod manager**: install *CastleStoryRework_Diag*.
 - **Manual**: install [BepInEx 5.4.x x64](https://github.com/BepInEx/BepInEx/releases), run the game once, then
-  extract the zip in the game folder.
+  extract the zip in the game folder. Remove any older `CastleStoryRework.*.dll` copied directly into `BepInEx\plugins\`.
 
 ## Settings
 `BepInEx\config\fr.ben.castlestoryrework.diag.cfg` (freeze threshold, slow-call threshold, keys), or **F1** with
@@ -49,7 +49,7 @@ Plugin de diagnostic pour **Castle Story v1.8.8** (BepInEx 5). Il ne change pas 
 ### Installation
 - **Gestionnaire de mods** : installer *CastleStoryRework_Diag*.
 - **À la main** : installer [BepInEx 5.4.x x64](https://github.com/BepInEx/BepInEx/releases), lancer le jeu une
-  fois, puis extraire le zip dans le dossier du jeu.
+  fois, puis extraire le zip dans le dossier du jeu. Supprimer une ancienne `CastleStoryRework.*.dll` copiée directement dans `BepInEx\plugins\`.
 
 ### Réglages
 `BepInEx\config\fr.ben.castlestoryrework.diag.cfg` (seuil de gel, seuil d'appel lent, touches), ou **F1** avec

@@ -14,7 +14,67 @@ Toutes les plateformes renvoient les bugs vers un seul endroit : les issues GitH
 | `CHANGELOG.md` | Court, pour les joueurs. Le journal technique reste `docs/CHANGELOG.md`. |
 | `icon.png` | 256×256, généré par `python outils\Generer-Icones.py`. |
 
-La DLL `CastleStoryRework.<Mod>.dll` est ajoutée à la construction (phase 5 : `outils\Construire-Paquets.ps1`, à écrire).
+La DLL `CastleStoryRework.<Mod>.dll` est ajoutée à la construction (`outils\Construire-Paquets.ps1`, ci-dessous).
+
+## Construire les paquets
+
+```powershell
+powershell -ExecutionPolicy Bypass -File outils\Construire-Paquets.ps1            # les trois mods
+powershell -ExecutionPolicy Bypass -File outils\Construire-Paquets.ps1 -Mod AI -SansCompiler
+```
+
+Le script compile en Release, lit `Plugin.Version` et refuse de construire si le manifest ou la première entrée du
+`CHANGELOG.md` n'ont pas cette version, si la description dépasse 250 caractères, si l'icône n'est pas en 256×256 ou si
+un fichier inattendu se trouve dans `publication/`. Il ne publie rien. Résultat dans `dist/` (ignoré par git) :
+
+| Fichier | Pour |
+|---|---|
+| `CastleStoryRework_<Mod>-<v>-thunderstore.zip` | Thunderstore (manifest, README, CHANGELOG, icon à la racine, DLL dans `plugins/`). |
+| `CastleStoryRework_<Mod>-<v>-manuel.zip` | GitHub Releases et Nexus : `BepInEx/plugins/CastleStoryRework.<Mod>/…`, à extraire dans le dossier du jeu. |
+| `<Mod>/notes-de-version.md` | Texte de la release GitHub (entrée du CHANGELOG). |
+| `<Mod>/nexus-description.txt` | Description de la page Nexus (README converti en BBCode). |
+| `SHA256SUMS.txt` | Empreintes de tous les zips, à joindre à la release. |
+
+## Mettre en ligne
+
+**Première fois (à la main, une seule fois par mod)**
+1. Dépôt GitHub public créé et poussé.
+2. Thunderstore : se connecter, créer l'équipe (= `namespace` du paquet), envoyer le zip `-thunderstore` par
+   https://thunderstore.io/package/create/ (communauté Castle Story, catégorie `mods`). Puis, pour l'automatisation :
+   Settings > Teams > <équipe> > Service Accounts > jeton.
+3. Nexus Mods : créer la page du mod sur https://www.nexusmods.com/games/castlestory, coller
+   `nexus-description.txt`, mettre le lien « Bugs » vers les issues GitHub, envoyer le zip `-manuel`. Relever
+   l'identifiant du fichier (onglet Files > « Advanced », ou menu d'édition de Manage Files). Clé d'API :
+   https://www.nexusmods.com/settings/api-keys.
+
+**Ensuite, à chaque sortie : la release GitHub déclenche tout** (`.github/workflows/publier.yml`)
+1. `Construire-Paquets.ps1 -Mod <Mod>`.
+2. Créer la release avec le tag `ia-v<version>`, `perf-v<version>` ou `diag-v<version>`, le texte de
+   `notes-de-version.md` et, en pièces jointes, les deux zips et `SHA256SUMS.txt` (page Releases de GitHub, ou
+   `gh release create ia-v0.40.0 dist\CastleStoryRework_AI-0.40.0-*.zip dist\SHA256SUMS.txt --notes-file dist\AI\notes-de-version.md`).
+3. À la publication de la release, le workflow vérifie les empreintes et la version du manifest, publie le zip
+   Thunderstore avec `tcli publish --file`, puis ajoute le zip manuel comme nouvelle version du fichier Nexus avec
+   l'action officielle `Nexus-Mods/upload-action` (l'ancienne version est archivée). Une « pre-release » ne déclenche
+   rien ; on peut relancer à la main (Actions > Publier > Run workflow, avec le tag et la plateforme). Thunderstore et
+   Nexus sont deux jobs séparés : si l'un échoue, « Re-run failed jobs » ne relance que lui.
+
+Réglages du dépôt GitHub (Settings > Secrets and variables > Actions). Une plateforme dont la variable est vide est
+sautée ; si la variable est remplie mais le secret absent, le job échoue avec un message clair :
+
+| Nom | Type | Valeur |
+|---|---|---|
+| `THUNDERSTORE_TOKEN` | secret | jeton du compte de service Thunderstore |
+| `NEXUSMODS_API_KEY` | secret | clé d'API Nexus |
+| `THUNDERSTORE_NAMESPACE` | variable | nom de l'équipe Thunderstore (vide = étape Thunderstore sautée) |
+| `NEXUS_FILE_ID_AI`, `_PERF`, `_DIAG` | variables | identifiant du fichier Nexus de chaque mod (vide = étape Nexus sautée) |
+
+Les jetons ne vont jamais dans le dépôt ni dans un fichier local suivi par git.
+
+À vérifier au premier passage : les noms des entrées de l'action Nexus (encore en bêta, renommées entre deux versions :
+lire son README au tag `v1.0.0-beta.11`, épinglé par commit ; une entrée mal nommée ne donne qu'un avertissement
+« Unexpected input » dans le job), la commande `tcli publish --help` (tcli 0.2.4 épinglé ; la doc date de 2023) et la
+catégorie `mods`. Reconstruire toujours zips et `SHA256SUMS.txt` ensemble : PowerShell 5.1 et 7 ne compressent pas
+à l'identique.
 
 ## Suivi intégré aux plugins (`mods/Commun/Rapport.cs`)
 - Ligne d'en-tête dans `BepInEx\LogOutput.log` : mod, version, version du jeu, BepInEx, DLL CSR installées
@@ -31,17 +91,19 @@ Pour chaque mod publié :
 - [ ] README à jour (fonctions, touches, compatibilité, conflits connus).
 - [ ] Relecture du `code-reviewer` faite, constats bloquants corrigés.
 - [ ] Ctrl+F12 testé : dossier créé, `rapport.txt` complet.
-- [ ] **Chaîne BepInExPack vérifiée** sur https://thunderstore.io/c/castle-story/ (aujourd'hui supposée
-      `BepInEx-BepInExPack-5.4.2305`, non confirmée).
+- [ ] Chaîne BepInExPack à jour (`BepInEx-BepInExPack-5.4.2305`, dernière version d'après l'API Thunderstore le
+      2026-12-12 : https://thunderstore.io/api/experimental/package/BepInEx/BepInExPack/).
 - [ ] Adresse du dépôt GitHub confirmée dans `website_url` et les README (aujourd'hui supposée
       `https://github.com/KiwiSavage/CastleStoryRework`).
-- [ ] Paquet construit : uniquement nos DLL, `.md`, `.json` et `.png` — aucun fichier du jeu, aucun `.lua`.
+- [ ] Paquet construit par `Construire-Paquets.ps1` sans erreur (il refuse tout fichier autre que nos DLL, `.md`,
+      `.json` et `.png`).
 - [ ] Import local dans r2modman ou Gale : le jeu démarre avec le mod.
 - [ ] **Accord explicite de l'utilisateur** avant chaque mise en ligne (Thunderstore, GitHub Release, Nexus) et
       avant chaque `git push`.
 
 ## Questions ouvertes
-- Menu F1 : aucun ConfigurationManager n'est publié pour Castle Story sur Thunderstore. Option : publier notre copie
+- Menu F1 : aucun ConfigurationManager n'est publié pour Castle Story sur Thunderstore (vérifié le 2026-12-12 : 8 paquets
+  dans la communauté). Option : publier notre copie
   (`mods/ConfigManager`, LGPL, noms français) comme 4ᵉ paquet avec le lien vers ses sources.
 - Sauvegardes : comportement d'une partie contenant des objets `Csr*` (échelles, brouettes, cristaux, portails) chargée
   sans le mod IA — à tester, puis à préciser dans le README.

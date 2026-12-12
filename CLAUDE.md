@@ -99,6 +99,9 @@ Pour un petit correctif : developpeur puis code-reviewer.
   `docs/PUBLICATION.md`. Aucune mise en ligne ni `git push` sans l'accord explicite de l'utilisateur.
 - `mods/<Mod>/publication/` : `manifest.json` (Thunderstore), `README.md` anglais puis français, `CHANGELOG.md` court pour
   les joueurs (même version que `Plugin.Version`), `icon.png` (`python outils\Generer-Icones.py`).
+- `outils\Construire-Paquets.ps1 [-Mod AI|Perf|Diag] [-SansCompiler]` : vérifications et zips dans `dist\` (ne publie rien).
+  Une release GitHub au tag `ia-v<v>`/`perf-v<v>`/`diag-v<v>` avec ces zips déclenche `.github/workflows/publier.yml`
+  (Thunderstore par tcli, Nexus par `Nexus-Mods/upload-action`) : pas de compilation en CI, faute de DLL du jeu.
 - `mods/Commun/*.cs` est compilé dans les trois plugins : ligne d'en-tête dans le journal et rapport de bug Ctrl+F12
   (`BepInEx\rapports\<date>`), pris en charge par le premier plugin CSR chargé (marqueur dans l'AppDomain).
 - Les modifications des fichiers du jeu sont appliquées en mémoire par l'IA (`Superpositions.cs`, blocs générés par

@@ -19,7 +19,7 @@ alone or with the other Castle Story Rework mods.
 ## Installation
 - **Mod manager** (r2modman, Gale, Thunderstore Mod Manager): install *CastleStoryRework_Perf*.
 - **Manual**: install [BepInEx 5.4.x x64](https://github.com/BepInEx/BepInEx/releases) next to `Castle Story.exe`,
-  run the game once, then extract the zip in the game folder.
+  run the game once, then extract the zip in the game folder. Remove any older `CastleStoryRework.*.dll` copied directly into `BepInEx\plugins\`.
 
 ## Settings
 `BepInEx\config\fr.ben.castlestoryrework.perf.cfg`, or **F1** in game with
@@ -59,7 +59,7 @@ ou avec les autres mods Castle Story Rework.
 ### Installation
 - **Gestionnaire de mods** (r2modman, Gale, Thunderstore Mod Manager) : installer *CastleStoryRework_Perf*.
 - **À la main** : installer [BepInEx 5.4.x x64](https://github.com/BepInEx/BepInEx/releases) à côté de
-  `Castle Story.exe`, lancer le jeu une fois, puis extraire le zip dans le dossier du jeu.
+  `Castle Story.exe`, lancer le jeu une fois, puis extraire le zip dans le dossier du jeu. Supprimer une ancienne `CastleStoryRework.*.dll` copiée directement dans `BepInEx\plugins\`.
 
 ### Réglages
 `BepInEx\config\fr.ben.castlestoryrework.perf.cfg`, ou **F1** en jeu avec

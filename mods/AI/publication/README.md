@@ -30,7 +30,7 @@ every change is applied in memory when the game starts.
 ## Installation
 - **Mod manager** (r2modman, Gale, Thunderstore Mod Manager): install *CastleStoryRework_AI*, BepInEx is installed with it.
 - **Manual**: install [BepInEx 5.4.x x64](https://github.com/BepInEx/BepInEx/releases) next to `Castle Story.exe`,
-  run the game once, then extract the zip in the game folder (the DLL goes to `BepInEx\plugins\`).
+  run the game once, then extract the zip in the game folder (the DLL goes to `BepInEx\plugins\`). Remove any older `CastleStoryRework.*.dll` copied directly into `BepInEx\plugins\`.
 - `steam_appid.txt` is no longer needed: start the game from Steam (or from your mod manager).
 
 ## Settings
@@ -63,8 +63,8 @@ this package contains none of them.
 ## Français
 
 Reprise non officielle de **Castle Story v1.8.8** (Sauropod Studio, abandonné depuis 2019).
-Ce plugin BepInEx corrige l'IA des Bricktrons et ajoute des constructions et des objets, **sans modifier les fichiers
-du jeu** : toutes les modifications sont appliquées en mémoire au lancement.
+Ce plugin BepInEx corrige l'IA des Bricktrons et ajoute des constructions et des objets, **sans modifier les fichiers du jeu** :
+toutes les modifications sont appliquées en mémoire au lancement.
 
 ### Fonctions
 
@@ -91,7 +91,7 @@ du jeu** : toutes les modifications sont appliquées en mémoire au lancement.
 ### Installation
 - **Gestionnaire de mods** (r2modman, Gale, Thunderstore Mod Manager) : installer *CastleStoryRework_AI*, BepInEx s'installe avec.
 - **À la main** : installer [BepInEx 5.4.x x64](https://github.com/BepInEx/BepInEx/releases) à côté de
-  `Castle Story.exe`, lancer le jeu une fois, puis extraire le zip dans le dossier du jeu (la DLL va dans `BepInEx\plugins\`).
+  `Castle Story.exe`, lancer le jeu une fois, puis extraire le zip dans le dossier du jeu (la DLL va dans `BepInEx\plugins\`). Supprimer une ancienne `CastleStoryRework.*.dll` copiée directement dans `BepInEx\plugins\`.
 - `steam_appid.txt` n'est plus nécessaire : lancer le jeu depuis Steam (ou depuis le gestionnaire de mods).
 
 ### Réglages

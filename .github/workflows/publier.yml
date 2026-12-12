@@ -1,0 +1,161 @@
+# Publication automatique d'un mod sur Thunderstore et Nexus Mods à partir d'une release GitHub.
+#
+# Aucune compilation ici : elle demande les DLL du jeu, qui ne peuvent pas être dans le dépôt. Les zips sont
+# construits en local par outils\Construire-Paquets.ps1, puis joints à la release (voir docs\PUBLICATION.md).
+#
+# Déclencheur : publication d'une release dont le tag est <mod>-v<version> (ia-v0.40.0, perf-v0.9.0, diag-v0.14.0)
+# et qui contient CastleStoryRework_<Mod>-<version>-thunderstore.zip et ...-manuel.zip.
+# Une release marquée « pre-release » ne déclenche rien.
+#
+# Secrets à créer (Settings > Secrets and variables > Actions) :
+#   THUNDERSTORE_TOKEN   jeton d'un compte de service Thunderstore (Settings > Teams > <équipe> > Service Accounts)
+#   NEXUSMODS_API_KEY    clé d'API Nexus Mods (https://www.nexusmods.com/settings/api-keys)
+# Variables (même écran, onglet Variables) - la plateforme est sautée si sa variable est vide :
+#   THUNDERSTORE_NAMESPACE                    nom de l'équipe Thunderstore
+#   NEXUS_FILE_ID_AI / _PERF / _DIAG          identifiant du fichier sur la page Nexus (après la 1re mise en ligne manuelle)
+
+#
+# Trois jobs : « preparer » vérifie la release, puis « thunderstore » et « nexus » publient chacun de leur côté.
+# Si une plateforme échoue, « Re-run failed jobs » ne relance qu'elle.
+name: Publier
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag de la release à publier (ex. ia-v0.40.0)"
+        required: true
+      plateformes:
+        description: "Plateformes"
+        type: choice
+        options: [les-deux, thunderstore, nexus]
+        default: les-deux
+
+permissions:
+  contents: read
+
+jobs:
+  preparer:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
+    outputs:
+      mod: ${{ steps.infos.outputs.mod }}
+      version: ${{ steps.infos.outputs.version }}
+      maj: ${{ steps.infos.outputs.maj }}
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Mod et version d'après le tag
+        id: infos
+        run: |
+          case "$TAG" in
+            ia-v*)   MOD=AI ;;
+            perf-v*) MOD=Perf ;;
+            diag-v*) MOD=Diag ;;
+            *) echo "Tag inattendu : $TAG (attendu ia-v…, perf-v… ou diag-v…)"; exit 1 ;;
+          esac
+          VERSION="${TAG#*-v}"
+          # Seuls des chiffres et des points passent : rien du tag n'arrive tel quel dans une commande.
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Version invalide dans le tag"; exit 1; }
+          MAJ=$(echo "$MOD" | tr '[:lower:]' '[:upper:]')
+          echo "mod=$MOD" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "maj=$MAJ" >> "$GITHUB_OUTPUT"
+
+      - name: Récupérer et vérifier les zips de la release
+        env:
+          MOD: ${{ steps.infos.outputs.mod }}
+          VERSION: ${{ steps.infos.outputs.version }}
+        run: |
+          mkdir paquets
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir paquets --pattern "*.zip" --pattern "SHA256SUMS.txt"
+          cd paquets
+          if [ -f SHA256SUMS.txt ]; then sha256sum --check --ignore-missing SHA256SUMS.txt; fi
+          BASE="CastleStoryRework_$MOD-$VERSION"
+          test -f "$BASE-thunderstore.zip" || { echo "Manquant : $BASE-thunderstore.zip"; exit 1; }
+          test -f "$BASE-manuel.zip" || { echo "Manquant : $BASE-manuel.zip"; exit 1; }
+          unzip -p "$BASE-thunderstore.zip" manifest.json | grep -q "\"version_number\": *\"$VERSION\"" \
+            || { echo "La version du manifest ne correspond pas au tag"; exit 1; }
+          unzip -p "$BASE-thunderstore.zip" manifest.json | grep -q "\"name\": *\"CastleStoryRework_$MOD\"" \
+            || { echo "Le nom du manifest ne correspond pas au mod"; exit 1; }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paquets
+          path: |
+            paquets/*-thunderstore.zip
+            paquets/*-manuel.zip
+
+  thunderstore:
+    needs: preparer
+    runs-on: ubuntu-latest
+    if: vars.THUNDERSTORE_NAMESPACE != '' && (github.event_name != 'workflow_dispatch' || inputs.plateformes != 'nexus')
+    env:
+      MOD: ${{ needs.preparer.outputs.mod }}
+      VERSION: ${{ needs.preparer.outputs.version }}
+      NAMESPACE: ${{ vars.THUNDERSTORE_NAMESPACE }}
+      TCLI_AUTH_TOKEN: ${{ secrets.THUNDERSTORE_TOKEN }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: paquets
+          path: paquets
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Publier sur Thunderstore
+        run: |
+          [ -n "$TCLI_AUTH_TOKEN" ] || { echo "Secret THUNDERSTORE_TOKEN absent"; exit 1; }
+          dotnet tool install -g tcli --version 0.2.4
+          cat > thunderstore.toml <<EOF
+          [config]
+          schemaVersion = "0.0.1"
+
+          [package]
+          namespace = "$NAMESPACE"
+          name = "CastleStoryRework_$MOD"
+          versionNumber = "$VERSION"
+
+          [publish]
+          repository = "https://thunderstore.io"
+          communities = ["castle-story"]
+
+          [publish.categories]
+          castle-story = ["mods"]
+          EOF
+          tcli publish --config-path thunderstore.toml --file "paquets/CastleStoryRework_$MOD-$VERSION-thunderstore.zip"
+
+  nexus:
+    needs: preparer
+    runs-on: ubuntu-latest
+    if: vars[format('NEXUS_FILE_ID_{0}', needs.preparer.outputs.maj)] != '' && (github.event_name != 'workflow_dispatch' || inputs.plateformes != 'thunderstore')
+    env:
+      NEXUSMODS_API_KEY: ${{ secrets.NEXUSMODS_API_KEY }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: paquets
+          path: paquets
+
+      - name: Vérifier la clé
+        run: '[ -n "$NEXUSMODS_API_KEY" ] || { echo "Secret NEXUSMODS_API_KEY absent"; exit 1; }'
+
+      # L'action ne crée pas de page : elle ajoute une version à un fichier existant. Les noms des entrées ont changé
+      # pendant la bêta : les vérifier dans le README de l'action à ce commit, et lire les avertissements
+      # « Unexpected input » du job au premier passage (une entrée mal nommée est ignorée sans erreur).
+      - name: Publier sur Nexus Mods
+        uses: Nexus-Mods/upload-action@98532f7670c27cbecc78fae03fa3e278147827e2 # v1.0.0-beta.11
+        with:
+          api_key: ${{ secrets.NEXUSMODS_API_KEY }}
+          file_id: ${{ vars[format('NEXUS_FILE_ID_{0}', needs.preparer.outputs.maj)] }}
+          filename: paquets/CastleStoryRework_${{ needs.preparer.outputs.mod }}-${{ needs.preparer.outputs.version }}-manuel.zip
+          version: ${{ needs.preparer.outputs.version }}
+          display_name: Castle Story Rework ${{ needs.preparer.outputs.mod }} ${{ needs.preparer.outputs.version }}
+          category: main
+          archive_existing_version: true
+          update_mod_version: true
