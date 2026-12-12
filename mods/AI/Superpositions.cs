@@ -47,6 +47,18 @@ namespace CastleStoryRework.AI
 
         public static int NbBlocs { get; private set; }
 
+        // 0.40.1 : avec Actives = false, les fichiers du jeu restent ceux d'origine ; le C# ne doit alors rien publier
+        // qui n'ait de sens qu'avec les blocs modifiés (globales Lua, énumérations, commandes du Livre).
+        // Renvoie true si l'élément doit être sauté, et l'écrit une seule fois dans le journal.
+        static readonly HashSet<string> _sautes = new HashSet<string>();
+        internal static bool Sauter(string element)
+        {
+            if (Plugin.SuperpositionsActives == null || Plugin.SuperpositionsActives.Value) return false;
+            if (_sautes.Add(element))
+                Plugin.Log.LogInfo("[" + element + "] non publié(e) : Fichiers du jeu (en memoire) / Actives = false");
+            return true;
+        }
+
         static string Normaliser(string chemin)
         {
             if (string.IsNullOrEmpty(chemin)) return "";

@@ -17,7 +17,7 @@ namespace CastleStoryRework.AI
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "fr.ben.castlestoryrework.ai";
-        public const string Version = "0.40.0";
+        public const string Version = "0.40.1";
 
         internal static ConfigEntry<float> IdleResetSeconds;
         internal static ConfigEntry<int> CrowdPenalty;
@@ -121,6 +121,10 @@ namespace CastleStoryRework.AI
                 "Applique en mémoire, au chargement, les modifications des scripts Lua, du Livre et des langues " +
                 "(liste des tâches, nouveau chantier, vitesse x4, échelle, cristal bleu, budgets de chemins…). " +
                 "Les fichiers du jeu sur le disque ne sont pas modifiés. Un fichier déjà patché par Appliquer-Patchs.ps1 est reconnu. " +
+                "false = fichiers du jeu d'origine, et rien n'est publié pour eux dans le Lua : ni recette/ressource de la fournaise " +
+                "magique (CsrOperableType), ni noms de chantiers (Project.CsrSummary, CsrSpeedLabel, icônes), ni commandes de menu " +
+                "(Déplacer la brouette, garder le cristal bleu/purifié), ni copie du plan de l'abri. Échelle, portail, fournaise et " +
+                "abri restent créés (pour charger une sauvegarde qui en contient) mais n'apparaissent plus dans les menus. " +
                 "Nécessite de relancer le jeu.");
             NewBuildEachTime = Config.Bind("Construction", "NouveauChantierAChaqueFois", true,
                 "Les boutons Blocs / Structures / Blueprints créent un NOUVEAU chantier au lieu de revenir au dernier " +
@@ -286,13 +290,17 @@ namespace CastleStoryRework.AI
                 Logger.LogInfo("Patch OK : calcul des chemins accéléré (cases par mise à jour, étapes d'amélioration enchaînées)");
             }
             catch (Exception e) { Logger.LogWarning("Mesure des calculs de chemin indisponible : " + e.Message); }
-            try
+            // 0.40.1 : CsrSpeedLabel, CsrLadderIcon, CsrIcon et Project.CsrSummary ne servent qu'aux blocs Lua modifiés
+            if (!Superpositions.Sauter("Noms de chantiers : CsrSpeedLabel, CsrLadderIcon, CsrIcon, Project.CsrSummary"))
             {
-                h.Patch(AccessTools.Method(typeof(Project), "RegisterClass", new[] { typeof(MoonSharp.Interpreter.Script) }),
-                    postfix: new HarmonyMethod(typeof(ProjectLabels).GetMethod("RegisterClassPostfix")));
-                Logger.LogInfo("Patch OK : noms de chantiers (Project.CsrSummary pour Lua)");
+                try
+                {
+                    h.Patch(AccessTools.Method(typeof(Project), "RegisterClass", new[] { typeof(MoonSharp.Interpreter.Script) }),
+                        postfix: new HarmonyMethod(typeof(ProjectLabels).GetMethod("RegisterClassPostfix")));
+                    Logger.LogInfo("Patch OK : noms de chantiers (Project.CsrSummary pour Lua)");
+                }
+                catch (Exception e) { Logger.LogError("Noms de chantiers : patch échoué : " + e.Message); }
             }
-            catch (Exception e) { Logger.LogError("Noms de chantiers : patch échoué : " + e.Message); }
             try
             {
                 h.Patch(AccessTools.Method(typeof(BuildGoalProvider), "ReactToAcceptedGoal"),

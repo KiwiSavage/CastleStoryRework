@@ -102,6 +102,8 @@ namespace CastleStoryRework.AI
         static void RegisterMenu()
         {
             if (_menuDone) return;
+            // 0.40.1 : les boutons « garder le cristal bleu / purifié » n'existent que dans le Livre modifié
+            if (Superpositions.Sauter("Palettes : commandes Event_Stockpile_Exclude_BlueCrystal / PurifiedBlueCrystal")) { _menuDone = true; return; }
             Type ins = AccessTools.TypeByName("Brix.Legacy.Instructions");
             var cmds = ins == null ? null : AccessTools.Field(ins, "commendes")?.GetValue(null) as IDictionary;
             if (cmds == null || !cmds.Contains("Event_Stockpile_Exclude_OrangeCrystal")) return;   // pas encore rempli

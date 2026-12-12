@@ -1302,6 +1302,8 @@ namespace CastleStoryRework.AI
                     Plugin.Log.LogInfo("[Brouette] déplacement, suivi de " + _watch.name + " (+" + (Time.realtimeSinceStartup - _watchAt).ToString("0.0") + " s) : à " + Vector3.Distance(w, _watchDest).ToString("0.0") + " m de la nouvelle place, " + Vector3.Distance(w, _watchStart).ToString("0.0") + " m du départ de la brouette.");
                     _watchStep++;
                 }
+                // 0.40.1 : le bouton « Déplacer » n'existe que dans le Livre modifié ; Ctrl + clic reste disponible
+                if (!_cmdDone && Superpositions.Sauter("Brouette : commande Event_CsrBrouette_Deplacer du menu en roue")) _cmdDone = true;
                 if (!_cmdDone && Time.realtimeSinceStartup >= _cmdNext) { _cmdNext = Time.realtimeSinceStartup + 1f; RegisterCmd(); }
                 Picker();
             }

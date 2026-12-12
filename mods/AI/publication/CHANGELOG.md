@@ -3,6 +3,11 @@
 Player-facing summary. Full technical log: `docs/CHANGELOG.md` in the GitHub repository.
 Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans le dépôt GitHub.
 
+## 0.40.1
+### Fixed / Corrigé
+- With the "game files in memory" setting off, the mod no longer adds anything meant for the modified game files.
+  Avec le réglage « fichiers du jeu en mémoire » désactivé, le mod n'ajoute plus rien qui était prévu pour les fichiers modifiés.
+
 ## 0.40.0 — first public release / première version publique
 ### Added / Ajouté
 - Bug report key **Ctrl+F12** (`BepInEx\rapports`). Version line at the top of the log.

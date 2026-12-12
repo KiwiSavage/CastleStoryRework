@@ -36,6 +36,10 @@ namespace CastleStoryRework.AI
 
         internal static void Init(Harmony h)
         {
+            // 0.40.1 : sans les blocs Lua (Meta_Operable, Data_Recipe, Data_Resource d'origine), ni recette n° 100, ni
+            // ressource n° 100, ni CsrOperableType. La structure, l'objet « cristal purifié », son représentant et la
+            // recette C# restent créés : une sauvegarde qui en contient doit pouvoir se charger.
+            if (Superpositions.Sauter("Fournaise magique : recette et ressource Lua")) return;
             Type lc = AccessTools.TypeByName("Brix.Lua.LuaCrafting");
             MethodInfo reg = lc == null ? null : AccessTools.Method(lc, "Register");
             if (reg != null) h.Patch(reg, postfix: new HarmonyMethod(typeof(FournaiseMagique).GetMethod("RegisterPostfix")));
@@ -48,7 +52,7 @@ namespace CastleStoryRework.AI
             if (Time.realtimeSinceStartup < _next || _fails >= 5) return;
             _next = Time.realtimeSinceStartup + 1f;
             EnsureRecipe();
-            MapLua();
+            MapLua();   // tables C# du jeu (recette/ressource n° 100) : gardé même avec Actives = false, pour les sauvegardes
             StationDiag();
             if (!_productDone) try { _productDone = CreateProduct(); } catch (Exception e) { _productDone = true; Plugin.Log.LogError("[Fournaise magique] cristal purifié : " + e); }
             if (_productDone && !_repDone) try { _repDone = FixRepresentative(); } catch (Exception e) { _repDone = true; Plugin.Log.LogError("[Fournaise magique] représentant : " + e); }

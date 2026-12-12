@@ -1,6 +1,6 @@
 {
   "name": "CastleStoryRework_AI",
-  "version_number": "0.40.0",
+  "version_number": "0.40.1",
   "website_url": "https://github.com/KiwiSavage/CastleStoryRework",
   "description": "Smarter Bricktrons (idle fix, task choice, priorities x10, stuck units) and new content: ladders, wheelbarrows, magic crystals, magic furnace, teleport portals. Castle Story v1.8.8.",
   "dependencies": [
