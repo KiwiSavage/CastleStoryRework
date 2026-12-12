@@ -51,74 +51,29 @@ namespace CastleStoryRework.AI
             Plugin.Log.LogInfo("Patch OK : blocs de pierre portés en main (pas dans un sac)");
         }
 
-        // v0.38.18 : le cristal purifié est porté en main comme un lingot (copie de HeldIron1/2/3 dont les lingots sont
-        // remplacés par le cristal fabriqué dans la fournaise magique), au lieu d'un sac.
-        static bool _pureTried; static int _pureFails;
-        static void PureHeld()
+        // 0.41.0 : points d'extension pour les autres plugins (Logistique : brouette, Magique : cristal purifié)
+        /// <summary>Conditions « rien dans les mains » : si l'une renvoie vrai, le porteur n'affiche aucun objet tenu.</summary>
+        public static readonly List<Func<Recepteur, bool>> MainsVides = new List<Func<Recepteur, bool>>();
+
+        /// <summary>Ajoute un objet tenu (1, 2, 3 unités…) pour une ressource principale (adjectif du jeu).</summary>
+        public static void AjouterObjetTenu(object adjectif, Factory.AssetKey[] cles)
         {
-            try
-            {
-                Factory.AssetKey prod = FournaiseMagique.ProductKey;
-                if (!Factory.Exist(prod)) { if (++_pureFails > 600) _pureTried = true; return; }
-                _pureTried = true;
-                Type acc = AccessTools.TypeByName("Brix.External.Factories.Accessories");
-                object pur = AccessTools.Field(AccessTools.TypeByName("Brix.Game.AI.Adjectif"), "purifiedBlueCrystal")?.GetValue(null);
-                if (acc == null || pur == null) return;
-                GameObject prodGo = Factory.Peek(prod);
-                MeshFilter pmf = prodGo.GetComponentInChildren<MeshFilter>(true);
-                MeshRenderer pmr = prodGo.GetComponentInChildren<MeshRenderer>(true);
-                if (pmf == null || pmf.sharedMesh == null || pmr == null) { Plugin.Log.LogWarning("[Portage] cristal purifié sans maillage."); return; }
-                Mesh crystal = pmf.sharedMesh; Material[] mats = pmr.sharedMaterials;
-                var keys = new Factory.AssetKey[3];
-                for (int i = 1; i <= 3; i++)
-                {
-                    var src = AccessTools.Field(acc, "HeldIron" + i)?.GetValue(null) as Factory.AssetKey;
-                    if (src == null || !Factory.Exist(src)) return;
-                    Factory f = Echelle.FindFactory(src.Factory);
-                    if (f == null) return;
-                    var k = new Factory.AssetKey(src.Factory, "HeldCsrPurifie" + i);
-                    if (!Factory.Exist(k))
-                    {
-                        GameObject go = UnityEngine.Object.Instantiate(Factory.Peek(src));
-                        go.name = k.Name;
-                        int n = 0;
-                        foreach (MeshFilter mf in go.GetComponentsInChildren<MeshFilter>(true))
-                        {
-                            if (mf.sharedMesh == null) continue;
-                            Vector3 o = mf.sharedMesh.bounds.size, c = crystal.bounds.size;
-                            float oldMax = Mathf.Max(o.x, Mathf.Max(o.y, o.z)), newMax = Mathf.Max(c.x, Mathf.Max(c.y, c.z));
-                            Vector3 centre = mf.sharedMesh.bounds.center, sOld = mf.transform.localScale;
-                            float f2 = newMax > 0.0001f ? oldMax / newMax * 0.9f : 1f;
-                            Vector3 sNew = sOld * f2;
-                            mf.sharedMesh = crystal;
-                            mf.transform.localScale = sNew;
-                            // le cristal prend la place du lingot (même centre)
-                            mf.transform.localPosition += mf.transform.localRotation * (Vector3.Scale(sOld, centre) - Vector3.Scale(sNew, crystal.bounds.center));
-                            Renderer r = mf.GetComponent<Renderer>();
-                            if (r != null) r.sharedMaterials = mats;
-                            n++;
-                        }
-                        Echelle.Retag(go, f.name);
-                        k = f.AddAsset<CloneTemplate>(go);
-                        Echelle.EnsurePool(k);
-                        if (go.GetComponent<UnityEngine.Networking.NetworkIdentity>() != null) Echelle.FixNetworkId(go, k);
-                        FactoryRegistrator.RegisterFactory(f);
-                        Plugin.Log.LogInfo("[Portage] objet tenu « " + k.Name + " » : " + n + " lingot(s) remplacé(s) par le cristal purifié.");
-                    }
-                    keys[i - 1] = k;
-                }
-                _held.Add(new KeyValuePair<object, Factory.AssetKey[]>(pur, keys));
-                _cache.Clear();
-            }
-            catch (Exception e) { _pureTried = true; Plugin.Log.LogError("[Portage] cristal purifié en main : " + e); }
+            if (adjectif == null || cles == null || cles.Length == 0 || Array.Exists(cles, k => k == null)) return;
+            _held.Add(new KeyValuePair<object, Factory.AssetKey[]>(adjectif, cles));
+            _cache.Clear();
         }
 
         public static void CarryTypePostfix(Recepteur __instance, ref Factory.AssetKey __result)
         {
-            // v0.38.2 : celui qui pousse une brouette n'a rien sur lui : sa charge est montrée dans la caisse (Brouette.ShowHeld)
-            if (__result != null && __instance != null && Brouette.IsPushing(__instance.GetComponent<Labor>())) { __result = null; return; }
+            // v0.38.2 : celui qui pousse une brouette n'a rien sur lui (plugin Logistique : charge montrée dans la caisse)
+            if (__result != null && __instance != null)
+                for (int i = 0; i < MainsVides.Count; i++)
+                {
+                    bool vide = false;
+                    try { vide = MainsVides[i](__instance); } catch { }
+                    if (vide) { __result = null; return; }
+                }
             if (__result == null || !__result.Equals(_bag) || __instance == null) return;
-            if (!_pureTried) PureHeld();
             // appelé à chaque image pour chaque porteur : résultat gardé 0,5 s
             KeyValuePair<float, Factory.AssetKey> c;
             if (_cache.TryGetValue(__instance, out c) && Time.realtimeSinceStartup < c.Key) { if (c.Value != null) __result = c.Value; return; }

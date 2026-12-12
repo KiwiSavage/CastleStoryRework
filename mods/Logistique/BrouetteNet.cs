@@ -7,8 +7,9 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Networking;
+using CastleStoryRework.AI;
 
-namespace CastleStoryRework.AI
+namespace CastleStoryRework.Logistique
 {
     public class BrouetteNetMsg : MessageBase
     {

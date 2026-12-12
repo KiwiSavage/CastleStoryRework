@@ -3,8 +3,12 @@
 *English below · [Français plus bas](#français)*
 
 Unofficial rework of **Castle Story v1.8.8** (Sauropod Studio, abandoned since 2019).
-This BepInEx plugin fixes the Bricktrons' AI and adds new buildings and items, **without modifying the game files**:
-every change is applied in memory when the game starts.
+This BepInEx plugin fixes the Bricktrons' AI, **without modifying the game files**: every change is applied in memory
+when the game starts. It is also the base of the two content plugins:
+- *CastleStoryRework_Logistique*: ladders and wheelbarrows;
+- *CastleStoryRework_Magique*: blue magic crystals, magic furnace, teleport portals.
+
+On its own, this plugin adds no new building or item: the game content stays the original one.
 
 ## Features
 
@@ -20,12 +24,10 @@ every change is applied in memory when the game starts.
 - Weapon racks are filled and grouped; soldiers target their attackers; repairs over the whole map.
 - New construction site for every build order, readable names in the task list, game speeds up to ×4.
 
-**New content** (created at runtime from the game's own assets)
-- **Ladders** and half-ladders, climbable and stackable.
-- **Wheelbarrows** with their shed: carry more, slower, emptied into storage. Ctrl + left click on one to have it moved (host only).
-- **Blue magic crystals**: crystal veins underground, the **magic furnace** purifies them.
-- **Teleport portals** built with purified crystals and stone blocks.
-- Glowing pallets, 20 saved blueprints instead of 16, blue-crystal button in the build menu.
+- 20 saved blueprints instead of 16.
+
+Ladders, wheelbarrows, crystals, the magic furnace and portals moved to the Logistique and Magique plugins in 0.41.0.
+Their settings are copied once from this plugin's old settings file when they are first started.
 
 ## Installation
 - **Mod manager** (r2modman, Gale, Thunderstore Mod Manager): install *CastleStoryRework_AI*, BepInEx is installed with it.
@@ -40,13 +42,17 @@ All settings are in `BepInEx\config\fr.ben.castlestoryrework.ai.cfg` (text file,
 With [BepInEx.ConfigurationManager](https://github.com/BepInEx/BepInEx.ConfigurationManager) installed, press **F1**
 in game. Each setting describes the original game value; 0 or −1 usually means "disabled / original behaviour".
 Setting names and descriptions are in French.
+Since 0.41.0 the ladder, wheelbarrow and crystal settings are in `fr.ben.castlestoryrework.logistique.cfg` and
+`fr.ben.castlestoryrework.magique.cfg` (copied automatically the first time those plugins start). The old `[Echelle]`
+and `[Cristaux]` sections stay in `fr.ben.castlestoryrework.ai.cfg` but no longer do anything.
 
 ## Compatibility
 - **Castle Story v1.8.8** (Steam), Windows, **BepInEx 5.4.x**. The plugin warns in the log if the version differs.
 - **Multiplayer**: every player must have the same version of the mod. Some features only run on the host.
-- **Saves**: saves that contain ladders, wheelbarrows, crystals, the magic furnace or portals need the mod.
-  Back up your saves (`Castle Story\Info\Saves`) before uninstalling. The plugin also copies its blueprint into
-  `Info\Blueprints\` on first launch; this folder stays if you uninstall.
+- **Saves**: saves that contain ladders, wheelbarrows, crystals, the magic furnace or portals need the Logistique
+  or Magique plugin (since 0.41.0). Back up your saves (`Castle Story\Info\Saves`) before uninstalling.
+  If this plugin is updated alone, the log warns: without Logistique, the ladders and wheelbarrows of your saves
+  will not be loaded; without Magique, the crystals, magic furnace and portals will not be loaded. Install them too.
 - **Known conflicts**: other mods that change the same game Lua files (task list, build menu, speed buttons) — the
   log says `Patch Lua ÉCHEC` for each file it could not change. Do not keep an older copy of the game patched with
   `Appliquer-Patchs.ps1` *and* a different version of this mod.
@@ -65,8 +71,12 @@ this package contains none of them.
 ## Français
 
 Reprise non officielle de **Castle Story v1.8.8** (Sauropod Studio, abandonné depuis 2019).
-Ce plugin BepInEx corrige l'IA des Bricktrons et ajoute des constructions et des objets, **sans modifier les fichiers du jeu** :
-toutes les modifications sont appliquées en mémoire au lancement.
+Ce plugin BepInEx corrige l'IA des Bricktrons, **sans modifier les fichiers du jeu** : toutes les modifications sont
+appliquées en mémoire au lancement. C'est aussi la base des deux plugins de contenu :
+- *CastleStoryRework_Logistique* : échelles et brouettes ;
+- *CastleStoryRework_Magique* : cristaux magiques bleus, fournaise magique, portails de téléportation.
+
+Seul, ce plugin n'ajoute ni construction ni objet : le contenu du jeu reste celui d'origine.
 
 ### Fonctions
 
@@ -83,12 +93,10 @@ toutes les modifications sont appliquées en mémoire au lancement.
 - Râteliers remplis et regroupés ; soldats qui ciblent leurs attaquants ; réparation sur toute la carte.
 - Un nouveau chantier à chaque construction, noms lisibles dans la liste des tâches, vitesses jusqu'à ×4.
 
-**Nouveau contenu** (créé au lancement à partir des assets du jeu)
-- **Échelles** et demi-échelles, qu'on peut grimper et empiler.
-- **Brouettes** et leur abri : on porte plus, plus lentement, et on vide dans le stockage. Ctrl + clic gauche sur une brouette pour la faire déplacer (hôte seulement).
-- **Cristaux magiques bleus** : filons sous terre, purifiés par la **fournaise magique**.
-- **Portails de téléportation**, construits avec des cristaux purifiés et des blocs de pierre.
-- Palettes lumineuses, 20 plans sauvegardés au lieu de 16, bouton du cristal bleu dans le menu de construction.
+- 20 plans sauvegardés au lieu de 16.
+
+Les échelles, brouettes, cristaux, la fournaise magique et les portails sont passés dans les plugins Logistique et
+Magique en 0.41.0. Leurs réglages sont repris une fois de l'ancien fichier de réglages de ce plugin à leur premier lancement.
 
 ### Installation
 - **Gestionnaire de mods** (r2modman, Gale, Thunderstore Mod Manager) : installer *CastleStoryRework_AI*, BepInEx s'installe avec.
@@ -102,13 +110,18 @@ toutes les modifications sont appliquées en mémoire au lancement.
 Tous les réglages sont dans `BepInEx\config\fr.ben.castlestoryrework.ai.cfg` (fichier texte, à modifier jeu fermé).
 Avec [BepInEx.ConfigurationManager](https://github.com/BepInEx/BepInEx.ConfigurationManager) installé : **F1** en jeu.
 Chaque réglage indique la valeur du jeu d'origine ; 0 ou −1 veut en général dire « désactivé / comportement d'origine ».
+Depuis 0.41.0, les réglages des échelles, brouettes et cristaux sont dans `fr.ben.castlestoryrework.logistique.cfg` et
+`fr.ben.castlestoryrework.magique.cfg` (repris automatiquement au premier lancement de ces plugins). Les anciennes
+sections `[Echelle]` et `[Cristaux]` restent dans `fr.ben.castlestoryrework.ai.cfg` mais n'ont plus d'effet.
 
 ### Compatibilité
 - **Castle Story v1.8.8** (Steam), Windows, **BepInEx 5.4.x**. Le plugin prévient dans le journal si la version diffère.
 - **Multijoueur** : tous les joueurs doivent avoir la même version du mod. Certaines fonctions ne tournent que chez l'hôte.
 - **Sauvegardes** : une partie qui contient des échelles, brouettes, cristaux, une fournaise magique ou des portails a
-  besoin du mod. Sauvegardez `Castle Story\Info\Saves` avant de désinstaller. Le plugin copie aussi son plan dans
-  `Info\Blueprints\` au premier lancement ; ce dossier reste après une désinstallation.
+  besoin du plugin Logistique ou Magique (depuis 0.41.0). Sauvegardez `Castle Story\Info\Saves` avant de désinstaller.
+  Si ce plugin est mis à jour seul, le journal prévient : sans Logistique, les échelles et brouettes de vos sauvegardes
+  ne seront pas chargées ; sans Magique, les cristaux, la fournaise magique et les portails ne seront pas chargés.
+  Installez-les aussi.
 - **Conflits connus** : les autres mods qui modifient les mêmes fichiers Lua du jeu (liste des tâches, menu de
   construction, boutons de vitesse) — le journal affiche `Patch Lua ÉCHEC` pour chaque fichier non modifié. Ne pas
   mélanger une copie du jeu patchée avec `Appliquer-Patchs.ps1` et une autre version de ce mod.

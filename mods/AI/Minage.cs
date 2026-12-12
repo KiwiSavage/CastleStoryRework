@@ -3,7 +3,7 @@
 // ramassaient jamais ce qu'ils minaient. Le jeu (DigGoal.IsMatchFor) n'écarte que ceux qui ont les deux mains prises ou
 // un sac plein, et ne compte dans le sac que pierres, fer brut, soufre… pas le cristal bleu ni le reste.
 // Ici, un Bricktron ne prend un chantier de minage que s'il a les mains vides, ou un sac de minerai brut (pierres, fer
-// brut, soufre, cristal bleu) avec encore de la place : sinon il va d'abord ranger ce qu'il porte.
+// brut, soufre ; cristal bleu avec le plugin Magique) avec encore de la place : sinon il va d'abord ranger ce qu'il porte.
 using System;
 using System.Collections.Generic;
 using System.Reflection;
@@ -16,7 +16,8 @@ namespace CastleStoryRework.AI
 {
     public static class Minage
     {
-        static readonly string[] Raw = { "Stones", "RawIron", "OrangeCrystal", "BlueCrystal" };
+        // 0.41.0 : liste publique ; le plugin Magique y ajoute « BlueCrystal »
+        public static readonly List<string> Bruts = new List<string> { "Stones", "RawIron", "OrangeCrystal" };
         static readonly HashSet<string> Ignore = new HashSet<string> { "Encombrement", "Granulaire", "Libre", "StoredGeneric", "Solide", "Outil",
             "Sword", "Shield", "Helmet", "Bow", "Quiver", "Cap", "KettleHat", "Halbard", "CrossbowWeapon", "CrossbowProp", "CrossbowHat",
             "AlchemistPouch", "AlchemistHelmet", "GeomancerWeapon", "GeomancerProp", "GeomancerHat" };
@@ -51,7 +52,7 @@ namespace CastleStoryRework.AI
                     if (Ignore.Contains(cls)) continue;
                     int q = 1;
                     if (arrow >= 0) { float f; if (float.TryParse(l.Substring(arrow + 4).Trim(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out f)) q = Mathf.RoundToInt(f); }
-                    if (Array.IndexOf(Raw, cls) >= 0) raw += q; else if (other == null) other = cls;
+                    if (Bruts.Contains(cls)) raw += q; else if (other == null) other = cls;
                 }
                 if (other == null && raw < BagSize && !r.IsFull()) return;   // sac de minerai avec de la place : il continue
                 __result = false;

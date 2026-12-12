@@ -19,7 +19,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Modifications des fichiers du jeu appliquées en mémoire (générées par outils\Generer-Superpositions.py) -->
+    <!-- Modifications des fichiers du jeu appliquées en mémoire (vérifiées par outils\Generer-Superpositions.py) -->
     <EmbeddedResource Include="Superpositions\**\*" LogicalName="Csr/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 

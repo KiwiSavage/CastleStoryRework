@@ -18,8 +18,9 @@ using HarmonyLib;
 using Brix.Lifecycle.Pooling;
 using UnityEngine;
 using UnityEngine.Networking;
+using CastleStoryRework.AI;
 
-namespace CastleStoryRework.AI
+namespace CastleStoryRework.Logistique
 {
     public static class Brouette
     {
@@ -37,7 +38,7 @@ namespace CastleStoryRework.AI
             if (Time.realtimeSinceStartup >= _next && _fails < 5)
             {
                 _next = Time.realtimeSinceStartup + 1f;
-                Factory cur = Echelle.FindFactory("Blueprints");
+                Factory cur = Fabrique.FindFactory("Blueprints");
                 if (cur != null && cur != _createdIn)
                     try { if (Create() && CreateBarrow() && CreateBarrowBp()) _createdIn = cur; }
                     catch (Exception e) { _fails++; Plugin.Log.LogError("[Brouette] création impossible : " + e); }
@@ -59,14 +60,15 @@ namespace CastleStoryRework.AI
         // ---------------------------------------------------------------- structure
         static bool Create()
         {
-            Factory bpFactory = Echelle.FindFactory("Blueprints");
+            Factory bpFactory = Fabrique.FindFactory("Blueprints");
             var srcBpKey = new Factory.AssetKey("Blueprints", "KnightStatue");
             if (bpFactory == null || !Factory.Exist(srcBpKey)) return false;
             foreach (Factory.AssetKey k in bpFactory.AssetKeys) if (k.Name == Name) return true;
+            Fabrique.PreparerBois();   // 0.1.0 : bois commun, même avec les échelles désactivées
             GameObject srcBp = Factory.Peek(srcBpKey);
             var sb = srcBp.GetComponent<Brix.Game.Components.Blueprint>();
             Factory.AssetKey srcResultKey = sb.BlueprintResult;
-            Factory resultFactory = Echelle.FindFactory(srcResultKey.Factory);
+            Factory resultFactory = Fabrique.FindFactory(srcResultKey.Factory);
             if (resultFactory == null || !Factory.Exist(srcResultKey)) return false;
             Factory.AssetKey resultKey = new Factory.AssetKey(srcResultKey.Factory, Name);
             if (!Factory.Exist(resultKey))
@@ -75,10 +77,10 @@ namespace CastleStoryRework.AI
                 result.name = Name;
                 Restyle(result);   // v0.38.5 : plus d'Occupy (le volume de la statue n'est pas une case seule : 15 cases → 35, zone bloquée)
                 result.AddComponent<AbriMarqueur>();
-                Echelle.Retag(result, resultFactory.name);
+                Fabrique.Retag(result, resultFactory.name);
                 resultKey = resultFactory.AddAsset<CloneTemplate>(result);
-                Echelle.EnsurePool(resultKey);
-                Echelle.FixNetworkId(result, resultKey);
+                Fabrique.EnsurePool(resultKey);
+                Fabrique.FixNetworkId(result, resultKey);
                 FactoryRegistrator.RegisterFactory(resultFactory);
             }
             GameObject bp = UnityEngine.Object.Instantiate(srcBp);
@@ -86,10 +88,10 @@ namespace CastleStoryRework.AI
             bp.GetComponent<Brix.Game.Components.Blueprint>().BlueprintResult = resultKey;
             Restyle(bp);
             SetCost(bp);
-            Echelle.Retag(bp, bpFactory.name);
+            Fabrique.Retag(bp, bpFactory.name);
             Factory.AssetKey bpKey = bpFactory.AddAsset<CloneTemplate>(bp);
-            Echelle.EnsurePool(bpKey);
-            Echelle.FixNetworkId(bp, bpKey);
+            Fabrique.EnsurePool(bpKey);
+            Fabrique.FixNetworkId(bp, bpKey);
             FactoryRegistrator.RegisterFactory(bpFactory);
             Plugin.Log.LogInfo("[Brouette] structure créée : plan " + bpKey + " → " + resultKey + ".");
             return true;
@@ -136,8 +138,8 @@ namespace CastleStoryRework.AI
                 Type adj = AccessTools.TypeByName("Brix.Game.AI.Adjectif");
                 object desc = rec.BaseCapacity;
                 AccessTools.Method(desc.GetType(), "Clear").Invoke(desc, null);
-                Portail.DescSet(desc, AccessTools.Field(adj, "plankBlock").GetValue(null), 4);
-                Portail.DescSet(desc, AccessTools.Field(adj, "iron").GetValue(null), 2);
+                Fabrique.DescSet(desc, AccessTools.Field(adj, "plankBlock").GetValue(null), 4);
+                Fabrique.DescSet(desc, AccessTools.Field(adj, "iron").GetValue(null), 2);
                 Plugin.Log.LogInfo("[Brouette] coût : " + before.Replace("\n", ", ") + " → " + rec.BaseCapacity.GetPrintableDescription().Replace("\n", ", "));
             }
             catch (Exception e) { Plugin.Log.LogWarning("[Brouette] coût : " + (e.InnerException ?? e).Message); }
@@ -196,7 +198,7 @@ namespace CastleStoryRework.AI
             Mesh m = Build("CsrAbriBrouettes", v, n, u, t);
             target.sharedMesh = m;
             Renderer r = target.GetComponent<Renderer>();
-            if (r != null && Echelle.WoodMat != null) r.sharedMaterial = Echelle.WoodMat;
+            if (r != null && Fabrique.Bois != null) r.sharedMaterial = Fabrique.Bois;
             foreach (Renderer o in go.GetComponentsInChildren<Renderer>(true))
             {
                 if (o == r) continue;
@@ -210,9 +212,9 @@ namespace CastleStoryRework.AI
         {
             var m = new Mesh { name = name };
             m.SetVertices(v); m.SetNormals(n);
-            var uv = new List<Vector2>(); foreach (Vector3 k in unit) uv.Add(Echelle.MapUv(k));
+            var uv = new List<Vector2>(); foreach (Vector3 k in unit) uv.Add(Fabrique.MapUv(k));
             m.SetUVs(0, uv); m.SetTriangles(t, 0); m.RecalculateBounds();
-            Echelle.Tangents(m);
+            Fabrique.Tangents(m);
             _meshes.Add(new KeyValuePair<Mesh, List<Vector3>>(m, unit));
             return m;
         }
@@ -222,7 +224,7 @@ namespace CastleStoryRework.AI
             foreach (var kv in _meshes)
             {
                 if (kv.Key == null) continue;
-                var uv = new List<Vector2>(); foreach (Vector3 k in kv.Value) uv.Add(Echelle.MapUv(k));
+                var uv = new List<Vector2>(); foreach (Vector3 k in kv.Value) uv.Add(Fabrique.MapUv(k));
                 kv.Key.SetUVs(0, uv);
             }
         }
@@ -357,18 +359,19 @@ namespace CastleStoryRework.AI
             try { src = od == null ? null : AccessTools.Field(od, "Palette").GetValue(null) as Factory.AssetKey; } catch { }
             if (src == null) src = new Factory.AssetKey("ObjetsDynamiques", "Palette");
             if (!Factory.Exist(src)) return false;
-            Factory f = Echelle.FindFactory(src.Factory);
+            Factory f = Fabrique.FindFactory(src.Factory);
             if (f == null) return false;
             var key = new Factory.AssetKey(src.Factory, BarrowName);
             if (Factory.Exist(key)) { _barrowKey = key; return true; }
             GameObject go = UnityEngine.Object.Instantiate(Factory.Peek(src));
             go.name = BarrowName;
+            Fabrique.PreparerBois();
             RestyleBarrow(go);
             go.AddComponent<BrouetteObjet>();
-            Echelle.Retag(go, f.name);
+            Fabrique.Retag(go, f.name);
             _barrowKey = f.AddAsset<CloneTemplate>(go);
-            Echelle.EnsurePool(_barrowKey);
-            Echelle.FixNetworkId(go, _barrowKey);
+            Fabrique.EnsurePool(_barrowKey);
+            Fabrique.FixNetworkId(go, _barrowKey);
             FactoryRegistrator.RegisterFactory(f);
             Recepteur r = go.GetComponent<Recepteur>();
             Plugin.Log.LogInfo("[Brouette] objet brouette créé : " + _barrowKey + " (copie de " + src + ", capacité " +
@@ -384,7 +387,7 @@ namespace CastleStoryRework.AI
         static bool CreateBarrowBp()
         {
             if (_barrowKey == null) return false;
-            Factory bpFactory = Echelle.FindFactory("Blueprints");
+            Factory bpFactory = Fabrique.FindFactory("Blueprints");
             var srcBpKey = new Factory.AssetKey("Blueprints", "Pallet");
             if (bpFactory == null || !Factory.Exist(srcBpKey)) return false;
             foreach (Factory.AssetKey k in bpFactory.AssetKeys) if (k.Name == BarrowName) return true;
@@ -421,16 +424,16 @@ namespace CastleStoryRework.AI
                     Type adj = AccessTools.TypeByName("Brix.Game.AI.Adjectif");
                     object desc = rec.BaseCapacity;
                     AccessTools.Method(desc.GetType(), "Clear").Invoke(desc, null);
-                    Portail.DescSet(desc, AccessTools.Field(adj, "plankBlock").GetValue(null), 3);
-                    Portail.DescSet(desc, AccessTools.Field(adj, "woodBlock").GetValue(null), 1);
+                    Fabrique.DescSet(desc, AccessTools.Field(adj, "plankBlock").GetValue(null), 3);
+                    Fabrique.DescSet(desc, AccessTools.Field(adj, "woodBlock").GetValue(null), 1);
                     Plugin.Log.LogInfo("[Brouette] coût de la brouette : " + before.Replace("\n", ", ") + " → " + rec.BaseCapacity.GetPrintableDescription().Replace("\n", ", "));
                 }
             }
             catch (Exception e) { Plugin.Log.LogWarning("[Brouette] coût de la brouette : " + (e.InnerException ?? e).Message); }
-            Echelle.Retag(bp, bpFactory.name);
+            Fabrique.Retag(bp, bpFactory.name);
             Factory.AssetKey bpKey = bpFactory.AddAsset<CloneTemplate>(bp);
-            Echelle.EnsurePool(bpKey);
-            Echelle.FixNetworkId(bp, bpKey);
+            Fabrique.EnsurePool(bpKey);
+            Fabrique.FixNetworkId(bp, bpKey);
             FactoryRegistrator.RegisterFactory(bpFactory);
             Plugin.Log.LogInfo("[Brouette] brouette à construire : plan " + bpKey + " → " + _barrowKey + ".");
             return true;
@@ -457,7 +460,7 @@ namespace CastleStoryRework.AI
             wheel.transform.localPosition = new Vector3(c.x, y0, c.z) + WheelPivot * 1.5f;
             wheel.AddComponent<MeshFilter>().sharedMesh = Build(WheelName, wv, wn, wu, wt);
             var wr = wheel.AddComponent<MeshRenderer>();
-            if (Echelle.WoodMat != null) wr.sharedMaterial = Echelle.WoodMat;
+            if (Fabrique.Bois != null) wr.sharedMaterial = Fabrique.Bois;
             var bucket = new GameObject(BucketName);
             bucket.transform.SetParent(root, false);
             bucket.transform.localPosition = new Vector3(c.x, y0 + 0.46f, c.z + 0.1f);
@@ -467,7 +470,7 @@ namespace CastleStoryRework.AI
             // v0.38.3 : menu contextuel propre (Info/Livre/PieMenu_Menus.txt, MENU BrouetteAnywhere)
             SetMenuTag(go);
             Renderer r = target.GetComponent<Renderer>();
-            if (r != null && Echelle.WoodMat != null) r.sharedMaterial = Echelle.WoodMat;
+            if (r != null && Fabrique.Bois != null) r.sharedMaterial = Fabrique.Bois;
             foreach (Renderer o in go.GetComponentsInChildren<Renderer>(true))
             {
                 if (o == r || o == wr) continue;
@@ -2016,12 +2019,13 @@ namespace CastleStoryRework.AI
         {
             // affichage d'origine de la palette, cristaux et halo : coupés
             foreach (var d in GetComponents<Brix.Game.Storage.RecepteurDisplay>()) if (d.enabled) d.enabled = false;
-            var pc = GetComponent<PaletteCristaux>(); if (pc != null) Destroy(pc);
+            Type tpc = Fabrique.TypeEntrePlugins("CastleStoryRework.Magique.PaletteCristaux");   // plugin Magique, null s'il est absent
+            if (tpc != null) { var pc = GetComponent(tpc); if (pc != null) Destroy(pc); }
             foreach (Light lg in GetComponentsInChildren<Light>(true)) if (lg.enabled) lg.enabled = false;
             // v0.38.4 (retour du 6/12 : le cercle jaune du survol disparaissait aussitôt) : on ne cache plus « tout ce qui
             // n'est pas à nous » (le cercle de survol / sélection est un enfant de la brouette) mais seulement les tas de
             // l'affichage de palette et les objets stockés
-            foreach (GameObject g in PaletteBleue.DisplayTargets(gameObject))
+            foreach (GameObject g in Fabrique.ElementsAffichage(gameObject))
                 if (g != null) foreach (Renderer r in g.GetComponentsInChildren<Renderer>(true)) if (r.enabled && !Ours(r)) r.enabled = false;
             Recepteur stock = GetComponent<Recepteur>();
             if (stock != null)
@@ -2079,7 +2083,7 @@ namespace CastleStoryRework.AI
             _next = Time.realtimeSinceStartup + 2f;
             try
             {
-                Material w = Echelle.WoodMat;
+                Material w = Fabrique.Bois;
                 if (w == null) return;
                 foreach (Renderer r in GetComponentsInChildren<Renderer>())
                 {
@@ -2117,7 +2121,7 @@ namespace CastleStoryRework.AI
             _next = Time.realtimeSinceStartup + 2f;
             try
             {
-                Material w = Echelle.WoodMat;
+                Material w = Fabrique.Bois;
                 if (w == null) return;
                 foreach (Renderer r in GetComponentsInChildren<Renderer>())
                 {

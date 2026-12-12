@@ -27,7 +27,7 @@ et référencent les DLL du jeu et de BepInEx depuis `$(GameDir)` (par défaut `
 
 ```powershell
 # Un plugin (compile puis copie la DLL dans work\Castle Story\BepInEx\plugins) :
-mods\AI\build.bat            # aussi mods\Perf, mods\Diag, mods\ConfigManager
+mods\AI\build.bat            # aussi mods\Logistique, mods\Magique (compilent l'IA d'abord), mods\Perf, mods\Diag, mods\ConfigManager
 # Compiler seul, sans installer :
 dotnet build mods\AI\CastleStoryRework.AI.csproj -c Release -nologo
 # Vers une autre copie du jeu :
@@ -55,14 +55,24 @@ diagnostics des plugins ; les réglages sont dans `work\Castle Story\BepInEx\con
   (sections françaises, description détaillée avec la valeur « jeu d'origine », 0/-1 = désactivé), puis applique les
   patchs Harmony à la main (`h.Patch(AccessTools.Method(...), prefix/postfix: new HarmonyMethod(typeof(X).GetMethod("…")))`),
   chacun dans son `try` avec une ligne `Patch OK`. Chaque fonctionnalité vit dans sa propre classe statique
-  (`Echelle`, `Brouette`, `Rangement`, `Trajets`, `Bloques`…) exposant des méthodes publiques `XxxPrefix`/`XxxPostfix`
+  (`Rangement`, `Trajets`, `Bloques`, `Demolition`…) exposant des méthodes publiques `XxxPrefix`/`XxxPostfix`
   et, si besoin, un `Tick()` appelé depuis `Update()` du plugin.
-  - Nouveau contenu (échelle, brouette, cristaux, fournaise magique, portail, palettes) : créé **à l'exécution** en clonant
-    des assets/plans existants dans les fabriques du jeu (`Factory.AddAsset<CloneTemplate>`, `FactoryRegistrator`),
-    préfixés `Csr` (ex. `Blueprints.CsrEchelle`). Les identifiants réseau dérivent du nom : multijoueur possible si
-    tous les joueurs ont le plugin ; certaines fonctions sont « hôte seulement ».
+  - Depuis 0.41.0, l'IA seule laisse le contenu du jeu d'origine : elle fournit les **points d'extension** des plugins
+    de contenu : `Fabrique` (outils de clonage d'assets, `BoisRepris`, `PreparerBois`, `Tick`), `LiensChemin` (sources de
+    liens de chemin `SourceLiens`, triées par `Ordre`), `Icones.Enregistrer/Get`, `Portage.MainsVides` /
+    `AjouterObjetTenu`, `Minage.Bruts`, `Superpositions.Enregistrer(assemblage, mod, ordre)` / `Superpositions.Sauter`,
+    `Migration.Reprendre` (reprise unique des réglages depuis l'ancien `fr.ben.castlestoryrework.ai.cfg`).
   - Pont C# → Lua : enregistrement de fonctions/globales MoonSharp (ex. `ProjectLabels` ajoute `Project.CsrSummary`).
   - Le numéro `Version` de `Plugin.cs` est incrémenté à chaque changement et repris dans `docs/CHANGELOG.md`.
+- **Logistique** (`fr.ben.castlestoryrework.logistique`) et **Magique** (`fr.ben.castlestoryrework.magique`) : plugins de
+  contenu qui **dépendent de l'IA** (`[BepInDependency]`, référence à `mods\AI\bin\Release\CastleStoryRework.AI.dll` ;
+  l'IA ne les référence jamais). Logistique : échelles (`Echelle`, `EchelleChemin`), brouette et son abri (`Brouette`,
+  `BrouetteNet`). Magique : cristal bleu (`Cristaux`, `CristauxLueur`, `PaletteBleue`, `PaletteCristaux`), fournaise
+  magique, cristal purifié (`PortagePurifie`), portails (`Portail`), `Capacites`. Sans Magique, aucune trace du cristal bleu.
+  - Nouveau contenu : créé **à l'exécution** en clonant des assets/plans existants dans les fabriques du jeu
+    (`Factory.AddAsset<CloneTemplate>`, `FactoryRegistrator`), préfixés `Csr` (ex. `Blueprints.CsrEchelle`). Les
+    identifiants réseau dérivent du nom : multijoueur possible si tous les joueurs ont les mêmes plugins ; certaines
+    fonctions sont « hôte seulement ».
 - **Perf** : mémoire et GC (réserve Lua, GameAnalytics coupé, miniature de sauvegarde).
 - **Diag** : diagnostic de freezes, temps Lua, recensement des types (touches F8/F10/F11/F12).
 - **ConfigManager** : copie de BepInEx.ConfigurationManager (LGPL), avec noms français (`NomsFrancais.cs`, `Translations/fr`).
@@ -95,17 +105,20 @@ Enchaînement par défaut d'une nouvelle fonctionnalité (c'est l'agent principa
 Pour un petit correctif : developpeur puis code-reviewer.
 
 ## Publication
-- Trois paquets (IA, Perf, Diag) pour Thunderstore, GitHub Releases et Nexus Mods ; checklist et questions ouvertes dans
+- Cinq paquets (IA, Logistique, Magique, Perf, Diag) pour Thunderstore, GitHub Releases et Nexus Mods ; checklist et questions ouvertes dans
   `docs/PUBLICATION.md`. Aucune mise en ligne ni `git push` sans l'accord explicite de l'utilisateur.
 - `mods/<Mod>/publication/` : `manifest.json` (Thunderstore), `README.md` anglais puis français, `CHANGELOG.md` court pour
   les joueurs (même version que `Plugin.Version`), `icon.png` (`python outils\Generer-Icones.py`).
-- `outils\Construire-Paquets.ps1 [-Mod AI|Perf|Diag] [-SansCompiler]` : vérifications et zips dans `dist\` (ne publie rien).
-  Une release GitHub au tag `ia-v<v>`/`perf-v<v>`/`diag-v<v>` avec ces zips déclenche `.github/workflows/publier.yml`
+- `outils\Construire-Paquets.ps1 [-Mod AI|Perf|Diag|Logistique|Magique] [-SansCompiler]` : vérifications et zips dans `dist\` (ne publie rien).
+  Une release GitHub au tag `ia-v<v>`/`logistique-v<v>`/`magique-v<v>`/`perf-v<v>`/`diag-v<v>` avec ces zips déclenche `.github/workflows/publier.yml`
   (Thunderstore par tcli, Nexus par `Nexus-Mods/upload-action`) : pas de compilation en CI, faute de DLL du jeu.
-- `mods/Commun/*.cs` est compilé dans les trois plugins : ligne d'en-tête dans le journal et rapport de bug Ctrl+F12
+- `mods/Commun/*.cs` est compilé dans chaque plugin : ligne d'en-tête dans le journal et rapport de bug Ctrl+F12
   (`BepInEx\rapports\<date>`), pris en charge par le premier plugin CSR chargé (marqueur dans l'AppDomain).
-- Les modifications des fichiers du jeu sont appliquées en mémoire par l'IA (`Superpositions.cs`, blocs générés par
-  `outils\Generer-Superpositions.py`) : `Appliquer-Patchs.ps1` ne sert plus qu'aux anciennes copies patchées.
+- Les modifications des fichiers du jeu sont appliquées en mémoire par le moteur de l'IA (`Superpositions.cs`) : chaque
+  plugin a son `Superpositions/remplacements.txt` (+ `fichiers/` ajoutés), incorporé à sa DLL et enregistré par
+  `Superpositions.Enregistrer` ; ordre IA → Logistique → Magique, directives `@DEJA` / `@TOUS`. Fichier source tenu à la
+  main, vérifié par `python outils\Generer-Superpositions.py` (quatre combinaisons, comparaison avec `work/`).
+  `Appliquer-Patchs.ps1` ne sert plus qu'aux anciennes copies patchées.
 
 ## Documentation
 - `docs/CHANGELOG.md` : journal détaillé par version de plugin (le plus récent en haut) — à compléter à chaque changement.

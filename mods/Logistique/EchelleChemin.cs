@@ -18,15 +18,16 @@ using Brix.Pathfinding;
 using Brix.Pathfinding.Test;
 using HarmonyLib;
 using UnityEngine;
+using CastleStoryRework.AI;
 
-namespace CastleStoryRework.AI
+namespace CastleStoryRework.Logistique
 {
     public class EchelleChemin : MonoBehaviour
     {
         // ---------------------------------------------------------------- colonnes et liens
         class Link { public XYZ other; public int weight; public Vector3 wallDir; public float climbX, climbZ; }
         static Dictionary<XYZ, Link> _links = new Dictionary<XYZ, Link>();
-        static float _nextScan, _nextCrystal, _nextDemo;
+        static float _nextScan, _nextDemo;
 
         // v0.30.6 : démolition des échelles. Un plan de démolition (« anti-plan ») posé sur une échelle n'était jamais
         // exécuté : les cases d'accès sont dans le vide (échelle en hauteur, cases de l'échelle occupées). Une fois le
@@ -76,8 +77,8 @@ namespace CastleStoryRework.AI
         internal static void Init(Harmony h)
         {
             InitOrders(h);
-            h.Patch(AccessTools.Method(typeof(TerrainPathNode), "Init"),
-                postfix: new HarmonyMethod(typeof(EchelleChemin).GetMethod("NodeInitPostfix")));
+            // 0.1.0 : liens de chemin par le point d'extension commun du plugin IA (LiensChemin, partagé avec les portails)
+            LiensChemin.Enregistrer(new SourceEchelle());
             h.Patch(AccessTools.Method(typeof(Locomotion4), "PathBlockedAt"),
                 prefix: new HarmonyMethod(typeof(EchelleChemin).GetMethod("SkipWhileClimbing")));
             // le jeu replace le Bricktron à chaque image selon l'animation (TargetMatcher) : suspendu pendant la montée
@@ -195,33 +196,25 @@ namespace CastleStoryRework.AI
             catch (Exception e) { Plugin.Log.LogWarning("[Échelle] ordre (volume) : " + (e.InnerException ?? e).Message); return true; }
         }
 
-        static AccessTools.FieldRef<TerrainPathNode, PathBranch[]> _siblings;
-        public static void NodeInitPostfix(TerrainPathNode __instance, TestTerrainLod __0)
+        // Source de liens « échelle » : liens pied ↔ haut des colonnes, montée/descente le long de l'échelle
+        sealed class SourceEchelle : SourceLiens
         {
-            if (_links.Count == 0 && Portail.Links.Count == 0) return;
-            try
+            public override int Ordre { get { return 20; } }
+            public override bool Vide { get { return _links.Count == 0; } }
+            public override bool Occupe { get { return _climbing.Count > 0; } }
+            public override void Branches(TerrainPathNode noeud, TestTerrainLod lod, XYZ at)
             {
-                XYZ at = __instance.RepresentativePosition;
                 Link l;
-                if (_links.TryGetValue(at, out l)) AddBranch(__instance, __0, l.other, l.weight);
-                List<XYZ> dests;
-                if (Portail.Links.TryGetValue(at, out dests))
-                    foreach (XYZ d in dests) AddBranch(__instance, __0, d, Portail.Weight);
+                if (_links.TryGetValue(at, out l)) LiensChemin.AjouterBranche(noeud, lod, l.other, l.weight);
             }
-            catch (Exception e) { Plugin.Log.LogWarning("[Échelle] lien de chemin : " + e.Message); }
-        }
-
-        static void AddBranch(TerrainPathNode node, TestTerrainLod lod, XYZ to, int weight)
-        {
-            TerrainPathNode other = lod.GetPathNode(to) as TerrainPathNode;
-            if (other == null) return;
-            if (_siblings == null) _siblings = AccessTools.FieldRefAccess<TerrainPathNode, PathBranch[]>("siblings");
-            PathBranch[] cur = _siblings(node) ?? new PathBranch[0];
-            foreach (PathBranch b in cur) if (b.Node == other) return;
-            var next = new PathBranch[cur.Length + 1];
-            Array.Copy(cur, next, cur.Length);
-            next[cur.Length] = new PathBranch(other, PathBranch.BranchType.Full, weight);
-            _siblings(node) = next;
+            public override bool Poursuivre(Locomotion4 l)
+            {
+                Climb c;
+                if (!_climbing.TryGetValue(l, out c)) return false;
+                Step(l, c);
+                return true;
+            }
+            public override bool Demarrer(Locomotion4 l) { return TryStart(l); }
         }
 
         // Recalcule les colonnes à partir des échelles construites (EchelleMarqueur), toutes les 2 s.
@@ -316,12 +309,7 @@ namespace CastleStoryRework.AI
             foreach (XYZ k in newLinks.Keys) dirty.Add(k);
             _links = newLinks;
             _columns = cols;
-            try
-            {
-                TestPathfinding tp = TestPathfinding.Instance;
-                if (tp != null) foreach (XYZ d in dirty) tp.DirtyVoxels.Add(d);
-            }
-            catch (Exception e) { Plugin.Log.LogWarning("[Échelle] mise à jour des chemins : " + e.Message); }
+            LiensChemin.MarquerSale(dirty);
             Plugin.Log.LogInfo("[Échelle] " + cols + " colonne(s) d'échelles utilisable(s) (" + ladders.Count + " échelle(s) construite(s)).");
         }
 
@@ -380,39 +368,18 @@ namespace CastleStoryRework.AI
         // ---------------------------------------------------------------- mouvement
         class Climb { public Vector3[] pts; public int seg; public Quaternion face; public float since; public bool snap, up, animOn; public string name; public Vector3 pos; public Animator anim; public int prevState; public bool hadPrev; public object graph; public string clipName; public float holdUntil, endSpeed; public int phase; }
         static readonly Dictionary<Locomotion4, Climb> _climbing = new Dictionary<Locomotion4, Climb>();
-        static Locomotion4[] _locos = new Locomotion4[0];
-        static float _locosAt = -100f;
         static int _climbs;
 
         public static bool SkipWhileClimbing(Locomotion4 __instance) { return !_climbing.ContainsKey(__instance); }
 
+        // 0.1.0 : les tâches des autres fonctions (brouette, cristaux…) sont appelées par leur propre plugin ;
+        // le mouvement (LateUpdate) est fait par LiensChemin (plugin IA)
         void Update()
         {
-            if (Time.realtimeSinceStartup >= _nextCrystal) { _nextCrystal = Time.realtimeSinceStartup + 5f; Cristaux.Enable(); }
-            FournaiseMagique.Tick();
-            Portail.Tick();
-            PaletteCristaux.Tick();
-            PaletteBleue.Tick();
             DemolishLadders();
-            Brouette.Tick();
-            Capacites.Tick();
             if (!Plugin.LadderEnabled.Value) return;
             ReportTick();
             if (Time.realtimeSinceStartup >= _nextScan) { _nextScan = Time.realtimeSinceStartup + 2f; try { Scan(); } catch (Exception e) { Plugin.Log.LogWarning("[Échelle] colonnes : " + e.Message); } }
-        }
-
-        void LateUpdate()
-        {
-            if (_links.Count == 0 && _climbing.Count == 0 && Portail.Links.Count == 0) return;
-            if (Time.realtimeSinceStartup - _locosAt > 1f) { _locos = FindObjectsOfType<Locomotion4>(); _locosAt = Time.realtimeSinceStartup; }
-            foreach (Locomotion4 l in _locos)
-            {
-                if (l == null) continue;
-                Climb c;
-                if (_climbing.TryGetValue(l, out c)) { Step(l, c); continue; }
-                if (Portail.Links.Count > 0 && Portail.TryTeleport(l)) continue;
-                TryStart(l);
-            }
         }
 
         // objet porté (les objets tenus en main s'appellent « Held… » dans le jeu)
@@ -429,7 +396,7 @@ namespace CastleStoryRework.AI
             new XYZ(1,1,0), new XYZ(-1,1,0), new XYZ(0,1,1), new XYZ(0,1,-1),
             new XYZ(1,-1,0), new XYZ(-1,-1,0), new XYZ(0,-1,1), new XYZ(0,-1,-1),
             new XYZ(1,0,1), new XYZ(1,0,-1), new XYZ(-1,0,1), new XYZ(-1,0,-1) };
-        static void TryStart(Locomotion4 l)
+        static bool TryStart(Locomotion4 l)
         {
             try
             {
@@ -437,7 +404,7 @@ namespace CastleStoryRework.AI
                 Vector3 from = t.position;
                 XYZ occ = XYZ.FromVector3(from + Vector3.up * 0.1f);
                 object nx = Traverse.Create(l).Property("PositionNext").GetValue();
-                if (!(nx is XYZ)) return;
+                if (!(nx is XYZ)) return false;
                 XYZ next = (XYZ)nx;
                 Link link;
                 XYZ start = occ;
@@ -462,7 +429,7 @@ namespace CastleStoryRework.AI
                         _nextNearLog = Time.realtimeSinceStartup + 3f;
                         Plugin.Log.LogInfo("[Échelle] " + ((Component)(object)l).name + " en " + occ + " (pos " + from.ToString("F2") + ") vise " + next + " mais n'est pas sur " + want.other + ".");
                     }
-                    return;
+                    return false;
                 }
                 // décalage pieds / case : la position du Bricktron n'est pas forcément au centre de la case
                 float feet = from.y - occ.y;
@@ -483,8 +450,9 @@ namespace CastleStoryRework.AI
                 _climbs++;
                 string held = Held(t);
                 Plugin.Log.LogInfo("[Échelle] " + c.name + (up ? " monte" : " descend") + (held != null ? " en portant « " + held + " »" : "") + " : " + from.ToString("F2") + " → " + to.ToString("F2") + ".");
+                return true;
             }
-            catch (Exception e) { Plugin.Log.LogWarning("[Échelle] départ : " + e.Message); }
+            catch (Exception e) { Plugin.Log.LogWarning("[Échelle] départ : " + e.Message); return false; }
         }
 
         static void Step(Locomotion4 l, Climb c)

@@ -1,0 +1,120 @@
+# Blocs du plugin Logistique appliqués EN MÉMOIRE aux fichiers du jeu (moteur : mods/AI/Superpositions.cs).
+# Fichier source, modifié à la main : vérifier après chaque modification avec  python outils\Generer-Superpositions.py
+# Format : @FICHIER <chemin>, puis des blocs @BLOC / lignes « < » (origine) et « > » (modifié) / @FIN.
+# @SANSFIN< ou @SANSFIN> : la dernière ligne du côté indiqué n'a pas de fin de ligne (fin du fichier).
+# @DEJA <texte> : bloc considéré comme appliqué si le texte est déjà présent. @TOUS : toutes les occurrences de l'ancre.
+# Les lignes sont sans fin de ligne : le plugin remet celle du fichier (CRLF ou LF).
+# Ordre d'application : IA, puis Logistique, puis Magique ; chaque plugin tout ou rien par fichier.
+@FICHIER Info/Lua/LUI/Meta/Meta_Structure.lua
+@BLOC 1
+<_t.Add(AssetKey.New("Blueprints", "PaintingTall"),			{ Name = ||GetLocalized("##gamemenu_constructionwheel_paintingtall"),			Icon = ||IconKeys._Painting_Tall:Get64(),		Hotkey = "",	groupId = 6 })
+>_t.Add(AssetKey.New("Blueprints", "PaintingTall"),			{ Name = ||GetLocalized("##gamemenu_constructionwheel_paintingtall"),			Icon = ||IconKeys._Painting_Tall:Get64(),		Hotkey = "",	groupId = 6 })
+>_t.Add(AssetKey.New("Blueprints", "CsrEchelle"),			{ Name = ||"Echelle",										Icon = ||(CsrLadderIcon and CsrLadderIcon()) or IconKeys._Painting_Tall:Get64(),				Hotkey = "",	groupId = 6 }) -- [CastleStoryRework] echelle
+>_t.Add(AssetKey.New("Blueprints", "CsrDemiEchelle"),		{ Name = ||"Demi-echelle",									Icon = ||(CsrIcon and CsrIcon("demiechelle")) or (CsrLadderIcon and CsrLadderIcon()) or IconKeys._Painting_Small:Get64(),				Hotkey = "",	groupId = 6 }) -- [CastleStoryRework] demi-echelle
+@FIN
+@BLOC 2
+<_t.Add(AssetKey.New("Blueprints", "Toolrack"),				{ Name = ||GetLocalized("##gamemenu_constructionwheel_toolrack"),				Icon = ||IconKeys._Tool_Rack:Get64(),			Hotkey = "project_WeaponRack",	groupId = 1 })
+>_t.Add(AssetKey.New("Blueprints", "Toolrack"),				{ Name = ||GetLocalized("##gamemenu_constructionwheel_toolrack"),				Icon = ||IconKeys._Tool_Rack:Get64(),			Hotkey = "project_WeaponRack",	groupId = 1 })
+>_t.Add(AssetKey.New("Blueprints", "CsrBrouette"),	{ Name = ||"Brouette",									Icon = ||(CsrIcon and CsrIcon("brouette")) or IconKeys._Tool_Rack:Get64(),				Hotkey = "",	groupId = 1 }) -- [CastleStoryRework] brouette
+@FIN
+@FICHIER Info/Livre/PieMenu_Buttons.txt
+@BLOC 1
+<
+<	BUTTON StockpileAcceptNone
+>
+>	BUTTON BrouetteDeplacer
+>	Name : ##gamemenu_brouette_deplacer
+>	Effect: Event_CsrBrouette_Deplacer
+>	Icon : _Bricktron_MoveTo
+>	Tooltip : ##gamemenu_brouette_deplacer_text
+>	
+>	BUTTON StockpileAcceptNone
+@FIN
+@FICHIER Info/Livre/PieMenu_Menus.txt
+@BLOC 1
+@DEJA MENU BrouetteAnywhere
+<	Hole
+<
+<
+<MENU Project	
+>	Hole
+>
+>
+>
+>MENU BrouetteAnywhere
+>	Title: Brouette
+>
+>	Button: BrouetteDeplacer
+>	Button: StockpileAcceptNone
+>	Button: StockpileAcceptAll
+>		
+>	Submenu: StockpileExclusivityHub
+>		Hole
+>		Button: ExclusionWood
+>		Button: ExclusionStone
+>		Button: ExclusionIron
+>		Button: ExclusionOrangeCrystal
+>		Button: ExclusionPlant
+>		Hole
+>		
+>		Button: ExclusionPlank
+>		Button: ExclusionBrick
+>		Button: ExclusionIronIngot
+>		Button: ExclusionGlass
+>		Button: ExclusionRope
+>		Button: ExclusionFabric
+>		Button: ExclusionCog
+>		Button: ExclusionBomb
+>
+>		Hole
+>		Button: ExclusionSentinelWard
+>		Button: ExclusionHealingWard
+>		Button: ExclusionLanternWard
+>		Button: ExclusionPylonWard
+>		Button: ExclusionCaptureWard
+>		Button: ExclusionTrap
+>		Button: ExclusionExplosiveBarrel
+>		Hole
+>	End
+>	
+>	Hole
+>	Hole
+>	Hole
+>	Hole
+>
+>MENU Project	
+@FIN
+@BLOC 2
+<				Menu: New Task
+>				Menu: New Task
+>			Else: Brouette
+>				If: Condition_ActorIsMine
+>					Menu: BrouetteAnywhere
+>				End
+@FIN
+@BLOC 3
+<		End		
+<	Else: Palette
+>		End		
+>	Else: Brouette
+>		If: Condition_ActorIsMine
+>			Menu: BrouetteAnywhere
+>		End
+>	Else: Palette
+@FIN
+@FICHIER Info/Languages/English/language.csv
+@BLOC 1
+@DEJA ##gamemenu_brouette_deplacer,
+<##gamemenu_stockpilewheel_acceptnone_text,Bricktrons will ignore this stockpile,
+>##gamemenu_stockpilewheel_acceptnone_text,Bricktrons will ignore this stockpile,
+>##gamemenu_brouette_deplacer,Move,
+>##gamemenu_brouette_deplacer_text,Choose a new spot for the wheelbarrow (left click). A worker will push it there.,
+@FIN
+@FICHIER Info/Languages/French/language.csv
+@BLOC 1
+@DEJA ##gamemenu_brouette_deplacer,
+<##gamemenu_stockpilewheel_acceptnone_text,Vos Bricktrons ignoreront cette palette,
+>##gamemenu_stockpilewheel_acceptnone_text,Vos Bricktrons ignoreront cette palette,
+>##gamemenu_brouette_deplacer,Déplacer,
+>##gamemenu_brouette_deplacer_text,Choisir une nouvelle place pour la brouette (clic gauche). Un ouvrier va l'y pousser.,
+@FIN

@@ -18,8 +18,9 @@ using Brix.External.Factories.Templates;
 using HarmonyLib;
 using MoonSharp.Interpreter;
 using UnityEngine;
+using CastleStoryRework.AI;
 
-namespace CastleStoryRework.AI
+namespace CastleStoryRework.Magique
 {
     public static class FournaiseMagique
     {
@@ -56,7 +57,7 @@ namespace CastleStoryRework.AI
             StationDiag();
             if (!_productDone) try { _productDone = CreateProduct(); } catch (Exception e) { _productDone = true; Plugin.Log.LogError("[Fournaise magique] cristal purifié : " + e); }
             if (_productDone && !_repDone) try { _repDone = FixRepresentative(); } catch (Exception e) { _repDone = true; Plugin.Log.LogError("[Fournaise magique] représentant : " + e); }
-            Factory cur = Echelle.FindFactory("Blueprints");
+            Factory cur = Fabrique.FindFactory("Blueprints");
             if (cur == null || cur == _createdIn) return;
             try { if (Create()) _createdIn = cur; }
             catch (Exception e) { _fails++; Plugin.Log.LogError("[Fournaise magique] création impossible : " + e); }
@@ -64,7 +65,7 @@ namespace CastleStoryRework.AI
 
         static bool Create()
         {
-            Factory bpFactory = Echelle.FindFactory("Blueprints");
+            Factory bpFactory = Fabrique.FindFactory("Blueprints");
             var srcBpKey = new Factory.AssetKey("Blueprints", "Furnace");
             if (bpFactory == null || !Factory.Exist(srcBpKey)) return false;
             foreach (Factory.AssetKey k in bpFactory.AssetKeys) if (k.Name == Name) return true;
@@ -72,7 +73,7 @@ namespace CastleStoryRework.AI
             Brix.Game.Components.Blueprint sb = srcBp.GetComponent<Brix.Game.Components.Blueprint>();
             if (sb == null) throw new Exception("plan Furnace sans composant Blueprint");
             Factory.AssetKey srcResultKey = sb.BlueprintResult;
-            Factory resultFactory = Echelle.FindFactory(srcResultKey.Factory);
+            Factory resultFactory = Fabrique.FindFactory(srcResultKey.Factory);
             if (resultFactory == null || !Factory.Exist(srcResultKey)) return false;
 
             Factory.AssetKey resultKey = new Factory.AssetKey(srcResultKey.Factory, Name);
@@ -83,10 +84,10 @@ namespace CastleStoryRework.AI
                 Tint(result);
                 AddCrystals(result);
                 AllowProduct(result);
-                Echelle.Retag(result, resultFactory.name);
+                Fabrique.Retag(result, resultFactory.name);
                 resultKey = resultFactory.AddAsset<CloneTemplate>(result);
-                Echelle.EnsurePool(resultKey);
-                Echelle.FixNetworkId(result, resultKey);
+                Fabrique.EnsurePool(resultKey);
+                Fabrique.FixNetworkId(result, resultKey);
                 FactoryRegistrator.RegisterFactory(resultFactory);
             }
             GameObject bp = UnityEngine.Object.Instantiate(srcBp);
@@ -94,10 +95,10 @@ namespace CastleStoryRework.AI
             bp.GetComponent<Brix.Game.Components.Blueprint>().BlueprintResult = resultKey;
             Tint(bp);
             AddCrystals(bp);
-            Echelle.Retag(bp, bpFactory.name);
+            Fabrique.Retag(bp, bpFactory.name);
             Factory.AssetKey bpKey = bpFactory.AddAsset<CloneTemplate>(bp);
-            Echelle.EnsurePool(bpKey);
-            Echelle.FixNetworkId(bp, bpKey);
+            Fabrique.EnsurePool(bpKey);
+            Fabrique.FixNetworkId(bp, bpKey);
             FactoryRegistrator.RegisterFactory(bpFactory);
             Plugin.Log.LogInfo("[Fournaise magique] structure créée : plan " + bpKey + " → " + resultKey + " (copie de " + srcResultKey + ").");
             return true;
@@ -117,7 +118,7 @@ namespace CastleStoryRework.AI
                 if (_pureAdj == null) return;
                 string cap = r.BaseCapacity.GetPrintableDescription();
                 if (cap.Contains("PurifiedBlueCrystal")) return;
-                if (!Portail.DescSet(r.BaseCapacity, _pureAdj, 8)) return;
+                if (!Fabrique.DescSet(r.BaseCapacity, _pureAdj, 8)) return;
                 foreach (string m in new[] { "RegenerateDescriptionsWithExclusions", "ResetDescriptions" })
                 {
                     MethodInfo mi = AccessTools.Method(typeof(Brix.Game.Semantique.Recepteur), m);
@@ -197,7 +198,7 @@ namespace CastleStoryRework.AI
         static bool CreateProduct()
         {
             var src = new Factory.AssetKey("RawResources", "RawBlueCrystal");
-            Factory f = Echelle.FindFactory("RawResources");
+            Factory f = Fabrique.FindFactory("RawResources");
             if (f == null || !Factory.Exist(src)) return false;
             if (Factory.Exist(ProductKey)) return true;
             GameObject go = UnityEngine.Object.Instantiate(Factory.Peek(src));
@@ -219,10 +220,10 @@ namespace CastleStoryRework.AI
             }
             go.transform.localScale = go.transform.localScale * 0.85f;   // un peu plus petit : cristal taillé
             int changed = Redescribe(go);
-            Echelle.Retag(go, f.name);
+            Fabrique.Retag(go, f.name);
             Factory.AssetKey key = f.AddAsset<CloneTemplate>(go);
-            Echelle.EnsurePool(key);
-            Echelle.FixNetworkId(go, key);
+            Fabrique.EnsurePool(key);
+            Fabrique.FixNetworkId(go, key);
             FactoryRegistrator.RegisterFactory(f);
             Plugin.Log.LogInfo("[Fournaise magique] objet « cristal purifié » créé : " + key + " (description remplacée dans " + changed + " composant(s)).");
             DescribeProduct(key);
@@ -256,7 +257,7 @@ namespace CastleStoryRework.AI
                         string before = Traverse.Create(d).Method("GetPrintableDescription").GetValue<string>();
                         // on garde les autres propriétés (encombrement, granulaire, stockage…) : ajout du cristal purifié,
                         // puis retrait du cristal bleu
-                        if (!Portail.DescSet(d, pur, 1)) continue;
+                        if (!Fabrique.DescSet(d, pur, 1)) continue;
                         object blue = AccessTools.Field(adj, "blueCrystal").GetValue(null);
                         foreach (MethodInfo rm in descType.GetMethods())
                             if (rm.Name == "Remove" && rm.GetParameters().Length == 1 && rm.GetParameters()[0].ParameterType.IsAssignableFrom(blue.GetType()))

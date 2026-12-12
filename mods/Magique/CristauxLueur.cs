@@ -7,8 +7,9 @@ using System;
 using System.Collections.Generic;
 using Brix.Engine;
 using UnityEngine;
+using CastleStoryRework.AI;
 
-namespace CastleStoryRework.AI
+namespace CastleStoryRework.Magique
 {
     public class CristauxLueur : MonoBehaviour
     {

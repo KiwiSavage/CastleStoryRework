@@ -10,8 +10,9 @@ using System;
 using System.Reflection;
 using Brix.Game.AI;
 using HarmonyLib;
+using CastleStoryRework.AI;
 
-namespace CastleStoryRework.AI
+namespace CastleStoryRework.Magique
 {
     public static class Cristaux
     {

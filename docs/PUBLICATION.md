@@ -1,10 +1,18 @@
 # Publication des mods
 
-Trois paquets : **CastleStoryRework_AI**, **CastleStoryRework_Perf**, **CastleStoryRework_Diag**, publiés sur
+Cinq paquets : **CastleStoryRework_AI**, **CastleStoryRework_Logistique**, **CastleStoryRework_Magique**,
+**CastleStoryRework_Perf**, **CastleStoryRework_Diag**, publiés sur
 Thunderstore (communauté `castle-story`), GitHub Releases et Nexus Mods (https://www.nexusmods.com/games/castlestory).
 Toutes les plateformes renvoient les bugs vers un seul endroit : les issues GitHub
-(modèles dans `.github/ISSUE_TEMPLATE/`). Les étiquettes `mod: IA`, `mod: Perf` et `mod: Diag` sont posées
-automatiquement d'après la réponse « Mod » du formulaire (`.github/workflows/etiquettes.yml`).
+(modèles dans `.github/ISSUE_TEMPLATE/`). Les étiquettes `mod: IA`, `mod: Logistique`, `mod: Magique`, `mod: Perf` et
+`mod: Diag` sont posées automatiquement d'après la réponse « Mod » du formulaire (`.github/workflows/etiquettes.yml`) ;
+elles doivent exister dans le dépôt (Issues > Labels), sinon `gh issue edit` échoue.
+
+**Dépendances (depuis IA 0.41.0).** Logistique (échelles, brouette) et Magique (cristal bleu, fournaise, portails)
+dépendent de l'IA : `[BepInDependency("fr.ben.castlestoryrework.ai")]` dans le code et
+`KiwiSavage-CastleStoryRework_AI-<version>` dans leur `manifest.json` (le préfixe doit être l'équipe Thunderstore,
+`THUNDERSTORE_NAMESPACE`). Publier l'IA **avant** eux quand la version requise change ; `Construire-Paquets.ps1` refuse
+un paquet dont la dépendance ne correspond pas à `Plugin.Version` de l'IA.
 
 ## Contenu d'un paquet (`mods/<Mod>/publication/`)
 
@@ -20,8 +28,9 @@ La DLL `CastleStoryRework.<Mod>.dll` est ajoutée à la construction (`outils\Co
 ## Construire les paquets
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File outils\Construire-Paquets.ps1            # les trois mods
+powershell -ExecutionPolicy Bypass -File outils\Construire-Paquets.ps1            # les cinq mods
 powershell -ExecutionPolicy Bypass -File outils\Construire-Paquets.ps1 -Mod AI -SansCompiler
+powershell -ExecutionPolicy Bypass -File outils\Construire-Paquets.ps1 -Mod Logistique,Magique   # compile l'IA d'abord
 ```
 
 Le script compile en Release, lit `Plugin.Version` et refuse de construire si le manifest ou la première entrée du
@@ -50,7 +59,8 @@ un fichier inattendu se trouve dans `publication/`. Il ne publie rien. Résultat
 
 **Ensuite, à chaque sortie : la release GitHub déclenche tout** (`.github/workflows/publier.yml`)
 1. `Construire-Paquets.ps1 -Mod <Mod>`.
-2. Créer la release avec le tag `ia-v<version>`, `perf-v<version>` ou `diag-v<version>`, le texte de
+2. Créer la release avec le tag `ia-v<version>`, `logistique-v<version>`, `magique-v<version>`, `perf-v<version>` ou
+   `diag-v<version>`, le texte de
    `notes-de-version.md` et, en pièces jointes, les deux zips et `SHA256SUMS.txt` (page Releases de GitHub, ou
    `gh release create ia-v0.40.0 dist\CastleStoryRework_AI-0.40.0-*.zip dist\SHA256SUMS.txt --notes-file dist\AI\notes-de-version.md`).
 3. À la publication de la release, le workflow vérifie les empreintes et la version du manifest, publie le zip
@@ -67,7 +77,7 @@ sautée ; si la variable est remplie mais le secret absent, le job échoue avec 
 | `THUNDERSTORE_TOKEN` | secret | jeton du compte de service Thunderstore |
 | `NEXUSMODS_API_KEY` | secret | clé d'API Nexus |
 | `THUNDERSTORE_NAMESPACE` | variable | nom de l'équipe Thunderstore (vide = étape Thunderstore sautée) |
-| `NEXUS_FILE_ID_AI`, `_PERF`, `_DIAG` | variables | identifiant du fichier Nexus de chaque mod (vide = étape Nexus sautée) |
+| `NEXUS_FILE_ID_AI`, `_LOGISTIQUE`, `_MAGIQUE`, `_PERF`, `_DIAG` | variables | identifiant du fichier Nexus de chaque mod (vide = étape Nexus sautée) |
 
 Les jetons ne vont jamais dans le dépôt ni dans un fichier local suivi par git.
 
@@ -107,4 +117,4 @@ Pour chaque mod publié :
   dans la communauté). Option : publier notre copie
   (`mods/ConfigManager`, LGPL, noms français) comme 4ᵉ paquet avec le lien vers ses sources.
 - Sauvegardes : comportement d'une partie contenant des objets `Csr*` (échelles, brouettes, cristaux, portails) chargée
-  sans le mod IA — à tester, puis à préciser dans le README.
+  sans Logistique ou sans Magique (IA seule) — à tester, puis à préciser dans les README.

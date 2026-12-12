@@ -19,10 +19,14 @@
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File outils\Construire-Paquets.ps1
   powershell -ExecutionPolicy Bypass -File outils\Construire-Paquets.ps1 -Mod AI -SansCompiler
+  powershell -ExecutionPolicy Bypass -File outils\Construire-Paquets.ps1 -Mod Logistique,Magique
+
+  Logistique et Magique dépendent du plugin IA : leur compilation compile d'abord l'IA (référence à sa DLL), et leur
+  manifest doit dépendre de KiwiSavage-CastleStoryRework_AI-<version de l'IA dans Plugin.cs>.
 #>
 param(
-    [ValidateSet('AI', 'Perf', 'Diag')]
-    [string[]] $Mod = @('AI', 'Perf', 'Diag'),
+    [ValidateSet('AI', 'Perf', 'Diag', 'Logistique', 'Magique')]
+    [string[]] $Mod = @('AI', 'Perf', 'Diag', 'Logistique', 'Magique'),
     [switch] $SansCompiler,
     [string] $GameDir
 )
@@ -124,6 +128,13 @@ function Markdown-Vers-BBCode([string] $md) {
 
 if (-not (Test-Path $Dist)) { New-Item -ItemType Directory -Path $Dist | Out-Null }
 
+# Mods qui dépendent du plugin IA (référence à sa DLL, dépendance Thunderstore) ; l'IA est traitée en premier.
+$DependantsIA = @('Logistique', 'Magique')
+$Mod = @($Mod | Sort-Object { if ($_ -eq 'AI') { 0 } else { 1 } })
+$VersionIA = $null
+if ((Lire-Texte (Join-Path $Racine 'mods\AI\Plugin.cs')) -match 'const\s+string\s+Version\s*=\s*"([^"]+)"') { $VersionIA = $Matches[1] }
+$IACompilee = $false
+
 foreach ($m in $Mod) {
     Write-Host "=== $m ===" -ForegroundColor Cyan
     $dossierMod = Join-Path $Racine "mods\$m"
@@ -134,13 +145,21 @@ foreach ($m in $Mod) {
 
     # 1. Compilation
     if (-not $SansCompiler) {
-        $arguments = @('build', $csproj, '-c', 'Release', '-nologo', '-v', 'q')
-        if ($GameDir) {
-            # Le csproj attend une barre finale ; doublée pour que PowerShell 5.1 ne la lise pas comme \" .
-            $arguments += "-p:GameDir=$($GameDir.TrimEnd('\', '/'))\\"
+        $aCompiler = @($csproj)
+        # Logistique et Magique référencent mods\AI\bin\Release\CastleStoryRework.AI.dll : la compiler d'abord.
+        if ($m -in $DependantsIA -and -not $IACompilee) { $aCompiler = @((Join-Path $Racine 'mods\AI\CastleStoryRework.AI.csproj'), $csproj) }
+        $echec = $false
+        foreach ($projet in $aCompiler) {
+            $arguments = @('build', $projet, '-c', 'Release', '-nologo', '-v', 'q')
+            if ($GameDir) {
+                # Le csproj attend une barre finale ; doublée pour que PowerShell 5.1 ne la lise pas comme \" .
+                $arguments += "-p:GameDir=$($GameDir.TrimEnd('\', '/'))\\"
+            }
+            & dotnet @arguments
+            if ($LASTEXITCODE -ne 0) { $echec = $true; break }
+            if ($projet -like '*CastleStoryRework.AI.csproj') { $IACompilee = $true }
         }
-        & dotnet @arguments
-        if ($LASTEXITCODE -ne 0) { Ajouter-Erreur "$m : la compilation a échoué"; continue }
+        if ($echec) { Ajouter-Erreur "$m : la compilation a échoué"; continue }
     }
     if (-not (Test-Path -LiteralPath $dll)) { Ajouter-Erreur "$m : DLL introuvable ($dll)"; continue }
     # Avec -SansCompiler, la DLL pourrait dater d'avant la dernière modification du code (donc d'une autre version).
@@ -179,6 +198,13 @@ foreach ($m in $Mod) {
     if ($null -eq $manifeste.dependencies) { Ajouter-Erreur "$m : dependencies absent du manifest" }
     foreach ($dep in @($manifeste.dependencies)) {
         if ($dep -notmatch '^[A-Za-z0-9_]+-[A-Za-z0-9_]+-\d+\.\d+\.\d+$') { Ajouter-Erreur "$m : dépendance « $dep » mal formée (Auteur-Nom-X.Y.Z)" }
+    }
+    if ($m -in $DependantsIA) {
+        $depIA = @($manifeste.dependencies) | Where-Object { $_ -like '*-CastleStoryRework_AI-*' }
+        if (-not $depIA) { Ajouter-Erreur "$m : le manifest doit dépendre de CastleStoryRework_AI" }
+        elseif ($VersionIA -and ($depIA -notlike "*-CastleStoryRework_AI-$VersionIA")) {
+            Ajouter-Erreur "$m : dépendance « $depIA », alors que l'IA est en $VersionIA (Plugin.cs) : publier l'IA d'abord ou corriger le manifest"
+        }
     }
 
     $changelog = Lire-Texte (Join-Path $pub 'CHANGELOG.md')

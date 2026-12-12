@@ -17,7 +17,7 @@ namespace CastleStoryRework.AI
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "fr.ben.castlestoryrework.ai";
-        public const string Version = "0.40.1";
+        public const string Version = "0.41.0";
 
         internal static ConfigEntry<float> IdleResetSeconds;
         internal static ConfigEntry<int> CrowdPenalty;
@@ -27,7 +27,7 @@ namespace CastleStoryRework.AI
         internal static ConfigEntry<float> TaskLoyalty;
         internal static ConfigEntry<bool> KnowledgeReactive;
         internal static ConfigEntry<float> KnowledgeMinDelay;
-        internal static ConfigEntry<bool> SuperpositionsActives;
+        public static ConfigEntry<bool> SuperpositionsActives;
         internal static ConfigEntry<int> KnowledgeMaxWaitTicks;
         internal static ConfigEntry<bool> SampleSelector;
         internal static ConfigEntry<int> ImproveMaxSearch;
@@ -53,15 +53,6 @@ namespace CastleStoryRework.AI
         internal static ConfigEntry<float> PrioritizeAttackers;
         internal static ConfigEntry<int> ContinuityBonus;
         internal static ConfigEntry<float> ContinuityRadius;
-        internal static ConfigEntry<bool> LadderEnabled;
-        internal static ConfigEntry<float> LadderClimbSpeed;
-        internal static ConfigEntry<bool> LadderPassable;
-        internal static ConfigEntry<bool> BlueCrystals;
-        internal static ConfigEntry<float> BlueCrystalThreshold;
-        internal static ConfigEntry<int> BlueCrystalDepth;
-        internal static ConfigEntry<bool> CrystalGlow;
-        internal static ConfigEntry<int> EnemyCrystalLevel;
-        internal static ConfigEntry<int> PurifyCost, PortalCrystals, PortalStones;
         internal static ConfigEntry<int> ProjectCap;
         internal static ConfigEntry<bool> ReservedPallets;
         internal static ConfigEntry<bool> SmoothPaths;
@@ -119,13 +110,14 @@ namespace CastleStoryRework.AI
                 "(ce que faisait le patch d'octets de la DLL). Jeu d'origine : désactivé (sélecteur « First », sans vérifier l'accès).");
             SuperpositionsActives = Config.Bind("Fichiers du jeu (en memoire)", "Actives", true,
                 "Applique en mémoire, au chargement, les modifications des scripts Lua, du Livre et des langues " +
-                "(liste des tâches, nouveau chantier, vitesse x4, échelle, cristal bleu, budgets de chemins…). " +
+                "(liste des tâches, nouveau chantier, vitesse x4, budgets de chemins…), pour ce plugin ET pour les plugins " +
+                "Logistique et Magique s'ils sont installés (échelle, brouette, cristal bleu…). " +
                 "Les fichiers du jeu sur le disque ne sont pas modifiés. Un fichier déjà patché par Appliquer-Patchs.ps1 est reconnu. " +
-                "false = fichiers du jeu d'origine, et rien n'est publié pour eux dans le Lua : ni recette/ressource de la fournaise " +
-                "magique (CsrOperableType), ni noms de chantiers (Project.CsrSummary, CsrSpeedLabel, icônes), ni commandes de menu " +
-                "(Déplacer la brouette, garder le cristal bleu/purifié), ni copie du plan de l'abri. Échelle, portail, fournaise et " +
-                "abri restent créés (pour charger une sauvegarde qui en contient) mais n'apparaissent plus dans les menus. " +
-                "Nécessite de relancer le jeu.");
+                "false = fichiers du jeu d'origine, et rien n'est publié pour eux dans le Lua : ni noms de chantiers " +
+                "(Project.CsrSummary, CsrSpeedLabel, icônes), ni, avec Logistique et Magique, recette de la fournaise magique " +
+                "(CsrOperableType), commandes de menu (Déplacer la brouette, garder le cristal bleu/purifié) ou copie du plan de l'abri. " +
+                "Les structures de ces plugins restent créées (pour charger une sauvegarde qui en contient) mais n'apparaissent " +
+                "plus dans les menus. Nécessite de relancer le jeu.");
             NewBuildEachTime = Config.Bind("Construction", "NouveauChantierAChaqueFois", true,
                 "Les boutons Blocs / Structures / Blueprints créent un NOUVEAU chantier au lieu de revenir au dernier " +
                 "chantier Bâtir utilisé (InputModeController : UIGameObserver.projects.LastSelectedBuild). " +
@@ -237,30 +229,6 @@ namespace CastleStoryRework.AI
             EmptyProjectDelay = Config.Bind("Chantiers", "SupprimerVidesApresSecondes", 20f,
                 "Un chantier Bâtir qui n'a plus aucun plan à construire (terminé, ou créé sans rien poser) et qui n'est pas " +
                 "sélectionné est supprimé après ce délai ; ses ouvriers redeviennent libres. 0 = jamais (jeu d'origine).");
-            LadderEnabled = Config.Bind("Echelle", "Activer", true,
-                "Ajoute la structure « Échelle » (menu Structures, à poser contre un mur). À côté d'une échelle, " +
-                "un Bricktron peut grimper même en portant des matériaux. Tous les joueurs d'une partie multijoueur doivent avoir le même réglage.");
-
-            BlueCrystals = Config.Bind("Cristaux", "CristauxBleus", true,
-                "Fait apparaître des filons de cristal bleu en profondeur quand on creuse (prévu par le studio, désactivé dans le jeu). " +
-                "Tous les joueurs d'une partie multijoueur doivent avoir le même réglage.");
-            PortalCrystals = Config.Bind("Cristaux", "PortailCristauxPurifies", 2, "Cristaux purifiés pour construire un portail.");
-            PortalStones = Config.Bind("Cristaux", "PortailBlocsDePierre", 2, "Blocs de pierre pour construire un portail (0 = aucun).");
-            PurifyCost = Config.Bind("Cristaux", "CristauxParPurification", 4,
-                "Nombre de cristaux bleus pour 1 cristal purifié à la fournaise magique.");
-            EnemyCrystalLevel = Config.Bind("Cristaux", "NiveauEnnemiCristal", 2,
-                "Les ennemis de ce niveau ou plus (apparence violette) lâchent du cristal bleu au lieu de pierre à leur mort.");
-            CrystalGlow = Config.Bind("Cristaux", "Lueur", true,
-                "Halo et lumière bleus sur les palettes qui contiennent du cristal bleu ou purifié (comme le soufre).");
-            BlueCrystalDepth = Config.Bind("Cristaux", "Profondeur", 20,
-                "Les filons de cristal bleu apparaissent dans ce nombre de couches sous la surface rocheuse (jeu : 10). 0 = réglage du jeu.");
-            BlueCrystalThreshold = Config.Bind("Cristaux", "Seuil", 0f,
-                "Rareté des filons : 0 = valeur du plugin (0,62, filons visibles dans les falaises ; le jeu : 0,715). Plus bas = plus de cristaux, plus haut = moins.");
-            LadderPassable = Config.Bind("Echelle", "CasesTraversables", false,
-                "Rend les cases de l'échelle traversables (ancien comportement). Désactivé : on ne marche pas dans l'échelle, ce qui évite de tomber du haut du mur quand la colonne dépasse.");
-            LadderClimbSpeed = Config.Bind("Echelle", "VitesseEscalade", 2f,
-                "Le long d'une échelle, les Bricktrons grimpent ce nombre de fois plus vite (1 = comme un mur).");
-
             var h = new Harmony(Guid);
             try { Superpositions.Installer(h); }
             catch (Exception e) { Logger.LogError("Superpositions : installation échouée : " + e); }
@@ -325,27 +293,11 @@ namespace CastleStoryRework.AI
                 Logger.LogInfo("Patch OK : rangement des armes (remplissage des râteliers, choix du râtelier pour un kit)");
             }
             catch (Exception e) { Logger.LogError("Rangement des armes : patch échoué : " + e.Message); }
-            try { Cristaux.Init(h); } catch (Exception e) { Logger.LogError("Cristaux : patch échoué : " + e.Message); }
-            // v0.33 : plus de lueur sur le terrain (jeu ralenti) ; la lueur est sur les palettes (PaletteCristaux)
             try { Minage.Init(h); } catch (Exception e) { Logger.LogError("Minage : patch échoué : " + e.Message); }
             try { Portage.Init(h); } catch (Exception e) { Logger.LogError("Portage : patch échoué : " + e.Message); }
-            try { Brouette.Init(h); } catch (Exception e) { Logger.LogError("Brouette : patch échoué : " + e.Message); }
-            try { FournaiseMagique.Init(h); } catch (Exception e) { Logger.LogError("Fournaise magique : patch échoué : " + e.Message); }
-            if (LadderEnabled.Value)
-            {
-                try
-                {
-                    h.Patch(AccessTools.Method(typeof(SearchPathRequest.BranchEvaluator), "CanCross"),
-                        postfix: new HarmonyMethod(typeof(Echelle).GetMethod("CanCrossPostfix")));
-                    h.Patch(AccessTools.PropertyGetter(typeof(Locomotion4), "CanClimb"),
-                        postfix: new HarmonyMethod(typeof(Echelle).GetMethod("CanClimbPostfix")));
-                    Logger.LogInfo("Patch OK : échelle (grimper chargé le long d'une échelle)");
-                    EchelleChemin.Init(h);
-                    gameObject.AddComponent<EchelleChemin>();
-                    Logger.LogInfo("Patch OK : échelles utilisables (liens de chemin + montée/descente)");
-                }
-                catch (Exception e) { Logger.LogError("Échelle : patch échoué : " + e.Message); }
-            }
+            // 0.41.0 : échelles et brouette (plugin Logistique), cristal bleu, fournaise magique et portail (plugin Magique)
+            // ne sont plus dans ce plugin ; ils s'y branchent par LiensChemin, Icones, Portage.MainsVides, Minage.Bruts,
+            // Fabrique et Superpositions.Enregistrer.
             try
             {
                 MethodInfo toggle = Vitesse.Init();
@@ -571,9 +523,24 @@ namespace CastleStoryRework.AI
             catch (Exception e) { Logger.LogError("Patch échoué " + target.Name + " : " + e.Message); }
         }
 
+        // 0.41.0 : Start() vient après tous les Awake du Chainloader, la liste des plugins est donc complète.
+        // Une IA mise à jour seule ne charge plus le contenu déplacé dans Logistique et Magique : on le dit clairement.
+        void Start()
+        {
+            try
+            {
+                var infos = BepInEx.Bootstrap.Chainloader.PluginInfos;
+                if (!infos.ContainsKey("fr.ben.castlestoryrework.logistique"))
+                    Logger.LogWarning("Plugin Logistique absent : les échelles et brouettes des sauvegardes ne seront pas chargées. Installez CastleStoryRework_Logistique.");
+                if (!infos.ContainsKey("fr.ben.castlestoryrework.magique"))
+                    Logger.LogWarning("Plugin Magique absent : les cristaux, la fournaise magique et les portails des sauvegardes ne seront pas chargés. Installez CastleStoryRework_Magique.");
+            }
+            catch (Exception e) { Logger.LogWarning("Vérification des plugins Logistique/Magique impossible : " + e.Message); }
+        }
+
         void Update()
         {
-            Echelle.Tick();
+            Fabrique.Tick();
             if (Input.GetKeyDown(KeyCode.F9)) LogCarryCapacity();
             float secs = IdleResetSeconds.Value;
             if (secs <= 0f) return;

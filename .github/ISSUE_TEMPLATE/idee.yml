@@ -9,6 +9,8 @@ body:
       label: Mod
       options:
         - IA (CastleStoryRework.AI)
+        - Logistique (CastleStoryRework.Logistique)
+        - Magique (CastleStoryRework.Magique)
         - Perf (CastleStoryRework.Perf)
         - Diag (CastleStoryRework.Diag)
         - Nouveau / New

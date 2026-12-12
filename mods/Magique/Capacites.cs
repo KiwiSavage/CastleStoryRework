@@ -10,8 +10,9 @@ using Brix.External.Factories;
 using Brix.Game.Semantique;
 using HarmonyLib;
 using UnityEngine;
+using CastleStoryRework.AI;
 
-namespace CastleStoryRework.AI
+namespace CastleStoryRework.Magique
 {
     public static class Capacites
     {
@@ -39,7 +40,7 @@ namespace CastleStoryRework.AI
             {
                 if (!Adjs()) return;
                 int n = 0;
-                if (!_prefabsDone && Echelle.FindFactory("Blueprints") != null)
+                if (!_prefabsDone && Fabrique.FindFactory("Blueprints") != null)
                 {
                     _prefabsDone = true;
                     foreach (Factory f in Factory.GetFactories())
@@ -73,8 +74,8 @@ namespace CastleStoryRework.AI
             string d = r.BaseCapacity.GetPrintableDescription();
             int orange = Qty(d, "OrangeCrystal"), brim = Qty(d, "PurifiedBrimstone");
             bool changed = false;
-            if (orange > 0 && Qty(d, "BlueCrystal") <= 0 && Portail.DescSet(cap, _blue, orange)) changed = true;
-            if (brim > 0 && _pure != null && Qty(d, "PurifiedBlueCrystal") <= 0 && Portail.DescSet(cap, _pure, brim)) changed = true;
+            if (orange > 0 && Qty(d, "BlueCrystal") <= 0 && Fabrique.DescSet(cap, _blue, orange)) changed = true;
+            if (brim > 0 && _pure != null && Qty(d, "PurifiedBlueCrystal") <= 0 && Fabrique.DescSet(cap, _pure, brim)) changed = true;
             if (changed)
                 foreach (string m in new[] { "RegenerateDescriptionsWithExclusions", "ResetDescriptions" })
                 {

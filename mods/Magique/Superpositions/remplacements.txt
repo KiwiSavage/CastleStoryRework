@@ -1,0 +1,200 @@
+# Blocs du plugin Magique appliqués EN MÉMOIRE aux fichiers du jeu (moteur : mods/AI/Superpositions.cs).
+# Fichier source, modifié à la main : vérifier après chaque modification avec  python outils\Generer-Superpositions.py
+# Format : @FICHIER <chemin>, puis des blocs @BLOC / lignes « < » (origine) et « > » (modifié) / @FIN.
+# @SANSFIN< ou @SANSFIN> : la dernière ligne du côté indiqué n'a pas de fin de ligne (fin du fichier).
+# @DEJA <texte> : bloc considéré comme appliqué si le texte est déjà présent. @TOUS : toutes les occurrences de l'ancre.
+# Les lignes sont sans fin de ligne : le plugin remet celle du fichier (CRLF ou LF).
+# Ordre d'application : IA, puis Logistique, puis Magique ; chaque plugin tout ou rien par fichier.
+@FICHIER Info/Lua/LUI/Menus/GameMenu.lua
+@BLOC 1
+<_m.mh.tunnelKeepBrimstone = h
+>_m.mh.tunnelKeepBrimstone = h
+>end
+>
+>--tunnel.options.KeepBlueCrystal [CastleStoryRework] (drapeau 8 = NE PAS garder le cristal bleu)
+>do
+>local h = MenuHandle.New()
+>h.Visible = ||Data.Project:IsSelectedOfTypeTunnel()
+>h.Icon = ||IconKeys._Raw_Blue_Crystal:Get64()
+>h.IconColor = ||White
+>h.IconSize = ||64
+>h.Label = ||"Garder le cristal bleu"
+>h.OnAction = function() if not UIGame.IsPaused() and Data.Project:IsSelectedOfTypeTunnel() then Data.Project:GetSelected():ToggleResourceTypeFlag(8) end end
+>h.hasHotkey = false
+>h.Highlight = function() if Data.Project:IsSelectedOfTypeTunnel() and not Data.Project:GetSelected():GetResourceTypeFlag(8) then return HighlightMode.All end return HighlightMode.None end
+>h.TooltipPath = ||{"Task", "Tunnel", "KeepBlueCrystal"}
+>h.onRefreshHighlight = Event.New()
+>
+>_m.onResourceTypeKeptChanged:AddListener(||h.onRefreshHighlight:Invoke())
+>_m.sh.tunnel.ev_onLoad:AddListener(function(m, sh) m.AddMenuHandleToggle(h, sh) end)
+>
+>_m.mg.projectContext:AddChild(h)
+>_m.mh.tunnelKeepBlueCrystal = h
+@FIN
+@BLOC 2
+<end
+<
+<-----
+>end
+>
+>--quarry.options.KeepBlueCrystal [CastleStoryRework] (drapeau 8 = NE PAS garder le cristal bleu)
+>do
+>local h = MenuHandle.New()
+>h.Visible = ||Data.Project:IsSelectedOfTypeQuarry()
+>h.Icon = ||IconKeys._Raw_Blue_Crystal:Get64()
+>h.IconColor = ||White
+>h.IconSize = ||64
+>h.Label = ||"Garder le cristal bleu"
+>h.OnAction = function() if not UIGame.IsPaused() and Data.Project:IsSelectedOfTypeQuarry() then Data.Project:GetSelected():ToggleResourceTypeFlag(8) end end
+>h.hasHotkey = false
+>h.Highlight = function() if Data.Project:IsSelectedOfTypeQuarry() and not Data.Project:GetSelected():GetResourceTypeFlag(8) then return HighlightMode.All end return HighlightMode.None end
+>h.TooltipPath = ||{"Task", "Quarry", "KeepBlueCrystal"}
+>h.onRefreshHighlight = Event.New()
+>
+>_m.onResourceTypeKeptChanged:AddListener(||h.onRefreshHighlight:Invoke())
+>_m.sh.quarry.ev_onLoad:AddListener(function(m, sh) m.AddMenuHandleToggle(h, sh) end)
+>
+>_m.mg.projectContext:AddChild(h)
+>_m.mh.quarryKeepBlueCrystal = h
+>end
+>
+>-----
+@FIN
+@FICHIER Info/Lua/LUI/Data/Data_Operable.lua
+@BLOC 1
+<		self._getSelectedType = selected and selected.type
+>		local csrType = selected and CsrOperableType and CsrOperableType(selected) -- [CastleStoryRework] fournaise magique
+>		if csrType and not Meta.Operable[csrType] then csrType = nil end
+>		self._getSelectedType = selected and (csrType or selected.type)
+@FIN
+@FICHIER Info/Lua/LUI/Meta/Meta_Operable.lua
+@BLOC 1
+<
+<return _t
+>
+>if CsrRecipeCristal then -- [CastleStoryRework] fournaise magique
+>_t:Add("CsrMagicFurnace", {
+>	Icon = ||(CsrIcon and CsrIcon("fournaise")) or IconKeys._Furnace:Get64(),
+>	Name = ||"Fournaise magique",
+>	Info = ||"Raffine le cristal bleu en cristal purifie. Se chauffe au soufre comme la fournaise.",
+>	Recipes = { CsrRecipeCristal },
+>})
+>end
+>
+>return _t
+@FIN
+@FICHIER Info/Lua/LUI/Meta/Meta_Recipe.lua
+@BLOC 1
+@SANSFIN<
+@SANSFIN>
+<
+<return _t
+>
+>if CsrRecipeCristal then _t:Add(CsrRecipeCristal, {Name = ||GetLocalized("##resource_purifiedbluecrystal"), Info = ||GetLocalized("##resource_purifiedbluecrystal_info"), Icon = ||(CsrIcon and CsrIcon("purifie")) or IconKeys._Raw_Blue_Crystal:Get64()}) end -- [CastleStoryRework]
+>
+>return _t
+@FIN
+@FICHIER Info/Lua/LUI/Meta/Meta_Resource.lua
+@BLOC 1
+@SANSFIN<
+@SANSFIN>
+<
+<return _t
+>
+>if CsrResourceCristal then _t:Add(CsrResourceCristal, {Name = ||GetLocalized("##resource_purifiedbluecrystal"), Info = ||GetLocalized("##resource_purifiedbluecrystal_info"), Icon = ||(CsrIcon and CsrIcon("purifie")) or IconKeys._Raw_Blue_Crystal:Get64(), StockpiledIcon = ||(CsrIcon and CsrIcon("purifie")) or IconKeys._Stockpiled_Raw_Blue_Crystal:Get64()}) end -- [CastleStoryRework]
+>
+>return _t
+@FIN
+@FICHIER Info/Lua/LUI/Meta/Meta_Structure.lua
+@BLOC 1
+<_t.Add(AssetKey.New("Blueprints", "CaptureWard"),			{ Name = ||GetLocalized("##gamemenu_constructionwheel_captureward"),			Icon = ||IconKeys._Capture_Stone:Get64(),		Hotkey = "project_Capture",	groupId = 5 })
+>_t.Add(AssetKey.New("Blueprints", "CaptureWard"),			{ Name = ||GetLocalized("##gamemenu_constructionwheel_captureward"),			Icon = ||IconKeys._Capture_Stone:Get64(),		Hotkey = "project_Capture",	groupId = 5 })
+>_t.Add(AssetKey.New("Blueprints", "CsrPortail"),			{ Name = ||"Portail",										Icon = ||(CsrIcon and CsrIcon("portail")) or IconKeys._Crystal_Blue:Get64(),				Hotkey = "",	groupId = 5 }) -- [CastleStoryRework] portail
+@FIN
+@BLOC 2
+<_t.Add(AssetKey.New("Blueprints", "Furnace"),				{ Name = ||GetLocalized("##gamemenu_constructionwheel_furnace"),				Icon = ||IconKeys._Furnace:Get64(),				Hotkey = "project_Furnace",	groupId = 2 })
+>_t.Add(AssetKey.New("Blueprints", "Furnace"),				{ Name = ||GetLocalized("##gamemenu_constructionwheel_furnace"),				Icon = ||IconKeys._Furnace:Get64(),				Hotkey = "project_Furnace",	groupId = 2 })
+>_t.Add(AssetKey.New("Blueprints", "CsrFournaiseMagique"),	{ Name = ||"Fournaise magique",								Icon = ||(CsrIcon and CsrIcon("fournaise")) or IconKeys._Furnace:Get64(),				Hotkey = "",	groupId = 2 }) -- [CastleStoryRework] fournaise magique
+@FIN
+@FICHIER Info/Livre/PieMenu_Buttons.txt
+@BLOC 1
+<
+<	BUTTON ExclusionPlant
+>
+>	BUTTON ExclusionBlueCrystal
+>	Name : ##gamemenu_stockpilewheel_bluecrystal
+>	Effect: Event_Stockpile_Exclude_BlueCrystal
+>	Condition : Condition_CanChangeSettings
+>	Icon : _Raw_Blue_Crystal
+>	Tooltip : ##gamemenu_stockpilewheel_bluecrystal_text
+>	
+>	BUTTON ExclusionPurifiedBlueCrystal
+>	Name : ##gamemenu_stockpilewheel_purifiedbluecrystal
+>	Effect: Event_Stockpile_Exclude_PurifiedBlueCrystal
+>	Condition : Condition_CanChangeSettings
+>	Icon : _Crystal_Blue
+>	Tooltip : ##gamemenu_stockpilewheel_purifiedbluecrystal_text
+>	
+>	BUTTON ExclusionPlant
+@FIN
+@FICHIER Info/Livre/PieMenu_Menus.txt
+@BLOC 1
+@TOUS
+@DEJA Button: ExclusionBlueCrystal
+<		Hole
+<		
+>		
+@FIN
+@BLOC 2
+@TOUS
+<		Button: ExclusionOrangeCrystal
+<		Button: ExclusionPlant
+>		Button: ExclusionOrangeCrystal
+>		Button: ExclusionBlueCrystal
+>		Button: ExclusionPurifiedBlueCrystal
+>		Button: ExclusionPlant
+@FIN
+@BLOC 3
+@TOUS
+<		Hole
+<		Button: ExclusionWood
+>		Button: ExclusionWood
+@FIN
+@FICHIER Info/Languages/English/language.csv
+@BLOC 1
+@DEJA ##resource_purifiedbluecrystal,
+<##gamemenu_stockpilewheel_bluecrystal_text,Only accept blue crystal,
+>##gamemenu_stockpilewheel_bluecrystal_text,Only accept blue crystal,
+>##task_keepbluecrystal_info,<color=#ffc50a>Keep Blue Crystal</color>\n\nBricktrons will bring back harvested blue crystal,
+>##resource_purifiedbluecrystal,Purified Crystal,
+>##resource_purifiedbluecrystal_info,Blue crystal refined in the magic furnace. Used to craft magical items and structures.,
+>##gamemenu_stockpilewheel_purifiedbluecrystal,Purified crystal,
+>##gamemenu_stockpilewheel_purifiedbluecrystal_text,Only accept purified crystal,
+@FIN
+@BLOC 2
+<##resource_bluecrystal_info,Is it making a come back??,
+>##resource_bluecrystal_info,Magic crystal mined deep underground. It is refined in the magic furnace.,
+@FIN
+@BLOC 3
+<##gamemenu_stockpilewheel_bluecrystal,Blue Crystal,
+>##gamemenu_stockpilewheel_bluecrystal,Blue crystal,
+@FIN
+@FICHIER Info/Languages/French/language.csv
+@BLOC 1
+@DEJA ##resource_purifiedbluecrystal,
+<##gamemenu_stockpilewheel_bluecrystal_text,Accepte seulement le cristal bleu,
+>##gamemenu_stockpilewheel_bluecrystal_text,Accepte seulement le cristal bleu,
+>##task_keepbluecrystal_info,<color=#ffc50a>Garder le cristal bleu</color>\n\nLes Bricktrons entreposeront le cristal bleu récolté,
+>##resource_purifiedbluecrystal,Cristal purifié,
+>##resource_purifiedbluecrystal_info,Cristal bleu raffiné dans la fournaise magique. Sert à fabriquer les objets et structures magiques.,
+>##gamemenu_stockpilewheel_purifiedbluecrystal,Cristal purifié,
+>##gamemenu_stockpilewheel_purifiedbluecrystal_text,Accepte seulement le cristal purifié,
+@FIN
+@BLOC 2
+<##resource_bluecrystal_info,Y revient-tu ou y revient-tu pas??,
+>##resource_bluecrystal_info,Cristal magique extrait des profondeurs. Il se raffine dans la fournaise magique.,
+@FIN
+@BLOC 3
+<##gamemenu_stockpilewheel_bluecrystal,Crystal Bleu,
+>##gamemenu_stockpilewheel_bluecrystal,Cristal bleu,
+@FIN

@@ -3,6 +3,18 @@
 Player-facing summary. Full technical log: `docs/CHANGELOG.md` in the GitHub repository.
 Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans le dépôt GitHub.
 
+## 0.41.0
+### Changed / Modifié
+- Ladders and wheelbarrows move to the new **Logistique** plugin; blue crystals, magic furnace and portals to the new
+  **Magique** plugin. Install them too to keep this content; their settings are copied from this plugin once.
+  Les échelles et brouettes passent dans le nouveau plugin **Logistique** ; cristaux bleus, fournaise magique et portails
+  dans le nouveau plugin **Magique**. Installez-les aussi pour garder ce contenu ; leurs réglages sont repris une fois.
+- If this plugin is updated alone, the log warns that ladders and wheelbarrows (Logistique) or crystals, magic furnace
+  and portals (Magique) of your saves will not be loaded. The old `[Echelle]` and `[Cristaux]` settings no longer do anything.
+  Si ce plugin est mis à jour seul, le journal prévient que les échelles et brouettes (Logistique) ou les cristaux,
+  la fournaise magique et les portails (Magique) de vos sauvegardes ne seront pas chargés. Les anciens réglages
+  `[Echelle]` et `[Cristaux]` n'ont plus d'effet.
+
 ## 0.40.1
 ### Fixed / Corrigé
 - With the "game files in memory" setting off, the mod no longer adds anything meant for the modified game files.

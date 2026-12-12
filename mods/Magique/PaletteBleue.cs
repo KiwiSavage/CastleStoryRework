@@ -14,8 +14,9 @@ using System.Reflection;
 using Brix.External.Factories;
 using HarmonyLib;
 using UnityEngine;
+using CastleStoryRework.AI;
 
-namespace CastleStoryRework.AI
+namespace CastleStoryRework.Magique
 {
     public static class PaletteBleue
     {
@@ -38,8 +39,9 @@ namespace CastleStoryRework.AI
                 var src = new Factory.AssetKey("ObjetsDynamiques", "Palette");
                 if (!_prefabDone && Factory.Exist(src)) { _prefabDone = true; int n = Patch(Factory.Peek(src)); Plugin.Log.LogInfo("[Palettes] modèle de palette : " + n + " affichage(s) du cristal ajouté(s)."); }
                 int live = 0;
+                Type brouette = Fabrique.TypeEntrePlugins("CastleStoryRework.Logistique.BrouetteObjet");   // null sans Logistique
                 foreach (Component d in UnityEngine.Object.FindObjectsOfType(_rdType))
-                    if (d != null && d.GetComponent<PaletteBleueMarqueur>() == null && d.GetComponent<BrouetteObjet>() == null && Patch(d.gameObject) > 0) live++;
+                    if (d != null && d.GetComponent<PaletteBleueMarqueur>() == null && (brouette == null || d.GetComponent(brouette) == null) && Patch(d.gameObject) > 0) live++;
                 if (live > 0) Plugin.Log.LogInfo("[Palettes] cristal en caisse ajouté à " + live + " palette(s) déjà posée(s).");
             }
             catch (Exception e) { _failed = true; Plugin.Log.LogWarning("[Palettes] caisse du cristal : " + e); }
@@ -131,30 +133,6 @@ namespace CastleStoryRework.AI
                 Plugin.Log.LogInfo("[Palettes] menu : commandes ajoutées : " + string.Join(", ", done.ToArray()) + ".");
             }
             catch (Exception e) { Plugin.Log.LogWarning("[Palettes] menu : " + (e.InnerException ?? e).Message); }
-        }
-
-        // objets de l'affichage de palette (tas, caisses, bâche) d'un contenant : la brouette les cache
-        internal static List<GameObject> DisplayTargets(GameObject go)
-        {
-            var res = new List<GameObject>();
-            try
-            {
-                if (_rdType == null) { _rdType = AccessTools.TypeByName("Brix.Game.Storage.RecepteurDisplay"); _deType = AccessTools.TypeByName("DisplayElement"); }
-                if (_rdType == null || _deType == null) return res;
-                if (_elements == null) _elements = AccessTools.Field(_rdType, "displayElements");
-                if (_target == null) _target = AccessTools.Field(_deType, "targetObject");
-                if (_dummy == null) _dummy = AccessTools.Field(_rdType, "defaultDummy");
-                foreach (Component rd in go.GetComponentsInChildren(_rdType, true))
-                {
-                    var list = _elements.GetValue(rd) as IList;
-                    if (list != null) foreach (object e in list) { var t = e == null ? null : _target.GetValue(e) as GameObject; if (t != null) res.Add(t); }
-                    object d = _dummy == null ? null : _dummy.GetValue(rd);
-                    GameObject g = d as GameObject ?? (d is Component ? ((Component)d).gameObject : null);
-                    if (g != null) res.Add(g);
-                }
-            }
-            catch { }
-            return res;
         }
 
         // objet « par défaut » de l'affichage de la palette (bâche montrée quand aucun élément ne correspond au contenu)

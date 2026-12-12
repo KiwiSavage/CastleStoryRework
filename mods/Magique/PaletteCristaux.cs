@@ -8,8 +8,9 @@ using System.Collections.Generic;
 using Brix.External.Factories;
 using Brix.Game.Semantique;
 using UnityEngine;
+using CastleStoryRework.AI;
 
-namespace CastleStoryRework.AI
+namespace CastleStoryRework.Magique
 {
     public class PaletteCristaux : MonoBehaviour
     {
@@ -29,7 +30,7 @@ namespace CastleStoryRework.AI
                 int found = 0, added = 0, noRec = 0;
                 foreach (Brix.Game.Storage.RecepteurDisplay d in FindObjectsOfType<Brix.Game.Storage.RecepteurDisplay>())
                 {
-                    if (d == null || d.GetComponentInParent<BrouetteObjet>() != null) continue;
+                    if (d == null || Fabrique.AParentAvecComposant(d, Fabrique.TypeEntrePlugins("CastleStoryRework.Logistique.BrouetteObjet"))) continue;
                     found++;
                     // v0.38.13 : le contenant peut être sur le parent de l'affichage
                     GameObject host = d.GetComponent<Recepteur>() != null ? d.gameObject : (d.GetComponentInParent<Recepteur>() != null ? d.GetComponentInParent<Recepteur>().gameObject : null);

@@ -16,11 +16,13 @@ using Brix.External.Factories;
 using Brix.External.Factories.Templates;
 using Brix.Game.AI;
 using Brix.Game.AI.Pathfinding;
+using Brix.Pathfinding;
 using Brix.Pathfinding.Test;
 using HarmonyLib;
 using UnityEngine;
+using CastleStoryRework.AI;
 
-namespace CastleStoryRework.AI
+namespace CastleStoryRework.Magique
 {
     public static class Portail
     {
@@ -40,7 +42,7 @@ namespace CastleStoryRework.AI
             if (Time.realtimeSinceStartup >= _nextScan) { _nextScan = Time.realtimeSinceStartup + 2f; try { Scan(); } catch (Exception e) { Plugin.Log.LogWarning("[Portail] réseau : " + e.Message); } }
             if (Time.realtimeSinceStartup < _next || _fails >= 5) return;
             _next = Time.realtimeSinceStartup + 1f;
-            Factory cur = Echelle.FindFactory("Blueprints");
+            Factory cur = Fabrique.FindFactory("Blueprints");
             if (cur == null || cur == _createdIn) return;
             try { if (Create()) _createdIn = cur; }
             catch (Exception e) { _fails++; Plugin.Log.LogError("[Portail] création impossible : " + e); }
@@ -48,15 +50,16 @@ namespace CastleStoryRework.AI
 
         static bool Create()
         {
-            Factory bpFactory = Echelle.FindFactory("Blueprints");
+            Factory bpFactory = Fabrique.FindFactory("Blueprints");
             var srcBpKey = new Factory.AssetKey("Blueprints", "KnightStatue");
             if (bpFactory == null || !Factory.Exist(srcBpKey)) return false;
             foreach (Factory.AssetKey k in bpFactory.AssetKeys) if (k.Name == Name) return true;
+            Fabrique.PreparerBois();   // 0.1.0 : bois commun, même sans le plugin Logistique (échelles)
             GameObject srcBp = Factory.Peek(srcBpKey);
             Brix.Game.Components.Blueprint sb = srcBp.GetComponent<Brix.Game.Components.Blueprint>();
             if (sb == null) throw new Exception("plan KnightStatue sans composant Blueprint");
             Factory.AssetKey srcResultKey = sb.BlueprintResult;
-            Factory resultFactory = Echelle.FindFactory(srcResultKey.Factory);
+            Factory resultFactory = Fabrique.FindFactory(srcResultKey.Factory);
             if (resultFactory == null || !Factory.Exist(srcResultKey)) return false;
 
             Factory.AssetKey resultKey = new Factory.AssetKey(srcResultKey.Factory, Name);
@@ -66,22 +69,22 @@ namespace CastleStoryRework.AI
                 result.name = Name;
                 Restyle(result);
                 result.AddComponent<PortailMarqueur>();
-                Echelle.Retag(result, resultFactory.name);
+                Fabrique.Retag(result, resultFactory.name);
                 resultKey = resultFactory.AddAsset<CloneTemplate>(result);
-                Echelle.EnsurePool(resultKey);
-                Echelle.FixNetworkId(result, resultKey);
+                Fabrique.EnsurePool(resultKey);
+                Fabrique.FixNetworkId(result, resultKey);
                 FactoryRegistrator.RegisterFactory(resultFactory);
-                try { Echelle.Dump("structure portail", result); } catch { }
+                try { Fabrique.Dump("structure portail", result); } catch { }
             }
             GameObject bp = UnityEngine.Object.Instantiate(srcBp);
             bp.name = Name;
             bp.GetComponent<Brix.Game.Components.Blueprint>().BlueprintResult = resultKey;
             Restyle(bp);
             SetCost(bp);
-            Echelle.Retag(bp, bpFactory.name);
+            Fabrique.Retag(bp, bpFactory.name);
             Factory.AssetKey bpKey = bpFactory.AddAsset<CloneTemplate>(bp);
-            Echelle.EnsurePool(bpKey);
-            Echelle.FixNetworkId(bp, bpKey);
+            Fabrique.EnsurePool(bpKey);
+            Fabrique.FixNetworkId(bp, bpKey);
             FactoryRegistrator.RegisterFactory(bpFactory);
             Plugin.Log.LogInfo("[Portail] structure créée : plan " + bpKey + " → " + resultKey + " (copie de " + srcResultKey + ").");
             return true;
@@ -101,35 +104,11 @@ namespace CastleStoryRework.AI
                 object desc = rec.BaseCapacity;
                 AccessTools.Method(desc.GetType(), "Clear").Invoke(desc, null);
                 // Description.Set(adj, n) ne modifie qu'un adjectif déjà présent : on l'ajoute d'abord (Set(adj))
-                if (!DescSet(desc, pur, Math.Max(1, Plugin.PortalCrystals.Value))) { Plugin.Log.LogWarning("[Portail] coût : méthodes Set introuvables."); return; }
-                if (Plugin.PortalStones.Value > 0) DescSet(desc, stone, Plugin.PortalStones.Value);
+                if (!Fabrique.DescSet(desc, pur, Math.Max(1, Plugin.PortalCrystals.Value))) { Plugin.Log.LogWarning("[Portail] coût : méthodes Set introuvables."); return; }
+                if (Plugin.PortalStones.Value > 0) Fabrique.DescSet(desc, stone, Plugin.PortalStones.Value);
                 Plugin.Log.LogInfo("[Portail] coût : " + before.Replace("\n", ", ") + " → " + rec.BaseCapacity.GetPrintableDescription().Replace("\n", ", "));
             }
             catch (Exception e) { Plugin.Log.LogWarning("[Portail] coût : " + (e.InnerException ?? e).Message); }
-        }
-
-        // Description : Add(adjectif) ajoute l'adjectif (quantité par défaut), Set(adjectif, n) règle la quantité
-        internal static bool DescSet(object desc, object adj, int qty)
-        {
-            MethodInfo add = null, set = null;
-            foreach (MethodInfo m in desc.GetType().GetMethods())
-            {
-                var ps = m.GetParameters();
-                if (ps.Length < 1 || !ps[0].ParameterType.IsAssignableFrom(adj.GetType())) continue;
-                if (ps.Length == 1 && (m.Name == "Add" || m.Name == "Set")) add = m;
-                else if (ps.Length == 2 && m.Name == "Set" && ps[1].ParameterType.IsPrimitive) set = m;
-            }
-            if (add == null || set == null)
-            {
-                var sb = new System.Text.StringBuilder("[Portail] méthodes de Description :");
-                foreach (MethodInfo m in desc.GetType().GetMethods())
-                    if (m.Name == "Set" || m.Name == "Add") { sb.Append(" " + m.Name + "("); foreach (var p in m.GetParameters()) sb.Append(p.ParameterType.Name + " "); sb.Append(")"); }
-                Plugin.Log.LogInfo(sb.ToString());
-                return false;
-            }
-            add.Invoke(desc, new[] { adj });
-            set.Invoke(desc, new[] { adj, Convert.ChangeType(qty, set.GetParameters()[1].ParameterType) });
-            return true;
         }
 
         // ---------------------------------------------------------------- apparence : arche + voile de cristal
@@ -159,16 +138,16 @@ namespace CastleStoryRework.AI
             var mesh = new Mesh { name = "CsrPortail" };
             mesh.SetVertices(v); mesh.SetNormals(n);
             var uv = new List<Vector2>(v.Count);
-            foreach (Vector3 k in unit) uv.Add(Echelle.MapUv(k));
+            foreach (Vector3 k in unit) uv.Add(Fabrique.MapUv(k));
             mesh.SetUVs(0, uv);
             mesh.subMeshCount = 2;
             mesh.SetTriangles(frame, 0); mesh.SetTriangles(core, 1);
             mesh.RecalculateBounds();
-            Echelle.Tangents(mesh);
+            Fabrique.Tangents(mesh);
             target.sharedMesh = mesh;
             _meshes.Add(mesh); _units[mesh] = unit;
             Renderer r = target.GetComponent<Renderer>();
-            if (r != null) r.sharedMaterials = new[] { Echelle.WoodMat ?? r.sharedMaterial, CrystalMat() ?? r.sharedMaterial };
+            if (r != null) r.sharedMaterials = new[] { Fabrique.Bois ?? r.sharedMaterial, CrystalMat() ?? r.sharedMaterial };
             foreach (Renderer o in go.GetComponentsInChildren<Renderer>(true))
             {
                 if (o == r) continue;
@@ -186,7 +165,7 @@ namespace CastleStoryRework.AI
             {
                 if (m == null) continue;
                 var uv = new List<Vector2>();
-                foreach (Vector3 k in _units[m]) uv.Add(Echelle.MapUv(k));
+                foreach (Vector3 k in _units[m]) uv.Add(Fabrique.MapUv(k));
                 m.SetUVs(0, uv);
             }
         }
@@ -257,7 +236,7 @@ namespace CastleStoryRework.AI
             var dirty = new HashSet<XYZ>(Links.Keys);
             foreach (XYZ k in links.Keys) dirty.Add(k);
             Links = links;
-            try { TestPathfinding tp = TestPathfinding.Instance; if (tp != null) foreach (XYZ d in dirty) tp.DirtyVoxels.Add(d); } catch { }
+            LiensChemin.MarquerSale(dirty);
             Plugin.Log.LogInfo("[Portail] réseau : " + Markers.Count + " portail(s), " + entries.Count + " entrée(s) praticable(s)" + (entries.Count >= 2 ? ", tous reliés." : " (il en faut 2 pour voyager)."));
         }
 
@@ -288,6 +267,21 @@ namespace CastleStoryRework.AI
         }
 
         // ---------------------------------------------------------------- passage
+        // 0.1.0 (Magique) : liens et passage par le point d'extension commun du plugin IA (LiensChemin, partagé avec les
+        // échelles du plugin Logistique). Ordre 10 : la téléportation est essayée avant le départ d'une montée d'échelle.
+        internal sealed class Source : SourceLiens
+        {
+            public override int Ordre { get { return 10; } }
+            public override bool Vide { get { return Links.Count == 0; } }
+            public override void Branches(TerrainPathNode noeud, TestTerrainLod lod, XYZ at)
+            {
+                List<XYZ> dests;
+                if (!Links.TryGetValue(at, out dests)) return;
+                for (int i = 0; i < dests.Count; i++) LiensChemin.AjouterBranche(noeud, lod, dests[i], Weight);
+            }
+            public override bool Demarrer(Locomotion4 l) { return TryTeleport(l); }
+        }
+
         static int _trips;
         static float _nextReport;
         internal static bool TryTeleport(Locomotion4 l)
@@ -347,7 +341,7 @@ namespace CastleStoryRework.AI
                 {
                     MeshFilter mf = r.GetComponent<MeshFilter>();
                     if (mf == null || mf.sharedMesh == null || mf.sharedMesh.name != "CsrPortail") continue;
-                    Material wood = Echelle.WoodMat, cr = Portail.CrystalMat();
+                    Material wood = Fabrique.Bois, cr = Portail.CrystalMat();
                     Material[] ms = r.sharedMaterials;
                     if (ms.Length == 2 && wood != null && cr != null && (ms[0] != wood || ms[1] != cr)) r.sharedMaterials = new[] { wood, cr };
                 }

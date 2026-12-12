@@ -1,4 +1,4 @@
-# Pose les étiquettes « mod: IA / Perf / Diag » d'après la réponse « Mod » des modèles de ticket
+# Pose les étiquettes « mod: IA / Logistique / Magique / Perf / Diag » d'après la réponse « Mod » des modèles de ticket
 # (un formulaire de ticket ne peut pas le faire seul).
 name: Étiquettes des tickets
 
@@ -23,6 +23,8 @@ jobs:
           MOD=$(printf '%s\n' "$CORPS" | awk '/^### Mod[[:space:]]*$/{f=1;next} /^### /{f=0} f')
           AJOUTS=()
           grep -q 'CastleStoryRework\.AI'   <<<"$MOD" && AJOUTS+=(--add-label "mod: IA")
+          grep -q 'CastleStoryRework\.Logistique' <<<"$MOD" && AJOUTS+=(--add-label "mod: Logistique")
+          grep -q 'CastleStoryRework\.Magique' <<<"$MOD" && AJOUTS+=(--add-label "mod: Magique")
           grep -q 'CastleStoryRework\.Perf' <<<"$MOD" && AJOUTS+=(--add-label "mod: Perf")
           grep -q 'CastleStoryRework\.Diag' <<<"$MOD" && AJOUTS+=(--add-label "mod: Diag")
           if [ ${#AJOUTS[@]} -gt 0 ]; then

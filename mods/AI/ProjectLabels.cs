@@ -19,7 +19,8 @@ namespace CastleStoryRework.AI
                 script.Globals.Set("CsrSpeedLabel", DynValue.NewCallback((ScriptExecutionContext c, CallbackArguments a) => DynValue.NewString(Vitesse.Label())));
                 script.Globals.Set("CsrLadderIcon", DynValue.NewCallback((ScriptExecutionContext c, CallbackArguments a) =>
                 {
-                    try { DynValue ud = UserData.Create(Echelle.Icon()); return ud.Type == DataType.UserData ? ud : DynValue.Nil; }
+                    // 0.41.0 : icône enregistrée par le plugin Logistique (nil sans lui : le Lua garde l'icône du jeu)
+                    try { Sprite sp = Icones.Get("echelle"); if (sp == null) return DynValue.Nil; DynValue ud = UserData.Create(sp); return ud.Type == DataType.UserData ? ud : DynValue.Nil; }
                     catch { return DynValue.Nil; }
                 }));
                 script.Globals.Set("CsrIcon", DynValue.NewCallback((ScriptExecutionContext c, CallbackArguments a) =>

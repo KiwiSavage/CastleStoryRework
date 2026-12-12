@@ -10,7 +10,8 @@
 *English: unofficial fan-made mods for **[Castle Story](https://store.steampowered.com/app/227860/Castle_Story/)
 v1.8.8** ([Sauropod Studio](https://store.steampowered.com/developer/sauropodstudio), abandoned since 2019): smarter
 Bricktrons, better performance, new content (ladders, wheelbarrows, magic crystals, portals). Each mod has an English
-README: [AI](mods/AI/publication/README.md) · [Perf](mods/Perf/publication/README.md) · [Diag](mods/Diag/publication/README.md).
+README (Logistique and Magique require AI): [AI](mods/AI/publication/README.md) · [Logistique](mods/Logistique/publication/README.md) ·
+[Magique](mods/Magique/publication/README.md) · [Perf](mods/Perf/publication/README.md) · [Diag](mods/Diag/publication/README.md).
 Bug reports in English are welcome.*
 
 ---
@@ -31,11 +32,14 @@ dans [Transparence](#transparence)). Il faut posséder Castle Story sur Steam ; 
 
 | | Mod | Pour qui | En bref |
 |---|---|---|---|
-| <img src="mods/AI/publication/icon.png" width="64"> | **[IA](mods/AI/publication/README.md)** | Tous les joueurs | Bricktrons qui se remettent au travail, choix des tâches selon la distance et l'accès, priorités ×10, Bricktrons bloqués détectés (F7), vitesses jusqu'à ×4. Nouveau contenu : **échelles**, **brouettes**, **cristaux bleus** et fournaise magique, **portails de téléportation**. |
+| <img src="mods/AI/publication/icon.png" width="64"> | **[IA](mods/AI/publication/README.md)** | Tous les joueurs | Bricktrons qui se remettent au travail, choix des tâches selon la distance et l'accès, priorités ×10, Bricktrons bloqués détectés (F7), vitesses jusqu'à ×4. Base des deux mods de contenu ci-dessous. |
+| <img src="mods/Logistique/publication/icon.png" width="64"> | **[Logistique](mods/Logistique/publication/README.md)** | Tous les joueurs (nécessite IA) | Nouveau contenu : **échelles** et demi-échelles qu'on grimpe chargé, **brouettes** et leur abri. |
+| <img src="mods/Magique/publication/icon.png" width="64"> | **[Magique](mods/Magique/publication/README.md)** | Tous les joueurs (nécessite IA) | Nouveau contenu : **cristaux bleus**, **fournaise magique**, **portails de téléportation**, palettes lumineuses. |
 | <img src="mods/Perf/publication/icon.png" width="64"> | **[Perf](mods/Perf/publication/README.md)** | Tous les joueurs | Moins de freezes et un chargement plus rapide, sans rien changer au gameplay : mémoire Lua mieux gérée, statistiques GameAnalytics coupées. |
 | <img src="mods/Diag/publication/icon.png" width="64"> | **[Diag](mods/Diag/publication/README.md)** | Pour aider à chasser un bug | Mesure les freezes et la mémoire (F10, F11, F8). À installer seulement le temps d'une enquête. |
 
-Les mods s'installent séparément : on peut prendre Perf seul, ou IA + Perf. Chacun a sa page avec ses fonctions, ses
+Les mods s'installent séparément : on peut prendre Perf seul, IA + Perf, ou IA + Logistique + Magique + Perf.
+Logistique et Magique ont besoin d'IA ; IA seule ne change pas le contenu du jeu. Chacun a sa page avec ses fonctions, ses
 réglages (F1 en jeu) et sa compatibilité (multijoueur, sauvegardes).
 
 ## Installer
@@ -45,10 +49,12 @@ réglages (F1 en jeu) et sa compatibilité (multijoueur, sauvegardes).
 Quand ils le seront :
 - **Avec un gestionnaire de mods** (le plus simple) : [r2modman](https://thunderstore.io/c/castle-story/p/ebkr/r2modman/)
   ou [Gale](https://thunderstore.io/c/castle-story/p/Kesomannen/GaleModManager/), communauté *Castle Story* sur
-  Thunderstore, puis installer *CastleStoryRework_AI*, *_Perf* ou *_Diag*. BepInEx est installé avec.
+  Thunderstore, puis installer *CastleStoryRework_AI*, *_Logistique*, *_Magique*, *_Perf* ou *_Diag*. BepInEx (et l'IA pour
+  Logistique et Magique) est installé avec.
 - **À la main** : installer [BepInEx 5.4.x x64](https://github.com/BepInEx/BepInEx/releases) dans le dossier du jeu,
   lancer le jeu une fois, puis extraire le zip du mod (page [Releases](../../releases) ou Nexus Mods) dans le dossier
-  du jeu.
+  du jeu. Pour Logistique ou Magique, extraire aussi le zip de l'IA (même version ou plus récente), sinon BepInEx refuse
+  de les charger.
 - **Copie du jeu hors du dossier Steam** (pour tester sans toucher à l'installation Steam) : ajouter à côté de
   `Castle Story.exe` un fichier `steam_appid.txt` contenant `227860`. Sans lui, le jeu démarre mais sans Steam (ni
   Workshop, ni multijoueur).
@@ -82,7 +88,7 @@ Le détail, version par version : [docs/CHANGELOG.md](docs/CHANGELOG.md) (journa
 **Ce que les mods changent.** Tout se fait en mémoire, pendant que le jeu tourne : code du jeu (patchs Harmony),
 scripts Lua, textes et tableaux sont modifiés au chargement, sans réécrire les fichiers d'origine. Retirer la DLL rend
 le jeu d'origine. Deux exceptions, écrites dans le dossier du jeu :
-- l'IA ajoute **un plan de construction** (*AbriBrouettes*) dans `Info\Blueprints`, une seule fois. Le jeu ne lit les
+- Logistique ajoute **un plan de construction** (*AbriBrouettes*) dans `Info\Blueprints`, une seule fois. Le jeu ne lit les
   plans que sur le disque. C'est un plan ordinaire : il reste si on désinstalle le mod, et on peut le supprimer ;
 - Perf enregistre lui-même la **miniature des sauvegardes**, en plus petit, à la place du jeu.
 
@@ -95,7 +101,7 @@ de statistiques GameAnalytics que faisait le jeu, vers un serveur qui n'existe p
 **Méthode.** Les corrections viennent de la lecture du code du jeu décompilé, sur la machine du développeur. Ce code
 décompilé, comme les fichiers du jeu, n'est **jamais publié** : il appartient à Sauropod Studio. Le dépôt garde seulement
 de courts extraits de scripts, qui servent de repères pour les modifications en mémoire
-(`mods/AI/Superpositions/remplacements.txt`).
+(`mods/*/Superpositions/remplacements.txt`).
 
 **Développement assisté par IA.** Le code est écrit avec l'aide de Claude (Anthropic), sous la direction d'un joueur
 qui teste chaque version en jeu. Les commits concernés portent la mention `Co-Authored-By: Claude`, et les rôles
@@ -120,14 +126,15 @@ une copie de Castle Story **hors du dossier Steam** (les scripts refusent `steam
 ```powershell
 Installer.bat                                   # copie le jeu depuis Steam, installe BepInEx, compile tout
 mods\AI\build.bat                               # compile un plugin et l'installe dans work\Castle Story
+mods\Logistique\build.bat                       # (Logistique et Magique : compiler l'IA d'abord)
 dotnet build mods\AI\CastleStoryRework.AI.csproj -c Release -p:GameDir="D:\Jeux\Castle Story\"
 outils\Construire-Paquets.ps1                   # paquets Thunderstore / Nexus / GitHub dans dist\
 ```
 
 | Dossier | Contenu |
 |---|---|
-| `mods/AI`, `mods/Perf`, `mods/Diag` | Les plugins ; `publication/` contient le manifest, le README, le changelog joueur et l'icône de chaque paquet. |
-| `mods/Commun` | Code compilé dans les trois plugins : ligne de versions dans le journal, rapport Ctrl+F12. |
+| `mods/AI`, `mods/Logistique`, `mods/Magique`, `mods/Perf`, `mods/Diag` | Les plugins (Logistique et Magique dépendent de l'IA) ; `publication/` contient le manifest, le README, le changelog joueur et l'icône de chaque paquet. |
+| `mods/Commun` | Code compilé dans chaque plugin : ligne de versions dans le journal, rapport Ctrl+F12. |
 | `mods/ConfigManager` | Copie de BepInEx.ConfigurationManager (LGPL) avec les noms de réglages en français : menu F1. |
 | `patches/` | Ancienne méthode (modification des fichiers du jeu sur disque), remplacée par les superpositions en mémoire de l'IA ; gardée pour les copies déjà patchées. |
 | `outils/`, `notes/tools/` | Génération des icônes et des superpositions, construction des paquets, analyse des DLL .NET. |

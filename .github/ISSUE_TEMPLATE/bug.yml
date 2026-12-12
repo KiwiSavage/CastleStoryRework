@@ -15,6 +15,8 @@ body:
       multiple: true
       options:
         - IA (CastleStoryRework.AI)
+        - Logistique (CastleStoryRework.Logistique)
+        - Magique (CastleStoryRework.Magique)
         - Perf (CastleStoryRework.Perf)
         - Diag (CastleStoryRework.Diag)
         - Je ne sais pas / Not sure
@@ -25,7 +27,7 @@ body:
     attributes:
       label: Version du mod / Mod version
       description: Visible dans le menu F1 ou en haut de BepInEx/LogOutput.log.
-      placeholder: "0.39.0"
+      placeholder: "0.41.0"
     validations:
       required: true
   - type: dropdown

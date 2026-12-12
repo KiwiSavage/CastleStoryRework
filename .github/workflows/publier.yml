@@ -3,7 +3,8 @@
 # Aucune compilation ici : elle demande les DLL du jeu, qui ne peuvent pas être dans le dépôt. Les zips sont
 # construits en local par outils\Construire-Paquets.ps1, puis joints à la release (voir docs\PUBLICATION.md).
 #
-# Déclencheur : publication d'une release dont le tag est <mod>-v<version> (ia-v0.40.0, perf-v0.9.0, diag-v0.14.0)
+# Déclencheur : publication d'une release dont le tag est <mod>-v<version> (ia-v0.41.0, perf-v0.9.0, diag-v0.14.0,
+# logistique-v0.1.0, magique-v0.1.0)
 # et qui contient CastleStoryRework_<Mod>-<version>-thunderstore.zip et ...-manuel.zip.
 # Une release marquée « pre-release » ne déclenche rien.
 #
@@ -12,7 +13,7 @@
 #   NEXUSMODS_API_KEY    clé d'API Nexus Mods (https://www.nexusmods.com/settings/api-keys)
 # Variables (même écran, onglet Variables) - la plateforme est sautée si sa variable est vide :
 #   THUNDERSTORE_NAMESPACE                    nom de l'équipe Thunderstore
-#   NEXUS_FILE_ID_AI / _PERF / _DIAG          identifiant du fichier sur la page Nexus (après la 1re mise en ligne manuelle)
+#   NEXUS_FILE_ID_AI / _PERF / _DIAG / _LOGISTIQUE / _MAGIQUE   identifiant du fichier sur la page Nexus (après la 1re mise en ligne manuelle)
 
 #
 # Trois jobs : « preparer » vérifie la release, puis « thunderstore » et « nexus » publient chacun de leur côté.
@@ -55,7 +56,9 @@ jobs:
             ia-v*)   MOD=AI ;;
             perf-v*) MOD=Perf ;;
             diag-v*) MOD=Diag ;;
-            *) echo "Tag inattendu : $TAG (attendu ia-v…, perf-v… ou diag-v…)"; exit 1 ;;
+            logistique-v*) MOD=Logistique ;;
+            magique-v*) MOD=Magique ;;
+            *) echo "Tag inattendu : $TAG (attendu ia-v…, perf-v…, diag-v…, logistique-v… ou magique-v…)"; exit 1 ;;
           esac
           VERSION="${TAG#*-v}"
           # Seuls des chiffres et des points passent : rien du tag n'arrive tel quel dans une commande.
