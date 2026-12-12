@@ -1,0 +1,99 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Projet
+
+Reprise non officielle de **Castle Story v1.8.8** (Unity 5.6 / Mono, jeu abandonné) : plugins BepInEx 5 + Harmony
+qui corrigent l'IA des Bricktrons et les performances, plus des patchs directs (octets de DLL, scripts Lua du jeu).
+Tout est rédigé en français (code, commentaires, clés de configuration, journaux, messages de commit) : garder cette langue.
+L'utilisateur teste en jeu et rapporte ce qu'il voit ; les entrées du changelog citent ces retours.
+
+## Dossiers et règles absolues
+
+- `original/Castle Story` : copie de référence v1.8.8. **Ne jamais modifier.**
+- `work/Castle Story` : copie de travail modifiée (BepInEx installé), c'est là que les plugins sont compilés et installés.
+- `notes/decompiled/` : code décompilé du jeu (`brix-core`, `firstpass`, `ns`, `types`…) — la référence pour comprendre
+  les classes à patcher (`Brix.Game.AI`, `BuildGoal`, `Project`, `SearchPathRequest`, `Knowledge`…). `notes/map/*.tsv` :
+  carte des méthodes et tailles IL par assemblage.
+- `.gitignore` exclut volontairement DLL, EXE, assets, `decompiled/`, `original/`, `work/`, `partage/` : le dépôt ne doit
+  contenir **aucun fichier du jeu ni code décompilé** (propriété de Sauropod Studio).
+- Ne jamais pointer un script vers le dossier Steam (`steamapps\common`) : les scripts le refusent.
+
+## Compilation et installation
+
+Prérequis : SDK .NET 8. Les plugins ciblent `net35` (profil Unity 5.6) via `Microsoft.NETFramework.ReferenceAssemblies`,
+et référencent les DLL du jeu et de BepInEx depuis `$(GameDir)` (par défaut `..\..\work\Castle Story\`).
+
+```powershell
+# Un plugin (compile puis copie la DLL dans work\Castle Story\BepInEx\plugins) :
+mods\AI\build.bat            # aussi mods\Perf, mods\Diag, mods\ConfigManager
+# Compiler seul, sans installer :
+dotnet build mods\AI\CastleStoryRework.AI.csproj -c Release -nologo
+# Vers une autre copie du jeu :
+dotnet build mods\AI\CastleStoryRework.AI.csproj -c Release -p:GameDir="D:\Jeux\Castle Story\"
+# Patchs directs sur une copie du jeu (idempotent, crée des *.orig) :
+powershell -ExecutionPolicy Bypass -File patches\Appliquer-Patchs.ps1 -GameDir "E:\CastleStory-rework\work\Castle Story"
+# Installation complète depuis Steam vers ..\CastleStoryRework-jeu :
+Installer.bat
+# Paquet zip des différences work/ vs original/ pour un autre joueur (dans partage\) :
+Exporter-MAJ.bat
+```
+
+Les `build.bat` se terminent par `pause` : pour un usage non interactif, préférer `dotnet build` puis copier la DLL
+`bin\Release\CastleStoryRework.<Mod>.dll` à la main. Le jeu doit être fermé pour remplacer une DLL.
+
+Il n'y a ni tests automatisés ni linter : la validation se fait en jeu. Le journal BepInEx
+(`work\Castle Story\BepInEx\LogOutput.log`) contient les lignes `Patch OK : …` de chaque patch Harmony appliqué et les
+diagnostics des plugins ; les réglages sont dans `work\Castle Story\BepInEx\config\fr.ben.castlestoryrework.<mod>.cfg`
+(F1 en jeu via ConfigurationManager).
+
+## Architecture
+
+### Plugins (`mods/`)
+- **AI** (`fr.ben.castlestoryrework.ai`) : le gros du travail. `Plugin.cs` déclare tous les `ConfigEntry` dans `Awake()`
+  (sections françaises, description détaillée avec la valeur « jeu d'origine », 0/-1 = désactivé), puis applique les
+  patchs Harmony à la main (`h.Patch(AccessTools.Method(...), prefix/postfix: new HarmonyMethod(typeof(X).GetMethod("…")))`),
+  chacun dans son `try` avec une ligne `Patch OK`. Chaque fonctionnalité vit dans sa propre classe statique
+  (`Echelle`, `Brouette`, `Rangement`, `Trajets`, `Bloques`…) exposant des méthodes publiques `XxxPrefix`/`XxxPostfix`
+  et, si besoin, un `Tick()` appelé depuis `Update()` du plugin.
+  - Nouveau contenu (échelle, brouette, cristaux, fournaise magique, portail, palettes) : créé **à l'exécution** en clonant
+    des assets/plans existants dans les fabriques du jeu (`Factory.AddAsset<CloneTemplate>`, `FactoryRegistrator`),
+    préfixés `Csr` (ex. `Blueprints.CsrEchelle`). Les identifiants réseau dérivent du nom : multijoueur possible si
+    tous les joueurs ont le plugin ; certaines fonctions sont « hôte seulement ».
+  - Pont C# → Lua : enregistrement de fonctions/globales MoonSharp (ex. `ProjectLabels` ajoute `Project.CsrSummary`).
+  - Le numéro `Version` de `Plugin.cs` est incrémenté à chaque changement et repris dans `docs/CHANGELOG.md`.
+- **Perf** : mémoire et GC (réserve Lua, GameAnalytics coupé, miniature de sauvegarde).
+- **Diag** : diagnostic de freezes, temps Lua, recensement des types (touches F8/F10/F11/F12).
+- **ConfigManager** : copie de BepInEx.ConfigurationManager (LGPL), avec noms français (`NomsFrancais.cs`, `Translations/fr`).
+
+### Patchs directs (`patches/`)
+- `Appliquer-Patchs.ps1` : vérifie la version (`version` = `v1.8.8`) et le SHA-256 de la DLL d'origine, puis applique
+  dans l'ordre : 3 octets dans `Assembly-CSharp-firstpass.dll` (offsets fixes, avec octet attendu), remplacements de texte
+  dans les Lua du jeu (`Info\Lua\…`), `steam_appid.txt`. Chaque étape est idempotente grâce à un marqueur (`CsrXxx`,
+  `[CastleStoryRework]`) et sauvegarde `*.orig` avant modification.
+- Les scripts Python de `patches/` (et les anciens `notes/*_lua.py`) sont des patchs Lua/Livre/Blueprints autonomes,
+  **non appelés** par `Appliquer-Patchs.ps1` : `python patches\xxx.py "<dossier Castle Story>"`.
+- Les fichiers Lua/Livre du jeu sont en **Latin-1 avec fins de ligne CRLF** : lire/écrire en Latin-1
+  (`GetEncoding(28591)` en PowerShell, `decode('latin-1')` en Python), jamais en UTF-8. Le code Lua ajouté porte le
+  commentaire `-- [CastleStoryRework]`.
+
+### Outils (`notes/tools/`)
+Lecteur de métadonnées .NET minimal en Python, utilisé pour trouver les offsets IL des patchs d'octets :
+`dotnet_map.py <dll> [out.tsv]` (types/méthodes/taille IL), `il_find.py <dll> <Type> <Méthode>` (corps IL),
+`find_calls.py <dll> <nom>…` (qui appelle une méthode).
+
+## Équipe d'agents (`.claude/agents/`)
+
+Enchaînement par défaut d'une nouvelle fonctionnalité (c'est l'agent principal qui appelle chaque agent) :
+0. **chef-de-projet** : découpe la demande, donne l'ordre des tâches, tient `docs/ROADMAP.md` et refait le point à la fin du cycle.
+1. **game-designer** (et **character-designer** s'il y a un personnage) : fiche dans `docs/design/`, avec des critères d'acceptation.
+2. **developpeur** : implémentation, compilation, version et changelog.
+3. **code-reviewer** (lecture seule) : relecture ; les corrections repassent par le développeur.
+4. **game-tester** : protocole de test ; l'utilisateur joue ; le tester analyse ensuite les journaux BepInEx.
+
+Pour un petit correctif : developpeur puis code-reviewer.
+
+## Documentation
+- `docs/CHANGELOG.md` : journal détaillé par version de plugin (le plus récent en haut) — à compléter à chaque changement.
+- `notes/CHANGELOG.md` : historique des premiers patchs (octets, Lua) ; `notes/analyse-perf.md`, `notes/inventaire.md`.

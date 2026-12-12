@@ -1,0 +1,23 @@
+name: Idée / Suggestion
+description: Proposer une amélioration ou une nouvelle fonction. / Suggest an improvement or a new feature.
+title: "[Idée] "
+labels: ["idée"]
+body:
+  - type: dropdown
+    id: mod
+    attributes:
+      label: Mod
+      options:
+        - IA (CastleStoryRework.AI)
+        - Perf (CastleStoryRework.Perf)
+        - Diag (CastleStoryRework.Diag)
+        - Nouveau / New
+    validations:
+      required: true
+  - type: textarea
+    id: idee
+    attributes:
+      label: L'idée / The idea
+      description: Quel problème en jeu cela résout-il ? / What in-game problem does it solve?
+    validations:
+      required: true

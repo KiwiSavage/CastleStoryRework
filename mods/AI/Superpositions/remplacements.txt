@@ -1,0 +1,534 @@
+# Généré par outils/Generer-Superpositions.py - ne pas modifier à la main.
+# Format : @FICHIER <chemin>, puis des blocs @BLOC / lignes « < » (origine) et « > » (modifié) / @FIN.
+# @SANSFIN< ou @SANSFIN> : la dernière ligne du côté indiqué n'a pas de fin de ligne (fin du fichier).
+# Les lignes sont sans fin de ligne : le plugin remet celle du fichier (CRLF ou LF).
+@FICHIER Info/Lua/gameplayTest.lua
+@BLOC 1
+<Rules.buildProjectSearchPathBudget = 40
+<Rules.knowledgeUpdaterSearchPathBudget = 100
+<Rules.knowledgeExcluderSearchPathBudget = 40
+>Rules.buildProjectSearchPathBudget = 160
+>Rules.knowledgeUpdaterSearchPathBudget = 400
+>Rules.knowledgeExcluderSearchPathBudget = 160
+@FIN
+@BLOC 2
+<Rules.defaultSearchPathBudget = 100
+<Rules.freeAgentSearchPathBudget = 100
+>Rules.defaultSearchPathBudget = 400
+>Rules.freeAgentSearchPathBudget = 400
+@FIN
+@FICHIER Info/Lua/LUI/Menus/Game/Menu_TaskList.lua
+@BLOC 1
+<		_projectPanels[id].title = p
+<		_projectPanels[id].AddPanel(p)
+<		end
+>		_projectPanels[id].title = p
+>		_projectPanels[id].AddPanel(p)
+>		end
+>
+>		-- [CastleStoryRework] contenu du chantier, affiche au survol
+>		do
+>		local function csrVisible() return _GetHover(id) and _data.CsrHasContent(id) end
+>		local function csrHeight() local _, n = _data.CsrContent(id) return (n or 0) * 22 + 16 end
+>		local bg =
+>			Panels.Image:New()
+>			.SetWidgetHandle(Widgets.LayoutElement, Handles.Visible, ||csrVisible())
+>			.SetWidgetHandle(Widgets.LayoutElement, Handles.IgnoreLayout, ||true, true)
+>			.SetWidgetHandle(Widgets.LayoutElement, Handles.AnchorMin, ||Vector2.New(0.5, 1), true)
+>			.SetWidgetHandle(Widgets.LayoutElement, Handles.AnchorMax, ||Vector2.New(0.5, 1), true)
+>			.SetWidgetHandle(Widgets.LayoutElement, Handles.Pivot, ||Vector2.New(0.5, 0), true)
+>			.SetWidgetHandle(Widgets.LayoutElement, Handles.AnchoredPosition, ||Vector2.New(0, 8), true)
+>			.SetWidgetHandle(Widgets.LayoutElement, Handles.AnchoredWidth, ||240, true)
+>			.SetWidgetHandle(Widgets.LayoutElement, Handles.AnchoredHeight, ||csrHeight())
+>			.SetWidgetHandle(Widgets.Image, Handles.Enabled, ||true, true)
+>			.SetWidgetHandle(Widgets.Image, Handles.Raycasts, ||false, true)
+>			.SetWidgetHandle(Widgets.Image, Handles.Color, ||Color.New(22/255,22/255,22/255,0.92), true)
+>		_projectTaskPanels[id].ev_refresh:AddListener(||bg.Refresh())
+>		_projectPanels[id].csrContentBg = bg
+>		_projectPanels[id].AddPanel(bg)
+>
+>		local lbl =
+>			Panels.Label:New()
+>			.SetWidgetHandle(Widgets.LabelLayoutElement, Handles.Visible, ||csrVisible())
+>			.SetWidgetHandle(Widgets.LabelLayoutElement, Handles.IgnoreLayout, ||true, true)
+>			.SetWidgetHandle(Widgets.LabelLayoutElement, Handles.AnchorMin, ||Vector2.New(0.5, 1), true)
+>			.SetWidgetHandle(Widgets.LabelLayoutElement, Handles.AnchorMax, ||Vector2.New(0.5, 1), true)
+>			.SetWidgetHandle(Widgets.LabelLayoutElement, Handles.OffsetMin, ||Vector2.New(-112, 16), true)
+>			.SetWidgetHandle(Widgets.LabelLayoutElement, Handles.OffsetMax, ||Vector2.New(112, csrHeight()))
+>			.SetWidgetHandle(Widgets.Label, Handles.Enabled, ||true, true)
+>			.SetWidgetHandle(Widgets.Label, Handles.Raycasts, ||false, true)
+>			.SetWidgetHandle(Widgets.Label, Handles.Text, ||(_data.CsrContent(id)) or "")
+>			.SetWidgetHandle(Widgets.Label, Handles.Color, ||White, true)
+>			.SetWidgetHandle(Widgets.Label, Handles.FontSize, ||16, true)
+>			.SetWidgetHandle(Widgets.Label, Handles.Alignment, ||Alignment.MiddleLeft, true)
+>			.SetWidgetHandle(Widgets.Image, Handles.Raycasts, ||false, true)
+>		_projectTaskPanels[id].ev_refresh:AddListener(||lbl.Refresh())
+>		_projectPanels[id].csrContentLabel = lbl
+>		_projectPanels[id].AddPanel(lbl)
+>		end
+@FIN
+@BLOC 2
+<		if id ~= Data.Project.knightId and id ~= Data.Project.archerId then
+>		if id ~= Data.Project.knightId and id ~= Data.Project.archerId and not _data.CsrHasContent(id) then
+@FIN
+@BLOC 3
+<		return Data.Project:GetName(project.type)
+>		-- [CastleStoryRework] numero par chantier + taches restantes, pour distinguer les projets du meme type
+>		local name = Data.Project:GetName(project.type)
+>		local num = _data.ProjectNumber(id, project.type)
+>		local ok, goals = pcall(Project.GetGoalCount, project)
+>		if ok and goals and goals > 0 then
+>			return name .. " " .. num .. " - " .. goals
+>		end
+>		return name .. " " .. num
+>	end
+>
+>-- [CastleStoryRework] contenu d'un chantier Batir : "Palette x2, Poutre x10" (recalcule quand le nombre de taches change)
+>_data._csrContentCache = {}
+>_data._csrNameByAsset = nil
+>_data.CsrAssetName =
+>	function(entry)
+>		local metas = { Meta.Structure, Meta.WoodBlock, Meta.StoneBlock }
+>		if entry.key then
+>			for _, m in ipairs(metas) do
+>				local ok, v = pcall(function() return m[entry.key] end)
+>				if ok and v and v.Name then
+>					local ok2, n = pcall(v.Name)
+>					if ok2 and n then return n end
+>				end
+>			end
+>		end
+>		if not _data._csrNameByAsset then
+>			_data._csrNameByAsset = {}
+>			for _, m in ipairs(metas) do
+>				for i = 1, #m do
+>					local k = m[i]
+>					local ok, n = pcall(function() return k.Name end)
+>					if ok and n then _data._csrNameByAsset[tostring(n)] = m[k] end
+>				end
+>			end
+>		end
+>		local v = _data._csrNameByAsset[entry.name]
+>		if v and v.Name then
+>			local ok, n = pcall(v.Name)
+>			if ok and n then return n end
+>		end
+>		return entry.name
+>	end
+>_data.CsrContent =
+>	function(id)
+>		if not Project.CsrSummary then return nil, 0 end
+>		if not _data.ProjectExists(id) then return nil, 0 end
+>		local project = _data.GetProject(id)
+>		if not project then return nil, 0 end
+>		local okg, goals = pcall(Project.GetGoalCount, project)
+>		goals = okg and goals or 0
+>		local c = _data._csrContentCache[id]
+>		if c and c.goals == goals then return c.text, c.lines end
+>		local text, lines = "", 0
+>		local ok, list = pcall(Project.CsrSummary, project)
+>		if ok and list then
+>			local parts = {}
+>			for i = 1, #list do
+>				if i > 10 then
+>					parts[#parts + 1] = "+" .. (#list - 10) .. " ..."
+>					break
+>				end
+>				parts[#parts + 1] = _data.CsrAssetName(list[i]) .. " x" .. list[i].count
+>			end
+>			text = table.concat(parts, "\n")
+>			lines = #parts
+>		end
+>		_data._csrContentCache[id] = { goals = goals, text = text, lines = lines }
+>		return text, lines
+>	end
+>_data.CsrHasContent =
+>	function(id)
+>		local t = _data.CsrContent(id)
+>		return t ~= nil and t ~= ""
+>	end
+>
+>-- [CastleStoryRework] numerotation stable des projets : 1, 2, 3... par type, dans l'ordre de creation
+>_data._projectNumbers = {}
+>_data._projectCounters = {}
+>_data.ProjectNumber =
+>	function(id, projectType)
+>		local n = _data._projectNumbers[id]
+>		if n then return n end
+>		local key = tostring(projectType)
+>		n = (_data._projectCounters[key] or 0) + 1
+>		_data._projectCounters[key] = n
+>		_data._projectNumbers[id] = n
+>		return n
+@FIN
+@FICHIER Info/Lua/LUI/Menus/GameMenu.lua
+@BLOC 1
+<	h.Label = ||GetLocalized("##gamemenu_topmenu_speedx2")
+>	h.Label = ||(CsrSpeedLabel and ("Vitesse " .. CsrSpeedLabel())) or GetLocalized("##gamemenu_topmenu_speedx2") -- [CastleStoryRework] vitesse actuelle
+@FIN
+@BLOC 2
+<local maxCompound = 16
+>local maxCompound = 20 -- [CastleStoryRework] 16 a l origine
+@FIN
+@BLOC 3
+<_m.mh.tunnelKeepBrimstone = h
+>_m.mh.tunnelKeepBrimstone = h
+>end
+>
+>--tunnel.options.KeepBlueCrystal [CastleStoryRework] (drapeau 8 = NE PAS garder le cristal bleu)
+>do
+>local h = MenuHandle.New()
+>h.Visible = ||Data.Project:IsSelectedOfTypeTunnel()
+>h.Icon = ||IconKeys._Raw_Blue_Crystal:Get64()
+>h.IconColor = ||White
+>h.IconSize = ||64
+>h.Label = ||"Garder le cristal bleu"
+>h.OnAction = function() if not UIGame.IsPaused() and Data.Project:IsSelectedOfTypeTunnel() then Data.Project:GetSelected():ToggleResourceTypeFlag(8) end end
+>h.hasHotkey = false
+>h.Highlight = function() if Data.Project:IsSelectedOfTypeTunnel() and not Data.Project:GetSelected():GetResourceTypeFlag(8) then return HighlightMode.All end return HighlightMode.None end
+>h.TooltipPath = ||{"Task", "Tunnel", "KeepBlueCrystal"}
+>h.onRefreshHighlight = Event.New()
+>
+>_m.onResourceTypeKeptChanged:AddListener(||h.onRefreshHighlight:Invoke())
+>_m.sh.tunnel.ev_onLoad:AddListener(function(m, sh) m.AddMenuHandleToggle(h, sh) end)
+>
+>_m.mg.projectContext:AddChild(h)
+>_m.mh.tunnelKeepBlueCrystal = h
+@FIN
+@BLOC 4
+<end
+<
+<-----
+>end
+>
+>--quarry.options.KeepBlueCrystal [CastleStoryRework] (drapeau 8 = NE PAS garder le cristal bleu)
+>do
+>local h = MenuHandle.New()
+>h.Visible = ||Data.Project:IsSelectedOfTypeQuarry()
+>h.Icon = ||IconKeys._Raw_Blue_Crystal:Get64()
+>h.IconColor = ||White
+>h.IconSize = ||64
+>h.Label = ||"Garder le cristal bleu"
+>h.OnAction = function() if not UIGame.IsPaused() and Data.Project:IsSelectedOfTypeQuarry() then Data.Project:GetSelected():ToggleResourceTypeFlag(8) end end
+>h.hasHotkey = false
+>h.Highlight = function() if Data.Project:IsSelectedOfTypeQuarry() and not Data.Project:GetSelected():GetResourceTypeFlag(8) then return HighlightMode.All end return HighlightMode.None end
+>h.TooltipPath = ||{"Task", "Quarry", "KeepBlueCrystal"}
+>h.onRefreshHighlight = Event.New()
+>
+>_m.onResourceTypeKeptChanged:AddListener(||h.onRefreshHighlight:Invoke())
+>_m.sh.quarry.ev_onLoad:AddListener(function(m, sh) m.AddMenuHandleToggle(h, sh) end)
+>
+>_m.mg.projectContext:AddChild(h)
+>_m.mh.quarryKeepBlueCrystal = h
+>end
+>
+>-----
+@FIN
+@BLOC 5
+<			h:Open()
+<		elseif Data.Project:HasSelected() then 
+<			Data.Project:SetSelection(Data.Project:GetIdle(), true)
+<			InputModeController.StructuresPanelButtonPressed()
+>			h:Open()
+>		elseif Data.Project:HasSelected() then 
+>			_m.CsrStartNewBuild() -- [CastleStoryRework] sinon : nouveau chantier
+>			Data.Project:SetSelection(Data.Project:GetIdle(), true)
+>			InputModeController.StructuresPanelButtonPressed()
+@FIN
+@BLOC 6
+<		if Data.Project:IsSelectedOfTypeBuild() then
+<			Picking.SetHeldBlueprint(_stockpileKey)
+>		if _m.CsrContinueSelectedBuild() then -- [CastleStoryRework] chantier choisi dans la liste : on l'agrandit
+>			Picking.SetHeldBlueprint(_stockpileKey)
+@FIN
+@BLOC 7
+<		elseif Data.Project:HasSelected() then 
+<			Data.Project:SetSelection(Data.Project:GetIdle(), true)
+>		elseif Data.Project:HasSelected() then 
+>			_m.CsrStartNewBuild() -- [CastleStoryRework] sinon : nouveau chantier
+>			Data.Project:SetSelection(Data.Project:GetIdle(), true)
+@FIN
+@BLOC 8
+<		if Data.Project:IsSelectedOfTypeBuild() then
+<			Picking.SetHeldBlueprint(_stoneBlockKey)
+>		if _m.CsrContinueSelectedBuild() then -- [CastleStoryRework] chantier choisi dans la liste : on l'agrandit
+>			Picking.SetHeldBlueprint(_stoneBlockKey)
+@FIN
+@BLOC 9
+<			_m.onSetInputMode:Invoke()
+>			_m.onSetInputMode:Invoke()
+>		elseif Data.Project:HasSelected() then -- [CastleStoryRework] sinon : nouveau chantier (un 2e clic ouvre la bibliotheque)
+>			_m.CsrStartNewBuild()
+>			Data.Project:SetSelection(Data.Project:GetIdle(), true)
+>			InputModeController.BricksPanelButtonPressed() -- (BlueprintsPanelButtonPressed n'est jamais remis a zero par le jeu)
+@FIN
+@BLOC 10
+<		if Data.Project:IsSelectedOfTypeBuild() then
+>		if _m.CsrContinueSelectedBuild() then -- [CastleStoryRework] chantier choisi dans la liste : bibliotheque pour ce chantier
+@FIN
+@BLOC 11
+<_m.onDeselectBuildProject = Event.New()
+<
+<
+>_m.onDeselectBuildProject = Event.New()
+>
+>-- [CastleStoryRework] Nouveau chantier a chaque clic sur "Blocs"/"Structures".
+>-- Avant : le chantier qui vient d'etre cree restait selectionne, donc toutes les constructions
+>-- suivantes s'y ajoutaient. Maintenant on retient le chantier selectionne AUTOMATIQUEMENT apres
+>-- sa creation : s'il contient deja des plans, "Blocs"/"Structures"/"Blueprints" creent un nouveau
+>-- chantier ; s'il est encore vide, on le reutilise. Pour agrandir un chantier existant,
+>-- on le choisit soi-meme dans la liste des taches, puis "Blocs".
+>_m._csrAwaitingNew = false
+>_m._csrAutoProject = nil
+>_m.onSetSelectedProject:AddListener(function()
+>	local sel = Data.Project:GetSelected()
+>	if _m._csrAwaitingNew and Data.Project:IsSelectedOfTypeBuild() then
+>		_m._csrAutoProject = sel
+>		_m._csrAwaitingNew = false
+>	elseif sel ~= _m._csrAutoProject then
+>		_m._csrAutoProject = nil
+>	end
+>end)
+>_m.CsrContinueSelectedBuild = function()
+>	if not Data.Project:IsSelectedOfTypeBuild() then return false end
+>	local sel = Data.Project:GetSelected()
+>	if sel ~= _m._csrAutoProject then return true end -- choisi dans la liste des taches
+>	local ok, goals = pcall(Project.GetGoalCount, sel)
+>	return ok and (goals == nil or goals == 0) -- chantier cree automatiquement mais encore vide : on le reutilise
+>end
+>_m.CsrStartNewBuild = function()
+>	_m._csrAwaitingNew = true
+>	_m._csrAutoProject = nil
+>end
+>
+>
+@FIN
+@FICHIER Info/Lua/LUI/Data/Data_Operable.lua
+@BLOC 1
+<		self._getSelectedType = selected and selected.type
+>		local csrType = selected and CsrOperableType and CsrOperableType(selected) -- [CastleStoryRework] fournaise magique
+>		if csrType and not Meta.Operable[csrType] then csrType = nil end
+>		self._getSelectedType = selected and (csrType or selected.type)
+@FIN
+@FICHIER Info/Lua/LUI/Meta/Meta_Operable.lua
+@BLOC 1
+<
+<return _t
+>
+>if CsrRecipeCristal then -- [CastleStoryRework] fournaise magique
+>_t:Add("CsrMagicFurnace", {
+>	Icon = ||(CsrIcon and CsrIcon("fournaise")) or IconKeys._Furnace:Get64(),
+>	Name = ||"Fournaise magique",
+>	Info = ||"Raffine le cristal bleu en cristal purifie. Se chauffe au soufre comme la fournaise.",
+>	Recipes = { CsrRecipeCristal },
+>})
+>end
+>
+>return _t
+@FIN
+@FICHIER Info/Lua/LUI/Meta/Meta_Recipe.lua
+@BLOC 1
+@SANSFIN<
+@SANSFIN>
+<
+<return _t
+>
+>if CsrRecipeCristal then _t:Add(CsrRecipeCristal, {Name = ||GetLocalized("##resource_purifiedbluecrystal"), Info = ||GetLocalized("##resource_purifiedbluecrystal_info"), Icon = ||(CsrIcon and CsrIcon("purifie")) or IconKeys._Raw_Blue_Crystal:Get64()}) end -- [CastleStoryRework]
+>
+>return _t
+@FIN
+@FICHIER Info/Lua/LUI/Meta/Meta_Resource.lua
+@BLOC 1
+@SANSFIN<
+@SANSFIN>
+<
+<return _t
+>
+>if CsrResourceCristal then _t:Add(CsrResourceCristal, {Name = ||GetLocalized("##resource_purifiedbluecrystal"), Info = ||GetLocalized("##resource_purifiedbluecrystal_info"), Icon = ||(CsrIcon and CsrIcon("purifie")) or IconKeys._Raw_Blue_Crystal:Get64(), StockpiledIcon = ||(CsrIcon and CsrIcon("purifie")) or IconKeys._Stockpiled_Raw_Blue_Crystal:Get64()}) end -- [CastleStoryRework]
+>
+>return _t
+@FIN
+@FICHIER Info/Lua/LUI/Meta/Meta_Structure.lua
+@BLOC 1
+<_t.Add(AssetKey.New("Blueprints", "PaintingTall"),			{ Name = ||GetLocalized("##gamemenu_constructionwheel_paintingtall"),			Icon = ||IconKeys._Painting_Tall:Get64(),		Hotkey = "",	groupId = 6 })
+>_t.Add(AssetKey.New("Blueprints", "PaintingTall"),			{ Name = ||GetLocalized("##gamemenu_constructionwheel_paintingtall"),			Icon = ||IconKeys._Painting_Tall:Get64(),		Hotkey = "",	groupId = 6 })
+>_t.Add(AssetKey.New("Blueprints", "CsrEchelle"),			{ Name = ||"Echelle",										Icon = ||(CsrLadderIcon and CsrLadderIcon()) or IconKeys._Painting_Tall:Get64(),				Hotkey = "",	groupId = 6 }) -- [CastleStoryRework] echelle
+>_t.Add(AssetKey.New("Blueprints", "CsrDemiEchelle"),		{ Name = ||"Demi-echelle",									Icon = ||(CsrIcon and CsrIcon("demiechelle")) or (CsrLadderIcon and CsrLadderIcon()) or IconKeys._Painting_Small:Get64(),				Hotkey = "",	groupId = 6 }) -- [CastleStoryRework] demi-echelle
+@FIN
+@BLOC 2
+<_t.Add(AssetKey.New("Blueprints", "CaptureWard"),			{ Name = ||GetLocalized("##gamemenu_constructionwheel_captureward"),			Icon = ||IconKeys._Capture_Stone:Get64(),		Hotkey = "project_Capture",	groupId = 5 })
+>_t.Add(AssetKey.New("Blueprints", "CaptureWard"),			{ Name = ||GetLocalized("##gamemenu_constructionwheel_captureward"),			Icon = ||IconKeys._Capture_Stone:Get64(),		Hotkey = "project_Capture",	groupId = 5 })
+>_t.Add(AssetKey.New("Blueprints", "CsrPortail"),			{ Name = ||"Portail",										Icon = ||(CsrIcon and CsrIcon("portail")) or IconKeys._Crystal_Blue:Get64(),				Hotkey = "",	groupId = 5 }) -- [CastleStoryRework] portail
+@FIN
+@BLOC 3
+<_t.Add(AssetKey.New("Blueprints", "Furnace"),				{ Name = ||GetLocalized("##gamemenu_constructionwheel_furnace"),				Icon = ||IconKeys._Furnace:Get64(),				Hotkey = "project_Furnace",	groupId = 2 })
+>_t.Add(AssetKey.New("Blueprints", "Furnace"),				{ Name = ||GetLocalized("##gamemenu_constructionwheel_furnace"),				Icon = ||IconKeys._Furnace:Get64(),				Hotkey = "project_Furnace",	groupId = 2 })
+>_t.Add(AssetKey.New("Blueprints", "CsrFournaiseMagique"),	{ Name = ||"Fournaise magique",								Icon = ||(CsrIcon and CsrIcon("fournaise")) or IconKeys._Furnace:Get64(),				Hotkey = "",	groupId = 2 }) -- [CastleStoryRework] fournaise magique
+@FIN
+@BLOC 4
+<_t.Add(AssetKey.New("Blueprints", "Toolrack"),				{ Name = ||GetLocalized("##gamemenu_constructionwheel_toolrack"),				Icon = ||IconKeys._Tool_Rack:Get64(),			Hotkey = "project_WeaponRack",	groupId = 1 })
+>_t.Add(AssetKey.New("Blueprints", "Toolrack"),				{ Name = ||GetLocalized("##gamemenu_constructionwheel_toolrack"),				Icon = ||IconKeys._Tool_Rack:Get64(),			Hotkey = "project_WeaponRack",	groupId = 1 })
+>_t.Add(AssetKey.New("Blueprints", "CsrBrouette"),	{ Name = ||"Brouette",									Icon = ||(CsrIcon and CsrIcon("brouette")) or IconKeys._Tool_Rack:Get64(),				Hotkey = "",	groupId = 1 }) -- [CastleStoryRework] brouette
+@FIN
+@FICHIER Info/Livre/PieMenu_Buttons.txt
+@BLOC 1
+<
+<	BUTTON ExclusionPlant
+>
+>	BUTTON ExclusionBlueCrystal
+>	Name : ##gamemenu_stockpilewheel_bluecrystal
+>	Effect: Event_Stockpile_Exclude_BlueCrystal
+>	Condition : Condition_CanChangeSettings
+>	Icon : _Raw_Blue_Crystal
+>	Tooltip : ##gamemenu_stockpilewheel_bluecrystal_text
+>	
+>	BUTTON ExclusionPurifiedBlueCrystal
+>	Name : ##gamemenu_stockpilewheel_purifiedbluecrystal
+>	Effect: Event_Stockpile_Exclude_PurifiedBlueCrystal
+>	Condition : Condition_CanChangeSettings
+>	Icon : _Crystal_Blue
+>	Tooltip : ##gamemenu_stockpilewheel_purifiedbluecrystal_text
+>	
+>	BUTTON ExclusionPlant
+@FIN
+@BLOC 2
+<
+<	BUTTON StockpileAcceptNone
+>
+>	BUTTON BrouetteDeplacer
+>	Name : ##gamemenu_brouette_deplacer
+>	Effect: Event_CsrBrouette_Deplacer
+>	Icon : _Bricktron_MoveTo
+>	Tooltip : ##gamemenu_brouette_deplacer_text
+>	
+>	BUTTON StockpileAcceptNone
+@FIN
+@FICHIER Info/Livre/PieMenu_Menus.txt
+@BLOC 1
+<	Hole
+<
+<
+<MENU Project	
+>	Hole
+>
+>
+>
+>MENU BrouetteAnywhere
+>	Title: Brouette
+>
+>	Button: BrouetteDeplacer
+>	Button: StockpileAcceptNone
+>	Button: StockpileAcceptAll
+>		
+>	Submenu: StockpileExclusivityHub
+>		Button: ExclusionWood
+>		Button: ExclusionStone
+>		Button: ExclusionIron
+>		Button: ExclusionOrangeCrystal
+>		Button: ExclusionBlueCrystal
+>		Button: ExclusionPurifiedBlueCrystal
+>		Button: ExclusionPlant
+>		
+>		Button: ExclusionPlank
+>		Button: ExclusionBrick
+>		Button: ExclusionIronIngot
+>		Button: ExclusionGlass
+>		Button: ExclusionRope
+>		Button: ExclusionFabric
+>		Button: ExclusionCog
+>		Button: ExclusionBomb
+>
+>		Hole
+>		Button: ExclusionSentinelWard
+>		Button: ExclusionHealingWard
+>		Button: ExclusionLanternWard
+>		Button: ExclusionPylonWard
+>		Button: ExclusionCaptureWard
+>		Button: ExclusionTrap
+>		Button: ExclusionExplosiveBarrel
+>		Hole
+>	End
+>	
+>	Hole
+>	Hole
+>	Hole
+>	Hole
+>
+>MENU Project	
+@FIN
+@BLOC 2
+<		Hole
+<		
+>		
+@FIN
+@BLOC 3
+<		Button: ExclusionOrangeCrystal
+<		Button: ExclusionPlant
+>		Button: ExclusionOrangeCrystal
+>		Button: ExclusionBlueCrystal
+>		Button: ExclusionPurifiedBlueCrystal
+>		Button: ExclusionPlant
+@FIN
+@BLOC 4
+<		Hole
+<		Button: ExclusionWood
+>		Button: ExclusionWood
+@FIN
+@BLOC 5
+<				Menu: New Task
+>				Menu: New Task
+>			Else: Brouette
+>				If: Condition_ActorIsMine
+>					Menu: BrouetteAnywhere
+>				End
+@FIN
+@BLOC 6
+<		End		
+<	Else: Palette
+>		End		
+>	Else: Brouette
+>		If: Condition_ActorIsMine
+>			Menu: BrouetteAnywhere
+>		End
+>	Else: Palette
+@FIN
+@FICHIER Info/Languages/English/language.csv
+@BLOC 1
+<##temp_event_gtp_mastodonte_info,"It's the return of the Halloween event! Once again, this year, Grab the Gems gets a healthy dash of spooky! Gems turned into pumpkins, your crystal is a bubbly cauldron and the moon doesn't look quite right! If you haven't tried the Grab the Gems/Capture the Pumpkin gamemode, be sure to give it a try, it's tons of fun!\n\nYou'll also notice the Bricktrons have put on their best costumes! Share a screenshot of your favorite one on social media with the tag #castlestory!\n\nHappy Halloween!\n\n-Team Sauropod",
+>##temp_event_gtp_mastodonte_info,"It's the return of the Halloween event! Once again, this year, Grab the Gems gets a healthy dash of spooky! Gems turned into pumpkins, your crystal is a bubbly cauldron and the moon doesn't look quite right! If you haven't tried the Grab the Gems/Capture the Pumpkin gamemode, be sure to give it a try, it's tons of fun!\n\nYou'll also notice the Bricktrons have put on their best costumes! Share a screenshot of your favorite one on social media with the tag #castlestory!\n\nHappy Halloween!\n\n-Team Sauropod",
+>##task_keepbluecrystal_info,<color=#ffc50a>Keep Blue Crystal</color>\n\nBricktrons will bring back harvested blue crystal,
+>##resource_purifiedbluecrystal,Purified Crystal,
+>##resource_purifiedbluecrystal_info,Blue crystal refined in the magic furnace. Used to craft magical items and structures.,
+>##gamemenu_stockpilewheel_purifiedbluecrystal,Purified crystal,
+>##gamemenu_stockpilewheel_purifiedbluecrystal_text,Only accept purified crystal,
+>##gamemenu_brouette_deplacer,Move,
+>##gamemenu_brouette_deplacer_text,Choose a new spot for the wheelbarrow (left click). A worker will push it there.,
+@FIN
+@BLOC 2
+<##resource_bluecrystal_info,Is it making a come back??,
+>##resource_bluecrystal_info,Magic crystal mined deep underground. It is refined in the magic furnace.,
+@FIN
+@BLOC 3
+<##gamemenu_stockpilewheel_bluecrystal,Blue Crystal,
+>##gamemenu_stockpilewheel_bluecrystal,Blue crystal,
+@FIN
+@FICHIER Info/Languages/French/language.csv
+@BLOC 1
+<##temp_event_gtp_mastodonte_info,"C'est le retour de l'événement d'Halloween! Cette année encore, Ramassez les Gemmes prend un air plus menaçant! Les gemmes se changent en citrouilles, le cristal devient un chaudron bouillonant et la lune n'a pas l'air tout à fait normale! Si vous n'avez pas encore essayé Ramassez les Gemmes/Citrouilles, tentez votre chance, c'est très amusant!\n\nVous remarquerez également que les Bricktrons portent leur meilleurs costumes! Partagez une capture d'écran de votre préféré sur les médias sociaux avec le tag #castlestory!\n\nJoyeuse Halloween!\n\n-L'équipe Sauropod",
+>##temp_event_gtp_mastodonte_info,"C'est le retour de l'événement d'Halloween! Cette année encore, Ramassez les Gemmes prend un air plus menaçant! Les gemmes se changent en citrouilles, le cristal devient un chaudron bouillonant et la lune n'a pas l'air tout à fait normale! Si vous n'avez pas encore essayé Ramassez les Gemmes/Citrouilles, tentez votre chance, c'est très amusant!\n\nVous remarquerez également que les Bricktrons portent leur meilleurs costumes! Partagez une capture d'écran de votre préféré sur les médias sociaux avec le tag #castlestory!\n\nJoyeuse Halloween!\n\n-L'équipe Sauropod",
+>##task_keepbluecrystal_info,<color=#ffc50a>Garder le cristal bleu</color>\n\nLes Bricktrons entreposeront le cristal bleu récolté,
+>##resource_purifiedbluecrystal,Cristal purifié,
+>##resource_purifiedbluecrystal_info,Cristal bleu raffiné dans la fournaise magique. Sert à fabriquer les objets et structures magiques.,
+>##gamemenu_stockpilewheel_purifiedbluecrystal,Cristal purifié,
+>##gamemenu_stockpilewheel_purifiedbluecrystal_text,Accepte seulement le cristal purifié,
+>##gamemenu_brouette_deplacer,Déplacer,
+>##gamemenu_brouette_deplacer_text,Choisir une nouvelle place pour la brouette (clic gauche). Un ouvrier va l'y pousser.,
+@FIN
+@BLOC 2
+<##resource_bluecrystal_info,Y revient-tu ou y revient-tu pas??,
+>##resource_bluecrystal_info,Cristal magique extrait des profondeurs. Il se raffine dans la fournaise magique.,
+@FIN
+@BLOC 3
+<##gamemenu_stockpilewheel_bluecrystal,Crystal Bleu,
+>##gamemenu_stockpilewheel_bluecrystal,Cristal bleu,
+@FIN

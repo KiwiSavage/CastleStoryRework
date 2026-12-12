@@ -1,0 +1,26 @@
+# Jamais de fichiers du jeu (propriété de Sauropod Studio) ni de code décompilé
+*.dll
+*.exe
+*.pak
+*.assets
+*.resS
+decompiled/
+original/
+work/
+Castle Story_Data/
+# Build
+bin/
+obj/
+*.user
+.vs/
+partage/
+# Sauvegardes de fichiers du jeu (.orig = copie d'origine d'un Lua ou d'une DLL)
+*.orig
+notes/backup/
+# Cartes des méthodes des DLL du jeu (régénérables avec notes/tools/dotnet_map.py)
+notes/map/
+notes/copy.log
+notes/_to_delete/
+# IDE et paquets construits
+.idea/
+dist/

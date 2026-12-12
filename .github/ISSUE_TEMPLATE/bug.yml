@@ -1,0 +1,72 @@
+name: Bug / Bug report
+description: Un problème avec un mod Castle Story Rework (FR ou EN accepté / French or English welcome).
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Merci ! Le plus utile : le **dossier de rapport** créé en jeu avec **Ctrl+F12** (dans `BepInEx/rapports/`), compressé en zip et glissé ci-dessous.
+        Thanks! Most useful: the **report folder** created in game with **Ctrl+F12** (in `BepInEx/rapports/`), zipped and dropped below.
+  - type: dropdown
+    id: mod
+    attributes:
+      label: Mod
+      multiple: true
+      options:
+        - IA (CastleStoryRework.AI)
+        - Perf (CastleStoryRework.Perf)
+        - Diag (CastleStoryRework.Diag)
+        - Je ne sais pas / Not sure
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version du mod / Mod version
+      description: Visible dans le menu F1 ou en haut de BepInEx/LogOutput.log.
+      placeholder: "0.39.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: installation
+    attributes:
+      label: Installation
+      options:
+        - r2modman / Thunderstore Mod Manager
+        - Gale
+        - Vortex / Nexus Mods
+        - À la main / Manual (zip)
+    validations:
+      required: true
+  - type: dropdown
+    id: partie
+    attributes:
+      label: Partie / Game
+      options:
+        - Solo
+        - Multijoueur (hôte) / Multiplayer (host)
+        - Multijoueur (invité) / Multiplayer (client)
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Que se passe-t-il ? / What happens?
+      description: Ce que vous avez vu, et ce que vous attendiez. / What you saw, and what you expected.
+    validations:
+      required: true
+  - type: textarea
+    id: etapes
+    attributes:
+      label: Étapes pour reproduire / Steps to reproduce
+      placeholder: |
+        1. Nouvelle partie Bac à sable / New Sandbox game
+        2. ...
+  - type: textarea
+    id: rapport
+    attributes:
+      label: Dossier de rapport (Ctrl+F12) ou LogOutput.log / Report folder or log
+      description: Glissez le zip ici. / Drop the zip here.
+    validations:
+      required: true

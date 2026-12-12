@@ -1,0 +1,258 @@
+// Diagnostic des arrêts en marche (« ils buggent devant les escaliers avec leur ressource ») :
+//   - arrêt = un Bricktron du joueur qui suit un chemin mais n'a pas bougé de plus de 15 cm depuis 2 s ;
+//   - chemin bloqué = Locomotion4.PathBlockedAt (le jeu abandonne le pas suivant et recalcule).
+// Pour chacun : chargé ou non, sur une marche d'escalier / pente (hauteur de sol non entière) ou non,
+// en escalade, et un autre Bricktron juste devant ou non. Toutes les 2 minutes, un résumé + les 3 endroits les plus
+// touchés (coordonnées de case) dans le journal.
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using Brix.Engine;
+using Brix.Game.AI;
+using Brix.Game.AI.Pathfinding;
+using Brix.Pathfinding.Test;
+using HarmonyLib;
+using UnityEngine;
+
+namespace CastleStoryRework.AI
+{
+    public class Arrets : MonoBehaviour
+    {
+        class Track { public Vector3 pos; public float since; public bool stalled; public float stallStart; }
+        class Stat { public int n, loaded, stairs, climbing, crowd, diag; public float seconds; }
+
+        static readonly Dictionary<Locomotion4, Track> _tracks = new Dictionary<Locomotion4, Track>();
+        static Stat _stall = new Stat(), _blocked = new Stat();
+        static readonly Dictionary<XYZ, int> _spots = new Dictionary<XYZ, int>();
+        static readonly Dictionary<string, int> _why = new Dictionary<string, int>();
+        static MethodInfo _blockInfo;
+        static FieldInfo _labor, _iter;
+        static PropertyInfo _hasCurrent;
+        static float _next, _nextReport;
+        static Locomotion4[] _locos = new Locomotion4[0];
+        static float _locosAt = -100f;
+
+        internal static void Init(Harmony h)
+        {
+            _labor = AccessTools.Field(typeof(Locomotion4), "Labor");
+            _iter = AccessTools.Field(typeof(Locomotion4), "PathIterator");
+            h.Patch(AccessTools.Method(typeof(Locomotion4), "PathBlockedAt"),
+                postfix: new HarmonyMethod(typeof(Arrets).GetMethod("PathBlockedPostfix")));
+        }
+
+        static Labor LaborOf(Locomotion4 l) { try { return _labor == null ? null : _labor.GetValue(l) as Labor; } catch { return null; } }
+
+        static bool Loaded(Labor lab) { try { return lab != null && lab.recepteur != null && !lab.recepteur.IsEmpty(); } catch { return false; } }
+
+        static bool OnStairs(Vector3 p)
+        {
+            try
+            {
+                XYZ v = new XYZ(Mathf.FloorToInt(p.x), Mathf.FloorToInt(p.y + 0.3f), Mathf.FloorToInt(p.z));
+                for (int dy = 0; dy >= -1; dy--)
+                {
+                    WalkablePathNode n = PathNodeRegistry.At(new XYZ(v.x, v.y + dy, v.z));
+                    if (n == null || n.IsEmpty) continue;
+                    float hgt = n.GetSurfaceHeight(0f, 0f);
+                    float frac = hgt - Mathf.Floor(hgt);
+                    return frac > 0.05f && frac < 0.95f;
+                }
+            }
+            catch { }
+            return false;
+        }
+
+        static bool Crowded(Locomotion4 me, Vector3 p)
+        {
+            foreach (Locomotion4 o in _locos)
+                if (o != null && o != me && (o.transform.position - p).sqrMagnitude < 1.2f * 1.2f) return true;
+            return false;
+        }
+
+        static void Count(Stat s, Locomotion4 l, Labor lab, Vector3 p, float seconds)
+        {
+            s.n++; s.seconds += seconds;
+            if (Loaded(lab)) s.loaded++;
+            if (OnStairs(p)) s.stairs++;
+            try { object c = Traverse.Create(l).Method("IsClimbing").GetValue(); if (c is bool && (bool)c) s.climbing++; } catch { }
+            if (Crowded(l, p)) s.crowd++;
+            if (Trajets.NearCut(XYZ.FromVector3(p))) s.diag++;
+            XYZ k = new XYZ(Mathf.FloorToInt(p.x), Mathf.FloorToInt(p.y), Mathf.FloorToInt(p.z));
+            int cnt; _spots.TryGetValue(k, out cnt); _spots[k] = cnt + 1;
+        }
+
+        public static void PathBlockedPostfix(Locomotion4 __instance)
+        {
+            try
+            {
+                Labor lab = LaborOf(__instance);
+                if (lab == null || lab.faction == null || lab.faction.isAI) return;
+                Count(_blocked, __instance, lab, __instance.transform.position, 0f);
+                string caller = "?";
+                var st = new System.Diagnostics.StackTrace(1, false);
+                for (int i = 0; i < Math.Min(8, st.FrameCount); i++)
+                {
+                    MethodBase m = st.GetFrame(i).GetMethod();
+                    if (m == null || m.Name.Contains("PathBlockedAt") || m.DeclaringType == typeof(Arrets)) continue;
+                    caller = (m.DeclaringType == null ? "" : m.DeclaringType.Name + ".") + m.Name; break;
+                }
+                string dy = "";
+                try
+                {
+                    object next = Traverse.Create(__instance).Property("PositionNext").GetValue();
+                    if (next is Vector3) dy = " dy" + Mathf.RoundToInt(((Vector3)next).y - __instance.transform.position.y);
+                }
+                catch { }
+                string key = caller + dy + (Loaded(lab) ? " chargé" : "");
+                if (caller.EndsWith("CheckSnapToFloor")) Unstick(__instance);
+                int c0; _why.TryGetValue(key, out c0); _why[key] = c0 + 1;
+            }
+            catch { }
+        }
+
+        // Dégagement : « SnapToFloor » échoue à chaque image (le pas suivant tombe sur une case sans sol praticable,
+        // ex. un bloc posé sur la case où se tient le Bricktron) → le jeu déclare le chemin bloqué en boucle, des
+        // centaines de fois par minute, au même endroit. Après 20 échecs en moins de 3 s, on replace le Bricktron sur la
+        // case libre la plus proche (FloorPicker, comme le jeu quand il sort un Bricktron d'un obstacle).
+        class Snap { public int n; public float since; }
+        static readonly Dictionary<Locomotion4, Snap> _snaps = new Dictionary<Locomotion4, Snap>();
+        static MethodInfo _nearest;
+        static int _unstuck;
+        static void Unstick(Locomotion4 l)
+        {
+            if (!Plugin.Unstick.Value) return;
+            float now = Time.time;
+            Snap s;
+            if (!_snaps.TryGetValue(l, out s) || now - s.since > 3f) { _snaps[l] = new Snap { n = 1, since = now }; return; }
+            if (++s.n < 20) return;
+            _snaps.Remove(l);
+            try
+            {
+                if (_nearest == null) _nearest = AccessTools.Method(typeof(Locomotion4), "GetNearestFreePosition");
+                if (_nearest == null) return;
+                object r = _nearest.Invoke(l, new object[] { l.transform.position });
+                if (!(r is Vector3)) return;
+                Vector3 to = (Vector3)r;
+                if (to == Vector3.zero || (to - l.transform.position).sqrMagnitude > 25f) return;
+                l.transform.position = to;
+                _unstuck++;
+            }
+            catch (Exception e) { Plugin.Log.LogWarning("[Arrêts] dégagement impossible : " + e.Message); }
+        }
+
+        static bool Following(Locomotion4 l)
+        {
+            try
+            {
+                object it = _iter == null ? null : _iter.GetValue(l);
+                if (it == null) return false;
+                if (_hasCurrent == null) _hasCurrent = it.GetType().GetProperty("HasCurrent");
+                return _hasCurrent != null && (bool)_hasCurrent.GetValue(it, null);
+            }
+            catch { return false; }
+        }
+
+        void Update()
+        {
+            if (!Plugin.StallDiagnostic.Value) return;
+            float now = Time.time;
+            if (now < _next) return;
+            _next = now + 0.5f;
+            if (Time.realtimeSinceStartup - _locosAt > 5f) { _locos = FindObjectsOfType<Locomotion4>(); _locosAt = Time.realtimeSinceStartup; }
+            foreach (Locomotion4 l in _locos)
+            {
+                if (l == null) continue;
+                Labor lab = LaborOf(l);
+                if (lab == null || lab.faction == null || lab.faction.isAI) continue;
+                Track t;
+                if (!_tracks.TryGetValue(l, out t)) { t = new Track { pos = l.transform.position, since = now }; _tracks[l] = t; continue; }
+                Vector3 p = l.transform.position;
+                bool following = Following(l);
+                if ((p - t.pos).sqrMagnitude > 0.15f * 0.15f || !following)
+                {
+                    if (t.stalled) Count(_stall, l, lab, t.pos, now - t.stallStart);
+                    t.stalled = false; t.pos = p; t.since = now;
+                    continue;
+                }
+                if (!t.stalled && now - t.since >= 2f) { t.stalled = true; t.stallStart = t.since; }
+            }
+            Report(now);
+        }
+
+        static string Describe(Stat s, bool withTime)
+        {
+            if (s.n == 0) return "aucun";
+            return s.n + (withTime ? " (" + (s.seconds / s.n).ToString("0.0") + " s en moyenne)" : "") + " : chargés " + Pct(s.loaded, s.n) +
+                   ", sur marche/pente " + Pct(s.stairs, s.n) + ", en escalade " + Pct(s.climbing, s.n) + ", autre Bricktron à moins d'1 m " + Pct(s.crowd, s.n) + ", sur une diagonale lissée " + Pct(s.diag, s.n);
+        }
+
+        // Blocs autour de l'endroit le plus touché (étages y-1, y, y+1 ; 3x3), pour comprendre la géométrie.
+        static readonly HashSet<XYZ> _dumped = new HashSet<XYZ>();
+        static void DumpSpot(XYZ c)
+        {
+            if (_dumped.Contains(c) || _dumped.Count > 10) return;
+            _dumped.Add(c);
+            try
+            {
+                if (_blockInfo == null)
+                {
+                    Type vt = AccessTools.TypeByName("Brix.Engine.Voxel");
+                    foreach (MethodInfo m in vt.GetMethods(BindingFlags.Static | BindingFlags.Public))
+                        if (m.Name == "GetBlockInfo" && m.GetParameters().Length == 1 && m.GetParameters()[0].ParameterType == typeof(XYZ)) { _blockInfo = m; break; }
+                }
+                var sb = new System.Text.StringBuilder("[Arrêts] blocs autour de " + c + " (x-1..x+1, z-1..z+1) : ");
+                for (int dy = -1; dy <= 1; dy++)
+                {
+                    sb.Append(" | y").Append(dy >= 0 ? "+" : "").Append(dy).Append(':');
+                    for (int dz = -1; dz <= 1; dz++)
+                        for (int dx = -1; dx <= 1; dx++)
+                        {
+                            string name = "?";
+                            if (_blockInfo != null)
+                            {
+                                object bi = _blockInfo.Invoke(null, new object[] { new XYZ(c.x + dx, c.y + dy, c.z + dz) });
+                                object key = bi == null ? null : Traverse.Create(bi).Field("Key").GetValue();
+                                name = key == null ? "-" : key.ToString();
+                                if (name.Contains(".")) name = name.Substring(name.LastIndexOf('.') + 1);
+                                if (name.Length == 0 || name == "Empty") name = "-";
+                            }
+                            WalkablePathNode n = PathNodeRegistry.At(new XYZ(c.x + dx, c.y + dy, c.z + dz));
+                            sb.Append(' ').Append(name).Append(n != null && !n.IsEmpty ? "*" : "");
+                        }
+                }
+                Plugin.Log.LogInfo(sb.Append("   (* = case où l'on peut marcher)").ToString());
+            }
+            catch (Exception e) { Plugin.Log.LogWarning("[Arrêts] relevé impossible : " + e.Message); }
+        }
+
+        static string Pct(int a, int n) { return (100 * a / Math.Max(1, n)) + " %"; }
+
+        static void Report(float now)
+        {
+            if (now < _nextReport) return;
+            bool first = _nextReport == 0f;
+            _nextReport = now + 120f;
+            if (first || _stall.n + _blocked.n == 0) return;
+            var top = new List<KeyValuePair<XYZ, int>>(_spots);
+            top.Sort((a, b) => b.Value.CompareTo(a.Value));
+            var sb = new System.Text.StringBuilder();
+            for (int i = 0; i < Math.Min(3, top.Count); i++) sb.Append(top[i].Key).Append(" x").Append(top[i].Value).Append("  ");
+            Plugin.Log.LogInfo("[Arrêts] 2 dernières minutes : arrêts en marche " + Describe(_stall, true) + " | chemins bloqués " +
+                               Describe(_blocked, false) + " | endroits : " + sb);
+            if (_why.Count > 0)
+            {
+                var w = new List<KeyValuePair<string, int>>(_why);
+                w.Sort((a, b) => b.Value.CompareTo(a.Value));
+                var sw = new System.Text.StringBuilder();
+                for (int i = 0; i < Math.Min(5, w.Count); i++) sw.Append(w[i].Key).Append(" x").Append(w[i].Value).Append(" ; ");
+                Plugin.Log.LogInfo("[Arrêts] origine des blocages : " + sw);
+            }
+            if (top.Count > 0 && top[0].Value >= 5) DumpSpot(top[0].Key);
+            if (_unstuck > 0) Plugin.Log.LogInfo("[Arrêts] " + _unstuck + " Bricktron(s) dégagé(s) (replacés sur la case libre la plus proche).");
+            _unstuck = 0;
+            if (_snaps.Count > 500) _snaps.Clear();
+            _stall = new Stat(); _blocked = new Stat(); _spots.Clear(); _why.Clear();
+            if (_tracks.Count > 2000) _tracks.Clear();
+        }
+    }
+}
