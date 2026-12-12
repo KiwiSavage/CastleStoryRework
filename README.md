@@ -2,7 +2,13 @@
 
 **Des mods pour redonner vie à Castle Story** : des Bricktrons plus malins, un jeu plus fluide, du nouveau contenu.
 
-*English: unofficial fan-made mods for **Castle Story v1.8.8** (Sauropod Studio, abandoned since 2019): smarter
+> **Le jeu :** [Castle Story sur Steam](https://store.steampowered.com/app/227860/Castle_Story/) ·
+> développé et édité par [Sauropod Studio](https://store.steampowered.com/developer/sauropodstudio) (Montréal) ·
+> [Wikipedia](https://en.wikipedia.org/wiki/Castle_Story).
+> Projet de fans **non officiel**, sans lien avec le studio et non approuvé par lui.
+
+*English: unofficial fan-made mods for **[Castle Story](https://store.steampowered.com/app/227860/Castle_Story/)
+v1.8.8** ([Sauropod Studio](https://store.steampowered.com/developer/sauropodstudio), abandoned since 2019): smarter
 Bricktrons, better performance, new content (ladders, wheelbarrows, magic crystals, portals). Each mod has an English
 README: [AI](mods/AI/publication/README.md) · [Perf](mods/Perf/publication/README.md) · [Diag](mods/Diag/publication/README.md).
 Bug reports in English are welcome.*
@@ -11,13 +17,15 @@ Bug reports in English are welcome.*
 
 ## C'est quoi ?
 
-Castle Story est un jeu de construction de châteaux en voxels sorti en 2017, puis abandonné par son studio. Il souffre
+[Castle Story](https://store.steampowered.com/app/227860/Castle_Story/) est un jeu de construction de châteaux en
+voxels du studio montréalais [Sauropod Studio](https://store.steampowered.com/developer/sauropodstudio), financé sur
+Kickstarter en 2012 et sorti le 17 août 2017. Le studio a cessé son activité en 2019 et le jeu n'est plus mis à jour. Il souffre
 de défauts jamais corrigés : des Bricktrons qui restent plantés sans rien faire, des priorités qui ne servent presque
 à rien, des freezes réguliers sur les grandes cartes.
 
 Ce projet les corrige avec des **plugins [BepInEx](https://github.com/BepInEx/BepInEx)**, qui modifient le jeu en
-mémoire au lancement : **aucun fichier du jeu n'est touché**, et on désinstalle en retirant une DLL. Il faut posséder
-Castle Story sur Steam ; ce dépôt ne contient aucun fichier du jeu.
+mémoire au lancement : **aucun fichier d'origine du jeu n'est modifié**, et on désinstalle en retirant une DLL (détail
+dans [Transparence](#transparence)). Il faut posséder Castle Story sur Steam ; ce dépôt ne contient aucun fichier du jeu.
 
 ## Les mods
 
@@ -66,6 +74,41 @@ Le détail, version par version : [docs/CHANGELOG.md](docs/CHANGELOG.md) (journa
 
 ---
 
+## Transparence
+
+**Ce que les mods changent.** Tout se fait en mémoire, pendant que le jeu tourne : code du jeu (patchs Harmony),
+scripts Lua, textes et tableaux sont modifiés au chargement, sans réécrire les fichiers d'origine. Retirer la DLL rend
+le jeu d'origine. Deux exceptions, écrites dans le dossier du jeu :
+- l'IA ajoute **un plan de construction** (*AbriBrouettes*) dans `Info\Blueprints`, une seule fois. Le jeu ne lit les
+  plans que sur le disque. C'est un plan ordinaire : il reste si on désinstalle le mod, et on peut le supprimer ;
+- Perf enregistre lui-même la **miniature des sauvegardes**, en plus petit, à la place du jeu.
+
+Tout le reste (journaux, réglages, rapports de bug, mesures de Diag) est écrit dans le dossier `BepInEx`.
+
+**Données.** Aucun mod n'envoie quoi que ce soit sur Internet : le code ne contient aucun accès réseau. Le rapport
+Ctrl+F12 reste sur votre disque, et c'est vous qui choisissez de le joindre à un ticket. Perf coupe même les envois
+de statistiques GameAnalytics que faisait le jeu, vers un serveur qui n'existe plus.
+
+**Méthode.** Les corrections viennent de la lecture du code du jeu décompilé, sur la machine du développeur. Ce code
+décompilé, comme les fichiers du jeu, n'est **jamais publié** : il appartient à Sauropod Studio. Le dépôt garde seulement
+de courts extraits de scripts, qui servent de repères pour les modifications en mémoire
+(`mods/AI/Superpositions/remplacements.txt`).
+
+**Développement assisté par IA.** Le code est écrit avec l'aide de Claude (Anthropic), sous la direction d'un joueur
+qui teste chaque version en jeu. Les commits concernés portent la mention `Co-Authored-By: Claude`, et les rôles
+utilisés sont décrits dans [`.claude/agents/`](.claude/agents/).
+
+**Où trouver quoi.**
+
+| Je veux… | Où |
+|---|---|
+| Savoir ce qui change d'une version à l'autre | `CHANGELOG.md` de chaque mod (joueurs), [docs/CHANGELOG.md](docs/CHANGELOG.md) (technique) |
+| Voir comment les paquets sont construits et publiés | [docs/PUBLICATION.md](docs/PUBLICATION.md), [outils/Construire-Paquets.ps1](outils/Construire-Paquets.ps1), [.github/workflows/](.github/workflows/) |
+| Vérifier un téléchargement | `SHA256SUMS.txt`, joint à chaque release |
+| Signaler un bug ou suivre sa correction | [Tickets](../../issues) |
+
+---
+
 ## Pour les développeurs
 
 Plugins C# (`net35`, profil Unity 5.6) avec [HarmonyX](https://github.com/BepInEx/HarmonyX). Prérequis : SDK .NET 8 et
@@ -93,5 +136,7 @@ automatisés. [CLAUDE.md](CLAUDE.md) décrit l'architecture en détail.
 ## Licence et mentions
 
 Le code de ce dépôt est sous licence **MIT** ([LICENSE](LICENSE)), sauf `mods/ConfigManager` (LGPL, d'après
-BepInEx.ConfigurationManager). Projet non officiel, sans lien avec Sauropod Studio : Castle Story, ses fichiers et ses
-assets restent la propriété de leurs ayants droit. Ce dépôt n'en contient aucun, ni code décompilé du jeu.
+BepInEx.ConfigurationManager). Projet non officiel, sans lien avec [Sauropod Studio](https://store.steampowered.com/developer/sauropodstudio)
+et non approuvé par lui : [Castle Story](https://store.steampowered.com/app/227860/Castle_Story/), ses fichiers et ses
+assets restent la propriété de leurs ayants droit. Ce dépôt n'en contient aucun, ni code décompilé du jeu, en dehors des
+courts extraits de repérage cités plus haut. Pour soutenir le jeu, achetez-le sur Steam.
