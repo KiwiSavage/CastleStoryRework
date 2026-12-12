@@ -85,7 +85,7 @@ jobs:
           unzip -p "$BASE-thunderstore.zip" manifest.json | grep -q "\"name\": *\"CastleStoryRework_$MOD\"" \
             || { echo "Le nom du manifest ne correspond pas au mod"; exit 1; }
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: paquets
           path: |
@@ -102,12 +102,12 @@ jobs:
       NAMESPACE: ${{ vars.THUNDERSTORE_NAMESPACE }}
       TCLI_AUTH_TOKEN: ${{ secrets.THUNDERSTORE_TOKEN }}
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: paquets
           path: paquets
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: "8.0.x"
 
@@ -140,7 +140,7 @@ jobs:
     env:
       NEXUSMODS_API_KEY: ${{ secrets.NEXUSMODS_API_KEY }}
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: paquets
           path: paquets
