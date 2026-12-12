@@ -53,6 +53,10 @@ https://github.com/BepInEx/BepInEx/releases et l'extraire dans `E:\CSR-test\manu
 - Si le jeu ne démarre pas depuis la copie : créer le fichier (ce n'est pas une modification du jeu, seulement le
   lanceur Steam) puis relancer :
   `Set-Content -NoNewline "E:\CSR-test\manuel\Castle Story\steam_appid.txt" 227860`
+- Constaté le 2026-12-12 : sans ce fichier, la copie hors Steam **démarre** et BepInEx se charge, mais `output_log.txt`
+  contient `InvalidOperationException: Steamworks is not initialized` (`SteamWorkshopAgent.Awake`) : pas de Workshop,
+  ni sans doute de multijoueur. Sans effet sur les tests A à E en solo ; le créer pour la partie F ou tout test réseau.
+  Le README précise désormais que ce fichier n'est utile que pour une copie hors du dossier Steam.
 
 **A5. Installer les trois zips `-manuel`.** Jeu fermé, extraire dans `E:\CSR-test\manuel\Castle Story` (clic droit >
 Extraire tout, en choisissant le dossier du jeu, ou `Expand-Archive <zip> -DestinationPath <dossier du jeu>`) :
@@ -78,9 +82,14 @@ chercher (Ctrl+F) :
   `Patch OK : UIGameObserver.lua_GetFilenamesAtPath`, `Patch OK : Asset_Language.Disk_ReadCSV`,
   `Patch OK : Project.Initialize (1 sélecteur(s) remplacé(s))`,
   `Patch OK : KnowledgeUpdater.CreateTree (1 attente(s) remplacée(s), réactive)`, `IA améliorée active.`
-- Des lignes `Patch Lua OK : Info/Livre/…` et `Patch Lua OK : Info/Languages/…` (ces fichiers sont lus au démarrage).
+- Des lignes `Patch Lua OK : Info/Languages/…` (2 lignes, lues au démarrage). Les lignes `Patch Lua OK : Info/Livre/…`
+  et `Info/Lua/…` n'apparaissent **qu'en partie** (le Livre, les menus circulaires, est lu au chargement de la carte) :
+  les vérifier après la partie C. Au total, après une partie : 12 fichiers et 38 blocs (chaque ligne en `n/n bloc(s)`).
 - Échec : `ÉCHEC`, `aucun sélecteur remplacé`, `aucune attente remplacée`, `méthode introuvable`, `Exception`.
 - À noter : les lignes manquantes ou en trop (copier-coller).
+- Déjà connus, sans lien avec les mods (présents aussi dans `work`) : 4 avertissements `HarmonyX` (`isBatchMode`,
+  `NatureRegistry`, `StartLua…MoveNext`, recherches facultatives) et, dans `output_log.txt`, une
+  `NullReferenceException` dans `NetworkLobbyPlayer.OnSceneLoaded` (code réseau d'Unity) au chargement d'une partie.
 
 **B2. Vérifier le disque.** Le dossier `Info\Blueprints\AbriBrouettes\` existe maintenant (3 fichiers). Relancer la
 commande `Select-String` de A2 : toujours **rien** (les Lua, le Livre et les langues ne sont pas modifiés sur le disque).
@@ -176,7 +185,7 @@ Sur une **deuxième** copie vierge, pour ne pas toucher au dossier Steam (un ges
 dossier du jeu).
 
 1. `robocopy "E:\CastleStory-rework\original\Castle Story" "E:\CSR-test\gestionnaire\Castle Story" /E` (+
-   `steam_appid.txt` si l'étape A4 l'a rendu nécessaire).
+   `steam_appid.txt` contenant `227860`, voir A4).
 2. Dans **Gale** (ou r2modman) : choisir Castle Story. À noter : le jeu est-il dans la liste ?
 3. Réglages du gestionnaire : remplacer le dossier du jeu par `E:\CSR-test\gestionnaire\Castle Story` ; lancement
    direct (pas par Steam) si l'option existe.

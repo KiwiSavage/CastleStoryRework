@@ -49,6 +49,9 @@ Quand ils le seront :
 - **À la main** : installer [BepInEx 5.4.x x64](https://github.com/BepInEx/BepInEx/releases) dans le dossier du jeu,
   lancer le jeu une fois, puis extraire le zip du mod (page [Releases](../../releases) ou Nexus Mods) dans le dossier
   du jeu.
+- **Copie du jeu hors du dossier Steam** (pour tester sans toucher à l'installation Steam) : ajouter à côté de
+  `Castle Story.exe` un fichier `steam_appid.txt` contenant `227860`. Sans lui, le jeu démarre mais sans Steam (ni
+  Workshop, ni multijoueur).
 
 Jeu requis : **Castle Story v1.8.8** (Steam), Windows.
 

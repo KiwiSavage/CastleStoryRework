@@ -31,7 +31,9 @@ every change is applied in memory when the game starts.
 - **Mod manager** (r2modman, Gale, Thunderstore Mod Manager): install *CastleStoryRework_AI*, BepInEx is installed with it.
 - **Manual**: install [BepInEx 5.4.x x64](https://github.com/BepInEx/BepInEx/releases) next to `Castle Story.exe`,
   run the game once, then extract the zip in the game folder (the DLL goes to `BepInEx\plugins\`). Remove any older `CastleStoryRework.*.dll` copied directly into `BepInEx\plugins\`.
-- `steam_appid.txt` is no longer needed: start the game from Steam (or from your mod manager).
+- `steam_appid.txt` is not needed in the Steam game folder: start the game from Steam (or from your mod manager).
+  Only for a copy of the game **outside** the Steam folder: create `steam_appid.txt` containing `227860` next to
+  `Castle Story.exe`, otherwise the game starts without Steam (no Workshop, no multiplayer).
 
 ## Settings
 All settings are in `BepInEx\config\fr.ben.castlestoryrework.ai.cfg` (text file, edit it with the game closed).
@@ -92,7 +94,9 @@ toutes les modifications sont appliquées en mémoire au lancement.
 - **Gestionnaire de mods** (r2modman, Gale, Thunderstore Mod Manager) : installer *CastleStoryRework_AI*, BepInEx s'installe avec.
 - **À la main** : installer [BepInEx 5.4.x x64](https://github.com/BepInEx/BepInEx/releases) à côté de
   `Castle Story.exe`, lancer le jeu une fois, puis extraire le zip dans le dossier du jeu (la DLL va dans `BepInEx\plugins\`). Supprimer une ancienne `CastleStoryRework.*.dll` copiée directement dans `BepInEx\plugins\`.
-- `steam_appid.txt` n'est plus nécessaire : lancer le jeu depuis Steam (ou depuis le gestionnaire de mods).
+- `steam_appid.txt` n'est pas nécessaire dans le dossier Steam du jeu : lancer le jeu depuis Steam (ou depuis le
+  gestionnaire de mods). Seulement pour une copie du jeu **hors** du dossier Steam : créer `steam_appid.txt` contenant
+  `227860` à côté de `Castle Story.exe`, sinon le jeu démarre sans Steam (ni Workshop, ni multijoueur).
 
 ### Réglages
 Tous les réglages sont dans `BepInEx\config\fr.ben.castlestoryrework.ai.cfg` (fichier texte, à modifier jeu fermé).
