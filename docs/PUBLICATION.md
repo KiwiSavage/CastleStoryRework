@@ -106,6 +106,7 @@ Pour chaque mod publié :
       2026-12-12 : https://thunderstore.io/api/experimental/package/BepInEx/BepInExPack/).
 - [ ] Adresse du dépôt GitHub confirmée dans `website_url` et les README (aujourd'hui supposée
       `https://github.com/KiwiSavage/CastleStoryRework`).
+- [ ] Vérifications GitHub (« Vérifications », `python outils\Verifier-Depot.py` en local) au vert sur le commit publié.
 - [ ] Paquet construit par `Construire-Paquets.ps1` sans erreur (il refuse tout fichier autre que nos DLL, `.md`,
       `.json` et `.png`).
 - [ ] Import local dans r2modman ou Gale : le jeu démarre avec le mod.

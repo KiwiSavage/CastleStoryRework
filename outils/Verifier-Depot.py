@@ -1,0 +1,248 @@
+# -*- coding: utf-8 -*-
+"""Vérifications du dépôt, sans le jeu (lancées par .github/workflows/verifications.yml, et en local) :
+
+  python outils/Verifier-Depot.py
+
+1. Aucun fichier du jeu ni code décompilé suivi par git (DLL, EXE, assets, Lua hors liste blanche…).
+2. Cohérence des paquets de chaque mod : Plugin.cs (Version) = manifest.json = première entrée du CHANGELOG.md ;
+   manifest conforme à Thunderstore ; icon.png en 256x256 ; dépendance de Logistique et Magique à l'IA.
+3. Forme des fichiers de superpositions (mods/*/Superpositions/remplacements.txt), comme les lit Superpositions.cs,
+   et taille des ancres (« < ») : de courts extraits seulement.
+4. Syntaxe des fichiers JSON et Python.
+
+Code de sortie 1 s'il y a au moins une erreur. Bibliothèque standard seulement.
+"""
+import ast
+import json
+import re
+import struct
+import subprocess
+import sys
+from pathlib import Path
+
+RACINE = Path(__file__).resolve().parent.parent
+MODS = ["AI", "Logistique", "Magique", "Perf", "Diag"]
+DEPENDENT_DE_L_IA = ["Logistique", "Magique"]
+NOM_THUNDERSTORE = {m: "CastleStoryRework_" + m for m in MODS}
+
+# Extensions qui ne doivent jamais être dans le dépôt (binaires et assets du jeu).
+EXTENSIONS_INTERDITES = {
+    ".dll", ".exe", ".pdb", ".mdb", ".so", ".assets", ".ress", ".resource", ".unity3d", ".bundle",
+    ".ogg", ".wav", ".mp3", ".bank", ".fsb", ".orig",
+}
+# Dossiers interdits (n'importe où dans le chemin).
+DOSSIERS_INTERDITS = {"decompiled", "original", "work", "partage", "dist", "bin", "obj", "backup"}
+# Les seuls scripts Lua autorisés : écrits pour le projet (infobulles ajoutées en mémoire par Magique).
+LUA_AUTORISES = {
+    "mods/Magique/Superpositions/fichiers/Info/Lua/LUI/Article/Tooltip/Task_Quarry_KeepBlueCrystal.lua",
+    "mods/Magique/Superpositions/fichiers/Info/Lua/LUI/Article/Tooltip/Task_Tunnel_KeepBlueCrystal.lua",
+}
+TAILLE_MAX = 2 * 1024 * 1024          # au-delà, un fichier suivi est suspect
+ANCRE_MAX_LIGNES = 40                 # lignes « < » par bloc de superposition
+ANCRE_MAX_TOTAL = 400                 # lignes « < » par fichier remplacements.txt
+
+erreurs = []
+
+
+def erreur(msg):
+    erreurs.append(msg)
+    print("ERREUR : " + msg)
+
+
+def lire(p):
+    return p.read_text(encoding="utf-8-sig")
+
+
+def version_tuple(v):
+    return tuple(int(x) for x in v.split("."))
+
+
+# ---------------------------------------------------------------- 1. fichiers suivis
+def fichiers_suivis():
+    sortie = subprocess.run(["git", "-c", "safe.directory=*", "ls-files", "-z"], cwd=RACINE,
+                            capture_output=True, check=True).stdout
+    return [f for f in sortie.decode("utf-8").split("\0") if f]
+
+
+def verifier_fichiers(suivis):
+    print("== Fichiers du jeu")
+    for f in suivis:
+        p = Path(f)
+        ext = p.suffix.lower()
+        parties = {x.lower() for x in p.parts[:-1]}
+        if ext in EXTENSIONS_INTERDITES:
+            erreur(f"{f} : extension {ext} interdite dans le dépôt")
+        if parties & DOSSIERS_INTERDITS:
+            erreur(f"{f} : dossier interdit ({', '.join(sorted(parties & DOSSIERS_INTERDITS))})")
+        if ext == ".lua" and f not in LUA_AUTORISES:
+            erreur(f"{f} : script Lua hors de la liste blanche (fichier du jeu ?)")
+        if "/Superpositions/fichiers/" in f and ext not in {".lua", ".json", ".png"}:
+            erreur(f"{f} : type de fichier inattendu dans Superpositions/fichiers")
+        chemin = RACINE / f
+        if chemin.is_file() and chemin.stat().st_size > TAILLE_MAX:
+            erreur(f"{f} : {chemin.stat().st_size // 1024} Kio, fichier trop gros pour ce dépôt")
+
+
+# ---------------------------------------------------------------- 2. paquets
+def taille_png(p):
+    with open(p, "rb") as fh:
+        tete = fh.read(24)
+    if tete[:8] != b"\x89PNG\r\n\x1a\n" or tete[12:16] != b"IHDR":
+        return None
+    return struct.unpack(">II", tete[16:24])
+
+
+def version_plugin(mod):
+    texte = lire(RACINE / "mods" / mod / "Plugin.cs")
+    m = re.search(r'const\s+string\s+Version\s*=\s*"([^"]+)"', texte)
+    return (m.group(1) if m else None), texte
+
+
+def verifier_paquets():
+    print("== Paquets")
+    version_ia, _ = version_plugin("AI")
+    for mod in MODS:
+        pub = RACINE / "mods" / mod / "publication"
+        version, plugin = version_plugin(mod)
+        if not version:
+            erreur(f"{mod} : constante Version introuvable dans Plugin.cs")
+            continue
+        print(f"  {mod} {version}")
+        if not re.fullmatch(r"\d+\.\d+\.\d+", version):
+            erreur(f"{mod} : version « {version} » pas au format X.Y.Z")
+            continue
+
+        # manifest.json
+        try:
+            man = json.loads(lire(pub / "manifest.json"))
+        except Exception as e:
+            erreur(f"{mod} : manifest.json illisible ({e})")
+            man = {}
+        if man:
+            if man.get("name") != NOM_THUNDERSTORE[mod]:
+                erreur(f"{mod} : name « {man.get('name')} », attendu « {NOM_THUNDERSTORE[mod]} »")
+            if man.get("version_number") != version:
+                erreur(f"{mod} : manifest.json en {man.get('version_number')}, Plugin.cs en {version}")
+            desc = man.get("description") or ""
+            if not desc or len(desc) > 250:
+                erreur(f"{mod} : description de {len(desc)} caractères (1 à 250)")
+            if not str(man.get("website_url", "")).startswith("https://"):
+                erreur(f"{mod} : website_url absent ou pas en https")
+            deps = man.get("dependencies")
+            if not isinstance(deps, list):
+                erreur(f"{mod} : dependencies doit être une liste")
+                deps = []
+            for d in deps:
+                if not re.fullmatch(r"[A-Za-z0-9_]+-[A-Za-z0-9_]+-\d+\.\d+\.\d+", str(d)):
+                    erreur(f"{mod} : dépendance « {d} » pas au format Équipe-Nom-X.Y.Z")
+            if not any(str(d).startswith("BepInEx-BepInExPack-") for d in deps):
+                erreur(f"{mod} : dépendance BepInEx-BepInExPack absente")
+            if mod in DEPENDENT_DE_L_IA:
+                attendu = f"KiwiSavage-CastleStoryRework_AI-{version_ia}"
+                if attendu not in deps:
+                    erreur(f"{mod} : le manifest doit dépendre de {attendu}")
+                m = re.search(r'BepInDependency\(\s*CastleStoryRework\.AI\.Plugin\.Guid\s*,\s*"([^"]+)"', plugin)
+                if not m:
+                    erreur(f"{mod} : [BepInDependency(CastleStoryRework.AI.Plugin.Guid, \"<version>\")] absent de Plugin.cs")
+                elif version_ia and version_tuple(m.group(1)) > version_tuple(version_ia):
+                    erreur(f"{mod} : exige l'IA {m.group(1)}, plus récente que l'IA du dépôt ({version_ia})")
+
+        # CHANGELOG.md : première entrée « ## <version> »
+        try:
+            titres = re.findall(r"^##\s+(\S+)", lire(pub / "CHANGELOG.md"), re.M)
+            if not titres or titres[0] != version:
+                erreur(f"{mod} : la première entrée du CHANGELOG.md est « {titres[0] if titres else '?'} », attendu {version}")
+        except FileNotFoundError:
+            erreur(f"{mod} : publication/CHANGELOG.md absent")
+
+        if not (pub / "README.md").is_file():
+            erreur(f"{mod} : publication/README.md absent")
+        icone = pub / "icon.png"
+        if not icone.is_file():
+            erreur(f"{mod} : publication/icon.png absent")
+        elif taille_png(icone) != (256, 256):
+            erreur(f"{mod} : icon.png en {taille_png(icone)}, attendu 256x256")
+
+
+# ---------------------------------------------------------------- 3. superpositions
+def verifier_superpositions():
+    print("== Superpositions")
+    for f in sorted(RACINE.glob("mods/*/Superpositions/remplacements.txt")):
+        nom = f.relative_to(RACINE).as_posix()
+        fichier, bloc, nb_blocs, total = None, None, 0, 0
+        for i, brute in enumerate(lire(f).split("\n"), 1):
+            l = brute[:-1] if brute.endswith("\r") else brute
+            ou = f"{nom}:{i}"
+            if bloc is not None:
+                if l == "@FIN":
+                    if bloc["avant"] == 0:
+                        erreur(f"{ou} : bloc sans ancre (aucune ligne « < »)")
+                    if bloc["avant"] > ANCRE_MAX_LIGNES:
+                        erreur(f"{ou} : ancre de {bloc['avant']} lignes (au plus {ANCRE_MAX_LIGNES} : courts extraits seulement)")
+                    total += bloc["avant"]
+                    nb_blocs += 1
+                    bloc = None
+                elif l in ("@SANSFIN<", "@SANSFIN>", "@TOUS") or l.startswith("@DEJA "):
+                    pass
+                elif l.startswith("<"):
+                    bloc["avant"] += 1
+                elif l.startswith(">"):
+                    pass
+                else:
+                    erreur(f"{ou} : ligne inattendue dans un bloc : {l[:60]!r}")
+            elif l.startswith("@FICHIER "):
+                fichier = l[9:].strip()
+                if not fichier:
+                    erreur(f"{ou} : @FICHIER sans chemin")
+            elif l.startswith("@BLOC"):
+                if fichier is None:
+                    erreur(f"{ou} : @BLOC avant @FICHIER")
+                bloc = {"avant": 0}
+            elif l == "" or l.startswith("#"):
+                pass
+            else:
+                erreur(f"{ou} : ligne inattendue hors bloc : {l[:60]!r}")
+        if bloc is not None:
+            erreur(f"{nom} : dernier bloc non terminé (@FIN manquant)")
+        if total > ANCRE_MAX_TOTAL:
+            erreur(f"{nom} : {total} lignes d'ancre au total (au plus {ANCRE_MAX_TOTAL})")
+        print(f"  {nom} : {nb_blocs} bloc(s), {total} ligne(s) d'ancre")
+
+
+# ---------------------------------------------------------------- 4. syntaxe
+def verifier_syntaxe(suivis):
+    print("== Syntaxe JSON et Python")
+    for f in suivis:
+        p = RACINE / f
+        if not p.is_file():
+            continue
+        if f.endswith(".json"):
+            try:
+                json.loads(lire(p))
+            except Exception as e:
+                erreur(f"{f} : JSON invalide ({e})")
+        elif f.endswith(".py"):
+            try:
+                ast.parse(p.read_bytes(), filename=f)
+            except SyntaxError as e:
+                erreur(f"{f}:{e.lineno} : erreur de syntaxe Python ({e.msg})")
+
+
+def main():
+    suivis = fichiers_suivis()
+    verifier_fichiers(suivis)
+    verifier_paquets()
+    verifier_superpositions()
+    verifier_syntaxe(suivis)
+    print()
+    if erreurs:
+        print(f"{len(erreurs)} erreur(s).")
+        return 1
+    print("Tout est en ordre.")
+    return 0
+
+
+if __name__ == "__main__":
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+    sys.exit(main())

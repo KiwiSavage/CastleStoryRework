@@ -43,7 +43,10 @@ Exporter-MAJ.bat
 Les `build.bat` se terminent par `pause` : pour un usage non interactif, préférer `dotnet build` puis copier la DLL
 `bin\Release\CastleStoryRework.<Mod>.dll` à la main. Le jeu doit être fermé pour remplacer une DLL.
 
-Il n'y a ni tests automatisés ni linter : la validation se fait en jeu. Le journal BepInEx
+Pas de tests automatisés du jeu : la validation se fait en jeu. Seule vérification automatique, sans le jeu :
+`python outils\Verifier-Depot.py` (aucun fichier du jeu suivi, versions Plugin.cs = manifest = CHANGELOG de publication,
+manifests et icônes, forme des `remplacements.txt`, syntaxe Python/JSON), relancée avec YAML et PowerShell par
+`.github/workflows/verifications.yml` à chaque push. Le journal BepInEx
 (`work\Castle Story\BepInEx\LogOutput.log`) contient les lignes `Patch OK : …` de chaque patch Harmony appliqué et les
 diagnostics des plugins ; les réglages sont dans `work\Castle Story\BepInEx\config\fr.ben.castlestoryrework.<mod>.cfg`
 (F1 en jeu via ConfigurationManager).
