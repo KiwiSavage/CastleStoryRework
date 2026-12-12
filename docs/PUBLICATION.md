@@ -3,7 +3,8 @@
 Trois paquets : **CastleStoryRework_AI**, **CastleStoryRework_Perf**, **CastleStoryRework_Diag**, publiés sur
 Thunderstore (communauté `castle-story`), GitHub Releases et Nexus Mods (https://www.nexusmods.com/games/castlestory).
 Toutes les plateformes renvoient les bugs vers un seul endroit : les issues GitHub
-(modèles dans `.github/ISSUE_TEMPLATE/`).
+(modèles dans `.github/ISSUE_TEMPLATE/`). Les étiquettes `mod: IA`, `mod: Perf` et `mod: Diag` sont posées
+automatiquement d'après la réponse « Mod » du formulaire (`.github/workflows/etiquettes.yml`).
 
 ## Contenu d'un paquet (`mods/<Mod>/publication/`)
 

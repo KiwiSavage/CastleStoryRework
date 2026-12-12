@@ -24,3 +24,6 @@ notes/_to_delete/
 # IDE et paquets construits
 .idea/
 dist/
+
+# Rapports de plantage de Git Bash
+*.stackdump
