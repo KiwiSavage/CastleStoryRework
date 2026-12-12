@@ -66,7 +66,8 @@ diagnostics des plugins ; les réglages sont dans `work\Castle Story\BepInEx\con
     `AjouterObjetTenu`, `Minage.Bruts`, `Superpositions.Enregistrer(assemblage, mod, ordre)` / `Superpositions.Sauter`,
     `Migration.Reprendre` (reprise unique des réglages depuis l'ancien `fr.ben.castlestoryrework.ai.cfg`).
   - Pont C# → Lua : enregistrement de fonctions/globales MoonSharp (ex. `ProjectLabels` ajoute `Project.CsrSummary`).
-  - Le numéro `Version` de `Plugin.cs` est incrémenté à chaque changement et repris dans `docs/CHANGELOG.md`.
+  - Le numéro `Version` de `Plugin.cs` est incrémenté **une fois par cycle** (voir « Branches et versions ») et repris
+    dans `docs/CHANGELOG.md`.
 - **Logistique** (`fr.ben.castlestoryrework.logistique`) et **Magique** (`fr.ben.castlestoryrework.magique`) : plugins de
   contenu qui **dépendent de l'IA** (`[BepInDependency]`, référence à `mods\AI\bin\Release\CastleStoryRework.AI.dll` ;
   l'IA ne les référence jamais). Logistique : échelles (`Echelle`, `EchelleChemin`), brouette et son abri (`Brouette`,
@@ -106,6 +107,20 @@ Enchaînement par défaut d'une nouvelle fonctionnalité (c'est l'agent principa
 4. **game-tester** : protocole de test ; l'utilisateur joue ; le tester analyse ensuite les journaux BepInEx.
 
 Pour un petit correctif : developpeur puis code-reviewer.
+
+## Branches et versions
+- `main` (branche par défaut, protégée) ne reçoit que des versions **validées en jeu**, par une pull request depuis
+  `development`, fusionnée en merge commit avec l'accord de l'utilisateur. On travaille et on commite sur `development`,
+  jamais sur `main` ; `development` n'est jamais supprimée.
+- **Une version par cycle** : la première modification d'un mod depuis `main` incrémente sa `Version` et ouvre une entrée
+  en haut de `docs/CHANGELOG.md` (`## <Mod> <version> — titre`) et de `publication/CHANGELOG.md` ; les modifications
+  suivantes du cycle complètent ces entrées sans changer le numéro (`git diff origin/main --stat -- mods/<Mod>` dit si le
+  mod a déjà changé). Toucher `mods/Commun/` compte pour les cinq mods.
+- À la fusion, `.github/workflows/tags.yml` pose le tag `<mod>-v<version>` (`ia-`, `logistique-`, `magique-`, `perf-`,
+  `diag-`) de chaque nouvelle version (`outils/Taguer-Versions.py`) ; une release se crée ensuite sur ce tag.
+- `VERSIONS.md` (versions, historique, liens « comparer » entre tags) et les badges en tête du README sont générés par
+  `python outils\Generer-Versions.py`, à relancer après chaque changement de version ou de CHANGELOG.
+- `python outils\Verifier-Depot.py --base origin/main` contrôle tout cela (la CI le lance sur chaque pull request).
 
 ## Publication
 - Cinq paquets (IA, Logistique, Magique, Perf, Diag) pour Thunderstore, GitHub Releases et Nexus Mods ; checklist et questions ouvertes dans

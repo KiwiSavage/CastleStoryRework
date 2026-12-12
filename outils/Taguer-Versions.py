@@ -1,0 +1,62 @@
+# -*- coding: utf-8 -*-
+"""Pose les tags <mod>-v<version> sur la branche main (lancé par .github/workflows/tags.yml à chaque fusion).
+
+  python outils/Taguer-Versions.py              # simulation : affiche les tags qui manquent, ne crée rien
+  python outils/Taguer-Versions.py --pousser    # crée les tags annotés et les pousse sur origin
+
+Parcourt l'historique « first-parent » de la référence (HEAD par défaut, --ref pour une autre) du plus ancien au plus
+récent, et pose chaque tag sur le premier commit où la version apparaît dans mods/<Mod>/Plugin.cs. Sur main, ce
+premier commit est le commit de fusion de la pull request. Seules les versions qui ont une entrée « ## <version> » dans
+mods/<Mod>/publication/CHANGELOG.md sont taguées (pas les versions internes d'avant la publication).
+Un tag qui existe déjà n'est jamais déplacé.
+"""
+import argparse
+import sys
+
+from versions_mods import MODS, NOM_AFFICHE, entrees_changelog, git, tag, version_au_commit
+
+
+def tags_manquants(ref):
+    existants = set((git("tag", "--list") or "").split())
+    changelogs = {m: {v: (st, corps) for v, st, corps in entrees_changelog(m)} for m in MODS}
+    vus = set()
+    a_creer = []
+    for commit in git("rev-list", "--first-parent", "--reverse", ref).split():
+        for mod in MODS:
+            v = version_au_commit(mod, commit)
+            if not v or (mod, v) in vus:
+                continue
+            vus.add((mod, v))
+            if v in changelogs[mod] and tag(mod, v) not in existants:
+                a_creer.append((mod, v, commit, changelogs[mod][v]))
+    return a_creer
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--ref", default="HEAD", help="branche ou commit à parcourir (HEAD par défaut)")
+    p.add_argument("--pousser", action="store_true", help="créer les tags et les pousser sur origin")
+    args = p.parse_args()
+
+    a_creer = tags_manquants(args.ref)
+    if not a_creer:
+        print("Aucun tag à créer.")
+        return 0
+    for mod, v, commit, (sous_titre, corps) in a_creer:
+        nom = tag(mod, v)
+        titre = f"{NOM_AFFICHE[mod]} {v}" + (f" — {sous_titre}" if sous_titre else "")
+        print(f"{'Création' if args.pousser else 'À créer'} : {nom} sur {commit[:7]} ({titre})")
+        if args.pousser:
+            git("tag", "-a", nom, commit, "-m", titre + "\n\n" + corps)
+    if args.pousser:
+        git("push", "origin", *[tag(m, v) for m, v, _, _ in a_creer])
+        print(f"{len(a_creer)} tag(s) poussé(s).")
+    else:
+        print("Simulation : rien n'est créé (--pousser pour créer et pousser).")
+    return 0
+
+
+if __name__ == "__main__":
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+    sys.exit(main())

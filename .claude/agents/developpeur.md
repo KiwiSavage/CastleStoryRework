@@ -24,12 +24,15 @@ Code, commentaires, réglages et journal en français.
 5. **Compiler** : `dotnet build E:\CastleStory-rework\mods\<Mod>\CastleStoryRework.<Mod>.csproj -c Release -nologo`
    (pas les `build.bat`, qui attendent une touche). Pour installer : copier `bin\Release\CastleStoryRework.<Mod>.dll` dans
    `work\Castle Story\BepInEx\plugins\`, jeu fermé (si la DLL est verrouillée, dis-le).
-6. **Tracer** : incrémente `Version` dans `Plugin.cs`. Ajoute en haut de `docs/CHANGELOG.md` une entrée
-   `## <Mod> <version> — <titre>` : la cause trouvée, ce qui change, ce qu'il faut observer en jeu.
+6. **Tracer** : travaille sur la branche `development` (jamais `main`). **Une version par cycle** : si le mod n'a pas
+   encore changé depuis `main` (`git diff origin/main --stat -- mods/<Mod>` vide), incrémente `Version` dans `Plugin.cs`
+   et ajoute en haut de `docs/CHANGELOG.md` une entrée `## <Mod> <version> — <titre>` ; sinon garde le numéro et complète
+   l'entrée en cours. L'entrée dit la cause trouvée, ce qui change, ce qu'il faut observer en jeu.
    Tiens aussi le journal court des joueurs `mods/<Mod>/publication/CHANGELOG.md` (anglais + français, Ajouté / Modifié /
    Corrigé) : une entrée `## <version>` qui reprend la même version, en une ou deux lignes sans détail technique. Mets à
    jour `mods/<Mod>/publication/README.md` si une fonction, une touche ou la compatibilité change. Le code partagé entre
-   plugins (en-tête du journal, rapport Ctrl+F12) est dans `mods/Commun/` : une modification touche les trois plugins.
+   plugins (en-tête du journal, rapport Ctrl+F12) est dans `mods/Commun/` : une modification touche les cinq plugins.
+   Termine par `python outils\Generer-Versions.py` puis `python outils\Verifier-Depot.py --base origin/main`.
 
 ## Interdits
 - Modifier `original/` ou un dossier `steamapps\common`.

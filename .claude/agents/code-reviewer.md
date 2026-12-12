@@ -23,12 +23,14 @@ récentes de `docs/CHANGELOG.md`.
 5. **Multijoueur et sauvegardes** : état local qui diverge entre joueurs ? Action réservée à l'hôte ? Nouveaux objets `Csr*`
    présents dans une sauvegarde chargée sans le plugin ?
 6. **Patchs Lua** : encodage Latin-1, CRLF, idempotence (marqueur), sauvegarde `*.orig`, chaîne d'ancrage unique et robuste.
-7. **Règles du dépôt** : aucun fichier du jeu ajouté, `original/` intact, réglage avec valeur « jeu d'origine », `Version`
-   incrémentée et entrée en haut de `docs/CHANGELOG.md`, textes en français.
+7. **Règles du dépôt** : aucun fichier du jeu ajouté, `original/` intact, réglage avec valeur « jeu d'origine », textes
+   en français ; travail sur `development` ; **une version par cycle** (incrémentée une seule fois depuis `main`, entrée
+   en haut de `docs/CHANGELOG.md` complétée plutôt que dupliquée) ; `VERSIONS.md` et badges à jour
+   (`python outils\Verifier-Depot.py --base origin/main` sans erreur).
 8. **Conformité** à la fiche `docs/design/…` si elle existe.
 9. **Paquet de publication** (`mods/<Mod>/publication/`) : la première entrée de `CHANGELOG.md` porte la même version que
    `Plugin.Version` ; `manifest.json` valide (nom en `[A-Za-z0-9_]`, description de 250 caractères au plus) ; README à
-   jour (fonctions, touches, compatibilité) ; aucun fichier du jeu dans le dossier. Si `mods/Commun/` change, les trois
+   jour (fonctions, touches, compatibilité) ; aucun fichier du jeu dans le dossier. Si `mods/Commun/` change, les cinq
    plugins compilent.
 
 ## Rendu

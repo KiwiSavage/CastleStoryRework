@@ -59,10 +59,11 @@ un fichier inattendu se trouve dans `publication/`. Il ne publie rien. Résultat
 
 **Ensuite, à chaque sortie : la release GitHub déclenche tout** (`.github/workflows/publier.yml`)
 1. `Construire-Paquets.ps1 -Mod <Mod>`.
-2. Créer la release avec le tag `ia-v<version>`, `logistique-v<version>`, `magique-v<version>`, `perf-v<version>` ou
-   `diag-v<version>`, le texte de
-   `notes-de-version.md` et, en pièces jointes, les deux zips et `SHA256SUMS.txt` (page Releases de GitHub, ou
-   `gh release create ia-v0.40.0 dist\CastleStoryRework_AI-0.40.0-*.zip dist\SHA256SUMS.txt --notes-file dist\AI\notes-de-version.md`).
+2. Créer la release **sur le tag déjà posé dans `main`** à la fusion de la version (`ia-v<version>`,
+   `logistique-v<version>`, `magique-v<version>`, `perf-v<version>` ou `diag-v<version>`, voir « Branches et versions »
+   dans `CLAUDE.md`), avec le texte de `notes-de-version.md` et, en pièces jointes, les deux zips et `SHA256SUMS.txt`
+   (page Releases de GitHub, ou `gh release create ia-v0.40.0 --verify-tag dist\CastleStoryRework_AI-0.40.0-*.zip dist\SHA256SUMS.txt --notes-file dist\AI\notes-de-version.md`).
+   Construire les zips depuis `main` à ce tag (`git switch --detach ia-v0.40.0`), pas depuis `development`.
 3. À la publication de la release, le workflow vérifie les empreintes et la version du manifest, publie le zip
    Thunderstore avec `tcli publish --file`, puis ajoute le zip manuel comme nouvelle version du fichier Nexus avec
    l'action officielle `Nexus-Mods/upload-action` (l'ancienne version est archivée). Une « pre-release » ne déclenche
@@ -106,6 +107,7 @@ Pour chaque mod publié :
       2026-12-12 : https://thunderstore.io/api/experimental/package/BepInEx/BepInExPack/).
 - [ ] Adresse du dépôt GitHub confirmée dans `website_url` et les README (aujourd'hui supposée
       `https://github.com/KiwiSavage/CastleStoryRework`).
+- [ ] Version fusionnée dans `main` par pull request, tag `<mod>-v<version>` posé par « Tags des versions ».
 - [ ] Vérifications GitHub (« Vérifications », `python outils\Verifier-Depot.py` en local) au vert sur le commit publié.
 - [ ] Paquet construit par `Construire-Paquets.ps1` sans erreur (il refuse tout fichier autre que nos DLL, `.md`,
       `.json` et `.png`).

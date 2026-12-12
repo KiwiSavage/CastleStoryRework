@@ -1,7 +1,8 @@
 # Vérifications à chaque envoi (push) et demande de fusion, sans le jeu ni ses DLL (pas de compilation ici) :
 # aucun fichier du jeu dans le dépôt, versions cohérentes entre Plugin.cs, manifest.json et CHANGELOG.md,
-# manifests Thunderstore et icônes, forme des superpositions, syntaxe Python, JSON, YAML et PowerShell.
-# En local : python outils/Verifier-Depot.py
+# manifests Thunderstore et icônes, forme des superpositions, VERSIONS.md à jour, syntaxe Python, JSON, YAML et PowerShell.
+# Sur une pull request (et un push sur development), contrôle aussi la règle « une version par cycle » par rapport à main.
+# En local : python outils/Verifier-Depot.py --base origin/main
 name: Vérifications
 
 on:
@@ -17,13 +18,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0   # historique et tags, pour comparer les versions avec main
 
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
       - name: Fichiers, versions, paquets, superpositions, Python et JSON
-        run: python outils/Verifier-Depot.py
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || (github.ref_name != 'main' && 'origin/main' || '') }}
+        run: python outils/Verifier-Depot.py ${BASE:+--base "$BASE"}
 
       - name: Syntaxe YAML
         run: |

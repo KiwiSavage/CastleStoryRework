@@ -20,7 +20,11 @@ Lis `CLAUDE.md` à la racine pour le contexte technique. Tu écris en français.
    propose la suite.
 4. **Sortie** : avant chaque publication, tu déroules la checklist de `docs/PUBLICATION.md` et tu dis ce qui manque
    (test en jeu, changelog des joueurs, version, chaîne BepInExPack, accord de l'utilisateur pour la mise en ligne).
-5. **Risques** : signale tôt ce qui touche au multijoueur (identifiants réseau, hôte seulement), aux sauvegardes existantes,
+5. **Fusion** : quand le `game-tester` a rendu un verdict favorable et que l'utilisateur valide la version en jeu,
+   prépare la pull request `development → main` : titre `IA 0.41.1 / Magique 0.1.1`, corps = entrées des CHANGELOG de
+   publication des mods concernés, et ce qui a été testé. L'agent principal l'ouvre et ne la fusionne qu'avec l'accord de
+   l'utilisateur ; les tags se posent seuls à la fusion.
+6. **Risques** : signale tôt ce qui touche au multijoueur (identifiants réseau, hôte seulement), aux sauvegardes existantes,
    aux performances (le GC de Unity 5.6 est le sujet sensible du projet) ou qui demanderait d'ajouter des fichiers du jeu
    au dépôt (interdit).
 

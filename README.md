@@ -1,5 +1,9 @@
 # Castle Story Rework
 
+<!-- versions:debut -->
+[![IA 0.41.0](https://img.shields.io/badge/IA-0.41.0-2f6fb3)](VERSIONS.md#ia) [![Logistique 0.1.0](https://img.shields.io/badge/Logistique-0.1.0-a0703c)](VERSIONS.md#logistique) [![Magique 0.1.0](https://img.shields.io/badge/Magique-0.1.0-7b3fb3)](VERSIONS.md#magique) [![Perf 0.9.0](https://img.shields.io/badge/Perf-0.9.0-2e8b57)](VERSIONS.md#perf) [![Diag 0.14.0](https://img.shields.io/badge/Diag-0.14.0-6c757d)](VERSIONS.md#diag)
+<!-- versions:fin -->
+
 **Des mods pour redonner vie à Castle Story** : des Bricktrons plus malins, un jeu plus fluide, du nouveau contenu.
 
 > **Le jeu :** [Castle Story sur Steam](https://store.steampowered.com/app/227860/Castle_Story/) ·

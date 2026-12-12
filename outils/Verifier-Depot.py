@@ -9,10 +9,18 @@
 3. Forme des fichiers de superpositions (mods/*/Superpositions/remplacements.txt), comme les lit Superpositions.cs,
    et taille des ancres (« < ») : de courts extraits seulement.
 4. Syntaxe des fichiers JSON et Python.
+5. VERSIONS.md et badges du README à jour (outils/Generer-Versions.py).
+6. Avec --base <réf> (pull request vers main, push sur development) : chaque mod modifié depuis <réf> (mods/<Mod>/ ou
+   mods/Commun/) a une version plus grande qu'à <réf>, sans tag existant, et une entrée dans docs/CHANGELOG.md ;
+   aucune version ne baisse. Une version par cycle : voir « Branches et versions » dans CLAUDE.md.
+
+  python outils/Verifier-Depot.py --base origin/main
 
 Code de sortie 1 s'il y a au moins une erreur. Bibliothèque standard seulement.
 """
+import argparse
 import ast
+import importlib.util
 import json
 import re
 import struct
@@ -228,12 +236,66 @@ def verifier_syntaxe(suivis):
                 erreur(f"{f}:{e.lineno} : erreur de syntaxe Python ({e.msg})")
 
 
+# ---------------------------------------------------------------- 5. VERSIONS.md
+def charger_outil(nom):
+    spec = importlib.util.spec_from_file_location(nom.replace("-", "_"), RACINE / "outils" / (nom + ".py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def verifier_page_versions():
+    print("== VERSIONS.md et badges")
+    for chemin in charger_outil("Generer-Versions").ecarts():
+        erreur(f"{chemin.relative_to(RACINE).as_posix()} n'est pas à jour : lancer python outils/Generer-Versions.py")
+
+
+# ---------------------------------------------------------------- 6. versions par rapport à une base
+def verifier_versions_base(base):
+    from versions_mods import NOM_AFFICHE, git, tag, version_au_commit, version_tuple
+    print(f"== Versions depuis {base}")
+    if git("rev-parse", "--verify", "--quiet", base + "^{commit}", check=False) is None:
+        erreur(f"référence {base} introuvable (checkout avec fetch-depth: 0 ?)")
+        return
+    tags = set((git("tag", "--list") or "").split())
+    changes = set((git("diff", "--name-only", f"{base}...HEAD") or "").split("\n"))
+    commun = any(f.startswith("mods/Commun/") for f in changes)
+    journal = (RACINE / "docs" / "CHANGELOG.md").read_text(encoding="utf-8-sig")
+    for mod in MODS:
+        avant, apres = version_au_commit(mod, base), version_au_commit(mod, "HEAD")
+        modifie = commun or any(f.startswith(f"mods/{mod}/") for f in changes)
+        if not apres:
+            continue
+        if avant and version_tuple(apres) < version_tuple(avant):
+            erreur(f"{mod} : la version baisse ({avant} à {base}, {apres} ici)")
+            continue
+        if not modifie and avant == apres:
+            continue
+        if modifie and avant == apres:
+            erreur(f"{mod} : fichiers modifiés depuis {base} mais version inchangée ({apres}) : l'incrémenter, "
+                   f"avec une entrée dans les deux CHANGELOG")
+            continue
+        print(f"  {mod} : {avant or '(nouveau)'} -> {apres}")
+        if tag(mod, apres) in tags:
+            erreur(f"{mod} : le tag {tag(mod, apres)} existe déjà : cette version est déjà dans main, l'incrémenter")
+        noms = {mod, NOM_AFFICHE[mod]}
+        if not any(re.search(rf"^##\s.*\b{re.escape(n)}\s+{re.escape(apres)}\b", journal, re.M) for n in noms):
+            erreur(f"{mod} : pas d'entrée « ## {mod} {apres} — … » dans docs/CHANGELOG.md")
+
+
 def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--base", help="référence de comparaison des versions (ex. origin/main)")
+    args = p.parse_args()
+    sys.path.insert(0, str(RACINE / "outils"))
     suivis = fichiers_suivis()
     verifier_fichiers(suivis)
     verifier_paquets()
     verifier_superpositions()
     verifier_syntaxe(suivis)
+    verifier_page_versions()
+    if args.base:
+        verifier_versions_base(args.base)
     print()
     if erreurs:
         print(f"{len(erreurs)} erreur(s).")
