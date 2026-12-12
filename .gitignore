@@ -27,3 +27,6 @@ dist/
 
 # Rapports de plantage de Git Bash
 *.stackdump
+
+# Cache Python des outils
+__pycache__/
