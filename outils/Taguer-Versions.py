@@ -49,8 +49,23 @@ def main():
         if args.pousser:
             git("tag", "-a", nom, commit, "-m", titre + "\n\n" + corps)
     if args.pousser:
-        git("push", "origin", *[tag(m, v) for m, v, _, _ in a_creer])
-        print(f"{len(a_creer)} tag(s) poussé(s).")
+        # Un par un : GitHub refuse au jeton du workflow (GITHUB_TOKEN, sans permission « workflows ») un tag posé sur
+        # un commit qui modifie .github/workflows/ ; les autres tags passent quand même.
+        refuses = []
+        for mod, v, _, _ in a_creer:
+            nom = tag(mod, v)
+            try:
+                git("push", "origin", nom)
+            except RuntimeError as e:
+                print(f"Refusé : {nom}\n  {e}")
+                git("tag", "-d", nom)
+                refuses.append(nom)
+        print(f"{len(a_creer) - len(refuses)} tag(s) poussé(s).")
+        if refuses:
+            print("::error::Tags refusés : " + ", ".join(refuses) + ". Si le commit modifie un workflow, les poser "
+                  "depuis un poste dont le jeton a la portée « workflow » : git fetch origin --tags, puis "
+                  "python outils/Taguer-Versions.py --ref origin/main --pousser")
+            return 1
     else:
         print("Simulation : rien n'est créé (--pousser pour créer et pousser).")
     return 0
