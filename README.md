@@ -1,53 +1,97 @@
 # Castle Story Rework
 
-Reprise non officielle de **Castle Story** (Sauropod Studio, 2017), jeu abandonné depuis 2019 :
-amélioration des performances et de l'IA des Bricktrons, puis ajout progressif de contenu.
+**Des mods pour redonner vie à Castle Story** : des Bricktrons plus malins, un jeu plus fluide, du nouveau contenu.
 
-> ⚠️ Ce dépôt ne contient **aucun fichier du jeu** (exécutables, DLL, assets, scripts Lua, musiques)
-> ni de code décompilé : ils appartiennent à leurs ayants droit. Il contient uniquement nos plugins,
-> nos outils, nos notes et un script qui applique nos modifications sur **ta propre copie** du jeu.
-> Il faut posséder Castle Story sur Steam.
+*English: unofficial fan-made mods for **Castle Story v1.8.8** (Sauropod Studio, abandoned since 2019): smarter
+Bricktrons, better performance, new content (ladders, wheelbarrows, magic crystals, portals). Each mod has an English
+README: [AI](mods/AI/publication/README.md) · [Perf](mods/Perf/publication/README.md) · [Diag](mods/Diag/publication/README.md).
+Bug reports in English are welcome.*
 
-## Contenu
+---
 
-| Dossier | Rôle |
-|---|---|
-| `mods/AI` | Plugin BepInEx : IA des Bricktrons (relance des inactifs, répartition sur les chantiers, rythme, priorités ×10) |
-| `mods/Perf` | Plugin BepInEx de performances sans changer le gameplay : réserve Lua extensible (~180 Mo de moins à parcourir par le GC), nettoyage des références Lua mortes, mémoire du tas, chargement plus rapide, GameAnalytics coupé, miniature de sauvegarde |
-| `mods/ConfigManager` | BepInEx.ConfigurationManager (LGPL) : menu de réglages en jeu (F1) |
-| `mods/Diag` | Plugin BepInEx de diagnostic : détection des freezes, mémoire, recensement (F10 panneau, F11 recensement, F8 comptage par type, F12 seule réserve Lua). Ctrl+F12 dans tous les mods : rapport de bug (`BepInEx\rapports`) |
-| `patches/Appliquer-Patchs.ps1` | Applique les modifications directes (3 octets dans la DLL, Lua, `steam_appid.txt`) sur une copie v1.8.8 |
-| `patches/*.py` | Patchs Lua / blueprints complémentaires, non lancés par `Appliquer-Patchs.ps1` : `python patches\xxx.py "<dossier Castle Story>"` |
-| `notes/tools` | Scripts Python d'analyse des DLL .NET (carte des méthodes, recherche d'octets IL, recherche d'appels) |
-| `notes` | Analyse des performances (`analyse-perf.md`), inventaire du jeu (`inventaire.md`), journal des premiers patchs (`CHANGELOG.md`) |
-| `docs` | Journal des modifications (`CHANGELOG.md`) |
+## C'est quoi ?
 
-## Installation (Windows)
+Castle Story est un jeu de construction de châteaux en voxels sorti en 2017, puis abandonné par son studio. Il souffre
+de défauts jamais corrigés : des Bricktrons qui restent plantés sans rien faire, des priorités qui ne servent presque
+à rien, des freezes réguliers sur les grandes cartes.
 
-**En un clic** : SDK .NET 8 installé (`winget install Microsoft.DotNet.SDK.8`), Steam ouvert, puis double-clic sur
-`Installer.bat`. Le script trouve Castle Story dans Steam, le copie dans `..\CastleStoryRework-jeu` (jamais de
-modification du dossier Steam), installe BepInEx (repris de `work\Castle Story` ou d'un zip passé avec `-BepInExZip`),
-compile et installe les plugins et le menu de réglages, puis applique les patchs. Options : voir `Installer.ps1`.
+Ce projet les corrige avec des **plugins [BepInEx](https://github.com/BepInEx/BepInEx)**, qui modifient le jeu en
+mémoire au lancement : **aucun fichier du jeu n'est touché**, et on désinstalle en retirant une DLL. Il faut posséder
+Castle Story sur Steam ; ce dépôt ne contient aucun fichier du jeu.
 
-**À la main** :
-1. Copier le dossier du jeu Steam (`steamapps\common\Castle Story`) ailleurs, par ex. `E:\CastleStory-rework\work\Castle Story`.
-2. `powershell -ExecutionPolicy Bypass -File patches\Appliquer-Patchs.ps1 -GameDir "E:\CastleStory-rework\work\Castle Story"`
-3. Installer **BepInEx 5.4.x x64** à côté de `Castle Story.exe`, lancer le jeu une fois, quitter.
-4. Lancer `mods\AI\build.bat`, `mods\Perf\build.bat`, `mods\Diag\build.bat`, `mods\ConfigManager\build.bat`.
-5. Steam ouvert, lancer `Castle Story.exe`. En jeu : **F1** = réglages de tous les plugins.
+## Les mods
 
-## Ce qui a été trouvé et corrigé
+| | Mod | Pour qui | En bref |
+|---|---|---|---|
+| <img src="mods/AI/publication/icon.png" width="64"> | **[IA](mods/AI/publication/README.md)** | Tous les joueurs | Bricktrons qui se remettent au travail, choix des tâches selon la distance et l'accès, priorités ×10, Bricktrons bloqués détectés (F7), vitesses jusqu'à ×4. Nouveau contenu : **échelles**, **brouettes**, **cristaux bleus** et fournaise magique, **portails de téléportation**. |
+| <img src="mods/Perf/publication/icon.png" width="64"> | **[Perf](mods/Perf/publication/README.md)** | Tous les joueurs | Moins de freezes et un chargement plus rapide, sans rien changer au gameplay : mémoire Lua mieux gérée, statistiques GameAnalytics coupées. |
+| <img src="mods/Diag/publication/icon.png" width="64"> | **[Diag](mods/Diag/publication/README.md)** | Pour aider à chasser un bug | Mesure les freezes et la mémoire (F10, F11, F8). À installer seulement le temps d'une enquête. |
 
-Voir `docs/CHANGELOG.md` et `notes/analyse-perf.md`. En résumé :
-- les projets choisissaient la **première** tâche de la liste au lieu de la meilleure ;
+Les mods s'installent séparément : on peut prendre Perf seul, ou IA + Perf. Chacun a sa page avec ses fonctions, ses
+réglages (F1 en jeu) et sa compatibilité (multijoueur, sauvegardes).
+
+## Installer
+
+> **État : en préparation de la première version publique.** Les paquets ne sont pas encore en ligne.
+
+Quand ils le seront :
+- **Avec un gestionnaire de mods** (le plus simple) : [r2modman](https://thunderstore.io/c/castle-story/p/ebkr/r2modman/)
+  ou [Gale](https://thunderstore.io/c/castle-story/p/Kesomannen/GaleModManager/), communauté *Castle Story* sur
+  Thunderstore, puis installer *CastleStoryRework_AI*, *_Perf* ou *_Diag*. BepInEx est installé avec.
+- **À la main** : installer [BepInEx 5.4.x x64](https://github.com/BepInEx/BepInEx/releases) dans le dossier du jeu,
+  lancer le jeu une fois, puis extraire le zip du mod (page [Releases](../../releases) ou Nexus Mods) dans le dossier
+  du jeu.
+
+Jeu requis : **Castle Story v1.8.8** (Steam), Windows.
+
+## Un bug, une idée ?
+
+1. En jeu, juste après le problème, appuyer sur **Ctrl+F12** : un dossier `BepInEx\rapports\<date>` s'ouvre, avec
+   les journaux et les réglages.
+2. Le compresser en zip et le joindre à un [ticket](../../issues/new/choose) (français ou anglais).
+
+Toutes les plateformes (Thunderstore, Nexus Mods) renvoient ici : c'est le seul endroit à suivre.
+
+## Ce qui a été trouvé dans le jeu
+
+En lisant le code du jeu, on a trouvé entre autres :
+- les chantiers prenaient la **première** tâche de la liste au lieu de la plus proche ou de la plus accessible ;
+- un Bricktron qui échouait à atteindre sa cible pouvait rester **inactif indéfiniment** ;
 - la carte des zones accessibles n'était recalculée que toutes les ~6,7 s ;
-- un Bricktron qui échouait à atteindre ses cibles pouvait rester **inactif indéfiniment** ;
-- les priorités Haute/Moyenne/Basse ne pesaient presque rien ;
-- les freezes viennent du ramasse-miettes de Unity 5.6 avec ~1,9 Go de données vivantes (enquête en cours) ;
-- le multijoueur par Internet dépend de `facilitator.castlestory.net`, serveur du studio (probablement hors ligne).
+- les priorités Haute / Moyenne / Basse ne pesaient presque rien ;
+- les freezes viennent du ramasse-miettes de Unity 5.6, qui parcourt près de 2 Go de données à chaque passage.
 
-## Licence
+Le détail, version par version : [docs/CHANGELOG.md](docs/CHANGELOG.md) (journal technique) et
+[notes/analyse-perf.md](notes/analyse-perf.md).
 
-Le code de ce dépôt (plugins, scripts, outils) est sous licence **MIT** (voir `LICENSE`).
-Cette licence ne s'applique pas à Castle Story : le jeu, ses fichiers et ses assets restent la propriété
-de leurs ayants droit (Sauropod Studio).
+---
+
+## Pour les développeurs
+
+Plugins C# (`net35`, profil Unity 5.6) avec [HarmonyX](https://github.com/BepInEx/HarmonyX). Prérequis : SDK .NET 8 et
+une copie de Castle Story **hors du dossier Steam** (les scripts refusent `steamapps\common`), avec BepInEx installé.
+
+```powershell
+Installer.bat                                   # copie le jeu depuis Steam, installe BepInEx, compile tout
+mods\AI\build.bat                               # compile un plugin et l'installe dans work\Castle Story
+dotnet build mods\AI\CastleStoryRework.AI.csproj -c Release -p:GameDir="D:\Jeux\Castle Story\"
+outils\Construire-Paquets.ps1                   # paquets Thunderstore / Nexus / GitHub dans dist\
+```
+
+| Dossier | Contenu |
+|---|---|
+| `mods/AI`, `mods/Perf`, `mods/Diag` | Les plugins ; `publication/` contient le manifest, le README, le changelog joueur et l'icône de chaque paquet. |
+| `mods/Commun` | Code compilé dans les trois plugins : ligne de versions dans le journal, rapport Ctrl+F12. |
+| `mods/ConfigManager` | Copie de BepInEx.ConfigurationManager (LGPL) avec les noms de réglages en français : menu F1. |
+| `patches/` | Ancienne méthode (modification des fichiers du jeu sur disque), remplacée par les superpositions en mémoire de l'IA ; gardée pour les copies déjà patchées. |
+| `outils/`, `notes/tools/` | Génération des icônes et des superpositions, construction des paquets, analyse des DLL .NET. |
+| `docs/` | Journal technique, [publication](docs/PUBLICATION.md), fiches de design. |
+
+Le code, les commentaires et les journaux sont en français. Les tests se font en jeu : il n'y a pas de tests
+automatisés. [CLAUDE.md](CLAUDE.md) décrit l'architecture en détail.
+
+## Licence et mentions
+
+Le code de ce dépôt est sous licence **MIT** ([LICENSE](LICENSE)), sauf `mods/ConfigManager` (LGPL, d'après
+BepInEx.ConfigurationManager). Projet non officiel, sans lien avec Sauropod Studio : Castle Story, ses fichiers et ses
+assets restent la propriété de leurs ayants droit. Ce dépôt n'en contient aucun, ni code décompilé du jeu.
