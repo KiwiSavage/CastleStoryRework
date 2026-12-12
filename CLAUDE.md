@@ -94,6 +94,16 @@ Enchaînement par défaut d'une nouvelle fonctionnalité (c'est l'agent principa
 
 Pour un petit correctif : developpeur puis code-reviewer.
 
+## Publication
+- Trois paquets (IA, Perf, Diag) pour Thunderstore, GitHub Releases et Nexus Mods ; checklist et questions ouvertes dans
+  `docs/PUBLICATION.md`. Aucune mise en ligne ni `git push` sans l'accord explicite de l'utilisateur.
+- `mods/<Mod>/publication/` : `manifest.json` (Thunderstore), `README.md` anglais puis français, `CHANGELOG.md` court pour
+  les joueurs (même version que `Plugin.Version`), `icon.png` (`python outils\Generer-Icones.py`).
+- `mods/Commun/*.cs` est compilé dans les trois plugins : ligne d'en-tête dans le journal et rapport de bug Ctrl+F12
+  (`BepInEx\rapports\<date>`), pris en charge par le premier plugin CSR chargé (marqueur dans l'AppDomain).
+- Les modifications des fichiers du jeu sont appliquées en mémoire par l'IA (`Superpositions.cs`, blocs générés par
+  `outils\Generer-Superpositions.py`) : `Appliquer-Patchs.ps1` ne sert plus qu'aux anciennes copies patchées.
+
 ## Documentation
 - `docs/CHANGELOG.md` : journal détaillé par version de plugin (le plus récent en haut) — à compléter à chaque changement.
 - `notes/CHANGELOG.md` : historique des premiers patchs (octets, Lua) ; `notes/analyse-perf.md`, `notes/inventaire.md`.

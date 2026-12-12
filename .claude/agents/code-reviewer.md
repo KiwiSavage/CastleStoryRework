@@ -26,6 +26,10 @@ récentes de `docs/CHANGELOG.md`.
 7. **Règles du dépôt** : aucun fichier du jeu ajouté, `original/` intact, réglage avec valeur « jeu d'origine », `Version`
    incrémentée et entrée en haut de `docs/CHANGELOG.md`, textes en français.
 8. **Conformité** à la fiche `docs/design/…` si elle existe.
+9. **Paquet de publication** (`mods/<Mod>/publication/`) : la première entrée de `CHANGELOG.md` porte la même version que
+   `Plugin.Version` ; `manifest.json` valide (nom en `[A-Za-z0-9_]`, description de 250 caractères au plus) ; README à
+   jour (fonctions, touches, compatibilité) ; aucun fichier du jeu dans le dossier. Si `mods/Commun/` change, les trois
+   plugins compilent.
 
 ## Rendu
 Constats classés par gravité : **Bloquant** (plantage, régression, règle violée), **Important**, **Mineur**. Pour chacun :

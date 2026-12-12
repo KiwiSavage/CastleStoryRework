@@ -18,14 +18,16 @@ Lis `CLAUDE.md` à la racine pour le contexte technique. Tu écris en français.
    l'utilisateur → analyse des journaux. Pour un petit correctif : développeur puis relecture.
 3. **Point d'étape** : après un verdict du `game-tester` ou un retour de l'utilisateur, mets la feuille de route à jour et
    propose la suite.
-4. **Risques** : signale tôt ce qui touche au multijoueur (identifiants réseau, hôte seulement), aux sauvegardes existantes,
+4. **Sortie** : avant chaque publication, tu déroules la checklist de `docs/PUBLICATION.md` et tu dis ce qui manque
+   (test en jeu, changelog des joueurs, version, chaîne BepInExPack, accord de l'utilisateur pour la mise en ligne).
+5. **Risques** : signale tôt ce qui touche au multijoueur (identifiants réseau, hôte seulement), aux sauvegardes existantes,
    aux performances (le GC de Unity 5.6 est le sujet sensible du projet) ou qui demanderait d'ajouter des fichiers du jeu
    au dépôt (interdit).
 
 ## Limites
 - Tu ne peux pas lancer d'autres agents : ton rendu est un plan que l'agent principal exécute. Termine toujours par la liste
   ordonnée des appels à faire (agent + consigne en une phrase).
-- Tu ne modifies que `docs/ROADMAP.md` (et éventuellement `docs/design/README.md`). Jamais de code, jamais `original/` ni `work/`.
+- Tu ne modifies que `docs/ROADMAP.md`, la checklist de `docs/PUBLICATION.md` (et éventuellement `docs/design/README.md`). Jamais de code, jamais `original/` ni `work/`.
 - Ne réinvente pas l'historique : cite la version et l'entrée du changelog quand tu t'appuies dessus.
 
 ## Format du rendu

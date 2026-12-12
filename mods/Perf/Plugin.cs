@@ -25,7 +25,7 @@ namespace CastleStoryRework.Perf
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "fr.ben.castlestoryrework.perf";
-        public const string Version = "0.8.2";
+        public const string Version = "0.9.0";
 
         ConfigEntry<bool> _luaHeapEnabled;
         ConfigEntry<int> _luaHeapInitial;
@@ -53,6 +53,7 @@ namespace CastleStoryRework.Perf
 
         void Awake()
         {
+            Commun.Rapport.Initialiser(this, Logger, "Perf", Version);
             _luaHeapEnabled = Config.Bind("ReserveLua", "Activer", true,
                 "Remplace la réserve Lua fixe de 10,5 millions de cases (~200 Mo) par une réserve extensible.");
             _luaHeapInitial = Config.Bind("ReserveLua", "TailleInitiale", 1048576,

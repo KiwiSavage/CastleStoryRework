@@ -26,6 +26,10 @@ Code, commentaires, réglages et journal en français.
    `work\Castle Story\BepInEx\plugins\`, jeu fermé (si la DLL est verrouillée, dis-le).
 6. **Tracer** : incrémente `Version` dans `Plugin.cs`. Ajoute en haut de `docs/CHANGELOG.md` une entrée
    `## <Mod> <version> — <titre>` : la cause trouvée, ce qui change, ce qu'il faut observer en jeu.
+   Tiens aussi le journal court des joueurs `mods/<Mod>/publication/CHANGELOG.md` (anglais + français, Ajouté / Modifié /
+   Corrigé) : une entrée `## <version>` qui reprend la même version, en une ou deux lignes sans détail technique. Mets à
+   jour `mods/<Mod>/publication/README.md` si une fonction, une touche ou la compatibilité change. Le code partagé entre
+   plugins (en-tête du journal, rapport Ctrl+F12) est dans `mods/Commun/` : une modification touche les trois plugins.
 
 ## Interdits
 - Modifier `original/` ou un dossier `steamapps\common`.

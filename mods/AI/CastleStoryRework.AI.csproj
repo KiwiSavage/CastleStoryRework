@@ -24,6 +24,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Code commun aux plugins (en-tête du journal, rapport de bug) -->
+    <Compile Include="..\Commun\*.cs" Link="Commun\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Reference Include="UnityEngine">
       <HintPath>$(GameDir)Castle Story_Data\Managed\UnityEngine.dll</HintPath>
       <Private>false</Private>

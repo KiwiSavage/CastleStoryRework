@@ -17,7 +17,7 @@ namespace CastleStoryRework.AI
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "fr.ben.castlestoryrework.ai";
-        public const string Version = "0.39.0";
+        public const string Version = "0.40.0";
 
         internal static ConfigEntry<float> IdleResetSeconds;
         internal static ConfigEntry<int> CrowdPenalty;
@@ -84,6 +84,7 @@ namespace CastleStoryRework.AI
         void Awake()
         {
             Log = Logger;
+            Commun.Rapport.Initialiser(this, Logger, "IA", Version);
             IdleResetSeconds = Config.Bind("Inactivite", "SecondesAvantNouvelEssai", 6f,
                 "Un Bricktron disponible mais inactif depuis ce nombre de secondes oublie ses « cibles inaccessibles » " +
                 "et réessaie. (Jeu d'origine : jamais tant qu'il ne réussit pas une tâche.) 0 = désactivé.");

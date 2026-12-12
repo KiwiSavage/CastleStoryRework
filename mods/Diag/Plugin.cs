@@ -24,7 +24,7 @@ namespace CastleStoryRework.Diag
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "fr.ben.castlestoryrework.diag";
-        public const string Version = "0.13.6";
+        public const string Version = "0.14.0";
 
         internal static Plugin Instance;
         internal static ConfigEntry<float> FreezeThresholdMs;
@@ -110,6 +110,7 @@ namespace CastleStoryRework.Diag
         void Awake()
         {
             Instance = this;
+            Commun.Rapport.Initialiser(this, Logger, "Diag", Version);
             FreezeThresholdMs = Config.Bind("Diagnostic", "SeuilFreezeMs", 150f,
                 "Une image plus longue que ce seuil (ms) est notée comme freeze.");
             SlowCallThresholdMs = Config.Bind("Diagnostic", "SeuilAppelLentMs", 20f,
@@ -314,7 +315,8 @@ namespace CastleStoryRework.Diag
             }
 
             if (Input.GetKeyDown(CensusKey.Value)) { LuaHeap.Run(this, false); Census.Run(this); }
-            if (Input.GetKeyDown(KeyCode.F12)) LuaHeap.Run(this, true);
+            // F12 seul : Ctrl+F12 est la touche du rapport de bug (code commun).
+            if (Input.GetKeyDown(KeyCode.F12) && !Input.GetKey(KeyCode.LeftControl) && !Input.GetKey(KeyCode.RightControl)) LuaHeap.Run(this, true);
             if (Input.GetKeyDown(KeyCode.F8)) TypeCensus.Run(this);
         }
 

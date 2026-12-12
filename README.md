@@ -15,7 +15,7 @@ amélioration des performances et de l'IA des Bricktrons, puis ajout progressif 
 | `mods/AI` | Plugin BepInEx : IA des Bricktrons (relance des inactifs, répartition sur les chantiers, rythme, priorités ×10) |
 | `mods/Perf` | Plugin BepInEx de performances sans changer le gameplay : réserve Lua extensible (~180 Mo de moins à parcourir par le GC), nettoyage des références Lua mortes, mémoire du tas, chargement plus rapide, GameAnalytics coupé, miniature de sauvegarde |
 | `mods/ConfigManager` | BepInEx.ConfigurationManager (LGPL) : menu de réglages en jeu (F1) |
-| `mods/Diag` | Plugin BepInEx de diagnostic : détection des freezes, mémoire, recensement (F10 panneau, F11 recensement, F8 comptage par type, F12 réserve Lua) |
+| `mods/Diag` | Plugin BepInEx de diagnostic : détection des freezes, mémoire, recensement (F10 panneau, F11 recensement, F8 comptage par type, F12 seule réserve Lua). Ctrl+F12 dans tous les mods : rapport de bug (`BepInEx\rapports`) |
 | `patches/Appliquer-Patchs.ps1` | Applique les modifications directes (3 octets dans la DLL, Lua, `steam_appid.txt`) sur une copie v1.8.8 |
 | `patches/*.py` | Patchs Lua / blueprints complémentaires, non lancés par `Appliquer-Patchs.ps1` : `python patches\xxx.py "<dossier Castle Story>"` |
 | `notes/tools` | Scripts Python d'analyse des DLL .NET (carte des méthodes, recherche d'octets IL, recherche d'appels) |

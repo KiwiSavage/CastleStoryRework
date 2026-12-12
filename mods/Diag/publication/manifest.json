@@ -1,0 +1,9 @@
+{
+  "name": "CastleStoryRework_Diag",
+  "version_number": "0.14.0",
+  "website_url": "https://github.com/KiwiSavage/CastleStoryRework",
+  "description": "Diagnostics for Castle Story v1.8.8: freeze detection, memory and Lua timing logs, on-screen panel (F10). Install it only to help track down a bug or a freeze.",
+  "dependencies": [
+    "BepInEx-BepInExPack-5.4.2305"
+  ]
+}
