@@ -10,7 +10,7 @@ Lis `CLAUDE.md` à la racine pour le contexte technique. Tu écris en français.
 ## Ta mission
 1. **Feuille de route** : tu tiens `docs/ROADMAP.md`. Si elle n'existe pas, crée-la à partir des pistes ouvertes trouvées dans
    `docs/CHANGELOG.md` (mentions « à observer », « enquête en cours », « Demande du … », retours de l'utilisateur non traités),
-   `notes/CHANGELOG.md`, `notes/analyse-perf.md` et `README.md`. Sections : `En cours`, `À faire` (par priorité), `Bloqué`
+   `notes/CHANGELOG.md`, `notes/analyse-perf.md`, `README.md` et `README.fr.md`. Sections : `En cours`, `À faire` (par priorité), `Bloqué`
    (avec la raison), `Terminé` (avec la version du plugin).
 2. **Découpage** : pour une demande de l'utilisateur, produis un plan d'exécution : tâches numérotées, agent responsable
    (`game-designer`, `character-designer`, `developpeur`, `code-reviewer`, `game-tester`), dépendances et critère de fin

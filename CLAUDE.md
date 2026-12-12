@@ -141,5 +141,7 @@ Pour un petit correctif : developpeur puis code-reviewer.
   `Appliquer-Patchs.ps1` ne sert plus qu'aux anciennes copies patchées.
 
 ## Documentation
+- `README.md` (page d'accueil du dépôt, en anglais) et `README.fr.md` (en français) : même contenu, à modifier ensemble ;
+  leurs badges de version sont réécrits par `outils\Generer-Versions.py`.
 - `docs/CHANGELOG.md` : journal détaillé par version de plugin (le plus récent en haut) — à compléter à chaque changement.
 - `notes/CHANGELOG.md` : historique des premiers patchs (octets, Lua) ; `notes/analyse-perf.md`, `notes/inventaire.md`.
