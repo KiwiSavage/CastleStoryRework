@@ -60,6 +60,21 @@
 >
 >-----
 @FIN
+@BLOC 3
+@TOUS
+@DEJA h.CsrTooltip = function
+<h.Label = meta[k].Name
+>h.Label = meta[k].Name
+>if meta[k].CsrTooltip then h.CsrTooltip = function(on, p) local mt = _m.menu_tooltip if not mt then return end if on then mt.ev_onSet:Invoke({targetPanel = p, tooltip = meta[k].CsrTooltip}) else mt.ev_onReset:Invoke() end end end -- [CastleStoryRework] infobulle (plugin Magique)
+@FIN
+@FICHIER Info/Lua/LUI/Menus/Game/SidebarFloatingMenu.lua
+@BLOC 1
+@TOUS
+@DEJA mHandle.CsrTooltip
+<			_m.mHandles[mHandle] = p
+>			_m.mHandles[mHandle] = p
+>			if mHandle.CsrTooltip and p.Button_OnPointerEnter then p.Button_OnPointerEnter(||mHandle.CsrTooltip(true, p)) p.Button_OnPointerExit(||mHandle.CsrTooltip(false, p)) end -- [CastleStoryRework] infobulle (plugin Magique)
+@FIN
 @FICHIER Info/Lua/LUI/Data/Data_Operable.lua
 @BLOC 1
 <		self._getSelectedType = selected and selected.type
@@ -116,6 +131,18 @@
 >_t.Add(AssetKey.New("Blueprints", "Furnace"),				{ Name = ||GetLocalized("##gamemenu_constructionwheel_furnace"),				Icon = ||IconKeys._Furnace:Get64(),				Hotkey = "project_Furnace",	groupId = 2 })
 >_t.Add(AssetKey.New("Blueprints", "CsrFournaiseMagique"),	{ Name = ||"Fournaise magique",								Icon = ||(CsrIcon and CsrIcon("fournaise")) or IconKeys._Furnace:Get64(),				Hotkey = "",	groupId = 2 }) -- [CastleStoryRework] fournaise magique
 @FIN
+@BLOC 3
+@DEJA CsrTooltip = {"Structure", "CsrPortail"}
+<_t.Add(AssetKey.New("Blueprints", "CsrPortail"),			{ Name = ||"Portail",										Icon = ||(CsrIcon and CsrIcon("portail")) or IconKeys._Crystal_Blue:Get64(),				Hotkey = "",	groupId = 5 }) -- [CastleStoryRework] portail
+>_t.Add(AssetKey.New("Blueprints", "CsrPortail"),			{ Name = ||"Portail",										Icon = ||(CsrIcon and CsrIcon("portail")) or IconKeys._Crystal_Blue:Get64(),				Hotkey = "",	groupId = 5 }) -- [CastleStoryRework] portail
+>if _t[_t[#_t]] then _t[_t[#_t]].CsrTooltip = {"Structure", "CsrPortail"} end -- [CastleStoryRework] infobulle du menu de construction
+@FIN
+@BLOC 4
+@DEJA CsrTooltip = {"Structure", "CsrFournaiseMagique"}
+<_t.Add(AssetKey.New("Blueprints", "CsrFournaiseMagique"),	{ Name = ||"Fournaise magique",								Icon = ||(CsrIcon and CsrIcon("fournaise")) or IconKeys._Furnace:Get64(),				Hotkey = "",	groupId = 2 }) -- [CastleStoryRework] fournaise magique
+>_t.Add(AssetKey.New("Blueprints", "CsrFournaiseMagique"),	{ Name = ||"Fournaise magique",								Icon = ||(CsrIcon and CsrIcon("fournaise")) or IconKeys._Furnace:Get64(),				Hotkey = "",	groupId = 2 }) -- [CastleStoryRework] fournaise magique
+>if _t[_t[#_t]] then _t[_t[#_t]].CsrTooltip = {"Structure", "CsrFournaiseMagique"} end -- [CastleStoryRework] infobulle du menu de construction
+@FIN
 @FICHIER Info/Livre/PieMenu_Buttons.txt
 @BLOC 1
 <
@@ -136,6 +163,88 @@
 >	Tooltip : ##gamemenu_stockpilewheel_purifiedbluecrystal_text
 >	
 >	BUTTON ExclusionPlant
+@FIN
+@BLOC 2
+<	BUTTON Crafting_DoNothing
+>	BUTTON Crafting_CsrProduireCristal
+>	Name : ##gamemenu_craftingwheel_csr_produce_crystal
+>	Effect: Event_Crafting_CsrProduireCristal
+>	Icon : _Crystal_Blue
+>	Tooltip : ##gamemenu_craftingwheel_csr_produce_crystal_text
+>
+>	BUTTON Crafting_DoNothing
+@FIN
+@BLOC 3
+@DEJA BUTTON CsrPortailTraverser
+<	BUTTON Turn To
+>	BUTTON CsrPortailTraverser
+>	Name : ##gamemenu_csr_portal_cross
+>	Effect: Event_CsrPortail_Traverser
+>	Icon : _Bricktron_MoveTo
+>	Tooltip : ##gamemenu_csr_portal_cross_text
+>
+>	BUTTON CsrPortailDestinations
+>	Name : ##gamemenu_csr_portal_cross
+>	Icon : _Bricktron_MoveTo
+>	Tooltip : ##gamemenu_csr_portal_choose_text
+>
+>	BUTTON CsrPortailDest1
+>	Name : ##gamemenu_csr_portal_dest
+>	Effect: Event_CsrPortail_Dest1
+>	Hover : Event_CsrPortail_Survol1
+>	Icon : _Bricktron_MoveTo
+>	Tooltip : ##gamemenu_csr_portal_dest_text
+>
+>	BUTTON CsrPortailDest2
+>	Name : ##gamemenu_csr_portal_dest
+>	Effect: Event_CsrPortail_Dest2
+>	Hover : Event_CsrPortail_Survol2
+>	Icon : _Bricktron_MoveTo
+>	Tooltip : ##gamemenu_csr_portal_dest_text
+>
+>	BUTTON CsrPortailDest3
+>	Name : ##gamemenu_csr_portal_dest
+>	Effect: Event_CsrPortail_Dest3
+>	Hover : Event_CsrPortail_Survol3
+>	Icon : _Bricktron_MoveTo
+>	Tooltip : ##gamemenu_csr_portal_dest_text
+>
+>	BUTTON CsrPortailDest4
+>	Name : ##gamemenu_csr_portal_dest
+>	Effect: Event_CsrPortail_Dest4
+>	Hover : Event_CsrPortail_Survol4
+>	Icon : _Bricktron_MoveTo
+>	Tooltip : ##gamemenu_csr_portal_dest_text
+>
+>	BUTTON CsrPortailDest5
+>	Name : ##gamemenu_csr_portal_dest
+>	Effect: Event_CsrPortail_Dest5
+>	Hover : Event_CsrPortail_Survol5
+>	Icon : _Bricktron_MoveTo
+>	Tooltip : ##gamemenu_csr_portal_dest_text
+>
+>	BUTTON CsrPortailDest6
+>	Name : ##gamemenu_csr_portal_dest
+>	Effect: Event_CsrPortail_Dest6
+>	Hover : Event_CsrPortail_Survol6
+>	Icon : _Bricktron_MoveTo
+>	Tooltip : ##gamemenu_csr_portal_dest_text
+>
+>	BUTTON CsrPortailDest7
+>	Name : ##gamemenu_csr_portal_dest
+>	Effect: Event_CsrPortail_Dest7
+>	Hover : Event_CsrPortail_Survol7
+>	Icon : _Bricktron_MoveTo
+>	Tooltip : ##gamemenu_csr_portal_dest_text
+>
+>	BUTTON CsrPortailDest8
+>	Name : ##gamemenu_csr_portal_dest
+>	Effect: Event_CsrPortail_Dest8
+>	Hover : Event_CsrPortail_Survol8
+>	Icon : _Bricktron_MoveTo
+>	Tooltip : ##gamemenu_csr_portal_dest_text
+>
+>	BUTTON Turn To
 @FIN
 @FICHIER Info/Livre/PieMenu_Menus.txt
 @BLOC 1
@@ -160,6 +269,117 @@
 <		Button: ExclusionWood
 >		Button: ExclusionWood
 @FIN
+@BLOC 4
+<	Else: Furnace
+<		If: Condition_ActorIsMine
+<			Menu: Furnace
+>	Else: CsrAutelMagique
+>		If: Condition_ActorIsMine
+>			Menu: CsrAutelMagique
+>		End
+>	Else: Furnace
+>		If: Condition_ActorIsMine
+>			Menu: Furnace
+@FIN
+@BLOC 5
+<			Else: Furnace
+<				If: Condition_TargetIsMine
+<					Menu: Furnace
+>			Else: CsrAutelMagique
+>				If: Condition_TargetIsMine
+>					Menu: CsrAutelMagique
+>				End
+>			Else: Furnace
+>				If: Condition_TargetIsMine
+>					Menu: Furnace
+@FIN
+@BLOC 6
+<MENU Workbench
+>MENU CsrAutelMagique
+>	Button: Crafting_CsrProduireCristal
+>	Hole
+>	Hole
+>	Hole
+>	Hole
+>	Hole
+>	Hole
+>	Button: Crafting_DoNothing
+>
+>MENU Workbench
+@FIN
+@BLOC 7
+@DEJA Else: CsrPortail
+<	Hover: Crystal
+<		Menu:Crystal
+<	Else:
+>	Hover: Crystal
+>		Menu:Crystal
+>	Else: CsrPortail
+>		If: Condition_ActorIsMine
+>			Menu: CsrPortail
+>		End
+>	Else:
+@FIN
+@BLOC 8
+@DEJA MENU CsrPortail
+<MENU CsrAutelMagique
+>MENU CsrPortail
+>	If: Condition_CsrPortail_Plusieurs
+>		Submenu: CsrPortailDestinations
+>		If: Condition_CsrPortail_Dest1
+>			Button: CsrPortailDest1
+>		Else:
+>			Hole
+>		End
+>		If: Condition_CsrPortail_Dest2
+>			Button: CsrPortailDest2
+>		Else:
+>			Hole
+>		End
+>		If: Condition_CsrPortail_Dest3
+>			Button: CsrPortailDest3
+>		Else:
+>			Hole
+>		End
+>		If: Condition_CsrPortail_Dest4
+>			Button: CsrPortailDest4
+>		Else:
+>			Hole
+>		End
+>		If: Condition_CsrPortail_Dest5
+>			Button: CsrPortailDest5
+>		Else:
+>			Hole
+>		End
+>		If: Condition_CsrPortail_Dest6
+>			Button: CsrPortailDest6
+>		Else:
+>			Hole
+>		End
+>		If: Condition_CsrPortail_Dest7
+>			Button: CsrPortailDest7
+>		Else:
+>			Hole
+>		End
+>		If: Condition_CsrPortail_Dest8
+>			Button: CsrPortailDest8
+>		Else:
+>			Hole
+>		End
+>		End
+>	Else:
+>		Button: CsrPortailTraverser
+>	End
+>	Hole
+>	Button: Break Object
+>	Hole
+>	Hole
+>	Button: Turn To
+>	Button: Move To
+>	Hole
+>
+>MENU CsrAutelMagique
+@FIN
 @FICHIER Info/Languages/English/language.csv
 @BLOC 1
 @DEJA ##resource_purifiedbluecrystal,
@@ -179,6 +399,34 @@
 <##gamemenu_stockpilewheel_bluecrystal,Blue Crystal,
 >##gamemenu_stockpilewheel_bluecrystal,Blue crystal,
 @FIN
+@BLOC 4
+@DEJA ##gamemenu_craftingwheel_csr_produce_crystal,
+<##gamemenu_craftingwheel_nothing_text,Stop current and queued work at the station,
+>##gamemenu_craftingwheel_nothing_text,Stop current and queued work at the station,
+>##gamemenu_craftingwheel_csr_produce_crystal,Purify Crystal,
+>##gamemenu_craftingwheel_csr_produce_crystal_text,Continually refine blue crystal into purified crystal,
+@FIN
+@BLOC 5
+@DEJA ##gamemenu_csr_portal_cross,
+<##gamemenu_actionwheel_turntowards,Turn Towards,
+>##gamemenu_actionwheel_turntowards,Turn Towards,
+>##gamemenu_csr_portal_cross,Cross the Portal,
+>##gamemenu_csr_portal_cross_text,Walk to the portal and come out of the linked portal.,
+>##gamemenu_csr_portal_choose_text,Choose the portal to come out of (numbered from the nearest).,
+>##gamemenu_csr_portal_dest,Portal #{0} - {1} blocks,
+>##gamemenu_csr_portal_dest_text,{0}{1}. The selected Bricktrons walk into this portal and come out of that one.,
+>##gamemenu_csr_portal_dir_here,Right here,
+>##gamemenu_csr_portal_dir_ahead,Ahead,
+>##gamemenu_csr_portal_dir_ahead_left,Ahead on the left,
+>##gamemenu_csr_portal_dir_ahead_right,Ahead on the right,
+>##gamemenu_csr_portal_dir_left,On the left,
+>##gamemenu_csr_portal_dir_right,On the right,
+>##gamemenu_csr_portal_dir_behind_left,Behind on the left,
+>##gamemenu_csr_portal_dir_behind_right,Behind on the right,
+>##gamemenu_csr_portal_dir_behind,Behind,
+>##gamemenu_csr_portal_higher, - {0} blocks higher,
+>##gamemenu_csr_portal_lower, - {0} blocks lower,
+@FIN
 @FICHIER Info/Languages/French/language.csv
 @BLOC 1
 @DEJA ##resource_purifiedbluecrystal,
@@ -197,4 +445,32 @@
 @BLOC 3
 <##gamemenu_stockpilewheel_bluecrystal,Crystal Bleu,
 >##gamemenu_stockpilewheel_bluecrystal,Cristal bleu,
+@FIN
+@BLOC 4
+@DEJA ##gamemenu_craftingwheel_csr_produce_crystal,
+<##gamemenu_craftingwheel_nothing_text,Vide la file de production et arrête les travaux en cours,
+>##gamemenu_craftingwheel_nothing_text,Vide la file de production et arrête les travaux en cours,
+>##gamemenu_craftingwheel_csr_produce_crystal,Cristal purifié,
+>##gamemenu_craftingwheel_csr_produce_crystal_text,Raffine le cristal bleu en cristal purifié,
+@FIN
+@BLOC 5
+@DEJA ##gamemenu_csr_portal_cross,
+<##gamemenu_actionwheel_turntowards,Se Tourner Vers,
+>##gamemenu_actionwheel_turntowards,Se Tourner Vers,
+>##gamemenu_csr_portal_cross,Traverser le portail,
+>##gamemenu_csr_portal_cross_text,Marche jusqu'au portail et ressort par le portail relié.,
+>##gamemenu_csr_portal_choose_text,Choisit le portail par lequel ressortir (numérotés du plus proche au plus loin).,
+>##gamemenu_csr_portal_dest,Portail n°{0} - {1} blocs,
+>##gamemenu_csr_portal_dest_text,{0}{1}. Les Bricktrons sélectionnés entrent dans ce portail et ressortent par celui-là.,
+>##gamemenu_csr_portal_dir_here,Juste ici,
+>##gamemenu_csr_portal_dir_ahead,Devant,
+>##gamemenu_csr_portal_dir_ahead_left,Devant à gauche,
+>##gamemenu_csr_portal_dir_ahead_right,Devant à droite,
+>##gamemenu_csr_portal_dir_left,À gauche,
+>##gamemenu_csr_portal_dir_right,À droite,
+>##gamemenu_csr_portal_dir_behind_left,Derrière à gauche,
+>##gamemenu_csr_portal_dir_behind_right,Derrière à droite,
+>##gamemenu_csr_portal_dir_behind,Derrière,
+>##gamemenu_csr_portal_higher, - plus haut de {0} blocs,
+>##gamemenu_csr_portal_lower, - plus bas de {0} blocs,
 @FIN

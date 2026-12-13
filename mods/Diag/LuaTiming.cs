@@ -23,6 +23,9 @@ namespace CastleStoryRework.Diag
             int n = 0;
             var pre = new HarmonyMethod(typeof(LuaTiming).GetMethod("Prefix", BindingFlags.Static | BindingFlags.Public));
             var post = new HarmonyMethod(typeof(LuaTiming).GetMethod("Postfix", BindingFlags.Static | BindingFlags.Public));
+            // 0.14.1 : __0 (premier argument) au lieu de object[] __args, qui allouait un tableau à chaque appel Lua ;
+            // les surcharges sans argument (Closure.Call()) ont leur propre postfix
+            var post0 = new HarmonyMethod(typeof(LuaTiming).GetMethod("Postfix0", BindingFlags.Static | BindingFlags.Public));
             var fin = new HarmonyMethod(typeof(LuaTiming).GetMethod("Finalizer", BindingFlags.Static | BindingFlags.Public));
             // Rappels C# appelés depuis Lua : temps cumulé par fonction pendant un appel Lua lent.
             Type cb = AccessTools.TypeByName("MoonSharp.Interpreter.CallbackFunction");
@@ -45,7 +48,7 @@ namespace CastleStoryRework.Diag
                 foreach (MethodInfo m in t.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly))
                 {
                     if (m.Name != "Call" || m.IsGenericMethodDefinition) continue;
-                    try { h.Patch(m, prefix: pre, postfix: post, finalizer: fin); n++; } catch { }
+                    try { h.Patch(m, prefix: pre, postfix: m.GetParameters().Length > 0 ? post : post0, finalizer: fin); n++; } catch { }
                 }
             }
             return n;
@@ -102,7 +105,9 @@ namespace CastleStoryRework.Diag
         // l'arbre jusqu'à la partie qui coûte (ex. chargement d'un menu de mode de jeu).
         static readonly System.Collections.Generic.List<string> _nested = new System.Collections.Generic.List<string>();
 
-        public static void Postfix(long __state, object __instance, object[] __args)
+        public static void Postfix0(long __state, object __instance) { Postfix(__state, __instance, null); }
+
+        public static void Postfix(long __state, object __instance, object __0)
         {
             MenuTiming.OnLua(_depth - 1, Stopwatch.GetTimestamp() - __state);
             double ms = (Stopwatch.GetTimestamp() - __state) * 1000.0 / Stopwatch.Frequency;
@@ -111,14 +116,14 @@ namespace CastleStoryRework.Diag
                 if (ms >= 100 && _nested.Count < 40)
                 {
                     string w = "?";
-                    try { w = Describe(__instance, __args); } catch (Exception e) { w = "? (" + e.Message + ")"; }
+                    try { w = Describe(__instance, __0); } catch (Exception e) { w = "? (" + e.Message + ")"; }
                     _nested.Add(new string(' ', 2 * (_depth - 1)) + "niveau " + _depth + " : " + w + " " + ms.ToString("0") + " ms");
                 }
                 return;
             }
             if (ms < 150) { _nested.Clear(); return; }
             string where = "?";
-            try { where = Describe(__instance, __args); } catch (Exception e) { where = "? (" + e.Message + ")"; }
+            try { where = Describe(__instance, __0); } catch (Exception e) { where = "? (" + e.Message + ")"; }
             string line = string.Format("Lua {0} {1:0} ms", where, ms);
             Plugin.SlowCallsThisFrame.Add(line);
             Plugin.Instance.Logger.LogInfo("[Lua] " + line + TopCallbacks());
@@ -134,13 +139,12 @@ namespace CastleStoryRework.Diag
         // Toujours exécuté, même en cas d'exception : le compteur d'imbrication reste juste.
         public static Exception Finalizer(Exception __exception) { _depth--; return __exception; }
 
-        static string Describe(object inst, object[] args)
+        static string Describe(object inst, object a0)
         {
             object closure = null;
             if (inst != null && inst.GetType().Name == "Closure") closure = inst;
-            else if (args != null && args.Length > 0 && args[0] != null)
+            else if (a0 != null)
             {
-                object a0 = args[0];
                 if (a0.GetType().Name == "Closure") closure = a0;
                 else if (a0.GetType().Name == "DynValue")
                 {

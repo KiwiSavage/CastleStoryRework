@@ -70,7 +70,7 @@ namespace CastleStoryRework.Magique
                 if (setting == null) return;
                 if (_types == null)
                 {
-                    Type itf = AccessTools.TypeByName("Brix.Game.AI.IDigGoalResourceSetting") ?? AccessTools.TypeByName("IDigGoalResourceSetting");
+                    Type itf = typeof(IDigGoalResourceSetting);   // 0.1.1 : interface de l'espace de noms global (TypeByName faisait avertir HarmonyX)
                     _types = (itf != null ? AccessTools.PropertyGetter(itf, "TypesToHarvest") : null) ?? AccessTools.PropertyGetter(setting.GetType(), "TypesToHarvest");
                 }
                 int flags = Convert.ToInt32(_types.Invoke(setting, null));
@@ -90,7 +90,7 @@ namespace CastleStoryRework.Magique
             if (_dropsFixed) return;
             try
             {
-                Type gen = AccessTools.TypeByName("Brix.Engine.BlockInfoGenerator") ?? AccessTools.TypeByName("BlockInfoGenerator");
+                Type gen = typeof(BlockInfoGenerator);   // espace de noms global (l'ancien nom « Brix.Engine.… » faisait avertir HarmonyX)
                 var dict = gen == null ? null : AccessTools.Field(gen, "_idToBlockInfos")?.GetValue(null) as System.Collections.IDictionary;
                 if (dict == null || dict.Count == 0) return;
                 _dropsFixed = true;

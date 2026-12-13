@@ -23,15 +23,17 @@ namespace CastleStoryRework.AI
 
         static readonly Dictionary<Labor, State> _states = new Dictionary<Labor, State>();
         static readonly List<Labor> _stuck = new List<Labor>();
-        static MethodInfo _canReach, _select, _focus;
+        static MethodInfo _select, _focus;
+        static readonly List<Labor> _dead = new List<Labor>();
         static FieldInfo _camInstance;
         static int _cursor;
         static float _nextScan;
         static GUIStyle _style;
+        static string _txt;
+        static int _txtCount;
 
         internal static void Init()
         {
-            _canReach = AccessTools.Method(typeof(BuildGoal), "CanReachWithKnowledge");
             Type sel = AccessTools.TypeByName("Brix.UI.GameSelector.UIGameSelector");
             if (sel != null)
                 foreach (MethodInfo m in sel.GetMethods(BindingFlags.Public | BindingFlags.Static))
@@ -51,7 +53,7 @@ namespace CastleStoryRework.AI
             return s;
         }
 
-        // Postfix sur BuildGoal.IsMatchFor (en plus de celui de Livraison).
+        // Postfix sur BuildGoal.IsMatchFor, après celui de Livraison (priorité Last) : voit la réponse finale.
         public static void IsMatchForPostfix(BuildGoal __instance, Labor labor, bool __result)
         {
             if (Plugin.StuckDelay.Value <= 0f || labor == null || __instance == null) return;
@@ -61,22 +63,25 @@ namespace CastleStoryRework.AI
                 float now = Time.time;
                 s.lastSeen = now;
                 if (__result) { s.lastOk = now; s.unreach = 0; s.since = now; return; }
-                if (__instance.IsAnti || now - s.lastSample < 1f || _canReach == null) return;
+                var canReach = Livraison.CanReach;   // 0.41.1 : délégué partagé, plus de MethodInfo.Invoke
+                if (__instance.IsAnti || now - s.lastSample < 1f || canReach == null) return;
                 s.lastSample = now;
-                bool reach = (bool)_canReach.Invoke(__instance, new object[] { labor });
+                bool reach = canReach(__instance, labor);
                 if (reach) { s.lastOk = now; s.unreach = 0; s.since = now; }
                 else s.unreach++;
             }
             catch { }
         }
 
-        // Postfix sur BuildGoalProvider.ReactToAcceptedGoal : un bloc pris = pas bloqué.
+        // Appelé par Ordre.SelectedPostfix quand un bloc est vraiment retenu : un bloc pris = pas bloqué.
         public static void AcceptedPostfix(Labor labor)
         {
             if (labor == null) return;
             State s = Get(labor);
             s.lastOk = Time.time; s.unreach = 0; s.since = Time.time;
         }
+
+        void Awake() { useGUILayout = false; }   // 0.41.1 : pas de passe de mise en page IMGUI (GUI.Button seul)
 
         void Update()
         {
@@ -87,15 +92,15 @@ namespace CastleStoryRework.AI
             {
                 _nextScan = now + 2f;
                 _stuck.Clear();
-                var dead = new List<Labor>();
+                _dead.Clear();
                 foreach (var kv in _states)
                 {
                     Labor l = kv.Key; State s = kv.Value;
-                    if (l == null || !l.gameObject.activeInHierarchy) { dead.Add(l); continue; }
+                    if (l == null || !l.gameObject.activeInHierarchy) { _dead.Add(l); continue; }
                     bool searching = now - s.lastSeen < 10f;
                     if (searching && s.unreach >= 3 && now - s.lastOk > delay) _stuck.Add(l);
                 }
-                foreach (Labor l in dead) _states.Remove(l);
+                foreach (Labor l in _dead) _states.Remove(l);
                 if (_cursor >= _stuck.Count) _cursor = 0;
             }
             if (_stuck.Count > 0 && Input.GetKeyDown(Plugin.StuckKey.Value)) GoToNext();
@@ -110,8 +115,13 @@ namespace CastleStoryRework.AI
                 _style.normal.textColor = new Color(1f, 0.85f, 0.3f);
                 _style.hover.textColor = Color.white;
             }
-            string txt = string.Format("{0} Bricktron{1} bloqué{1} — {2} ou clic pour aller voir",
-                _stuck.Count, _stuck.Count > 1 ? "s" : "", Plugin.StuckKey.Value);
+            if (_txt == null || _txtCount != _stuck.Count)   // 0.41.1 : texte refait seulement quand le nombre change
+            {
+                _txtCount = _stuck.Count;
+                _txt = string.Format("{0} Bricktron{1} bloqué{1} — {2} ou clic pour aller voir",
+                    _stuck.Count, _stuck.Count > 1 ? "s" : "", Plugin.StuckKey.Value);
+            }
+            string txt = _txt;
             float w = 460f, h = 34f;
             if (GUI.Button(new Rect((Screen.width - w) / 2f, 8f, w, h), txt, _style)) GoToNext();
         }

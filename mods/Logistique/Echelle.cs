@@ -600,11 +600,29 @@ namespace CastleStoryRework.Logistique
         static float _locosAt = -100f;
         static readonly HashSet<Animator> _boosted = new HashSet<Animator>();
         static AccessTools.FieldRef<Locomotion4, Animator> _anim;
+        // 0.1.1 : IsClimbing appelé par un délégué (avant : Traverse.Create à chaque image pour chaque Bricktron près d'une
+        // échelle, soit plusieurs objets alloués par image pendant une construction en colonne).
+        delegate bool EstEnEscalade(Locomotion4 l);
+        static EstEnEscalade _isClimbing;
+        static bool _isClimbingCherche;
         static bool Climbing(Locomotion4 l)
         {
-            try { object r = Traverse.Create(l).Method("IsClimbing").GetValue(); return r is bool && (bool)r; } catch { return false; }
+            if (!_isClimbingCherche)
+            {
+                _isClimbingCherche = true;
+                try
+                {
+                    var m = AccessTools.Method(typeof(Locomotion4), "IsClimbing");
+                    if (m != null && m.ReturnType == typeof(bool) && m.GetParameters().Length == 0)
+                        _isClimbing = (EstEnEscalade)Delegate.CreateDelegate(typeof(EstEnEscalade), m);
+                }
+                catch (Exception e) { Plugin.Log.LogWarning("[Échelle] Locomotion4.IsClimbing inutilisable : " + e.Message); }
+            }
+            if (_isClimbing == null) return false;
+            try { return _isClimbing(l); } catch { return false; }
         }
 
+        static readonly List<Animator> _boostesMorts = new List<Animator>();
         static void ClimbBoost()
         {
             float k = Plugin.LadderClimbSpeed.Value;
@@ -612,17 +630,26 @@ namespace CastleStoryRework.Logistique
             try
             {
                 if (_anim == null) _anim = AccessTools.FieldRefAccess<Locomotion4, Animator>("animator");
-                if (Time.realtimeSinceStartup - _locosAt > 2f) { _locos = UnityEngine.Object.FindObjectsOfType<Locomotion4>(); _locosAt = Time.realtimeSinceStartup; }
-                foreach (Locomotion4 l in _locos)
+                bool recense = Time.realtimeSinceStartup - _locosAt > 2f;
+                if (recense) { _locos = UnityEngine.Object.FindObjectsOfType<Locomotion4>(); _locosAt = Time.realtimeSinceStartup; }
+                for (int i = 0; i < _locos.Length; i++)
                 {
+                    Locomotion4 l = _locos[i];
                     if (l == null) continue;
                     Animator a = _anim(l);
                     if (a == null) continue;
                     bool want = k > 1f && IsNear(((Component)(object)l).transform.position) && Climbing(l);
                     if (want) { if (_boosted.Add(a)) a.speed = k; }
-                    else if (_boosted.Remove(a)) a.speed = 1f;
+                    else if (_boosted.Count > 0 && _boosted.Remove(a)) a.speed = 1f;
                 }
-                if (_boosted.Count > 0) _boosted.RemoveWhere(x => x == null);
+                // animateurs détruits : nettoyés au recensement seulement (sans lambda ni parcours à chaque image)
+                if (recense && _boosted.Count > 0)
+                {
+                    _boostesMorts.Clear();
+                    foreach (Animator a in _boosted) if (a == null) _boostesMorts.Add(a);
+                    for (int i = 0; i < _boostesMorts.Count; i++) _boosted.Remove(_boostesMorts[i]);
+                    _boostesMorts.Clear();
+                }
             }
             catch { }
         }
@@ -632,11 +659,18 @@ namespace CastleStoryRework.Logistique
         static readonly HashSet<XYZ> _near = new HashSet<XYZ>();
         static readonly Dictionary<EchelleMarqueur, List<XYZ>> _cells = new Dictionary<EchelleMarqueur, List<XYZ>>();
         internal static int Count { get { return _cells.Count; } }
-        internal static IEnumerable<EchelleMarqueur> Markers { get { return new List<EchelleMarqueur>(_cells.Keys); } }
+        // 0.1.1 : parcours direct des clés (avant : copie dans une nouvelle liste à chaque balayage)
+        internal static Dictionary<EchelleMarqueur, List<XYZ>>.KeyCollection Markers { get { return _cells.Keys; } }
+        // incrémenté à chaque changement des cases d'une échelle : EchelleChemin ne recalcule les colonnes que s'il change
+        internal static int Version;
+        static readonly System.Diagnostics.Stopwatch _chrono = new System.Diagnostics.Stopwatch();
 
         internal static void SetCells(EchelleMarqueur m, List<XYZ> cells)
         {
-            if (cells == null) _cells.Remove(m); else _cells[m] = cells;
+            _chrono.Reset(); _chrono.Start();
+            long mem0 = GC.GetTotalMemory(false);
+            if (cells == null) { if (!_cells.Remove(m)) return; } else _cells[m] = cells;
+            Version++;
             _near.Clear();
             foreach (List<XYZ> l in _cells.Values)
                 foreach (XYZ c in l)
@@ -644,6 +678,10 @@ namespace CastleStoryRework.Logistique
                         for (int dy = -1; dy <= 1; dy++)
                             for (int dz = -1; dz <= 1; dz++)
                                 _near.Add(new XYZ(c.x + dx, c.y + dy, c.z + dz));
+            _chrono.Stop();
+            string mesure;
+            if (EchelleChemin.Depasse(_chrono, mem0, out mesure))
+                Plugin.Log.LogWarning("[Échelle] mesure : SetCells " + mesure + " (" + _cells.Count + " échelle(s), " + _near.Count + " case(s) proches).");
         }
 
         internal static bool IsNear(XYZ p) { return _near.Count > 0 && _near.Contains(p); }

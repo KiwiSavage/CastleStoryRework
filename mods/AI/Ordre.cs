@@ -9,6 +9,11 @@
 //    haut » du jeu est conservé : le bonus ne s'applique jamais à un bloc plus haut.
 //
 // Le calcul du « dernier accès » est mis en cache 1 s par bloc (il interroge le registre des volumes).
+//
+// 0.41.1 : le « dernier bloc pris » était retenu par BuildGoalProvider.ReactToAcceptedGoal, qui est appelé (signal
+// GoalMatchedSignal) pour CHAQUE bloc évalué, avant même sa priorité : la continuité suivait donc le dernier bloc
+// examiné, et changeait au milieu d'une évaluation. Il est maintenant retenu à la fin de la sélection
+// (GoalSelector.GoalIsRejected rend false = le meilleur bloc est accepté), et le rapport compte les vrais choix.
 using System;
 using System.Collections.Generic;
 using Brix.Engine;
@@ -23,7 +28,7 @@ namespace CastleStoryRework.AI
         struct Cached { public float time; public int penalty; }
         static readonly Dictionary<int, Cached> _cache = new Dictionary<int, Cached>();
         static readonly Dictionary<Labor, Vector3> _lastGoal = new Dictionary<Labor, Vector3>();
-        static int _penalized, _continued, _checked, _noCells, _neighbours;
+        static int _penalized, _continued, _chosen, _checked, _noCells, _neighbours;
         static float _nextReport, _nextCleanup;
 
         // Appelé à la fin de BuildGoal.PriorityFor (après la pénalité « bloc déjà visé »).
@@ -45,7 +50,7 @@ namespace CastleStoryRework.AI
                     if (p.y <= last.y + 0.5f)
                     {
                         float d = Vector3.Distance(p, last);
-                        if (d < radius) { priority += (int)(bonus * (1f - d / radius)); _continued++; }
+                        if (d < radius) priority += (int)(bonus * (1f - d / radius));
                     }
                 }
             }
@@ -53,13 +58,22 @@ namespace CastleStoryRework.AI
             Report();
         }
 
-        // Postfix de BuildGoalProvider.ReactToAcceptedGoal : retient le dernier bloc pris par chaque Bricktron.
-        public static void AcceptedPostfix(Labor labor, Goal goal)
+        // Postfix de GoalSelector.GoalIsRejected (appelé une fois, à la fin de la sélection, avec le meilleur bloc) :
+        // false = ce bloc est retenu. On retient sa position et on compte s'il a profité de la continuité.
+        public static void SelectedPostfix(Labor labor, Goal bestGoal, bool __result)
         {
             try
             {
-                if (labor == null || goal == null || !(goal is BuildGoal)) return;
-                _lastGoal[labor] = goal.transform.position;
+                if (__result || labor == null) return;
+                BuildGoal goal = bestGoal as BuildGoal;
+                if (goal == null || goal.IsAnti) return;
+                Vector3 p = goal.transform.position, last;
+                _chosen++;
+                float radius = Plugin.ContinuityRadius.Value;
+                if (Plugin.ContinuityBonus.Value > 0 && radius > 0f && _lastGoal.TryGetValue(labor, out last)
+                    && p.y <= last.y + 0.5f && Vector3.Distance(p, last) < radius) _continued++;
+                _lastGoal[labor] = p;
+                Bloques.AcceptedPostfix(labor);
             }
             catch { }
         }
@@ -152,11 +166,11 @@ namespace CastleStoryRework.AI
             float now = Time.time;
             if (now < _nextReport) return;
             _nextReport = now + 60f;
-            if (_penalized > 0 || _continued > 0 || _checked > 0)
-                Plugin.Log.LogInfo("[Ordre] dernière minute : " + _penalized + " bloc(s) retardé(s) pour ne pas boucher un accès, " +
-                                   _continued + " choix favorisé(s) par la continuité (vérifiés " + _checked + ", sans case " + _noCells +
-                                   ", voisins trouvés " + _neighbours + ").");
-            _penalized = 0; _continued = 0; _checked = 0; _noCells = 0; _neighbours = 0;
+            if (_penalized > 0 || _chosen > 0 || _checked > 0)
+                Plugin.Log.LogInfo("[Ordre] dernière minute : " + _penalized + " pénalité(s) « dernier accès » appliquée(s), " +
+                                   _chosen + " bloc(s) choisi(s) dont " + _continued + " près du précédent (continuité) ; vérifiés " +
+                                   _checked + ", sans case " + _noCells + ", voisins trouvés " + _neighbours + ".");
+            _penalized = 0; _continued = 0; _chosen = 0; _checked = 0; _noCells = 0; _neighbours = 0;
         }
     }
 }

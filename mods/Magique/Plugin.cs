@@ -11,11 +11,11 @@ using CastleStoryRework.AI;
 namespace CastleStoryRework.Magique
 {
     [BepInPlugin(Guid, "Castle Story Rework - Magique", Version)]
-    [BepInDependency(CastleStoryRework.AI.Plugin.Guid, "0.41.0")] // version minimale : une IA 0.40.x contient encore ce contenu (identifiants Csr en double)
+    [BepInDependency(CastleStoryRework.AI.Plugin.Guid, "0.41.1")] // version minimale : une IA 0.40.x contient encore ce contenu (identifiants Csr en double) ; 0.41.1 : correctifs GetGoalCount et Icones
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "fr.ben.castlestoryrework.magique";
-        public const string Version = "0.1.0";
+        public const string Version = "0.1.1";
 
         internal static ConfigEntry<bool> BlueCrystals;
         internal static ConfigEntry<float> BlueCrystalThreshold;
@@ -23,6 +23,12 @@ namespace CastleStoryRework.Magique
         internal static ConfigEntry<bool> CrystalGlow;
         internal static ConfigEntry<int> EnemyCrystalLevel;
         internal static ConfigEntry<int> PurifyCost, PortalCrystals, PortalStones;
+        // 0.1.1 : section « Apparence magique » (autel de la fournaise, arche du portail)
+        internal static ConfigEntry<bool> FournaiseAutel, FournaiseLumiere, PortailArche, PortailEffetsPassage, PortailLumiere;
+        internal static ConfigEntry<int> PortailLucioles, FournaiseLucioles;
+        // 0.1.1 : section « Portails » (ordre « traverser »)
+        internal static ConfigEntry<bool> PortailOrdreTraverser;
+        internal static ConfigEntry<bool> JournalDetaille;
         internal static BepInEx.Logging.ManualLogSource Log;
 
         float _prochainCristal;
@@ -48,6 +54,39 @@ namespace CastleStoryRework.Magique
             BlueCrystalThreshold = Config.Bind("Cristaux", "Seuil", 0f,
                 "Rareté des filons : 0 = valeur du plugin (0,62, filons visibles dans les falaises ; le jeu : 0,715). " +
                 "Plus bas = plus de cristaux, plus haut = moins.");
+            FournaiseAutel = Config.Bind("Apparence magique", "FournaiseAutel", true,
+                "Apparence d'autel à cristal flottant pour la fournaise magique (désactivé : fournaise teintée en bleu, apparence d'avant). " +
+                "Le changement prend effet au prochain lancement du jeu (le plan et l'objet sont créés une fois avec la même valeur). Avant 0.1.1 : désactivé.");
+            FournaiseLumiere = Config.Bind("Apparence magique", "FournaiseLumiere", true,
+                "Lumière bleue du cristal central, qui pulse pendant la fabrication. Avant 0.1.1 : aucune lumière.");
+            FournaiseLucioles = Config.Bind("Apparence magique", "FournaiseLucioles", 6,
+                new ConfigDescription("Nombre de lucioles qui montent en spirale vers le cristal central pendant la fabrication (0 = aucune). " +
+                    "Purement visuelles, avec les étincelles aspirées par le cristal et l'éclair à chaque cristal produit. Avant 0.1.1 : aucune.",
+                    new AcceptableValueRange<int>(0, 12)));
+            PortailArche = Config.Bind("Apparence magique", "PortailArche", true,
+                "Arche de pierre avec cristaux incrustés et voile animé (désactivé : arche en bois d'avant). " +
+                "Décide aussi du volume : l'arche de pierre occupe 3 cases de haut (case au-dessus de l'arche bloquée), l'arche en bois 2. " +
+                "Multijoueur : même valeur pour tous les joueurs. Le changement prend effet au prochain lancement du jeu. Avant 0.1.1 : désactivé.");
+            PortailLucioles = Config.Bind("Apparence magique", "PortailLucioles", 4,
+                new ConfigDescription("Nombre de lucioles qui flottent autour de chaque portail (0 = aucune). Purement visuelles. Avant 0.1.1 : 0.",
+                    new AcceptableValueRange<int>(0, 12)));
+            PortailEffetsPassage = Config.Bind("Apparence magique", "PortailEffetsPassage", true,
+                "Lucioles et son d'apparition au départ et à l'arrivée (désactivé : bris de cristal, comme avant 0.1.1). " +
+                "Vus sur l'hôte seulement.");
+            PortailLumiere = Config.Bind("Apparence magique", "PortailLumiere", true,
+                "Lumière bleue du voile. Avant 0.1.1 : aucune lumière.");
+            PortailOrdreTraverser = Config.Bind("Portails", "PortailOrdreTraverser", true,
+                "Un clic d'ordre (clic simple) sur un portail fait traverser les Bricktrons sélectionnés (la roue du clic droit maintenu a aussi un bouton « Traverser le portail »). " +
+                "Avec plusieurs destinations, le clic simple mène à la plus proche ; le choix se fait dans la roue (sous-menu « Traverser le portail », " +
+                "un bouton par destination, 8 au plus). Désactivé (jeu d'origine) : ils marchent jusqu'au portail " +
+                "sans le traverser ; les passages automatiques par le chemin et le bouton de la roue restent. Clic simple : hôte de la " +
+                "partie seulement (en multijoueur, les clics des invités gardent le comportement du jeu ; la roue marche pour tous).");
+            // relecture 0.1.1 : relevés volumineux du journal (hiérarchie des objets du portail et de la fournaise, environ
+            // 90 lignes au démarrage) réservés au diagnostic
+            JournalDetaille = Config.Bind("Diagnostic", "JournalDetaille", false,
+                "Écrit dans le journal la hiérarchie complète des objets créés (portail, fournaise magique : objet et plan), " +
+                "environ 90 lignes au démarrage, utile pour un rapport de bug d'apparence. Jeu d'origine : sans objet. " +
+                "Désactivé par défaut.");
             Migration.Reprendre(Config, Logger, "Magique", BlueCrystals, PortalCrystals, PortalStones, PurifyCost,
                 EnemyCrystalLevel, CrystalGlow, BlueCrystalDepth, BlueCrystalThreshold);
 
@@ -65,15 +104,41 @@ namespace CastleStoryRework.Magique
             try { Cristaux.Init(h); } catch (Exception e) { Logger.LogError("Cristaux : patch échoué : " + e.Message); }
             // v0.33 : plus de lueur sur le terrain (jeu ralenti) ; la lueur est sur les palettes (PaletteCristaux)
             try { FournaiseMagique.Init(h); } catch (Exception e) { Logger.LogError("Fournaise magique : patch échoué : " + e.Message); }
+            try { FournaiseRoue.Init(h); } catch (Exception e) { Logger.LogError("Fournaise magique : patch de la roue échoué : " + e.Message); }
+            try { Magique.FournaiseAutel.Init(h); } catch (Exception e) { Logger.LogError("Fournaise magique : patch du feu échoué : " + e.Message); }
+            // 0.1.1 : suivi de la construction des portails (journal)
+            try
+            {
+                h.Patch(AccessTools.Method(typeof(Brix.Game.Components.Blueprint), "OnReceivedNewItem"),
+                    postfix: new HarmonyMethod(typeof(PortailSuivi).GetMethod("OnReceivedNewItemPostfix")));
+                Logger.LogInfo("Patch OK : Blueprint.OnReceivedNewItem (suivi des plans de portail)");
+            }
+            catch (Exception e) { Logger.LogError("Portail : patch du suivi des plans échoué : " + e.Message); }
+            try
+            {
+                h.Patch(AccessTools.Method(typeof(Brix.Game.Components.Blueprint), "MorphToObject"),
+                    postfix: new HarmonyMethod(typeof(PortailSuivi).GetMethod("MorphToObjectPostfix")));
+                Logger.LogInfo("Patch OK : Blueprint.MorphToObject (suivi des plans de portail)");
+            }
+            catch (Exception e) { Logger.LogError("Portail : patch de la transformation des plans échoué : " + e.Message); }
             try { LiensChemin.Enregistrer(new Portail.Source()); }
             catch (Exception e) { Logger.LogError("Portail : liens de chemin échoués : " + e.Message); }
+            // 0.1.1 : ordre « traverser » (clic d'ordre sur un portail, roue) et bandeau de messages
+            try { PortailRoue.Init(h); } catch (Exception e) { Logger.LogError("Portail : patch de la roue échoué : " + e.Message); }
+            try { PortailOrdre.Init(h); gameObject.AddComponent<PortailMenu>(); }
+            catch (Exception e) { Logger.LogError("Portail : patch de l'ordre « traverser » échoué : " + e.Message); }
         }
 
         void Update()
         {
             if (Time.realtimeSinceStartup >= _prochainCristal) { _prochainCristal = Time.realtimeSinceStartup + 5f; Cristaux.Enable(); }
             FournaiseMagique.Tick();
+            FournaiseRoue.Tick();
             Portail.Tick();
+            PortailOrdre.Tick();
+            PortailRoue.Tick();
+            Magique.PortailArche.Tick();
+            PortailSuivi.Tick();
             PaletteCristaux.Tick();
             PaletteBleue.Tick();
             Capacites.Tick();

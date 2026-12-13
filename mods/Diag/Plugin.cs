@@ -4,7 +4,8 @@
 // - F10 : affiche/masque un petit panneau (FPS, temps d'image, mémoire, nombre de freezes).
 // - F11 : recense la taille des grosses tables du jeu (pathfinding, registres...) -> CSV.
 // - F8  : comptage des objets en mémoire par type (voir TypeCensus.cs), jusqu'à 60 s de calcul.
-// - F12 : EXPÉRIMENTAL — vide les cases mortes de la réserve Lua (voir LuaHeap.cs).
+// - EXPÉRIMENTAL, sans touche par défaut (F12 avant 0.14.1) : vide les cases mortes de la réserve Lua (voir LuaHeap.cs).
+// Toutes les touches sont réglables, avec combinaison (ex. Shift+F8), dans la section [Touches].
 // - Relevé mémoire régulier (ligne MEMOIRE dans le CSV).
 // Journal : BepInEx/CastleStoryRework_freezes.csv (+ BepInEx/LogOutput.log).
 using System;
@@ -24,12 +25,15 @@ namespace CastleStoryRework.Diag
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "fr.ben.castlestoryrework.diag";
-        public const string Version = "0.14.0";
+        public const string Version = "0.14.1";
 
         internal static Plugin Instance;
         internal static ConfigEntry<float> FreezeThresholdMs;
         internal static ConfigEntry<float> SlowCallThresholdMs;
-        internal static ConfigEntry<KeyCode> ToggleKey;
+        internal static ConfigEntry<KeyboardShortcut> ToggleKey;
+        internal static ConfigEntry<KeyboardShortcut> CensusKey, TypeCensusKey, LuaHeapKey;
+        internal static ConfigEntry<bool> MenuDetail;
+        internal static ConfigEntry<bool> SuiviPanneaux;
 
         // "Type complet|Méthode" — résolus par nom à l'exécution : rien ne casse si un nom n'existe pas.
         static readonly string[] Suspects =
@@ -85,7 +89,7 @@ namespace CastleStoryRework.Diag
             "MoonSharp.Interpreter.Script|LoadString",
             "MoonSharp.Interpreter.Script|DoString",
             "Brix.Game.StatsTracker|StartRecording",
-            "Brix.UI.Builder.Menu.Component.LuaMenuComponent|Load",
+            // (LuaMenuComponent|Load déjà dans la liste plus haut : un second patch doublait la mesure, retiré en 0.14.1)
             // Abonnés du signal LevelReady (analyse IL)
             "Brix.Game.Components.Volumes.VolumeRegistryComponent|RevalidateAllRegisteredObjects",
             "Brix.UI.MiniMap|Init",
@@ -107,6 +111,42 @@ namespace CastleStoryRework.Diag
         bool _showPanel;
         float _fpsSmoothed;
 
+        // 0.14.1 : reprise unique des anciennes touches [Diagnostic] TouchePanneau / ToucheRecensement (KeyCode). BepInEx
+        // garde les clés qui ne sont plus liées dans ConfigFile.OrphanedEntries (propriété protégée, lue par réflexion) ;
+        // une valeur différente du défaut est reportée dans [Touches] si celle-ci est encore au défaut, puis les anciennes
+        // clés sont retirées du fichier (la reprise ne se refait donc pas).
+        void ReprendreAnciennesTouches()
+        {
+            try
+            {
+                PropertyInfo pi = typeof(ConfigFile).GetProperty("OrphanedEntries", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+                var orphelins = pi == null ? null : pi.GetValue(Config, null) as Dictionary<ConfigDefinition, string>;
+                if (orphelins == null) { Logger.LogInfo("Touches : reprise des anciens réglages impossible (BepInEx sans OrphanedEntries)."); return; }
+                bool retire = ReprendreTouche(orphelins, "TouchePanneau", ToggleKey, KeyCode.F10);
+                retire |= ReprendreTouche(orphelins, "ToucheRecensement", CensusKey, KeyCode.F11);
+                if (retire) Config.Save();
+            }
+            catch (Exception e) { Logger.LogWarning("Touches : reprise des anciens réglages : " + e); }
+        }
+
+        bool ReprendreTouche(Dictionary<ConfigDefinition, string> orphelins, string cle, ConfigEntry<KeyboardShortcut> cible, KeyCode defaut)
+        {
+            var def = new ConfigDefinition("Diagnostic", cle);
+            string v;
+            if (!orphelins.TryGetValue(def, out v)) return false;
+            orphelins.Remove(def);
+            v = v == null ? "" : v.Trim();
+            KeyCode k;
+            try { k = (KeyCode)Enum.Parse(typeof(KeyCode), v, true); }
+            catch { Logger.LogWarning("Touches : ancienne valeur ignorée [Diagnostic] " + cle + " = « " + v + " »."); return true; }
+            if (k != defaut && cible.Value.Equals(cible.DefaultValue))
+            {
+                cible.Value = k == KeyCode.None ? KeyboardShortcut.Empty : new KeyboardShortcut(k);
+                Logger.LogInfo("Touches : ancien réglage repris : [Diagnostic] " + cle + " = " + v + " → [Touches] " + cle + ".");
+            }
+            return true;
+        }
+
         void Awake()
         {
             Instance = this;
@@ -115,16 +155,40 @@ namespace CastleStoryRework.Diag
                 "Une image plus longue que ce seuil (ms) est notée comme freeze.");
             SlowCallThresholdMs = Config.Bind("Diagnostic", "SeuilAppelLentMs", 20f,
                 "Un appel à une fonction surveillée plus long que ce seuil (ms) est noté.");
-            ToggleKey = Config.Bind("Diagnostic", "TouchePanneau", KeyCode.F10,
-                "Touche pour afficher/masquer le panneau de diagnostic.");
-            CensusKey = Config.Bind("Diagnostic", "ToucheRecensement", KeyCode.F11,
-                "Touche pour recenser la taille des grosses tables du jeu (résultat dans le CSV).");
+            // 0.14.1 : raccourcis réglables avec combinaison (KeyboardShortcut), dans la nouvelle section [Touches]. Les
+            // anciennes clés [Diagnostic] TouchePanneau / ToucheRecensement (KeyCode, jusqu'en 0.14.0) sont reprises une fois
+            // par ReprendreAnciennesTouches (F8 et F12 étaient fixes, rien à reprendre). Le rapport de bug reste sur Ctrl+F12
+            // (code commun) : un raccourci n'est reconnu que si aucune autre touche de modification n'est enfoncée, donc
+            // F12 seule et Ctrl+F12 ne se confondent pas.
+            ToggleKey = Config.Bind("Touches", "TouchePanneau", new KeyboardShortcut(KeyCode.F10),
+                "Affiche/masque le panneau de diagnostic. Vide = désactivé.");
+            CensusKey = Config.Bind("Touches", "ToucheRecensement", new KeyboardShortcut(KeyCode.F11),
+                "Recense la taille des grosses tables du jeu (résultat dans le CSV). Vide = désactivé.");
+            TypeCensusKey = Config.Bind("Touches", "ToucheComptageTypes", new KeyboardShortcut(KeyCode.F8),
+                "Compte les objets en mémoire par type (jusqu'à 60 s de calcul, jeu figé pendant ce temps). Vide = désactivé.");
+            LuaHeapKey = Config.Bind("Touches", "ToucheNettoyageLua", KeyboardShortcut.Empty,
+                "EXPÉRIMENTAL : vide les cases mortes de la réserve Lua (F12 avant la version 0.14.1). Désactivé par défaut, car " +
+                "une pression accidentelle modifie l'état du jeu ; saisir par exemple F12 pour le réactiver. Vide = désactivé.");
+            MenuDetail = Config.Bind("Diagnostic", "DetailConstructionMenus", false,
+                "Détaille la construction des menus (temps de Instantiate et de ~40 fonctions Unity et du jeu : GetComponent, " +
+                "SetActive, SetParent…). Ces fonctions sont appelées partout, à chaque image : les surveiller coûte un peu " +
+                "même hors des menus. Désactivé : seule la durée totale de chaque menu de plus de 500 ms est notée. Pris en " +
+                "compte au prochain lancement du jeu.");
+            // relecture 0.14.1 : le suivi des panneaux Structures/Blocs regarde InputModeController.Update à chaque image ;
+            // le blocage qu'il cherchait est corrigé par RelaisProtege (IA), il ne sert donc plus qu'en cas de récidive.
+            SuiviPanneaux = Config.Bind("Diagnostic", "SuiviPanneauxConstruction", false,
+                "Écrit dans le journal le chemin suivi par les boutons Structures et Blocs (lignes « [Panneaux] », 300 au plus), " +
+                "pour comprendre un menu de construction qui refuse de s'ouvrir. Surveille une fonction appelée à chaque image : " +
+                "à n'activer que pour enquêter. Jeu d'origine : sans objet. Désactivé par défaut. Pris en compte au prochain " +
+                "lancement du jeu.");
+            ReprendreAnciennesTouches();
 
             OpenCsv();
             PatchSuspects();
             _lastGcCount = SafeGcCount();
             _frameWatch.Start();
-            Logger.LogInfo("Diagnostic actif. Panneau : " + ToggleKey.Value);
+            Logger.LogInfo("Diagnostic actif. Panneau : " + ToggleKey.Value + ", recensement : " + CensusKey.Value +
+                ", types : " + TypeCensusKey.Value + ", nettoyage Lua : " + (LuaHeapKey.Value.MainKey == KeyCode.None ? "désactivé" : LuaHeapKey.Value.ToString()));
         }
 
         void OpenCsv()
@@ -172,8 +236,16 @@ namespace CastleStoryRework.Diag
             Logger.LogInfo(ok + " fonction(s) surveillée(s).");
             PatchLoading(harmony, prefix, postfix);
             Logger.LogInfo("Lua : " + LuaTiming.Patch(harmony) + " point(s) d'appel chronométré(s).");
-            try { Logger.LogInfo("Menus : " + MenuTiming.Patch(harmony) + " point(s) chronométré(s) (LoadMenuTable, Instantiate)."); }
+            try { Logger.LogInfo("Menus : " + MenuTiming.Patch(harmony, MenuDetail.Value) + " point(s) chronométré(s) (LoadMenuTable" + (MenuDetail.Value ? ", Instantiate et détail)." : ", sans détail).")); }
             catch (Exception e) { Logger.LogWarning("Menus : " + e.Message); }
+            try { Logger.LogInfo("Erreurs Lua : " + LuaErreurs.Patch(harmony) + " point(s) de capture."); }
+            catch (Exception e) { Logger.LogWarning("Erreurs Lua : " + e.Message); }
+            if (SuiviPanneaux.Value)
+            {
+                try { Logger.LogInfo("Panneaux Structures/Blocs : " + Panneaux.Patch(harmony) + " point(s) de suivi."); }
+                catch (Exception e) { Logger.LogWarning("Panneaux : " + e.Message); }
+            }
+            else Logger.LogInfo("Panneaux Structures/Blocs : suivi désactivé (SuiviPanneauxConstruction).");
         }
 
         // Chargement : chaque étape de GameLoader est une coroutine ; on chronomètre ses MoveNext,
@@ -187,6 +259,9 @@ namespace CastleStoryRework.Diag
                 if (gl != null)
                     foreach (Type nt in gl.GetNestedTypes(BindingFlags.Public | BindingFlags.NonPublic))
                     {
+                        // 0.14.1 : seulement les coroutines ; les fermetures (<StartLua>c__AnonStorey…) n'ont pas de MoveNext
+                        // et AccessTools faisait avertir HarmonyX pour chacune
+                        if (!typeof(System.Collections.IEnumerator).IsAssignableFrom(nt)) continue;
                         MethodInfo mn = AccessTools.Method(nt, "MoveNext");
                         if (mn == null || mn.ContainsGenericParameters) continue;
                         try { harmony.Patch(mn, prefix, postfix); n++; } catch { }
@@ -224,14 +299,15 @@ namespace CastleStoryRework.Diag
 
         public static void SignalPrefix(out long __state) { __state = Stopwatch.GetTimestamp(); }
 
-        public static void SignalPostfix(long __state, object[] __args)
+        // 0.14.1 : __0 au lieu de object[] __args (un tableau alloué à chaque signal émis)
+        public static void SignalPostfix(long __state, object __0)
         {
             double ms = (Stopwatch.GetTimestamp() - __state) * 1000.0 / Stopwatch.Frequency;
             if (ms < 100) return;
             string name = "?";
             try
             {
-                object s0 = __args != null && __args.Length > 0 ? __args[0] : null;
+                object s0 = __0;
                 if (s0 != null && !_signalNames.TryGetValue(s0, out name))
                 {
                     name = s0.GetType().Name;
@@ -303,7 +379,7 @@ namespace CastleStoryRework.Diag
             }
             SlowCallsThisFrame.Clear();
 
-            if (Input.GetKeyDown(ToggleKey.Value)) _showPanel = !_showPanel;
+            if (ToggleKey.Value.IsDown()) _showPanel = !_showPanel;
 
             // Relevé mémoire toutes les 2 s pendant les 5 premières minutes, puis toutes les 30 s.
             float now = Time.realtimeSinceStartup;
@@ -314,14 +390,12 @@ namespace CastleStoryRework.Diag
                 Write("MEMOIRE", 0f, 0, "gc_total=" + gc);
             }
 
-            if (Input.GetKeyDown(CensusKey.Value)) { LuaHeap.Run(this, false); Census.Run(this); }
-            // F12 seul : Ctrl+F12 est la touche du rapport de bug (code commun).
-            if (Input.GetKeyDown(KeyCode.F12) && !Input.GetKey(KeyCode.LeftControl) && !Input.GetKey(KeyCode.RightControl)) LuaHeap.Run(this, true);
-            if (Input.GetKeyDown(KeyCode.F8)) TypeCensus.Run(this);
+            if (CensusKey.Value.IsDown()) { LuaHeap.Run(this, false); Census.Run(this); }
+            if (LuaHeapKey.Value.IsDown()) LuaHeap.Run(this, true);
+            if (TypeCensusKey.Value.IsDown()) TypeCensus.Run(this);
         }
 
         float _lastMemSample;
-        internal static ConfigEntry<KeyCode> CensusKey;
         internal new BepInEx.Logging.ManualLogSource Logger { get { return base.Logger; } }
 
         internal void Write(string kind, float ms, int gcDelta, string detail)
@@ -341,15 +415,31 @@ namespace CastleStoryRework.Diag
             try { return GC.CollectionCount(0); } catch { return 0; }
         }
 
+        void Start() { useGUILayout = false; }   // 0.14.1 : OnGUI sans GUILayout, pas de passe de mise en page à chaque image
+
+        // textes du panneau refaits 2 fois par seconde au plus (string.Format à chaque OnGUI : plusieurs fois par image)
+        string _gFps, _gMem, _gFrz, _gKeys, _gLua;
+        float _gAt;
+
         void OnGUI()
         {
             if (!_showPanel) return;
+            float now = Time.realtimeSinceStartup;
+            if (_gFps == null || now - _gAt >= 0.5f)
+            {
+                _gAt = now;
+                _gFps = string.Format("FPS : {0:0}", _fpsSmoothed);
+                _gMem = string.Format("Mémoire gérée : {0:0} Mo", GC.GetTotalMemory(false) / (1024f * 1024f));
+                _gFrz = string.Format("Freezes : {0} (pire : {1:0} ms)", _freezeCount, _worstMs);
+                _gKeys = CensusKey.Value + " : recensement mémoire, " + TypeCensusKey.Value + " : types";
+                _gLua = LuaHeapKey.Value.MainKey == KeyCode.None ? "Nettoyage réserve Lua : sans touche" : LuaHeapKey.Value + " : nettoyage réserve Lua (expérimental)";
+            }
             GUI.Box(new Rect(10, 10, 300, 131), "Castle Story Rework - Diagnostic");
-            GUI.Label(new Rect(20, 32, 250, 20), string.Format("FPS : {0:0}", _fpsSmoothed));
-            GUI.Label(new Rect(20, 50, 250, 20), string.Format("Mémoire gérée : {0:0} Mo", GC.GetTotalMemory(false) / (1024f * 1024f)));
-            GUI.Label(new Rect(20, 68, 250, 20), string.Format("Freezes : {0} (pire : {1:0} ms)", _freezeCount, _worstMs));
-            GUI.Label(new Rect(20, 86, 280, 20), "F11 : recensement mémoire");
-            GUI.Label(new Rect(20, 104, 280, 20), "F12 : nettoyage réserve Lua (expérimental)");
+            GUI.Label(new Rect(20, 32, 250, 20), _gFps);
+            GUI.Label(new Rect(20, 50, 250, 20), _gMem);
+            GUI.Label(new Rect(20, 68, 250, 20), _gFrz);
+            GUI.Label(new Rect(20, 86, 280, 20), _gKeys);
+            GUI.Label(new Rect(20, 104, 280, 20), _gLua);
             GUI.Label(new Rect(20, 122, 280, 20), "Journal : BepInEx\\CastleStoryRework_freezes.csv");
         }
 

@@ -31,6 +31,9 @@ namespace CastleStoryRework.AI
         public virtual bool Poursuivre(Locomotion4 l) { return false; }
         /// <summary>Démarre un mouvement si le Bricktron est au bout d'un lien ; vrai si démarré.</summary>
         public virtual bool Demarrer(Locomotion4 l) { return false; }
+        /// <summary>0.41.1 : ajoute les paires de cases reliées (de[i] → vers[i]) ; sert à réunir les régions connexes de
+        /// Knowledge (LiensRegions), sans quoi l'IA ne choisit pas de tâche de l'autre côté d'un lien.</summary>
+        public virtual void Paires(List<XYZ> de, List<XYZ> vers) { }
     }
 
     public static class LiensChemin
@@ -57,6 +60,8 @@ namespace CastleStoryRework.AI
                 Plugin.Log.LogInfo("Patch OK : TerrainPathNode.Init (liens de chemin : échelles, portails)");
             }
             catch (Exception e) { Plugin.Log.LogError("Patch liens de chemin : " + e); }
+            LiensRegions.Init();
+            LiensChantiers.Init();
             try
             {
                 var go = new GameObject("CsrLiensChemin");
@@ -109,6 +114,27 @@ namespace CastleStoryRework.AI
         Locomotion4[] _locos = new Locomotion4[0];
         float _locosAt = -100f;
 
+        // 0.41.1 : une exception répétée à chaque image (pour chaque Bricktron) n'est journalisée qu'une fois par type
+        // d'erreur, puis comptée toutes les 5 minutes
+        readonly Dictionary<string, int> _erreurs = new Dictionary<string, int>();
+        float _erreursAt = -1f;   // relecture : début de la fenêtre de 5 min, posé à la première erreur (pas à 0)
+        void Erreur(string quoi, Exception e)
+        {
+            string cle = quoi + "|" + e.GetType().Name + "|" + e.Message;
+            int n;
+            _erreurs.TryGetValue(cle, out n);
+            _erreurs[cle] = n + 1;
+            if (n == 0) Plugin.Log.LogWarning("[Liens] " + quoi + " : " + e);
+            float now = Time.realtimeSinceStartup;
+            if (_erreursAt < 0f) _erreursAt = now;
+            else if (now - _erreursAt > 300f)
+            {
+                foreach (var kv in _erreurs) if (kv.Value > 1) Plugin.Log.LogWarning("[Liens] " + kv.Key + " : " + kv.Value + " fois depuis 5 min.");
+                _erreurs.Clear();
+                _erreursAt = now;
+            }
+        }
+
         void LateUpdate()
         {
             List<SourceLiens> src = LiensChemin.Sources;
@@ -122,12 +148,12 @@ namespace CastleStoryRework.AI
                 bool pris = false;
                 for (int i = 0; i < src.Count && !pris; i++)
                 {
-                    try { pris = src[i].Poursuivre(l); } catch (Exception e) { Plugin.Log.LogWarning("[Liens] mouvement : " + e.Message); }
+                    try { pris = src[i].Poursuivre(l); } catch (Exception e) { Erreur("mouvement", e); }
                 }
                 for (int i = 0; i < src.Count && !pris; i++)
                 {
                     if (src[i].Vide) continue;
-                    try { pris = src[i].Demarrer(l); } catch (Exception e) { Plugin.Log.LogWarning("[Liens] départ : " + e.Message); }
+                    try { pris = src[i].Demarrer(l); } catch (Exception e) { Erreur("départ", e); }
                 }
             }
         }

@@ -23,6 +23,7 @@ namespace CastleStoryRework.AI
             "AlchemistPouch", "AlchemistHelmet", "GeomancerWeapon", "GeomancerProp", "GeomancerHat" };
         const int BagSize = 20;
         static int _logs;
+        static readonly Dictionary<int, float> _dernier = new Dictionary<int, float>();   // Bricktron → prochaine ligne permise
 
         internal static void Init(Harmony h)
         {
@@ -56,7 +57,15 @@ namespace CastleStoryRework.AI
                 }
                 if (other == null && raw < BagSize && !r.IsFull()) return;   // sac de minerai avec de la place : il continue
                 __result = false;
-                if (_logs++ < 8) Plugin.Log.LogInfo("[Minage] " + __0.name + " ne va pas miner : il porte " + (other ?? (raw + " minerai(s), sac plein")) + " (il range d'abord) — contenu : " + d.Replace("\n", " ").Replace("Brix.Game.AI.", ""));
+                // 0.41.1 (journal du 13/12 : « Francisco ne va pas miner : il porte PurifiedBlueCrystal » ×8 de suite, puis plus
+                // rien pour les autres) : une ligne par Bricktron et par minute, 60 au plus pour la session (compteur statique, non remis à zéro au chargement d'une partie)
+                float now = Time.realtimeSinceStartup, prochain;
+                int id = __0.GetInstanceID();
+                if (_logs >= 60 || (_dernier.TryGetValue(id, out prochain) && now < prochain)) return;
+                if (_dernier.Count > 256) _dernier.Clear();
+                _dernier[id] = now + 60f;
+                _logs++;
+                Plugin.Log.LogInfo("[Minage] " + __0.name + " ne va pas miner : il porte " + (other ?? (raw + " minerai(s), sac plein")) + " (il range d'abord) — contenu : " + d.Replace("\n", " ").Replace("Brix.Game.AI.", ""));
             }
             catch { }
         }

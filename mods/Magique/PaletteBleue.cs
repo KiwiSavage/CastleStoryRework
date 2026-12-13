@@ -84,15 +84,8 @@ namespace CastleStoryRework.Magique
             }
             catch { }
             Materials();
-            try
-            {
-                Type ins = AccessTools.TypeByName("Brix.Legacy.Instructions");
-                var cmds = ins == null ? null : AccessTools.Field(ins, "commendes")?.GetValue(null) as IDictionary;
-                if (cmds != null)
-                    Plugin.Log.LogInfo("[Palettes] commandes du menu : Exclude_BlueCrystal " + (cmds.Contains("Event_Stockpile_Exclude_BlueCrystal") ? "présente" : "ABSENTE") +
-                                       ", Exclude_PurifiedBlueCrystal " + (cmds.Contains("Event_Stockpile_Exclude_PurifiedBlueCrystal") ? "présente" : "ABSENTE") + ".");
-            }
-            catch { }
+            // 0.1.1 (journal du 12/13) : l'état des commandes « Exclude_… » n'est plus écrit ici, avant leur création par
+            // RegisterMenu (il affichait toujours « ABSENTE ») ; RegisterMenu journalise l'état final.
             return _blue != null && _orange != null;
         }
 
@@ -130,7 +123,9 @@ namespace CastleStoryRework.Magique
                     cmds[name] = Delegate.CreateDelegate(valueType, inst, body);
                     done.Add(name);
                 }
-                Plugin.Log.LogInfo("[Palettes] menu : commandes ajoutées : " + string.Join(", ", done.ToArray()) + ".");
+                Plugin.Log.LogInfo("[Palettes] menu : commandes ajoutées : " + string.Join(", ", done.ToArray()) + " ; état : Exclude_BlueCrystal " +
+                                   (cmds.Contains("Event_Stockpile_Exclude_BlueCrystal") ? "présente" : "ABSENTE") + ", Exclude_PurifiedBlueCrystal " +
+                                   (cmds.Contains("Event_Stockpile_Exclude_PurifiedBlueCrystal") ? "présente" : "ABSENTE") + ".");
             }
             catch (Exception e) { Plugin.Log.LogWarning("[Palettes] menu : " + (e.InnerException ?? e).Message); }
         }

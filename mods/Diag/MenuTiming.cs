@@ -15,8 +15,9 @@ namespace CastleStoryRework.Diag
         internal static int LuaBaseDepth = -1;
         static long _luaTicks, _instTicks;
         static int _luaCalls, _instCalls, _instDepth;
+        static bool _detail;
 
-        internal static int Patch(Harmony h)
+        internal static int Patch(Harmony h, bool detail)
         {
             int n = 0;
             Type lm = AccessTools.TypeByName("Brix.UI.Builder.Menu.LuaMenu");
@@ -32,6 +33,11 @@ namespace CastleStoryRework.Diag
                         }
                         catch { }
                     }
+            // 0.14.1 : le détail (Instantiate et fonctions « chaudes ») n'est posé que si le réglage DetailConstructionMenus
+            // est activé : ces fonctions (GetComponent, SetActive…) sont appelées partout, à chaque image, et chaque appel
+            // passait par un préfixe et un finaliseur même hors de la construction d'un menu
+            _detail = detail;
+            if (!detail) return n;
             // Candidats pour le « reste » (C# du jeu) : temps cumulé par fonction pendant la construction d'un menu.
             string[] hot = {
                 "Brix.UI.Builder.Menu.BuilderUtility|InstantiateTree", "Brix.UI.Builder.Menu.BuilderUtility|AssignTree",
@@ -100,13 +106,20 @@ namespace CastleStoryRework.Diag
         {
             if (--_depth > 0) return __exception;
             LuaBaseDepth = -1;
+            if (__exception != null)
+                Plugin.Instance.Logger.LogWarning("[Menu] « " + (_name ?? "?") + " » : exception pendant la construction : " + __exception);
             double ms = Ms(Stopwatch.GetTimestamp() - __state);
             if (ms >= 500)
             {
                 double lua = Ms(_luaTicks), inst = Ms(_instTicks);
-                Plugin.Instance.Logger.LogInfo(string.Format(
-                    "[Menu] « {0} » construit en {1:0} ms : code Lua {2:0} ms ({3} appels), Instantiate Unity {4:0} ms ({5}), reste (C# du jeu) {6:0} ms.",
-                    _name ?? "?", ms, lua, _luaCalls, inst, _instCalls, ms - lua - inst) + "  Détail (temps cumulés, imbriqués) :" + HotReport());
+                if (!_detail)
+                    Plugin.Instance.Logger.LogInfo(string.Format(
+                        "[Menu] « {0} » construit en {1:0} ms : code Lua {2:0} ms ({3} appels), reste {4:0} ms (détail : réglage DetailConstructionMenus).",
+                        _name ?? "?", ms, lua, _luaCalls, ms - lua));
+                else
+                    Plugin.Instance.Logger.LogInfo(string.Format(
+                        "[Menu] « {0} » construit en {1:0} ms : code Lua {2:0} ms ({3} appels), Instantiate Unity {4:0} ms ({5}), reste (C# du jeu) {6:0} ms.",
+                        _name ?? "?", ms, lua, _luaCalls, inst, _instCalls, ms - lua - inst) + "  Détail (temps cumulés, imbriqués) :" + HotReport());
             }
             return __exception;
         }
@@ -143,6 +156,7 @@ namespace CastleStoryRework.Diag
 
         public static Exception HotFinalizer(Exception __exception, MethodBase __originalMethod, long __state)
         {
+            if (_depth == 0) return __exception;   // hors construction d'un menu : rien n'a été compté dans le préfixe
             Hot x;
             if (_hot.TryGetValue(__originalMethod, out x) && x.depth > 0)
             {

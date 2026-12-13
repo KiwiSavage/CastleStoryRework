@@ -88,7 +88,9 @@ namespace CastleStoryRework.AI
 
         // ---------- Calcul des chemins : budget des Bricktrons chargés + mesure (chargés / non chargés)
         class Stat { public int n, ok, frames, nodes, maxFrames; }
-        static readonly Stat[] _st = { new Stat(), new Stat() };   // 0 = libre, 1 = chargé (ne peut pas escalader)
+        // 0 = libre, 1 = chargé. CanClimb vient de Interaction.CanClimb() : faux seulement quand le Bricktron porte une
+        // charge autre qu'un sac (sauf profession qui grimpe chargée) ; c'est bien le porteur qui doit contourner.
+        static readonly Stat[] _st = { new Stat(), new Stat() };
         static readonly Dictionary<SearchPathRequest, int> _startFrame = new Dictionary<SearchPathRequest, int>();
 
         internal static void SearchStarted(SearchPathRequest r)
@@ -123,7 +125,6 @@ namespace CastleStoryRework.AI
         // Amélioration du chemin : le jeu ne fait qu'UNE étape par mise à jour du Bricktron (un niveau de détail, ou un
         // morceau de recherche), puis attend la mise à jour suivante ; avec 5-6 niveaux, le Bricktron reste planté
         // pendant des dizaines d'images. On enchaîne ici plusieurs étapes dans la même mise à jour.
-        static MethodInfo _loopImprove;
         [ThreadStatic] static bool _inImprove;
         public static void LoopImprovePostfix(SearchPathRequest __instance, int searchBudget, ref bool __result)
         {
@@ -132,10 +133,11 @@ namespace CastleStoryRework.AI
             if (steps <= 1) return;
             try
             {
-                if (_loopImprove == null) _loopImprove = HarmonyLib.AccessTools.Method(typeof(SearchPathRequest), "LoopImprovePath");
+                if (!BindCalls()) return;
                 _inImprove = true;
+                // 0.41.1 : délégué direct (avant : MethodInfo.Invoke + object[] + bool emballé à chaque étape)
                 for (int i = 1; i < steps && !__result; i++)
-                    __result = (bool)_loopImprove.Invoke(__instance, new object[] { searchBudget });
+                    __result = _improve(__instance, searchBudget);
             }
             catch { }
             finally { _inImprove = false; }
@@ -159,18 +161,20 @@ namespace CastleStoryRework.AI
 
         static bool WorkDone(SearchPathRequest r) { return _work(r, r.SearchPerUpdate); }
         static bool ImproveDone(SearchPathRequest r) { return _improve(r, r.SearchPerUpdate); }
+        // 0.41.1 : délégués créés une fois (passer « WorkDone » en argument en créait un nouveau à chaque calcul)
+        static readonly Func<SearchPathRequest, bool> _workDone = WorkDone, _improveDone = ImproveDone;
 
         public static bool WorkLoopPrefix(SearchPathRequest __instance, ref Motus.Behavior.StaticNode __result)
         {
             if (!Plugin.NoPathWait.Value || !BindCalls()) return true;
-            __result = Motus.Behavior.Node.WaitForCondition<SearchPathRequest>(WorkDone, __instance);
+            __result = Motus.Behavior.Node.WaitForCondition<SearchPathRequest>(_workDone, __instance);
             return false;
         }
 
         public static bool ImproveLoopPrefix(SearchPathRequest __instance, ref Motus.Behavior.StaticNode __result)
         {
             if (!Plugin.NoPathWait.Value || !BindCalls()) return true;
-            __result = Motus.Behavior.Node.WaitForCondition<SearchPathRequest>(ImproveDone, __instance);
+            __result = Motus.Behavior.Node.WaitForCondition<SearchPathRequest>(_improveDone, __instance);
             return false;
         }
 

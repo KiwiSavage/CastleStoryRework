@@ -103,7 +103,12 @@ namespace CastleStoryRework.AI
             catch (Exception e) { Plugin.Log.LogWarning("[Fabrique] identifiant réseau : " + e.Message); }
         }
 
-        // Description : Add(adjectif) ajoute l'adjectif (quantité par défaut), Set(adjectif, n) règle la quantité
+        // Description : Add(adjectif) ajoute l'adjectif (quantité par défaut), Set(adjectif, n) règle la quantité.
+        // Retour partie 3 (« le portail demande 16 cristaux purifiés ») : Description.Add range l'objet tel quel, sans copie.
+        // Avec un adjectif statique du jeu (Adjectif.purifiedBlueCrystal, plankBlock, iron…), Set(adj, n) réglait donc la
+        // quantité de l'objet partagé par toutes les descriptions qui l'avaient reçu (portail 2, fournaise 8, ajouts
+        // cumulés → 16). On insère une copie (Adjectif.Clone) quand l'adjectif n'est pas encore dans la description.
+        static bool _cloneSignale;
         public static bool DescSet(object desc, object adj, int qty)
         {
             MethodInfo add = null, set = null;
@@ -122,7 +127,16 @@ namespace CastleStoryRework.AI
                 Plugin.Log.LogInfo(sb.ToString());
                 return false;
             }
-            add.Invoke(desc, new[] { adj });
+            object copie = adj;
+            MethodInfo clone = adj.GetType().GetMethod("Clone", Type.EmptyTypes);
+            if (clone != null) { try { copie = clone.Invoke(adj, null) ?? adj; } catch { copie = adj; } }
+            if (ReferenceEquals(copie, adj) && !_cloneSignale)
+            {
+                _cloneSignale = true;
+                Plugin.Log.LogWarning("[Fabrique] Adjectif.Clone indisponible pour " + adj.GetType().Name + " : l'adjectif partagé est ajouté tel quel.");
+            }
+            // Add sur un adjectif déjà présent additionne les quantités : sans effet ici, Set règle la valeur juste après
+            add.Invoke(desc, new[] { copie });
             set.Invoke(desc, new[] { adj, Convert.ChangeType(qty, set.GetParameters()[1].ParameterType) });
             return true;
         }

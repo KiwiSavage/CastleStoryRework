@@ -40,10 +40,13 @@ EXTENSIONS_INTERDITES = {
 }
 # Dossiers interdits (n'importe où dans le chemin).
 DOSSIERS_INTERDITS = {"decompiled", "original", "work", "partage", "dist", "bin", "obj", "backup"}
-# Les seuls scripts Lua autorisés : écrits pour le projet (infobulles ajoutées en mémoire par Magique).
+# Les seuls scripts Lua autorisés : écrits pour le projet (infobulles et panneau de coût ajoutés en mémoire par Magique).
 LUA_AUTORISES = {
     "mods/Magique/Superpositions/fichiers/Info/Lua/LUI/Article/Tooltip/Task_Quarry_KeepBlueCrystal.lua",
     "mods/Magique/Superpositions/fichiers/Info/Lua/LUI/Article/Tooltip/Task_Tunnel_KeepBlueCrystal.lua",
+    "mods/Magique/Superpositions/fichiers/Info/Lua/LUI/Article/Panel/Panel_CsrCout.lua",
+    "mods/Magique/Superpositions/fichiers/Info/Lua/LUI/Article/Tooltip/Structure_CsrFournaiseMagique.lua",
+    "mods/Magique/Superpositions/fichiers/Info/Lua/LUI/Article/Tooltip/Structure_CsrPortail.lua",
 }
 TAILLE_MAX = 2 * 1024 * 1024          # au-delà, un fichier suivi est suspect
 ANCRE_MAX_LIGNES = 40                 # lignes « < » par bloc de superposition

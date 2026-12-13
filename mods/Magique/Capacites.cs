@@ -3,13 +3,22 @@
 // Règle : tout contenant (Bricktron, palette, atelier…) qui accepte le soufre (OrangeCrystal) accepte la même quantité de
 // cristal bleu, et celui qui accepte le soufre purifié accepte autant de cristal purifié. Appliqué aux modèles des
 // fabriques (une fois) et aux objets déjà en jeu (toutes les 5 s, jusqu'à ce que tout soit à jour).
+//
+// Magique 0.1.1 (retour joueur : « des structures ne se valident pas à la fin de la construction (atelier de magie et
+// atelier pour les bombes) ») : pour un plan (Blueprint) ou un chantier (BuildGoal), la capacité du récepteur EST le coût de
+// construction, et Blueprint.OnReceivedNewItem ne transforme le plan que si recepteur.IsFull() (toutes les quantités à 0).
+// Ajouter « BlueCrystal -> n » au coût d'un atelier qui coûte du soufre le laissait attendre n cristaux bleus pour toujours.
+// Les plans et chantiers sont maintenant exclus ; les plans déjà touchés sont réparés en jeu (entrées retirées) et, sur
+// l'hôte, les plans complets sont revérifiés pour qu'ils se transforment enfin.
 using System;
 using System.Collections.Generic;
 using System.Reflection;
 using Brix.External.Factories;
+using Brix.Game.Components;
 using Brix.Game.Semantique;
 using HarmonyLib;
 using UnityEngine;
+using UnityEngine.Networking;
 using CastleStoryRework.AI;
 
 namespace CastleStoryRework.Magique
@@ -19,8 +28,19 @@ namespace CastleStoryRework.Magique
         static bool _prefabsDone;
         static float _next;
         static readonly HashSet<int> _done = new HashSet<int>();
+        // plans vus en jeu : heure du prochain examen (le premier 10 s après la première vue, pour laisser au chargement
+        // le temps de remplir le contenu ; puis toutes les 10 s tant que la réparation n'a pas abouti)
+        static readonly Dictionary<int, float> _plansVus = new Dictionary<int, float>();
+        static readonly Dictionary<int, int> _essais = new Dictionary<int, int>();
+        static readonly List<GameObject> _horsCout = new List<GameObject>();
+        const int EssaisMax = 6;
+        static readonly HashSet<int> _plansFaits = new HashSet<int>();
+        static readonly List<int> _aRetirer = new List<int>();
         static object _blue, _pure;
         static int _fixedTotal;
+        static Type _buildGoal;
+        static MethodInfo _regen;
+        static bool _regenCherche;
 
         static bool Adjs()
         {
@@ -29,6 +49,7 @@ namespace CastleStoryRework.Magique
             if (adj == null) return false;
             _blue = AccessTools.Field(adj, "blueCrystal")?.GetValue(null);
             _pure = AccessTools.Field(adj, "purifiedBlueCrystal")?.GetValue(null);
+            _buildGoal = AccessTools.TypeByName("Brix.Game.AI.BuildGoal");
             return _blue != null;
         }
 
@@ -54,35 +75,207 @@ namespace CastleStoryRework.Magique
                             foreach (Recepteur r in go.GetComponentsInChildren<Recepteur>(true)) if (Fix(r)) n++;
                         }
                     }
-                    Plugin.Log.LogInfo("[Capacités] modèles : " + n + " contenant(s) acceptent maintenant le cristal bleu / purifié.");
+                    Plugin.Log.LogInfo("[Capacités] modèles : " + n + " contenant(s) acceptent maintenant le cristal bleu / purifié (plans et chantiers exclus).");
                 }
                 int live = 0;
                 foreach (Recepteur r in UnityEngine.Object.FindObjectsOfType<Recepteur>())
                 {
-                    if (r == null || !_done.Add(r.GetInstanceID())) continue;
+                    if (r == null) continue;
+                    int id = r.GetInstanceID();
+                    if (_done.Contains(id) || _plansFaits.Contains(id)) continue;
+                    if (EstPlan(r)) { VerifierPlan(r); continue; }
+                    _done.Add(id);
                     if (Fix(r)) live++;
                 }
                 if (live > 0) { _fixedTotal += live; Plugin.Log.LogInfo("[Capacités] en jeu : " + live + " contenant(s) mis à jour (total " + _fixedTotal + ")."); }
+                PurgerPlans();
             }
             catch (Exception e) { Plugin.Log.LogWarning("[Capacités] " + e.Message); _next = Time.realtimeSinceStartup + 60f; }
+        }
+
+        // plan ou chantier : la capacité du récepteur est le coût de construction, on n'y touche pas
+        static bool EstPlan(Recepteur r)
+        {
+            return Fabrique.AParentAvecComposant(r, typeof(Blueprint)) || Fabrique.AParentAvecComposant(r, _buildGoal);
         }
 
         static bool Fix(Recepteur r)
         {
             object cap = r.BaseCapacity;
-            if (cap == null) return false;
+            if (cap == null || EstPlan(r)) return false;
             string d = r.BaseCapacity.GetPrintableDescription();
             int orange = Qty(d, "OrangeCrystal"), brim = Qty(d, "PurifiedBrimstone");
             bool changed = false;
             if (orange > 0 && Qty(d, "BlueCrystal") <= 0 && Fabrique.DescSet(cap, _blue, orange)) changed = true;
             if (brim > 0 && _pure != null && Qty(d, "PurifiedBlueCrystal") <= 0 && Fabrique.DescSet(cap, _pure, brim)) changed = true;
-            if (changed)
+            if (changed) Regenerer(r);
+            return changed;
+        }
+
+        static void Regenerer(Recepteur r)
+        {
+            if (!_regenCherche)
+            {
+                _regenCherche = true;
                 foreach (string m in new[] { "RegenerateDescriptionsWithExclusions", "ResetDescriptions" })
                 {
                     MethodInfo mi = AccessTools.Method(typeof(Recepteur), m);
-                    if (mi != null && mi.GetParameters().Length == 0) { try { mi.Invoke(r, null); } catch { } break; }
+                    if (mi != null && mi.GetParameters().Length == 0) { _regen = mi; break; }
                 }
-            return changed;
+            }
+            if (_regen != null) { try { _regen.Invoke(r, null); } catch { } }
+        }
+
+        // Réparation des plans touchés par les versions précédentes (10 s après la première vue, puis toutes les 10 s tant
+        // qu'elle n'a pas abouti, EssaisMax fois au plus) :
+        // 1) retire BlueCrystal / PurifiedBlueCrystal du coût si le modèle de la fabrique n'en contient pas ;
+        // 2) sur l'hôte, sort du plan les cristaux bleus / purifiés déjà livrés qui ne font plus partie du coût : sinon
+        //    _currentCapacity = coût − contenu garde une entrée non nulle et IsFull() reste faux pour toujours. Ils sont
+        //    posés au sol près du plan (ClasseMoi.Move, comme Recepteur.DropAll ; le récepteur les éparpille lui-même) ;
+        // 3) sur l'hôte, un plan au coût en soufre déjà complet (contenu livré, plus rien à recevoir) est revérifié par
+        //    Blueprint.OnReceivedNewItem, qui le transforme en bâtiment. Les plans de démolition (anti) sont ignorés.
+        // Le plan n'est classé « fait » que si plus rien n'est hors coût (coût et contenu), plein ou pas.
+        static void VerifierPlan(Recepteur r)
+        {
+            int id = r.GetInstanceID();
+            if (_plansFaits.Contains(id)) return;
+            float t = Time.realtimeSinceStartup, quand;
+            if (!_plansVus.TryGetValue(id, out quand)) { _plansVus[id] = t + 10f; return; }
+            if (t < quand) return;
+            int essai;
+            _essais.TryGetValue(id, out essai);
+            essai++;
+            Blueprint bp = r.GetComponentInParent<Blueprint>();
+            if (bp == null) bp = r.GetComponent<Blueprint>();
+            string nom = bp != null ? bp.name : r.name;
+            bool fini = true;
+            try
+            {
+                string d = r.BaseCapacity == null ? "" : r.BaseCapacity.GetPrintableDescription();
+                bool aBleu = Qty(d, "BlueCrystal") > 0, aPur = Qty(d, "PurifiedBlueCrystal") > 0;
+                bool coutSoufre = Qty(d, "OrangeCrystal") > 0 || Qty(d, "PurifiedBrimstone") > 0;
+                bool retire = false;
+                if (aBleu || aPur)
+                {
+                    string modele = DescriptionModele(r, bp);
+                    if (modele != null)
+                    {
+                        if (aBleu && Qty(modele, "BlueCrystal") <= 0 && Retirer(r.BaseCapacity, _blue)) { retire = true; aBleu = false; }
+                        if (aPur && _pure != null && Qty(modele, "PurifiedBlueCrystal") <= 0 && Retirer(r.BaseCapacity, _pure)) { retire = true; aPur = false; }
+                    }
+                    if (retire) Regenerer(r);
+                }
+
+                // cristaux livrés hors coût (coût sans bleu / purifié, contenu qui en a)
+                int sortis = 0;
+                bool horsCout = false;
+                if (!aBleu || !aPur)
+                {
+                    string c = r.ContentDescription == null ? "" : r.ContentDescription.GetPrintableDescription();
+                    horsCout = (!aBleu && Qty(c, "BlueCrystal") > 0) || (!aPur && Qty(c, "PurifiedBlueCrystal") > 0);
+                }
+                if (horsCout && NetworkServer.active && bp != null && !bp.IsAnti)
+                {
+                    _horsCout.Clear();
+                    foreach (IDescriptor item in r.StoredItems)
+                    {
+                        if (item == null || item.Description == null || item.GameObject == null) continue;
+                        string di = item.Description.GetPrintableDescription();
+                        if ((!aBleu && Qty(di, "BlueCrystal") > 0) || (!aPur && Qty(di, "PurifiedBlueCrystal") > 0))
+                            _horsCout.Add(item.GameObject);
+                    }
+                    for (int i = 0; i < _horsCout.Count; i++)
+                    {
+                        try { Brix.Utils.ClasseMoi.Move(_horsCout[i]); sortis++; }
+                        catch (Exception e) { Plugin.Log.LogWarning("[Capacités] plan " + nom + " : cristal hors coût non sorti : " + e.Message); }
+                    }
+                    _horsCout.Clear();
+                    if (sortis > 0)
+                    {
+                        r.ResetDescriptions();   // contenu relu depuis StoredItems, capacité = coût − contenu
+                        string c = r.ContentDescription == null ? "" : r.ContentDescription.GetPrintableDescription();
+                        horsCout = (!aBleu && Qty(c, "BlueCrystal") > 0) || (!aPur && Qty(c, "PurifiedBlueCrystal") > 0);
+                    }
+                }
+
+                bool relance = false;
+                if (!horsCout && bp != null && NetworkServer.active && (retire || sortis > 0 || coutSoufre) && !bp.IsAnti && !r.IsEmpty() && r.IsFull())
+                {
+                    bp.OnReceivedNewItem();
+                    relance = true;
+                }
+                fini = !horsCout;   // bleu / purifié légitimes (dans le modèle) : horsCout reste faux, rien à sortir
+                if (retire || sortis > 0 || relance)
+                {
+                    string msg = "[Capacités] plan réparé : " + nom + (retire ? " (cristal bleu retiré du coût)" : "") +
+                        (sortis > 0 ? " (" + sortis + " cristal(aux) hors coût posé(s) au sol)" : "") +
+                        (relance ? " (complet : transformation relancée)" : "");
+                    if (!relance && !r.IsFull() && r.CurrentCapacity != null)
+                        msg += " ; reste à livrer : " + r.CurrentCapacity.GetPrintableDescription().Replace("\r", "").Replace("\n", " ");
+                    Plugin.Log.LogInfo(msg);
+                }
+                if (!fini && essai >= EssaisMax)
+                {
+                    Plugin.Log.LogWarning("[Capacités] plan " + nom + " : cristaux hors coût toujours présents après " + essai +
+                        " essais (" + (NetworkServer.active ? "hôte" : "client : c'est l'hôte qui les sort") + "), abandon.");
+                    fini = true;
+                }
+            }
+            catch (Exception e) { Plugin.Log.LogWarning("[Capacités] réparation du plan " + nom + " : " + e); fini = essai >= EssaisMax; }
+
+            if (fini)
+            {
+                _plansFaits.Add(id);
+                _plansVus.Remove(id);
+                _essais.Remove(id);
+            }
+            else
+            {
+                _plansVus[id] = t + 10f;
+                _essais[id] = essai;
+            }
+        }
+
+        // coût d'origine : récepteur du modèle de la fabrique (plus jamais modifié pour les plans)
+        static string DescriptionModele(Recepteur r, Blueprint bp)
+        {
+            Factory.AssetKey key = null;
+            try { key = bp != null ? bp.AssetKey : r.AssetKey; } catch { }
+            if (key == null) return null;
+            GameObject go = null;
+            try { go = Factory.Peek(key); } catch { }
+            if (go == null) return null;
+            Recepteur mr = go.GetComponentInChildren<Recepteur>(true);
+            return mr == null || mr.BaseCapacity == null ? null : mr.BaseCapacity.GetPrintableDescription();
+        }
+
+        static MethodInfo _remove;
+        static bool _removeCherche;
+        static bool Retirer(object desc, object adj)
+        {
+            if (desc == null || adj == null) return false;
+            if (!_removeCherche)
+            {
+                _removeCherche = true;
+                foreach (MethodInfo m in desc.GetType().GetMethods())
+                {
+                    if (m.Name != "Remove") continue;
+                    var ps = m.GetParameters();
+                    if (ps.Length == 1 && ps[0].ParameterType.IsAssignableFrom(adj.GetType())) { _remove = m; break; }
+                }
+            }
+            if (_remove != null) { try { _remove.Invoke(desc, new[] { adj }); return true; } catch { } }
+            return Fabrique.DescSet(desc, adj, 0);   // à défaut : quantité 0 (ignorée par IsFull / NoneOrZeros)
+        }
+
+        // oublie les plans disparus (transformés, annulés)
+        static void PurgerPlans()
+        {
+            if (_plansVus.Count == 0) return;
+            _aRetirer.Clear();
+            foreach (KeyValuePair<int, float> kv in _plansVus)
+                if (Time.realtimeSinceStartup - kv.Value > 120f) _aRetirer.Add(kv.Key);   // prochain examen dépassé de 2 min : plan disparu
+            for (int i = 0; i < _aRetirer.Count; i++) { _plansVus.Remove(_aRetirer[i]); _essais.Remove(_aRetirer[i]); }
         }
 
         // quantité « Nom -> n » dans une description imprimée (nom exact de la classe d'adjectif)

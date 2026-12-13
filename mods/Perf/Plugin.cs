@@ -25,7 +25,7 @@ namespace CastleStoryRework.Perf
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "fr.ben.castlestoryrework.perf";
-        public const string Version = "0.9.0";
+        public const string Version = "0.9.1";
 
         ConfigEntry<bool> _luaHeapEnabled;
         ConfigEntry<int> _luaHeapInitial;
@@ -65,7 +65,8 @@ namespace CastleStoryRework.Perf
 
             _weakPruneSeconds = Config.Bind("ReferencesFaibles", "NettoyageToutesLesSecondes", 20f,
                 "Retire des listes Script._childClosures / _childTables les références vers des fonctions/tables Lua " +
-                "qui n'existent plus. 0 = désactivé.");
+                "qui n'existent plus. Ne tourne qu'après un passage du ramasse-miettes (avant, aucune référence n'a pu mourir) ; " +
+                "durée journalisée si elle dépasse 20 ms. Jeu d'origine : jamais nettoyées. 0 = désactivé.");
 
             _preGrowMb = Config.Bind("Memoire", "TasMinimalMo2", -1,
                 "Fait grandir une fois, au démarrage, le tas mémoire de Mono jusqu'à cette taille (en Mo). Ce tas ne " +
@@ -80,6 +81,9 @@ namespace CastleStoryRework.Perf
             _freeMarginMb = Config.Bind("Memoire", "MargeLibreMo", -1,
                 "Place libre gardée en permanence dans le tas Mono pendant la partie. Sans marge, le tas est plein après le " +
                 "chargement et le ramasse-miettes repasse dès que 15-30 Mo sont alloués (gel ~0,5 s toutes les 20-30 s). " +
+                "Mesurée juste après un passage naturel du ramasse-miettes (au plus toutes les 10 s), quand l'occupation du tas est " +
+                "exacte : mesurée à un autre moment, les objets morts pas encore ramassés comptaient comme utilisés et la marge " +
+                "grandissait pour rien. Jeu d'origine : aucune marge. " +
                 "-1 = automatique selon la RAM du PC (32 Go : 1024 ; 16 Go : 768 ; 8 Go : 256). 0 = désactivé.");
             _maxHeapMb = Config.Bind("Memoire", "TasMaximalMo", -1,
                 "Taille maximale du tas que la marge libre peut atteindre. -1 = automatique : 40 % de la RAM du PC " +
@@ -215,11 +219,23 @@ namespace CastleStoryRework.Perf
             {
                 _self = this;
                 _len = ((Array)_fValues.GetValue(null)).Length;
-                MethodInfo alloc = AccessTools.Method(t, "Allocate");
+                // 0.9.1 : Allocate() et aussi Allocate(int[]), qui réserve tout un tableau de cases d'un coup sans passer par
+                // Allocate() (Allocate(ref DynValue) appelle Allocate(), déjà couvert)
+                MethodInfo alloc = AccessTools.Method(t, "Allocate", Type.EmptyTypes);
+                MethodInfo allocArr = AccessTools.Method(t, "Allocate", new[] { typeof(int[]) });
                 if (alloc == null) { Logger.LogWarning("Réserve Lua : Allocate introuvable, agrandissement immédiat désactivé."); return; }
-                new Harmony(Guid + ".luaheap").Patch(alloc, prefix: new HarmonyMethod(typeof(Plugin).GetMethod("AllocatePrefix", BindingFlags.Static | BindingFlags.Public)));
+                var h = new Harmony(Guid + ".luaheap");
+                h.Patch(alloc, prefix: new HarmonyMethod(typeof(Plugin).GetMethod("AllocatePrefix", BindingFlags.Static | BindingFlags.Public)));
                 _allocOn = true;
-                Logger.LogInfo("Réserve Lua : agrandissement immédiat avant saturation activé.");
+                Logger.LogInfo("Patch OK : réserve Lua, agrandissement immédiat avant saturation (Allocate).");
+                if (allocArr == null) Logger.LogWarning("Réserve Lua : Allocate(int[]) introuvable, seul Allocate() est surveillé.");
+                else
+                    try
+                    {
+                        h.Patch(allocArr, prefix: new HarmonyMethod(typeof(Plugin).GetMethod("AllocateArrayPrefix", BindingFlags.Static | BindingFlags.Public)));
+                        Logger.LogInfo("Patch OK : réserve Lua, agrandissement immédiat avant saturation (Allocate(int[])).");
+                    }
+                    catch (Exception e) { Logger.LogWarning("Réserve Lua : Allocate(int[]) : " + e); }
             }
             catch (Exception e) { Logger.LogWarning("Réserve Lua : agrandissement immédiat : " + e.Message); }
         }
@@ -229,6 +245,22 @@ namespace CastleStoryRework.Perf
             // contrôle toutes les 4 096 allocations (la marge de 262 144 cases laisse largement le temps)
             if (!_allocOn || ++_calls < 4096) return;
             _calls = 0;
+            VerifierReserve(0);
+        }
+
+        public static void AllocateArrayPrefix(int[] __0)
+        {
+            if (!_allocOn || __0 == null) return;
+            int n = __0.Length;
+            _calls += n;
+            if (_calls < 4096 && n < 4096) return;
+            _calls = 0;
+            VerifierReserve(n);
+        }
+
+        // agrandit (x2, autant de fois qu'il faut) si, après « besoin » cases, il resterait moins de la moitié de la marge
+        static void VerifierReserve(int besoin)
+        {
             try
             {
                 Plugin p = _self;
@@ -237,12 +269,19 @@ namespace CastleStoryRework.Perf
                 {
                     int len = ((Array)p._fValues.GetValue(null)).Length, size = (int)p._fSize.GetValue(null);
                     _len = len;
-                    if (len - size >= p._luaHeapMargin.Value / 2) return;
-                    p.Resize(len * 2, size);
-                    Log.LogInfo(string.Format("Réserve Lua agrandie en urgence : {0} -> {1} cases ({2} utilisées).", len, len * 2, size));
+                    int voulu = size + besoin + p._luaHeapMargin.Value / 2;
+                    if (len >= voulu) return;
+                    int newLen = len;
+                    while (newLen < voulu) newLen *= 2;
+                    p.Resize(newLen, size);
+                    Log.LogInfo(string.Format("Réserve Lua agrandie en urgence : {0} -> {1} cases ({2} utilisées, {3} demandées).", len, newLen, size, besoin));
                 }
             }
-            catch { _allocOn = false; }
+            catch (Exception e)
+            {
+                _allocOn = false;
+                Log.LogError("Réserve Lua : agrandissement immédiat arrêté : " + e);
+            }
         }
 
         // Appelé sous verrou (_emptySlots), comme le fait le jeu pour Allocate/Free.
@@ -288,9 +327,12 @@ namespace CastleStoryRework.Perf
         }
 
         static readonly Predicate<WeakReference> IsDead = w => w == null || !w.IsAlive;
+        static FieldInfo[] _childFields;
 
         void PruneWeakReferences()
         {
+            if (_childFields == null) _childFields = new[] { _fChildClosures, _fChildTables };
+            var sw = System.Diagnostics.Stopwatch.StartNew();
             int scripts = 0, before = 0, after = 0;
             lock (_scripts)
             {
@@ -300,7 +342,7 @@ namespace CastleStoryRework.Perf
                     object script = ws.Target;
                     if (script == null) continue;
                     scripts++;
-                    foreach (FieldInfo f in new[] { _fChildClosures, _fChildTables })
+                    foreach (FieldInfo f in _childFields)
                     {
                         var list = f.GetValue(script) as List<WeakReference>;
                         if (list == null) continue;
@@ -311,15 +353,16 @@ namespace CastleStoryRework.Perf
                     }
                 }
             }
-            if (before - after > 0)
-                Logger.LogInfo(string.Format("Références faibles : {0} -> {1} ({2} mortes retirées, {3} scripts).", before, after, before - after, scripts));
+            long ms = sw.ElapsedMilliseconds;
+            if (before - after > 0 || ms > 20)
+                Logger.LogInfo(string.Format("Références faibles : {0} -> {1} ({2} mortes retirées, {3} scripts) en {4} ms.", before, after, before - after, scripts, ms));
         }
 
         // ---------------------------------------------------------------- Marge libre du tas
         [System.Runtime.InteropServices.DllImport("mono", EntryPoint = "mono_gc_get_used_size")]
         static extern long mono_gc_get_used_size();
         float _nextMarginCheck = 30f;
-        int _marginGrows;
+        int _marginGrows, _gcMargin = -1, _gcPrune = -1;
 
         int MarginMb()
         {
@@ -371,16 +414,24 @@ namespace CastleStoryRework.Perf
 
         void Update()
         {
-            if (_freeMarginMb.Value != 0 && Time.realtimeSinceStartup >= _nextMarginCheck)
+            // 0.9.1 : la marge et le nettoyage des références faibles ne travaillent qu'après un passage du ramasse-miettes
+            // (compteur de collections changé) : juste après, l'occupation du tas est exacte et les références mortes sont
+            // connues ; avant, la marge grandissait d'après des objets morts et le nettoyage parcourait les listes pour rien
+            // (si le compteur reste à 0, le Mono du jeu ne le tient pas : on revient au rythme fixe d'avant)
+            int gc = GC.CollectionCount(0);
+            if (gc == 0) { _gcMargin = -1; _gcPrune = -1; }
+            if (_freeMarginMb.Value != 0 && gc != _gcMargin && Time.realtimeSinceStartup >= _nextMarginCheck)
             {
+                _gcMargin = gc;
                 _nextMarginCheck = Time.realtimeSinceStartup + 10f;
-                try { CheckFreeMargin(); } catch (Exception e) { Logger.LogWarning("Marge libre : " + e.Message); }
+                try { CheckFreeMargin(); } catch (Exception e) { Logger.LogWarning("Marge libre : " + e); }
             }
-            if (_fChildClosures != null && Time.realtimeSinceStartup >= _nextPrune)
+            if (_fChildClosures != null && gc != _gcPrune && Time.realtimeSinceStartup >= _nextPrune)
             {
+                _gcPrune = gc;
                 _nextPrune = Time.realtimeSinceStartup + Mathf.Max(5f, _weakPruneSeconds.Value);
                 try { PruneWeakReferences(); }
-                catch (Exception e) { _fChildClosures = null; Logger.LogError("Références faibles : nettoyage arrêté : " + e.Message); }
+                catch (Exception e) { _fChildClosures = null; Logger.LogError("Références faibles : nettoyage arrêté : " + e); }
             }
             if (!_luaReady || Time.realtimeSinceStartup < _nextCheck) return;
             _nextCheck = Time.realtimeSinceStartup + 1f;
@@ -463,6 +514,20 @@ namespace CastleStoryRework.Perf
                             new HarmonyMethod(typeof(Plugin).GetMethod("CollectPostfix", BindingFlags.Static | BindingFlags.Public)));
                 }
                 Logger.LogInfo("Vidangeur : nettoyage de démarrage " + (_skipStartCollect.Value ? "ignoré" : "conservé") + ", nettoyages périodiques chronométrés.");
+                // 0.9.1 : chaque chargement de partie (retour au menu puis nouvelle partie) a de nouveau son nettoyage de
+                // démarrage sauté : avant, seul le premier chargement de la session en profitait
+                try
+                {
+                    Type gl = AccessTools.TypeByName("Brix.Engine.GameLoader");
+                    MethodInfo load = gl == null ? null : AccessTools.Method(gl, "LoadNewGameFromGameParams");
+                    if (load == null) Logger.LogWarning("Vidangeur : GameLoader.LoadNewGameFromGameParams introuvable, nettoyage sauté au premier chargement seulement.");
+                    else
+                    {
+                        h.Patch(load, new HarmonyMethod(typeof(Plugin).GetMethod("LoadGamePrefix", BindingFlags.Static | BindingFlags.Public)));
+                        Logger.LogInfo("Patch OK : nettoyage de démarrage sauté à chaque chargement de partie");
+                    }
+                }
+                catch (Exception e) { Logger.LogWarning("Vidangeur : chargement de partie : " + e); }
             }
             catch (Exception e) { Logger.LogWarning("Vidangeur : " + e.Message); }
         }
@@ -477,6 +542,8 @@ namespace CastleStoryRework.Perf
             Log.LogInfo("Vidangeur : nettoyage de démarrage ignoré.");
             return false;
         }
+
+        public static void LoadGamePrefix() { _startSkipped = false; }
 
         public static void CollectPrefix(out long __state) { __state = System.Diagnostics.Stopwatch.GetTimestamp(); }
 
@@ -505,6 +572,7 @@ namespace CastleStoryRework.Perf
         {
             var sw = System.Diagnostics.Stopwatch.StartNew();
             Texture2D dst = null;
+            RenderTexture rt = null, prev = null;
             try
             {
                 Traverse tr = Traverse.Create(__instance);
@@ -512,8 +580,8 @@ namespace CastleStoryRework.Perf
                 int maxW = _thumbWidth.Value;
                 if (src == null || src.width <= maxW) return true;
                 int w = maxW, h = Mathf.Max(1, Mathf.RoundToInt(src.height * (maxW / (float)src.width)));
-                RenderTexture rt = RenderTexture.GetTemporary(w, h, 0);
-                RenderTexture prev = RenderTexture.active;
+                prev = RenderTexture.active;
+                rt = RenderTexture.GetTemporary(w, h, 0);
                 Graphics.Blit(src, rt);
                 RenderTexture.active = rt;
                 dst = new Texture2D(w, h, TextureFormat.RGB24, false);
@@ -521,6 +589,7 @@ namespace CastleStoryRework.Perf
                 dst.Apply();
                 RenderTexture.active = prev;
                 RenderTexture.ReleaseTemporary(rt);
+                rt = null;
                 string path = tr.Method("GetThumbnailPath").GetValue<string>();
                 System.IO.File.WriteAllBytes(path, dst.EncodeToPNG());
                 Log.LogInfo(string.Format("Miniature de sauvegarde : {0}x{1} -> {2}x{3} en {4} ms.", src.width, src.height, w, h, sw.ElapsedMilliseconds));
@@ -533,6 +602,12 @@ namespace CastleStoryRework.Perf
             }
             finally
             {
+                // 0.9.1 : en cas d'erreur, la texture de rendu temporaire est aussi rendue et la cible d'origine remise
+                if (rt != null)
+                {
+                    if (RenderTexture.active == rt) RenderTexture.active = prev;
+                    RenderTexture.ReleaseTemporary(rt);
+                }
                 if (dst != null) UnityEngine.Object.Destroy(dst);
             }
         }
