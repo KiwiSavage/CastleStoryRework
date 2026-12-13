@@ -31,14 +31,50 @@ namespace CastleStoryRework.AI
         static float _next, _nextReport;
         static Locomotion4[] _locos = new Locomotion4[0];
         static float _locosAt = -100f;
+        // 0.41.1 : réflexion préparée une fois (avant : Traverse à chaque chemin bloqué) ; appel depuis CheckSnapToFloor
+        // repéré par un compteur posé autour de cette méthode (avant : StackTrace à chaque chemin bloqué)
+        static Func<Locomotion4, bool> _isClimbing;
+        static Func<Locomotion4, Vector3> _positionNext;
+        [ThreadStatic] static int _snapDepth;
+        // 0.41.1 : PopOutOfGround (appelé seulement par CheckSnapToFloor) appelle aussi PathBlockedAt : compteur à part pour
+        // que le diagnostic nomme le bon appelant (le dégagement, lui, dépend toujours du seul _snapDepth).
+        [ThreadStatic] static int _popDepth;
+        static float _nextTrace;
 
         internal static void Init(Harmony h)
         {
             _labor = AccessTools.Field(typeof(Locomotion4), "Labor");
             _iter = AccessTools.Field(typeof(Locomotion4), "PathIterator");
+            _isClimbing = Delegue<Func<Locomotion4, bool>>(AccessTools.Method(typeof(Locomotion4), "IsClimbing"));
+            PropertyInfo next = AccessTools.Property(typeof(Locomotion4), "PositionNext");
+            _positionNext = next == null ? null : Delegue<Func<Locomotion4, Vector3>>(next.GetGetMethod(true));
+            MethodInfo snap = AccessTools.Method(typeof(Locomotion4), "CheckSnapToFloor");
+            if (snap != null)
+                h.Patch(snap, prefix: new HarmonyMethod(typeof(Arrets).GetMethod("SnapPrefix")),
+                    finalizer: new HarmonyMethod(typeof(Arrets).GetMethod("SnapFinalizer")));
+            else Plugin.Log.LogWarning("[Arrêts] Locomotion4.CheckSnapToFloor introuvable : dégagement inactif.");
+            try
+            {
+                MethodInfo pop = AccessTools.Method(typeof(Locomotion4), "PopOutOfGround");
+                if (pop != null)
+                    h.Patch(pop, prefix: new HarmonyMethod(typeof(Arrets).GetMethod("PopPrefix")),
+                        finalizer: new HarmonyMethod(typeof(Arrets).GetMethod("PopFinalizer")));
+            }
+            catch (Exception e) { Plugin.Log.LogWarning("[Arrêts] PopOutOfGround non suivi (diagnostic seulement) : " + e.Message); }
             h.Patch(AccessTools.Method(typeof(Locomotion4), "PathBlockedAt"),
                 postfix: new HarmonyMethod(typeof(Arrets).GetMethod("PathBlockedPostfix")));
         }
+
+        static T Delegue<T>(MethodInfo m) where T : class
+        {
+            if (m == null) return null;
+            try { return Delegate.CreateDelegate(typeof(T), m) as T; } catch { return null; }
+        }
+
+        public static void SnapPrefix() { _snapDepth++; }
+        public static void SnapFinalizer() { if (_snapDepth > 0) _snapDepth--; }
+        public static void PopPrefix() { _popDepth++; }
+        public static void PopFinalizer() { if (_popDepth > 0) _popDepth--; }
 
         static Labor LaborOf(Locomotion4 l) { try { return _labor == null ? null : _labor.GetValue(l) as Labor; } catch { return null; } }
 
@@ -74,7 +110,7 @@ namespace CastleStoryRework.AI
             s.n++; s.seconds += seconds;
             if (Loaded(lab)) s.loaded++;
             if (OnStairs(p)) s.stairs++;
-            try { object c = Traverse.Create(l).Method("IsClimbing").GetValue(); if (c is bool && (bool)c) s.climbing++; } catch { }
+            try { if (_isClimbing != null && _isClimbing(l)) s.climbing++; } catch { }
             if (Crowded(l, p)) s.crowd++;
             if (Trajets.NearCut(XYZ.FromVector3(p))) s.diag++;
             XYZ k = new XYZ(Mathf.FloorToInt(p.x), Mathf.FloorToInt(p.y), Mathf.FloorToInt(p.z));
@@ -83,28 +119,41 @@ namespace CastleStoryRework.AI
 
         public static void PathBlockedPostfix(Locomotion4 __instance)
         {
+            // 0.41.1 : rien à faire (journal coupé et pas un échec de SnapToFloor à dégager) → sortie immédiate
+            bool diag = Plugin.StallDiagnostic.Value;
+            bool snap = _snapDepth > 0;
+            if (!diag && !(snap && Plugin.Unstick.Value)) return;
             try
             {
                 Labor lab = LaborOf(__instance);
                 if (lab == null || lab.faction == null || lab.faction.isAI) return;
+                if (snap) Unstick(__instance);
+                if (!diag) return;
                 Count(_blocked, __instance, lab, __instance.transform.position, 0f);
-                string caller = "?";
-                var st = new System.Diagnostics.StackTrace(1, false);
-                for (int i = 0; i < Math.Min(8, st.FrameCount); i++)
+                string caller;
+                if (snap) caller = _popDepth > 0 ? "Locomotion4.CheckSnapToFloor > PopOutOfGround" : "Locomotion4.CheckSnapToFloor";
+                else if (Time.realtimeSinceStartup >= _nextTrace)
                 {
-                    MethodBase m = st.GetFrame(i).GetMethod();
-                    if (m == null || m.Name.Contains("PathBlockedAt") || m.DeclaringType == typeof(Arrets)) continue;
-                    caller = (m.DeclaringType == null ? "" : m.DeclaringType.Name + ".") + m.Name; break;
+                    // pile d'appels relevée au plus 5 fois par seconde (coûteuse sous Mono)
+                    _nextTrace = Time.realtimeSinceStartup + 0.2f;
+                    caller = "?";
+                    var st = new System.Diagnostics.StackTrace(1, false);
+                    for (int i = 0; i < Math.Min(8, st.FrameCount); i++)
+                    {
+                        MethodBase m = st.GetFrame(i).GetMethod();
+                        if (m == null || m.Name.Contains("PathBlockedAt") || m.DeclaringType == typeof(Arrets)) continue;
+                        caller = (m.DeclaringType == null ? "" : m.DeclaringType.Name + ".") + m.Name; break;
+                    }
                 }
+                else caller = "(origine non relevée)";
                 string dy = "";
                 try
                 {
-                    object next = Traverse.Create(__instance).Property("PositionNext").GetValue();
-                    if (next is Vector3) dy = " dy" + Mathf.RoundToInt(((Vector3)next).y - __instance.transform.position.y);
+                    if (_positionNext != null)
+                        dy = " dy" + Mathf.RoundToInt(_positionNext(__instance).y - __instance.transform.position.y);
                 }
                 catch { }
                 string key = caller + dy + (Loaded(lab) ? " chargé" : "");
-                if (caller.EndsWith("CheckSnapToFloor")) Unstick(__instance);
                 int c0; _why.TryGetValue(key, out c0); _why[key] = c0 + 1;
             }
             catch { }
@@ -120,7 +169,7 @@ namespace CastleStoryRework.AI
         static int _unstuck;
         static void Unstick(Locomotion4 l)
         {
-            if (!Plugin.Unstick.Value) return;
+            if (!Plugin.Unstick.Value) return;   // (le compteur de CheckSnapToFloor dit déjà que c'est un échec de sol)
             float now = Time.time;
             Snap s;
             if (!_snaps.TryGetValue(l, out s) || now - s.since > 3f) { _snaps[l] = new Snap { n = 1, since = now }; return; }

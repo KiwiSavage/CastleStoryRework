@@ -3,7 +3,7 @@
 [English](README.md) · **Français**
 
 <!-- versions:debut -->
-[![IA 0.41.0](https://img.shields.io/badge/IA-0.41.0-2f6fb3)](VERSIONS.md#ia) [![Logistique 0.1.0](https://img.shields.io/badge/Logistique-0.1.0-a0703c)](VERSIONS.md#logistique) [![Magique 0.1.0](https://img.shields.io/badge/Magique-0.1.0-7b3fb3)](VERSIONS.md#magique) [![Perf 0.9.0](https://img.shields.io/badge/Perf-0.9.0-2e8b57)](VERSIONS.md#perf) [![Diag 0.14.0](https://img.shields.io/badge/Diag-0.14.0-6c757d)](VERSIONS.md#diag)
+[![IA 0.41.1](https://img.shields.io/badge/IA-0.41.1-2f6fb3)](VERSIONS.md#ia) [![Logistique 0.1.1](https://img.shields.io/badge/Logistique-0.1.1-a0703c)](VERSIONS.md#logistique) [![Magique 0.1.1](https://img.shields.io/badge/Magique-0.1.1-7b3fb3)](VERSIONS.md#magique) [![Perf 0.9.1](https://img.shields.io/badge/Perf-0.9.1-2e8b57)](VERSIONS.md#perf) [![Diag 0.14.1](https://img.shields.io/badge/Diag-0.14.1-6c757d)](VERSIONS.md#diag)
 <!-- versions:fin -->
 
 **Des mods pour redonner vie à Castle Story** : des Bricktrons plus malins, un jeu plus fluide, du nouveau contenu.
@@ -34,6 +34,11 @@ dans [Transparence](#transparence)). Il faut posséder Castle Story sur Steam ; 
 | <img src="mods/AI/publication/icon.png" width="64"> | **[IA](mods/AI/publication/README.md)** | Tous les joueurs | Bricktrons qui se remettent au travail, choix des tâches selon la distance et l'accès, priorités ×10, Bricktrons bloqués détectés (F7), vitesses jusqu'à ×4. Base des deux mods de contenu ci-dessous. |
 | <img src="mods/Logistique/publication/icon.png" width="64"> | **[Logistique](mods/Logistique/publication/README.md)** | Tous les joueurs (nécessite IA) | Nouveau contenu : **échelles** et demi-échelles qu'on grimpe chargé, **brouettes** et leur abri. |
 | <img src="mods/Magique/publication/icon.png" width="64"> | **[Magique](mods/Magique/publication/README.md)** | Tous les joueurs (nécessite IA) | Nouveau contenu : **cristaux bleus**, **fournaise magique**, **portails de téléportation**, palettes lumineuses. |
+| ![Bientôt](https://img.shields.io/badge/-Bient%C3%B4t-e0a800) | **Logistique : ordres de la brouette** | Tous les joueurs (nécessite IA) | Prévu : une roue du clic droit pour la brouette avec trois ordres : **attendre qu'elle soit pleine pour vider**, **laisser ici** et **vider maintenant**. Pas encore disponible. |
+| ![Bientôt](https://img.shields.io/badge/-Bient%C3%B4t-e0a800) | **Météo** | Tous les joueurs (nécessite IA) | Prévu : **pluie**, **orages**, **neige** sur les cartes d'hiver et **brume du matin**, posés sur le cycle jour/nuit du jeu, avec le vent du jeu renforcé pendant les orages. Pas encore disponible ([fiche](docs/design/meteo.md)). |
+| ![Bientôt](https://img.shields.io/badge/-Bient%C3%B4t-e0a800) | **Agriculture** | Tous les joueurs (nécessite IA) | Prévu : **champs** et **cultures** qui poussent par étapes, semées et récoltées par les Bricktrons, avec une pousse qui dépend de la météo. Pas encore disponible. |
+| ![Bientôt](https://img.shields.io/badge/-Bient%C3%B4t-e0a800) | **Enemies** (ennemis) | Tous les joueurs (nécessite IA) | Prévu : nouveaux ennemis, dont des **monstres volants** qui attaquent par les airs. Pas encore disponible. |
+| ![Bientôt](https://img.shields.io/badge/-Bient%C3%B4t-e0a800) | **Rival** | Tous les joueurs (nécessite IA) | Prévu : un mode de jeu contre une **faction de Bricktrons dirigée par l'IA**, qui développe sa base comme vous ; détruisez son cristal avant qu'elle ne détruise le vôtre. Pas encore disponible. |
 | <img src="mods/Perf/publication/icon.png" width="64"> | **[Perf](mods/Perf/publication/README.md)** | Tous les joueurs | Moins de freezes et un chargement plus rapide, sans rien changer au gameplay : mémoire Lua mieux gérée, statistiques GameAnalytics coupées. |
 | <img src="mods/Diag/publication/icon.png" width="64"> | **[Diag](mods/Diag/publication/README.md)** | Pour aider à chasser un bug | Mesure les freezes et la mémoire (F10, F11, F8). À installer seulement le temps d'une enquête. |
 

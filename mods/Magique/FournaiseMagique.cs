@@ -1,6 +1,7 @@
 // Cristaux magiques, étape 2 (v0.29) : fournaise magique et cristal purifié.
 //
-//  - Structure « Blueprints.CsrFournaiseMagique » : copie de la fournaise (plan + objet), matières teintées en bleu.
+//  - Structure « Blueprints.CsrFournaiseMagique » : copie de la fournaise (plan + objet), en autel à cristal flottant
+//    depuis 0.1.1 (FournaiseAutel.cs ; avant : matières teintées en bleu + cristaux, toujours avec FournaiseAutel = false).
 //    Même composant Furnace / CraftingStation que la fournaise : le jeu la fait fonctionner pareil (chaleur au soufre).
 //  - Recette « cristal purifié » : créée à l'exécution avec le RecipeMaker du jeu (comme les recettes de CookBook) :
 //    cristal bleu ×4 + chaleur → 1 cristal purifié (adjectif PurifiedBlueCrystal prévu par le studio ; le jeu le
@@ -32,6 +33,7 @@ namespace CastleStoryRework.Magique
         static float _next;
         static int _fails;
         static object _recipe;          // RecipeInfo
+        internal static object Recette { get { return _recipe; } }   // 0.1.1 : bouton de la roue (FournaiseRoue)
         static bool _recipeTried, _mapped, _mapFailed;
         static Type _recipeEnum, _resourceEnum;
 
@@ -81,9 +83,11 @@ namespace CastleStoryRework.Magique
             {
                 GameObject result = UnityEngine.Object.Instantiate(Factory.Peek(srcResultKey));
                 result.name = Name;
-                Tint(result);
-                AddCrystals(result);
+                // 0.1.1 : autel à cristal flottant (réglage FournaiseAutel, figé à la première lecture) ; sinon apparence d'avant
+                if (FournaiseAutel.Actif) FournaiseAutel.Construire(result, false);
+                else { Tint(result); AddCrystals(result); }
                 AllowProduct(result);
+                ApparenceMagique.Releve("de la fournaise magique (objet)", result);
                 Fabrique.Retag(result, resultFactory.name);
                 resultKey = resultFactory.AddAsset<CloneTemplate>(result);
                 Fabrique.EnsurePool(resultKey);
@@ -93,8 +97,9 @@ namespace CastleStoryRework.Magique
             GameObject bp = UnityEngine.Object.Instantiate(srcBp);
             bp.name = Name;
             bp.GetComponent<Brix.Game.Components.Blueprint>().BlueprintResult = resultKey;
-            Tint(bp);
-            AddCrystals(bp);
+            if (FournaiseAutel.Actif) FournaiseAutel.Construire(bp, true);   // même choix que l'objet (plan refait à chaque fabrique)
+            else { Tint(bp); AddCrystals(bp); }
+            ApparenceMagique.Releve("de la fournaise magique (plan)", bp);
             Fabrique.Retag(bp, bpFactory.name);
             Factory.AssetKey bpKey = bpFactory.AddAsset<CloneTemplate>(bp);
             Fabrique.EnsurePool(bpKey);
@@ -151,13 +156,28 @@ namespace CastleStoryRework.Magique
                     var rec = cs.GetComponent<Brix.Game.Semantique.Recepteur>();
                     string content = rec == null || rec.ContentDescription == null ? "?" : rec.ContentDescription.GetPrintableDescription().Replace("\n", ", ").Replace("Brix.Game.AI.", "");
                     string cap = rec == null || rec.BaseCapacity == null ? "?" : rec.BaseCapacity.GetPrintableDescription().Replace("\n", ", ").Replace("Brix.Game.AI.", "");
-                    sb.Append(" | recette en cours " + (cur == null ? "aucune" : Traverse.Create(cur).Field("id").GetValue()) + ", file " + q + ", mode " + mode +
+                    sb.Append(" | recette en cours " + RecipeName(cur) + ", file " + q + ", mode " + mode +
                               ", opérateur " + (op == null ? "aucun" : op.ToString()) + ", contenu [" + content + "], accepte [" + cap + "]");
                 }
                 string d = sb.ToString();
                 if (d.Length > 0 && d != _lastDiag) { _lastDiag = d; Plugin.Log.LogInfo("[Fournaise magique] état :" + d); }
             }
             catch (Exception e) { Plugin.Log.LogWarning("[Fournaise magique] état : " + e.Message); _nextDiag = Time.realtimeSinceStartup + 120f; }
+        }
+
+        // 0.1.1 (journal du 12/13 : « recette en cours , file 1 ») : CurrentRecipe est un Recipe (enveloppe) ; le numéro
+        // est dans Recipe.Info (RecipeInfo.id)
+        static string RecipeName(object cur)
+        {
+            if (cur == null) return "aucune";
+            try
+            {
+                Brix.Game.Components.Recipe r = cur as Brix.Game.Components.Recipe;
+                if (r == null || r.Info == null) return cur.ToString();
+                object id = Traverse.Create(r.Info).Field("id").GetValue();
+                return (id == null ? "?" : id.ToString()) + " (→ " + r.Creates + (_recipe != null && ReferenceEquals(r.Info, _recipe) ? ", cristal purifié" : "") + ")";
+            }
+            catch { return cur.ToString(); }
         }
 
         // v0.38.16 : le cristal purifié restait dans la fournaise. Les ouvriers ne vident une station que des objets dont le
@@ -172,7 +192,7 @@ namespace CastleStoryRework.Magique
             if (desc == null || adj == null) { Plugin.Log.LogWarning("[Fournaise magique] représentant : types introuvables."); return true; }
             MethodInfo repOf = null;
             foreach (MethodInfo m in desc.GetMethods(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic))
-                if (m.Name == "RepresentativeOf" && m.GetParameters().Length == 1 && m.GetParameters()[0].ParameterType.IsAssignableFrom(adjT)) repOf = m;
+                if (m.Name == "RepresentativeOf" && m.GetParameters().Length == 1 && m.GetParameters()[0].ParameterType.IsInstanceOfType(adj)) repOf = m;   // 0.1.1 : surcharge qui accepte l'adjectif (sinon noms vides)
             object before = repOf?.Invoke(null, new[] { adj }); // initialise le dictionnaire
             object reps = AccessTools.Field(desc, "reps").GetValue(null);
             if (reps == null) return false;
@@ -393,7 +413,8 @@ namespace CastleStoryRework.Magique
                 _recipe = AccessTools.Method(maker, "Make").Invoke(rm, null);
                 Plugin.Log.LogInfo("[Fournaise magique] recette créée : cristal bleu ×" + Plugin.PurifyCost.Value + " + chaleur → " + product +
                                    " (id " + Traverse.Create(_recipe).Field("id").GetValue() + ", modèle de référence : lingot de fer " + Traverse.Create(iron).Field("id").GetValue() + ").");
-                DescribeProduct(product);
+                // 0.1.1 (journal du 12/13) : l'objet produit est décrit par CreateProduct, une fois créé (ici, il ne l'est pas
+                // encore : « objet produit absent » trompeur)
             }
             catch (Exception e) { Plugin.Log.LogError("[Fournaise magique] recette : " + (e.InnerException ?? e)); }
         }
@@ -446,8 +467,52 @@ namespace CastleStoryRework.Magique
                     }
                     catch { return DynValue.Nil; }
                 }));
+                // 0.1.1 : coût de construction d'un plan, pour l'infobulle du menu de construction (Panel_CsrCout.lua)
+                script.Globals.Set("CsrCoutPlan", DynValue.NewCallback((ScriptExecutionContext c, CallbackArguments a) => CoutPlan(c, a)));
             }
             catch (Exception e) { Plugin.Log.LogWarning("[Fournaise magique] Lua : " + e.Message); }
+        }
+
+        // CsrCoutPlan("CsrPortail") → { {name = "PurifiedBlueCrystal", count = 2}, {name = "StoneBlock", count = 2} } :
+        // capacité du récepteur du modèle de plan (= coût de construction, lignes « Brix.Game.AI.X -> n »).
+        // Liste vide si le plan n'existe pas encore. Appelé une fois par infobulle, au chargement de l'interface.
+        static readonly HashSet<string> _coutsNotes = new HashSet<string>();   // relecture : une ligne de journal par plan
+        static DynValue CoutPlan(ScriptExecutionContext c, CallbackArguments a)
+        {
+            DynValue result = DynValue.NewTable(c.OwnerScript);
+            string nom = "?";
+            try
+            {
+                if (a.Count < 1 || a[0].Type != DataType.String) return result;
+                nom = a[0].String;
+                var key = new Factory.AssetKey("Blueprints", nom);
+                if (!Factory.Exist(key)) { if (_coutsNotes.Add("absent|" + nom)) Plugin.Log.LogInfo("[Fournaise magique] infobulle : plan Blueprints." + nom + " absent, coût non affiché."); return result; }
+                GameObject bp = Factory.Peek(key);
+                var rec = bp != null ? bp.GetComponentInChildren<Brix.Game.Semantique.Recepteur>(true) : null;
+                if (rec == null || rec.BaseCapacity == null) return result;
+                string d = rec.BaseCapacity.GetPrintableDescription();
+                var sb = new System.Text.StringBuilder();
+                int n = 0;
+                foreach (string ligne in d.Split('\n', ','))
+                {
+                    int fl = ligne.IndexOf("->", StringComparison.Ordinal);
+                    if (fl < 0) continue;
+                    string type = ligne.Substring(0, fl).Trim();
+                    int pt = type.LastIndexOf('.');
+                    if (pt >= 0) type = type.Substring(pt + 1);
+                    int qte;
+                    if (type.Length == 0 || !int.TryParse(ligne.Substring(fl + 2).Trim(), out qte) || qte <= 0) continue;
+                    Table e = new Table(c.OwnerScript);
+                    e.Set("name", DynValue.NewString(type));
+                    e.Set("count", DynValue.NewNumber(qte));
+                    result.Table.Set(++n, DynValue.NewTable(e));
+                    if (sb.Length > 0) sb.Append(", ");
+                    sb.Append(type).Append(" ×").Append(qte);
+                }
+                if (_coutsNotes.Add(nom)) Plugin.Log.LogInfo("[Fournaise magique] infobulle : coût de Blueprints." + nom + " = " + (n > 0 ? sb.ToString() : "aucun"));
+            }
+            catch (Exception e) { Plugin.Log.LogWarning("[Fournaise magique] infobulle : coût de " + nom + " : " + e.Message); }
+            return result;
         }
 
         static DynValue AddEnum(Script script, string table, string name, int value, Type enumType)

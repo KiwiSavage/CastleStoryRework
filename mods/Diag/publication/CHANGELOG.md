@@ -3,6 +3,21 @@
 Player-facing summary. Full technical log: `docs/CHANGELOG.md` in the GitHub repository.
 Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans le dépôt GitHub.
 
+## 0.14.1
+### Changed / Modifié
+- All keys can be changed (`[Touches]` section). The experimental Lua cleanup has no key by default (it was F12):
+  a panel or census key changed in `[Diagnostic]` is carried over once.
+  Toutes les touches se règlent (section `[Touches]`). Le nettoyage Lua expérimental n'a plus de touche par défaut
+  (c'était F12) : une touche du panneau ou du recensement changée dans `[Diagnostic]` est reprise une fois.
+- Detailed menu timing is off by default (`DetailConstructionMenus`); lighter measurements and on-screen panel.
+  Chronométrage détaillé des menus coupé par défaut (`DetailConstructionMenus`) ; mesures et panneau plus légers.
+- Lua errors swallowed by the game are now written to the log; optional trace of the Structures/Blocks build menus
+  (`SuiviPanneauxConstruction`, off by default, 300 lines max).
+  Les erreurs Lua avalées par le jeu sont écrites au journal ; suivi facultatif des menus de construction Structures/Blocs
+  (`SuiviPanneauxConstruction`, coupé par défaut, 300 lignes au plus).
+### Fixed / Corrigé
+- HarmonyX warning about a loading step at startup. / Avertissement HarmonyX sur une étape du chargement au démarrage.
+
 ## 0.14.0 — first public release / première version publique
 ### Added / Ajouté
 - Bug report key **Ctrl+F12** (`BepInEx\rapports`), with the freeze CSV. Version line at the top of the log.

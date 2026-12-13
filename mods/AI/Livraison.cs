@@ -8,12 +8,12 @@
 //
 // 1. Postfix sur BuildGoal.IsMatchFor : si le bloc a été refusé, que ce n'est pas une démolition, et que l'ouvrier
 //    porte quelque chose qui rentre dans ce bloc, on refait les autres vérifications du jeu et on accepte.
-// 2. Prefix sur IdleProject._GetInstruction : un ouvrier inscrit à un chantier « Bâtir » qui a encore du travail
-//    garde ses matériaux quelques secondes (au lieu de les ranger tout de suite), le temps que le chantier
-//    lui redonne un bloc.
+// 2. Prefix sur IdleProject._GetInstruction : râteliers et palettes réservées (Rateliers, Palettes).
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using Brix.Engine;
+using Brix.Engine.Nature;
 using Brix.Game.AI;
 using Brix.Game.Components;
 using Brix.Game.Semantique;
@@ -24,20 +24,23 @@ namespace CastleStoryRework.AI
 {
     public static class Livraison
     {
-        static MethodInfo _canReach, _isCase, _natureBlocker;
-        static Type _xyzType;
-        static MethodInfo _xyzFromVector3;
-        static int _fixes, _holds;
+        // 0.41.1 : délégués au lieu de MethodInfo.Invoke (plus d'object[] à chaque bloc évalué) ; NatureRegistry est
+        // dans Brix.Engine.Nature (l'ancien nom Brix.Game.Components.NatureRegistry n'existait pas)
+        internal static Func<BuildGoal, Labor, bool> CanReach, IsCase;
+        static int _fixes;
         static float _nextReport;
 
         internal static void Init()
         {
-            _canReach = AccessTools.Method(typeof(BuildGoal), "CanReachWithKnowledge");
-            _isCase = AccessTools.Method(typeof(BuildGoal), "IsCaseBlueprint");
-            Type nr = AccessTools.TypeByName("Brix.Game.Components.NatureRegistry") ?? AccessTools.TypeByName("NatureRegistry");
-            _xyzType = AccessTools.TypeByName("Brix.Engine.XYZ");
-            if (_xyzType != null) _xyzFromVector3 = AccessTools.Method(_xyzType, "FromVector3", new[] { typeof(Vector3) });
-            if (nr != null && _xyzType != null) _natureBlocker = AccessTools.Method(nr, "HasNatureBlockerAt", new[] { _xyzType });
+            CanReach = Delegue(AccessTools.Method(typeof(BuildGoal), "CanReachWithKnowledge"));
+            IsCase = Delegue(AccessTools.Method(typeof(BuildGoal), "IsCaseBlueprint"));
+        }
+
+        static Func<BuildGoal, Labor, bool> Delegue(MethodInfo m)
+        {
+            if (m == null) return null;
+            try { return (Func<BuildGoal, Labor, bool>)Delegate.CreateDelegate(typeof(Func<BuildGoal, Labor, bool>), m); }
+            catch (Exception e) { Plugin.Log.LogWarning("[Livraison] délégué " + m.Name + " impossible : " + e.Message); return null; }
         }
 
         static readonly int[] _why = new int[8];
@@ -56,13 +59,9 @@ namespace CastleStoryRework.AI
                 if (target == null || labor.recepteur.FirstThatFitsIn(target) == null) { why = 2; return; }
                 Blueprint bp = __instance.Blueprint;
                 if (bp == null || !HasFlags(bp.State)) { why = 3; return; }
-                if (_natureBlocker != null && _xyzFromVector3 != null)
-                {
-                    object xyz = _xyzFromVector3.Invoke(null, new object[] { __instance.transform.position });
-                    if ((bool)_natureBlocker.Invoke(null, new[] { xyz })) { why = 4; return; }
-                }
-                if (_isCase != null && (bool)_isCase.Invoke(__instance, new object[] { labor })) { why = 5; return; }
-                if (_canReach != null && !(bool)_canReach.Invoke(__instance, new object[] { labor })) { why = 6; return; }
+                if (NatureRegistry.HasNatureBlockerAt(XYZ.FromVector3(__instance.transform.position))) { why = 4; return; }
+                if (IsCase != null && IsCase(__instance, labor)) { why = 5; return; }
+                if (CanReach != null && !CanReach(__instance, labor)) { why = 6; return; }
                 __result = true;
                 _fixes++;
             }
@@ -74,36 +73,13 @@ namespace CastleStoryRework.AI
             }
         }
 
-        // --- Garde des matériaux pendant quelques secondes au lieu de filer les ranger
-        static readonly Dictionary<Labor, float> _since = new Dictionary<Labor, float>();
-        static readonly Dictionary<Labor, float> _lastSeen = new Dictionary<Labor, float>();
-        static object _emptyPackage;
-        static MethodInfo _varSet;
-
+        // Prefix sur IdleProject._GetInstruction : regroupement des râteliers puis palettes réservées.
+        // (La garde des matériaux de 0.19.x, désactivée depuis 0.19.3, est retirée en 0.41.1 : code mort.)
         public static bool IdleGetInstructionPrefix(object __instance, Labor labor, object result)
         {
             if (Rateliers.TryGiveJob(labor, result)) return false;   // regroupement des râteliers (prioritaire)
             if (Palettes.TryGiveJob(labor, result)) return false;    // palettes réservées
-            // Garde désactivée (0.19.3) : sur toute une partie, elle n'a jamais permis une seule livraison directe
-            // (« 0 livraison(s) directe(s) autorisée(s) » : un Bricktron chargé ne peut pas grimper, ses blocs sont
-            // « inaccessibles ») ; elle ne faisait qu'immobiliser les Bricktrons chargés pendant 8 s, très souvent.
-            float grace = 0f;
-            if (grace <= 0f || labor == null || result == null) return true;
-            try
-            {
-                if (labor.recepteur == null || labor.recepteur.IsEmpty()) { _since.Remove(labor); return true; }
-                float now = Time.time;
-                float last;
-                if (!_lastSeen.TryGetValue(labor, out last) || now - last > 3f) _since[labor] = now; // nouvel épisode
-                _lastSeen[labor] = now;
-                if (now - _since[labor] > grace) return true;     // délai écoulé : le jeu peut ranger
-                if (!InActiveBuildCrew(labor)) return true;
-                if (!SetEmpty(result)) return true;
-                _holds++;
-                Report();
-                return false;                                     // on attend sans rien faire
-            }
-            catch { return true; }
+            return true;
         }
 
         static int _validMask = -1;
@@ -115,50 +91,19 @@ namespace CastleStoryRework.AI
             return (Convert.ToInt32(state) & _validMask) == _validMask;
         }
 
-        static Project[] _projects = new Project[0];
-        static float _projectsAt = -100f;
-        static bool InActiveBuildCrew(Labor labor)
-        {
-            if (Time.time - _projectsAt > 1f) { _projects = UnityEngine.Object.FindObjectsOfType<Project>(); _projectsAt = Time.time; }
-            foreach (Project p in _projects)
-            {
-                if (p == null || p.GetType().Name != "BuildProject") continue;
-                if (p.GoalCounts() <= 0) continue;
-                if (p.Crew().Contains(labor)) return true;
-            }
-            return false;
-        }
-
-        static bool SetEmpty(object var)
-        {
-            if (_varSet == null)
-            {
-                Type vt = var.GetType();
-                Type pkg = vt.GetGenericArguments().Length == 1 ? vt.GetGenericArguments()[0] : null;
-                if (pkg == null) return false;
-                FieldInfo f = pkg.GetField("Empty", BindingFlags.Public | BindingFlags.Static);
-                PropertyInfo pi = f == null ? pkg.GetProperty("Empty", BindingFlags.Public | BindingFlags.Static) : null;
-                _emptyPackage = f != null ? f.GetValue(null) : (pi != null ? pi.GetValue(null, null) : null);
-                _varSet = vt.GetMethod("Set", new[] { pkg });
-                if (_varSet == null || _emptyPackage == null) { _varSet = null; return false; }
-            }
-            _varSet.Invoke(var, new[] { _emptyPackage });
-            return true;
-        }
-
         static void Report()
         {
             float now = Time.time;
             if (now < _nextReport) return;
             _nextReport = now + 60f;
-            if (_fixes > 0 || _holds > 0)
+            if (_fixes > 0)
             {
                 var sb = new System.Text.StringBuilder();
                 for (int i = 1; i < _why.Length; i++) if (_why[i] > 0) sb.Append(_whyNames[i]).Append(' ').Append(_why[i]).Append(", ");
-                Plugin.Log.LogInfo("[Livraison] dernière minute : " + _fixes + " livraison(s) directe(s) autorisée(s), " +
-                                   _holds + " rangement(s) retenu(s)" + (sb.Length > 0 ? " ; refus : " + sb.ToString().TrimEnd(',', ' ') : "") + ".");
+                Plugin.Log.LogInfo("[Livraison] dernière minute : " + _fixes + " livraison(s) directe(s) autorisée(s)" +
+                                   (sb.Length > 0 ? " ; refus : " + sb.ToString().TrimEnd(',', ' ') : "") + ".");
             }
-            _fixes = 0; _holds = 0;
+            _fixes = 0;
             for (int i = 0; i < _why.Length; i++) _why[i] = 0;
         }
     }

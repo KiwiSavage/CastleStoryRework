@@ -17,7 +17,7 @@ namespace CastleStoryRework.AI
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "fr.ben.castlestoryrework.ai";
-        public const string Version = "0.41.0";
+        public const string Version = "0.41.1";
 
         internal static ConfigEntry<float> IdleResetSeconds;
         internal static ConfigEntry<int> CrowdPenalty;
@@ -70,6 +70,12 @@ namespace CastleStoryRework.AI
         Labor[] _labors = new Labor[0];
         float _nextRefresh, _nextCheck, _nextReport;
         readonly Dictionary<int, float> _lastReset = new Dictionary<int, float>();
+        // 0.41.1 : délai propre à chaque Bricktron (doublé à chaque relance sans succès, plafond 120 s) et fin de son
+        // dernier travail vue à la dernière relance (s'il a travaillé depuis, le délai repart au réglage)
+        readonly Dictionary<int, float> _resetDelay = new Dictionary<int, float>();
+        readonly Dictionary<int, float> _resetWorkEnd = new Dictionary<int, float>();
+        readonly HashSet<int> _aliveIds = new HashSet<int>();
+        readonly List<int> _deadIds = new List<int>();
         int _resetsSinceReport;
 
         void Awake()
@@ -78,7 +84,8 @@ namespace CastleStoryRework.AI
             Commun.Rapport.Initialiser(this, Logger, "IA", Version);
             IdleResetSeconds = Config.Bind("Inactivite", "SecondesAvantNouvelEssai", 6f,
                 "Un Bricktron disponible mais inactif depuis ce nombre de secondes oublie ses « cibles inaccessibles » " +
-                "et réessaie. (Jeu d'origine : jamais tant qu'il ne réussit pas une tâche.) 0 = désactivé.");
+                "et réessaie. Sans succès, le délai de ce Bricktron double à chaque essai (6, 12, 24… jusqu'à 120 s) et " +
+                "revient à cette valeur dès qu'il reprend une tâche. (Jeu d'origine : jamais tant qu'il ne réussit pas une tâche.) 0 = désactivé.");
             CrowdPenalty = Config.Bind("Construction", "PenaliteBlocDejaVise", 50,
                 "Pénalité de priorité quand un autre Bricktron vise déjà ce bloc (jeu d'origine : 10, ~10 m de distance). " +
                 "Plus grand = les Bricktrons se répartissent davantage sur le chantier. 10 = comportement d'origine.");
@@ -228,7 +235,8 @@ namespace CastleStoryRework.AI
                 "Nombre maximum de chantiers/tâches (jeu d'origine : 15). Tous les joueurs d'une partie doivent avoir la même valeur.");
             EmptyProjectDelay = Config.Bind("Chantiers", "SupprimerVidesApresSecondes", 20f,
                 "Un chantier Bâtir qui n'a plus aucun plan à construire (terminé, ou créé sans rien poser) et qui n'est pas " +
-                "sélectionné est supprimé après ce délai ; ses ouvriers redeviennent libres. 0 = jamais (jeu d'origine).");
+                "sélectionné et n'a plus d'ouvrier affecté est supprimé après ce délai (par l'hôte seulement en multijoueur). " +
+                "Jeu d'origine : seulement au moment où on le désélectionne ou où son dernier ouvrier part. 0 = désactivé.");
             var h = new Harmony(Guid);
             try { Superpositions.Installer(h); }
             catch (Exception e) { Logger.LogError("Superpositions : installation échouée : " + e); }
@@ -271,9 +279,18 @@ namespace CastleStoryRework.AI
             }
             try
             {
-                h.Patch(AccessTools.Method(typeof(BuildGoalProvider), "ReactToAcceptedGoal"),
-                    postfix: new HarmonyMethod(typeof(Ordre).GetMethod("AcceptedPostfix")));
-                Logger.LogInfo("Patch OK : ordre de construction (dernier accès, continuité)");
+                // 0.41.1 : survol des objectifs d'un chantier sélectionné puis disparu (NullReferenceException du jeu)
+                h.Patch(AccessTools.Method(typeof(Project), "lua_GetGoalCount"),
+                    finalizer: new HarmonyMethod(typeof(ProjectLabels).GetMethod("GetGoalCountFinalizer")));
+                Logger.LogInfo("Patch OK : Project.GetGoalCount (chantier disparu → 0 objectif au lieu d'une erreur)");
+            }
+            catch (Exception e) { Logger.LogWarning("Project.GetGoalCount : patch échoué : " + e.Message); }
+            try
+            {
+                // 0.41.1 : le bloc vraiment retenu (fin de GoalSelector), plus chaque bloc évalué (ReactToAcceptedGoal)
+                h.Patch(AccessTools.Method(typeof(GoalSelector), "GoalIsRejected"),
+                    postfix: new HarmonyMethod(typeof(Ordre).GetMethod("SelectedPostfix")));
+                Logger.LogInfo("Patch OK : ordre de construction (dernier accès, continuité sur le bloc retenu)");
             }
             catch (Exception e) { Logger.LogError("Ordre de construction : patch échoué : " + e.Message); }
             try
@@ -310,10 +327,10 @@ namespace CastleStoryRework.AI
             {
                 Bloques.Init();
                 gameObject.AddComponent<Bloques>();
+                // 0.41.1 : passe en dernier, après la livraison directe (Livraison.IsMatchForPostfix), pour voir la
+                // réponse finale ; « bloc pris » vient de la fin de la sélection (Ordre.SelectedPostfix)
                 h.Patch(AccessTools.Method(typeof(BuildGoal), "IsMatchFor"),
-                    postfix: new HarmonyMethod(typeof(Bloques).GetMethod("IsMatchForPostfix")));
-                h.Patch(AccessTools.Method(typeof(BuildGoalProvider), "ReactToAcceptedGoal"),
-                    postfix: new HarmonyMethod(typeof(Bloques).GetMethod("AcceptedPostfix")));
+                    postfix: new HarmonyMethod(typeof(Bloques).GetMethod("IsMatchForPostfix")) { priority = Priority.Last });
                 Logger.LogInfo("Patch OK : signalement des Bricktrons bloqués (" + StuckKey.Value + ")");
             }
             catch (Exception e) { Logger.LogError("Bricktrons bloqués : patch échoué : " + e.Message); }
@@ -388,6 +405,10 @@ namespace CastleStoryRework.AI
                 }
                 catch (Exception e) { Logger.LogError("Démolition remboursée : patch échoué : " + e.Message); }
             }
+            // Toujours actif, sans réglage : dans le jeu d'origine, une exception dans une action de fin d'image fige toutes
+            // les suivantes (panneaux Structures/Blocs qui ne s'ouvrent plus, sélection perdue) ; aucune raison de le couper.
+            try { if (RelaisProtege.Patch(h)) Logger.LogInfo("Patch OK : Neo.Relais (actions de fin d'image protégées ; toujours actif, sans réglage : le jeu d'origine se bloque sans lui)"); }
+            catch (Exception e) { Logger.LogError("Relais protégés : patch échoué : " + e.Message); }
             if (NewBuildEachTime.Value)
             {
                 Type imc = AccessTools.TypeByName("Brix.Input.InputModeController");
@@ -549,6 +570,7 @@ namespace CastleStoryRework.AI
             {
                 _nextRefresh = now + 5f;
                 try { _labors = FindObjectsOfType<Labor>(); } catch { _labors = new Labor[0]; }
+                PurgeResets();
             }
             if (now < _nextCheck) return;
             _nextCheck = now + 1f;
@@ -559,13 +581,20 @@ namespace CastleStoryRework.AI
             {
                 try
                 {
-                    if (l == null || !l.IsAvailable()) continue;
-                    if (l.Activity != Activity.Idle && l.Activity != Activity.Chilling) continue;
-                    if (now - l.LastWorkEndTime < secs) continue;
+                    if (l == null) continue;
                     int id = l.GetInstanceID();
-                    float last;
-                    if (_lastReset.TryGetValue(id, out last) && now - last < secs) continue;
+                    // 0.41.1 : au travail (ou un travail terminé depuis la dernière relance) : délai remis au réglage
+                    bool idle = l.IsAvailable() && (l.Activity == Activity.Idle || l.Activity == Activity.Chilling);
+                    float workEnd = l.LastWorkEndTime, seen;
+                    if (!idle || (_resetWorkEnd.TryGetValue(id, out seen) && workEnd > seen)) { _resetDelay.Remove(id); _resetWorkEnd.Remove(id); }
+                    if (!idle) continue;
+                    if (now - workEnd < secs) continue;
+                    float delay, last;
+                    if (!_resetDelay.TryGetValue(id, out delay)) delay = secs;
+                    if (_lastReset.TryGetValue(id, out last) && now - last < delay) continue;
                     _lastReset[id] = now;
+                    _resetWorkEnd[id] = workEnd;
+                    _resetDelay[id] = Mathf.Min(delay * 2f, Mathf.Max(secs, 120f));
                     k.ResetExclusionsFor(l.gameObject, 0.01f);
                     _resetsSinceReport++;
                 }
@@ -578,6 +607,16 @@ namespace CastleStoryRework.AI
                     Logger.LogInfo("Inactivité : " + _resetsSinceReport + " Bricktron(s) relancé(s) dans la dernière minute.");
                 _resetsSinceReport = 0;
             }
+        }
+
+        // 0.41.1 : oublie les Bricktrons disparus (morts, partie quittée) : les dictionnaires ne grossissent plus sans fin
+        void PurgeResets()
+        {
+            _aliveIds.Clear();
+            foreach (Labor l in _labors) if (l != null) _aliveIds.Add(l.GetInstanceID());
+            _deadIds.Clear();
+            foreach (int id in _lastReset.Keys) if (!_aliveIds.Contains(id)) _deadIds.Add(id);
+            foreach (int id in _deadIds) { _lastReset.Remove(id); _resetDelay.Remove(id); _resetWorkEnd.Remove(id); }
         }
     }
 

@@ -3,6 +3,32 @@
 Player-facing summary. Full technical log: `docs/CHANGELOG.md` in the GitHub repository.
 Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans le dépôt GitHub.
 
+## 0.41.1
+### Fixed / Corrigé
+- Modded build costs and storage sizes no longer overwrite each other (a portal asked for 16 purified crystals
+  instead of 2).
+  Les coûts de construction et capacités modifiés par les mods ne s'écrasent plus entre eux (un portail demandait
+  16 cristaux purifiés au lieu de 2).
+- Idle Bricktrons: the idle restart now waits longer for each Bricktron that keeps failing (up to 120 s) instead of
+  restarting everyone every few seconds; fewer wrong task choices on blocks.
+  Bricktrons inactifs : la relance attend plus longtemps pour un Bricktron qui échoue encore (jusqu'à 120 s) au lieu de
+  relancer tout le monde toutes les quelques secondes ; moins de mauvais choix de blocs.
+- Empty building sites keep their workers (host only); stuck workers are freed more reliably.
+  Les chantiers vides gardent leurs ouvriers (hôte seulement) ; les ouvriers coincés sont mieux dégagés.
+- Less memory churn in frequent checks (carrying, labels, icons, paths): fewer slowdowns and freezes.
+  Moins d'allocations dans les vérifications fréquentes (portage, étiquettes, icônes, trajets) : moins de lenteurs et de gels.
+- No more error spam when hovering task buttons after a building site disappeared.
+  Plus d'erreurs en série au survol des boutons de tâches après la disparition d'un chantier.
+- Build menus (Structures, Blocks) that would not open after loading some saves: an error in an end-of-frame game
+  action no longer stops all the following ones.
+  Menus de construction (Structures, Blocs) qui ne s'ouvraient plus après le chargement de certaines parties : une
+  erreur dans une action de fin d'image du jeu n'arrête plus toutes les suivantes.
+- Fewer repeated mining lines in the log. / Moins de lignes de minage répétées dans le journal.
+- Bricktrons can pick tasks, and build, on the other side of a portal or a ladder (Magique and Logistique plugins).
+  Les Bricktrons peuvent choisir des tâches, et construire, de l'autre côté d'un portail ou d'une échelle (plugins Magique et Logistique).
+- Clearer log lines explaining why Bricktrons do not use a portal or a ladder on their own.
+  Lignes de journal plus claires qui expliquent pourquoi les Bricktrons n'empruntent pas seuls un portail ou une échelle.
+
 ## 0.41.0
 ### Changed / Modifié
 - Ladders and wheelbarrows move to the new **Logistique** plugin; blue crystals, magic furnace and portals to the new

@@ -13,6 +13,10 @@ namespace CastleStoryRework.AI
     {
         static readonly Dictionary<string, Sprite> _cache = new Dictionary<string, Sprite>();
         static readonly Dictionary<string, Func<Sprite>> _fabriques = new Dictionary<string, Func<Sprite>>();
+        // 0.41.1 : un dessin raté n'est retenté qu'après 10 s (le Lua redemande l'icône à chaque affichage : avant,
+        // chaque demande relisait l'image du jeu et réécrivait le journal)
+        static readonly Dictionary<string, float> _echecs = new Dictionary<string, float>();
+        const float DelaiNouvelEssai = 10f;
 
         /// <summary>Déclare une icône : la fonction est appelée à la première demande (résultat gardé en cache).</summary>
         public static void Enregistrer(string nom, Func<Sprite> fabrique)
@@ -20,6 +24,7 @@ namespace CastleStoryRework.AI
             if (string.IsNullOrEmpty(nom) || fabrique == null) return;
             _fabriques[nom] = fabrique;
             _cache.Remove(nom);
+            _echecs.Remove(nom);
         }
 
         /// <summary>Icône « nom », ou null si aucun plugin ne l'a enregistrée (ou si le dessin a échoué).</summary>
@@ -30,18 +35,38 @@ namespace CastleStoryRework.AI
             if (_cache.TryGetValue(name, out s) && s != null) return s;
             Func<Sprite> f;
             if (!_fabriques.TryGetValue(name, out f)) return null;
+            float now = Time.realtimeSinceStartup, retry;
+            if (_echecs.TryGetValue(name, out retry) && now < retry) return null;
+            bool premier = !_echecs.ContainsKey(name);
             try { s = f(); }
-            catch (Exception e) { Plugin.Log.LogWarning("[Icônes] « " + name + " » : " + e.Message); }
-            if (s != null) _cache[name] = s;
+            catch (Exception e) { if (premier) Plugin.Log.LogWarning("[Icônes] « " + name + " » : " + e.Message); }
+            if (s != null) { _cache[name] = s; _echecs.Remove(name); }
+            else _echecs[name] = now + DelaiNouvelEssai;
             return s;
+        }
+
+        // 0.41.1 : type IconKeys et méthodes Get64 cherchés une seule fois
+        static Type _iconKeys;
+        static bool _iconKeysCherche;
+        static readonly Dictionary<Type, System.Reflection.MethodInfo> _get64 = new Dictionary<Type, System.Reflection.MethodInfo>();
+        static Sprite IconeDuJeu(string field)
+        {
+            if (!_iconKeysCherche)
+            {
+                _iconKeysCherche = true;
+                _iconKeys = AccessTools.TypeByName("Brix.UI.Icons.IconKeys") ?? AccessTools.TypeByName("IconKeys");
+            }
+            object key = _iconKeys == null ? null : AccessTools.Field(_iconKeys, field)?.GetValue(null);
+            if (key == null) return null;
+            System.Reflection.MethodInfo m;
+            if (!_get64.TryGetValue(key.GetType(), out m)) { m = AccessTools.Method(key.GetType(), "Get64"); _get64[key.GetType()] = m; }
+            return m == null ? null : m.Invoke(key, null) as Sprite;
         }
 
         // icône du jeu (IconKeys.<champ>.Get64) recopiée et teintée : couleur × mul + add ; halo clair si glow
         public static Sprite Tinted(string field, Color mul, Color add, bool glow)
         {
-            Type ik = AccessTools.TypeByName("Brix.UI.Icons.IconKeys") ?? AccessTools.TypeByName("IconKeys");
-            object key = ik == null ? null : AccessTools.Field(ik, field)?.GetValue(null);
-            Sprite src = key == null ? null : AccessTools.Method(key.GetType(), "Get64")?.Invoke(key, null) as Sprite;
+            Sprite src = IconeDuJeu(field);
             if (src == null || src.texture == null) return null;
             Texture2D tex = Read(src);
             if (tex == null) return null;
@@ -103,9 +128,7 @@ namespace CastleStoryRework.AI
         public static Color[] ReadIcon(string field, out int w, out int h)
         {
             w = h = 0;
-            Type ik = AccessTools.TypeByName("Brix.UI.Icons.IconKeys") ?? AccessTools.TypeByName("IconKeys");
-            object key = ik == null ? null : AccessTools.Field(ik, field)?.GetValue(null);
-            Sprite src = key == null ? null : AccessTools.Method(key.GetType(), "Get64")?.Invoke(key, null) as Sprite;
+            Sprite src = IconeDuJeu(field);
             if (src == null || src.texture == null) { Plugin.Log.LogInfo("[Icônes] " + field + " : image introuvable."); return null; }
             Texture tex = src.texture; Rect r = src.textureRect;
             w = Mathf.Max(1, Mathf.RoundToInt(r.width)); h = Mathf.Max(1, Mathf.RoundToInt(r.height));

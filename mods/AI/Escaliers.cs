@@ -17,7 +17,7 @@ namespace CastleStoryRework.AI
 {
     public static class Escaliers
     {
-        class Wait { public object blocker; public float since; }
+        class Wait { public object blocker; public float since; public bool granted; }
         static readonly Dictionary<object, Wait> _waits = new Dictionary<object, Wait>();
         static int _passes;
         static float _nextReport, _nextClean;
@@ -75,7 +75,9 @@ namespace CastleStoryRework.AI
                 bool allied = fa == fb || (_allied != null && _allied(fa, fb));
                 if (!allied) return;
                 __result = true;
-                _passes++;
+                // 0.41.1 : le jeu redemande à chaque pas tant que le croisement dure ; on compte un épisode
+                // (une paire Bricktron / allié bloquant), pas chaque appel
+                if (!w.granted) { w.granted = true; _passes++; }
                 Report();
             }
             catch { }
@@ -101,7 +103,7 @@ namespace CastleStoryRework.AI
             if (now < _nextReport) return;
             _nextReport = now + 120f;
             if (_passes == 0) return;
-            Plugin.Log.LogInfo("[Escaliers] 2 dernières minutes : " + _passes + " croisement(s) autorisé(s) entre Bricktrons bloqués l'un par l'autre.");
+            Plugin.Log.LogInfo("[Escaliers] 2 dernières minutes : " + _passes + " croisement(s) autorisé(s) entre Bricktrons bloqués l'un par l'autre (épisodes).");
             _passes = 0;
         }
     }

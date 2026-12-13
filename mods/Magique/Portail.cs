@@ -6,8 +6,9 @@
 //  - Réseau : tous les portails construits d'une même partie sont reliés entre eux. Devant chaque portail, une case
 //    d'entrée (case praticable à côté du portail) ; le calcul de chemin reçoit un lien entrée A → entrée B pour chaque
 //    paire (même mécanisme que l'échelle : TerrainPathNode.Init + cases à refaire).
-//  - Passage : un Bricktron arrivé sur une entrée et dont le prochain point est l'entrée d'un autre portail est
-//    transporté d'un coup, avec l'effet de bris de cristal aux deux bouts.
+//  - Passage : un Bricktron à 3 cases au plus d'une entrée et dont le chemin emprunte le lien vers l'entrée d'un autre
+//    portail (0.1.1 : lecture des nœuds du chemin, voir TryTeleport) est transporté d'un coup, avec l'effet de bris de cristal aux deux bouts (0.1.1 : nuée de lucioles et son
+//    d'apparition, PortailArche.cs ; arche de pierre à la place de l'arche en bois, réglable).
 using System;
 using System.Collections.Generic;
 using System.Reflection;
@@ -15,11 +16,13 @@ using Brix.Engine;
 using Brix.External.Factories;
 using Brix.External.Factories.Templates;
 using Brix.Game.AI;
+using Brix.Game.Components.Volumes;
 using Brix.Game.AI.Pathfinding;
 using Brix.Pathfinding;
 using Brix.Pathfinding.Test;
 using HarmonyLib;
 using UnityEngine;
+using UnityEngine.Networking;
 using CastleStoryRework.AI;
 
 namespace CastleStoryRework.Magique
@@ -35,11 +38,14 @@ namespace CastleStoryRework.Magique
         // entrée → entrées des autres portails
         internal static Dictionary<XYZ, List<XYZ>> Links = new Dictionary<XYZ, List<XYZ>>();
         internal static readonly HashSet<PortailMarqueur> Markers = new HashSet<PortailMarqueur>();
+        // 0.1.1 : entrée → portail (effets de passage au bon voile)
+        static Dictionary<XYZ, PortailMarqueur> _portailDe = new Dictionary<XYZ, PortailMarqueur>();
 
         // ---------------------------------------------------------------- structure
         internal static void Tick()
         {
             if (Time.realtimeSinceStartup >= _nextScan) { _nextScan = Time.realtimeSinceStartup + 2f; try { Scan(); } catch (Exception e) { Plugin.Log.LogWarning("[Portail] réseau : " + e.Message); } }
+            try { Bilan(); } catch { }
             if (Time.realtimeSinceStartup < _next || _fails >= 5) return;
             _next = Time.realtimeSinceStartup + 1f;
             Factory cur = Fabrique.FindFactory("Blueprints");
@@ -67,8 +73,11 @@ namespace CastleStoryRework.Magique
             {
                 GameObject result = UnityEngine.Object.Instantiate(Factory.Peek(srcResultKey));
                 result.name = Name;
-                Restyle(result);
+                // 0.1.1 : arche de pierre (réglage PortailArche, figé à la première lecture) ; sinon arche en bois d'avant
+                if (PortailArche.Construite) PortailArche.Construire(result, false);
+                else Restyle(result);
                 result.AddComponent<PortailMarqueur>();
+                ApparenceMagique.Releve("du portail (objet)", result);
                 Fabrique.Retag(result, resultFactory.name);
                 resultKey = resultFactory.AddAsset<CloneTemplate>(result);
                 Fabrique.EnsurePool(resultKey);
@@ -79,7 +88,10 @@ namespace CastleStoryRework.Magique
             GameObject bp = UnityEngine.Object.Instantiate(srcBp);
             bp.name = Name;
             bp.GetComponent<Brix.Game.Components.Blueprint>().BlueprintResult = resultKey;
-            Restyle(bp);
+            if (PortailArche.Construite) PortailArche.Construire(bp, true);   // même choix que l'objet (plan refait à chaque fabrique)
+            else Restyle(bp);
+            bp.AddComponent<PortailPlanVerif>();   // 0.1.1 : réparation des anciens plans + suivi de la construction
+            ApparenceMagique.Releve("du portail (plan)", bp);
             SetCost(bp);
             Fabrique.Retag(bp, bpFactory.name);
             Factory.AssetKey bpKey = bpFactory.AddAsset<CloneTemplate>(bp);
@@ -218,12 +230,14 @@ namespace CastleStoryRework.Magique
         static void Scan()
         {
             var entries = new List<XYZ>();
+            var portailDe = new Dictionary<XYZ, PortailMarqueur>();
             foreach (PortailMarqueur m in Markers)
             {
                 if (m == null || !m.isActiveAndEnabled) continue;
                 XYZ cell = XYZ.FromVector3(m.transform.position + Vector3.up * 0.1f);
-                XYZ entry; if (Entry(m.transform, cell, out entry)) entries.Add(entry);
+                XYZ entry; if (Entry(m.transform, cell, out entry)) { entries.Add(entry); portailDe[entry] = m; }
             }
+            _portailDe = portailDe;
             var links = new Dictionary<XYZ, List<XYZ>>();
             if (entries.Count >= 2)
                 foreach (XYZ a in entries)
@@ -232,12 +246,76 @@ namespace CastleStoryRework.Magique
                     foreach (XYZ b in entries) if (!(a == b)) l.Add(b);
                     links[a] = l;
                 }
-            if (SameKeys(links, Links)) { Links = links; return; }
+            int nbMarq = 0; foreach (PortailMarqueur m in Markers) if (m != null && m.isActiveAndEnabled) nbMarq++;
+            bool compteChange = nbMarq != _derniersPortails || entries.Count != _dernieresEntrees;
+            _derniersPortails = nbMarq; _dernieresEntrees = entries.Count;
+            if (SameKeys(links, Links))
+            {
+                Links = links;
+                // 0.1.1 : un ou plusieurs portails sans réseau (avant : rien dans le journal sous 2 entrées)
+                if (compteChange && entries.Count < 2)
+                    Plugin.Log.LogInfo("[Portail] réseau : " + nbMarq + " portail(s), " + entries.Count + " entrée(s) praticable(s) (il en faut 2 pour voyager" + (nbMarq > entries.Count ? " ; un portail sans case libre et praticable à côté de lui n'a pas d'entrée" : "") + ").");
+                VerifierLiens();
+                return;
+            }
             var dirty = new HashSet<XYZ>(Links.Keys);
             foreach (XYZ k in links.Keys) dirty.Add(k);
             Links = links;
             LiensChemin.MarquerSale(dirty);
-            Plugin.Log.LogInfo("[Portail] réseau : " + Markers.Count + " portail(s), " + entries.Count + " entrée(s) praticable(s)" + (entries.Count >= 2 ? ", tous reliés." : " (il en faut 2 pour voyager)."));
+            Plugin.Log.LogInfo("[Portail] réseau : " + nbMarq + " portail(s), " + entries.Count + " entrée(s) praticable(s)" + (entries.Count >= 2 ? ", tous reliés." : " (il en faut 2 pour voyager)."));
+        }
+
+        static int _derniersPortails = -1, _dernieresEntrees = -1;
+        static float _prochaineReparation;
+        static int _reparations;
+
+        // 0.1.1 : le jeu recrée les nœuds de chemin autour de toute case modifiée (TestPathfinding.RebuildLod0). Le lien
+        // posé depuis un portail lointain garde alors l'ancien nœud, vidé : le portail ne menait plus nulle part après une
+        // construction ou un minage près de l'autre portail. Toutes les entrées sont refaites d'un coup : dans une même
+        // reconstruction, les nouveaux nœuds se relient entre eux (entrée par entrée, elles se périmeraient l'une l'autre).
+        static void VerifierLiens()
+        {
+            if (Links.Count < 2 || Time.realtimeSinceStartup < _prochaineReparation) return;
+            TestPathfinding tp = TestPathfinding.Instance;
+            if (tp == null || !tp.Initialized || tp.terrainLod == null) return;
+            TestTerrainLod lod = tp.terrainLod;
+            string rompu = null;
+            foreach (KeyValuePair<XYZ, List<XYZ>> kv in Links)
+            {
+                PathNode na = lod.GetPathNode(kv.Key);
+                if (!(na is TerrainPathNode)) continue;
+                foreach (XYZ b in kv.Value)
+                {
+                    PathNode nb = lod.GetPathNode(b);
+                    if (!(nb is TerrainPathNode)) continue;
+                    if (!Relie(lod, na, nb)) { rompu = kv.Key + " → " + b; break; }
+                }
+                if (rompu != null) break;
+            }
+            if (rompu == null) return;
+            _prochaineReparation = Time.realtimeSinceStartup + 10f;
+            _reparations++;
+            LiensChemin.MarquerSale(new List<XYZ>(Links.Keys));
+            if (_reparations <= 5 || _reparations % 50 == 0)
+                Plugin.Log.LogInfo("[Portail] lien " + rompu + " périmé (terrain refait près d'un portail) : entrées des " + Links.Count + " portails refaites (" + _reparations + " fois depuis le début).");
+        }
+
+        // lien a → b présent au niveau le plus fin et à chaque niveau grossier (trajets longs), tant que a et b sont séparés
+        static bool Relie(PathLod lod, PathNode a, PathNode b)
+        {
+            bool ok = false;
+            foreach (PathBranch br in lod.GetSiblings(a)) if (br.Node == b) { ok = true; break; }
+            if (!ok) return false;
+            PathNode pa = a.ParentNode, pb = b.ParentNode;
+            for (int i = 0; i < 12 && pa is PathLodNode && pb is PathLodNode && pa != pb; i++)
+            {
+                PathBranch[] s = ((PathLodNode)pa).Siblings;
+                bool trouve = false;
+                if (s != null) foreach (PathBranch br in s) if (br.Node == pb) { trouve = true; break; }
+                if (!trouve) return false;
+                pa = pa.ParentNode; pb = pb.ParentNode;
+            }
+            return true;
         }
 
         static bool SameKeys(Dictionary<XYZ, List<XYZ>> a, Dictionary<XYZ, List<XYZ>> b)
@@ -280,35 +358,282 @@ namespace CastleStoryRework.Magique
                 for (int i = 0; i < dests.Count; i++) LiensChemin.AjouterBranche(noeud, lod, dests[i], Weight);
             }
             public override bool Demarrer(Locomotion4 l) { return TryTeleport(l); }
+            // 0.1.1 : paires entrée → entrée reliée, pour que l'IA réunisse les régions des deux côtés (LiensRegions du plugin IA)
+            public override void Paires(List<XYZ> de, List<XYZ> vers)
+            {
+                foreach (KeyValuePair<XYZ, List<XYZ>> kv in Links)
+                    for (int i = 0; i < kv.Value.Count; i++) { de.Add(kv.Key); vers.Add(kv.Value[i]); }
+            }
         }
 
         static int _trips;
-        static float _nextReport;
+
+        // 0.1.1 (retour joueur « ils ont du mal à passer tout seul au portail ») : détection du passage refaite.
+        // Avant : téléportation seulement si le Bricktron était EXACTEMENT sur la case d'entrée et si Locomotion4.PositionNext
+        // était l'entrée d'arrivée. Or PositionNext est le nœud APRÈS celui que le Bricktron vise (DestinationIterator.Peek,
+        // CurrentIndex + 1) : dès que le jeu avance son chemin en entrant dans la case d'entrée, le nœud visé devient l'entrée
+        // lointaine et PositionNext le nœud d'après, de l'autre côté → test faux, le Bricktron reste planté devant l'arche
+        // (journal : 1 passage par le lien sur ~25 ordres, et presque aucun trajet autonome).
+        // Maintenant, chez l'hôte, pour tout Bricktron (autonome ou ordonné, allié ou ennemi) à 3 cases au plus d'une entrée :
+        //  1. « lien suivi par le jeu » : dans les nœuds de son chemin autour du nœud visé (de CurrentIndex - 2 à + 10), deux
+        //     nœuds consécutifs forment un lien entrée A → entrée B ;
+        //  2. « proximité + chemin vers l'autre côté » : un de ces nœuds est à 2 cases au plus d'une entrée B reliée à A, alors
+        //     que le Bricktron en est loin (chemin grossier qui saute directement de l'autre côté).
+        // Il est alors téléporté sur B et son chemin avance après B : le jeu reprend sa marche de l'autre côté. Recharge de
+        // 3 s par Bricktron (pas d'aller-retour en boucle). Les échelles (plugin Logistique) ne sont pas concernées : seules
+        // les entrées de portail (Links) déclenchent.
+        static AccessTools.FieldRef<Locomotion4, DestinationIterator> _iter;
+        static AccessTools.FieldRef<DestinationIterator, List<WalkNode>> _noeuds;
+        static AccessTools.FieldRef<DestinationIterator, int> _indice;
+        static bool _iterKo;
+        static readonly Dictionary<int, float> _recharge = new Dictionary<int, float>();
+        static readonly List<int> _rechargePurge = new List<int>();
+        static float _rechargePurgeAt;
+        const float Recharge = 3f;
+        const int Fenetre = 10;   // nœuds lus après le nœud visé (le jeu en prépare toujours 10 d'avance)
+
+        // compteurs du bilan (5 min) et des lignes détaillées
+        static int _parLienJeu, _parProximite, _autoPassages, _ordrePassages, _lignesLien, _lignesProx;
+        static int _bilanAuto, _bilanOrdre, _bilanReplis;
+        static float _bilanAt;
+
+        static bool Preparer()
+        {
+            if (_iter != null) return true;
+            if (_iterKo) return false;
+            try
+            {
+                _iter = AccessTools.FieldRefAccess<Locomotion4, DestinationIterator>("PathIterator");
+                _noeuds = AccessTools.FieldRefAccess<DestinationIterator, List<WalkNode>>("Nodes");
+                _indice = AccessTools.FieldRefAccess<DestinationIterator, int>("CurrentIndex");
+                Plugin.Log.LogInfo("[Portail] passage : lecture du chemin des Bricktrons prête (Locomotion4.PathIterator).");
+                return true;
+            }
+            catch (Exception e)
+            {
+                _iterKo = true; _iter = null;
+                Plugin.Log.LogWarning("[Portail] passage : chemin des Bricktrons illisible (" + e.Message + "), téléportation seulement sur la case d'entrée exacte.");
+                return false;
+            }
+        }
+
+        static bool Pres(XYZ a, XYZ b, int horiz, int vert)
+        {
+            return Mathf.Abs(a.x - b.x) <= horiz && Mathf.Abs(a.z - b.z) <= horiz && Mathf.Abs(a.y - b.y) <= vert;
+        }
+
         internal static bool TryTeleport(Locomotion4 l)
         {
             try
             {
+                if (Links.Count < 2) return false;
+                if (NetworkClient.active && !NetworkServer.active) return false;   // hôte seulement : la position est synchronisée
                 Transform t = ((Component)(object)l).transform;
                 XYZ occ = XYZ.FromVector3(t.position + Vector3.up * 0.1f);
-                List<XYZ> dests;
-                if (!Links.TryGetValue(occ, out dests)) return false;
-                object nx = Traverse.Create(l).Property("PositionNext").GetValue();
-                if (!(nx is XYZ)) return false;
-                XYZ next = (XYZ)nx;
-                if (!dests.Contains(next)) return false;
-                float feet = t.position.y - occ.y;
-                Vector3 from = t.position;
-                t.position = next.ToVector3() + Vector3.up * feet;
-                Effect(from); Effect(t.position);
-                _trips++;
-                if (Time.realtimeSinceStartup >= _nextReport)
+                // tri rapide : rien à faire loin de toutes les entrées (cas de presque tous les Bricktrons, à chaque image)
+                bool proche = false;
+                foreach (KeyValuePair<XYZ, List<XYZ>> kv in Links) if (Pres(occ, kv.Key, 3, 2)) { proche = true; break; }
+                if (!proche) return false;
+                int id = l.GetInstanceID();
+                float now = Time.time;
+                float fin;
+                if (_recharge.TryGetValue(id, out fin) && now < fin) return false;
+
+                XYZ depuis = default(XYZ), vers = default(XYZ);
+                int cause = 0, indiceB = -1;
+                DestinationIterator it = null;
+                List<WalkNode> noeuds = null;
+                if (Preparer())
                 {
-                    _nextReport = Time.realtimeSinceStartup + 60f;
-                    Plugin.Log.LogInfo("[Portail] " + ((Component)(object)l).name + " passe de " + occ + " à " + next + " (" + _trips + " passage(s) depuis le début).");
+                    it = _iter(l);
+                    noeuds = it == null ? null : _noeuds(it);
                 }
+                if (noeuds != null && noeuds.Count > 0)
+                {
+                    int cur = _indice(it);
+                    int deb = Mathf.Max(1, cur - 2), finI = Mathf.Min(noeuds.Count - 1, cur + Fenetre);
+                    // 1. lien suivi par le jeu : deux nœuds consécutifs A → B
+                    for (int i = deb; i <= finI && cause == 0; i++)
+                    {
+                        WalkNode na = noeuds[i - 1], nb = noeuds[i];
+                        if (na == null || nb == null) continue;
+                        XYZ a = na.Voxel;
+                        List<XYZ> d;
+                        if (!Links.TryGetValue(a, out d) || !Pres(occ, a, 3, 2)) continue;
+                        XYZ b = nb.Voxel;
+                        if (!d.Contains(b)) continue;
+                        depuis = a; vers = b; indiceB = i; cause = 1;
+                    }
+                    // 2. proximité de A + chemin qui continue près d'une entrée B reliée (et loin du Bricktron)
+                    if (cause == 0)
+                        foreach (KeyValuePair<XYZ, List<XYZ>> kv in Links)
+                        {
+                            if (!Pres(occ, kv.Key, 3, 2)) continue;
+                            List<XYZ> d = kv.Value;
+                            for (int i = Mathf.Max(0, cur - 1); i <= finI && cause == 0; i++)
+                            {
+                                WalkNode n = noeuds[i];
+                                if (n == null) continue;
+                                XYZ v = n.Voxel;
+                                if (Pres(occ, v, 6, 3)) continue;   // nœud proche du Bricktron : chemin à pied ordinaire
+                                for (int j = 0; j < d.Count; j++)
+                                    if (Pres(v, d[j], 2, 2)) { depuis = kv.Key; vers = d[j]; indiceB = i; cause = 2; break; }
+                            }
+                            if (cause != 0) break;
+                        }
+                }
+                else
+                {
+                    // repli (chemin illisible) : ancienne règle, sur la case d'entrée exacte avec le nœud visé ou le suivant
+                    List<XYZ> d;
+                    if (Links.TryGetValue(occ, out d))
+                    {
+                        XYZ next = l.PositionNext, ent = l.PositionEntering;
+                        if (d.Contains(ent)) { depuis = occ; vers = ent; cause = 1; }
+                        else if (d.Contains(next)) { depuis = occ; vers = next; cause = 1; }
+                    }
+                }
+                if (cause == 0) return false;
+
+                Traverser(t, depuis, vers);
+                _recharge[id] = now + Recharge;
+                // le chemin reprend après B (sinon le jeu ferait revenir le Bricktron vers le nœud visé, de l'autre côté)
+                if (it != null && indiceB >= 0 && noeuds != null)
+                {
+                    int suivant = indiceB + 1 < noeuds.Count ? indiceB + 1 : indiceB;
+                    _indice(it) = suivant;
+                }
+                Compter(l, depuis, vers, cause, occ);
                 return true;
             }
             catch { return false; }
+        }
+
+        static void Compter(Locomotion4 l, XYZ depuis, XYZ vers, int cause, XYZ occ)
+        {
+            Labor lab = ((Component)(object)l).GetComponent<Labor>();
+            bool ordre = lab != null && PortailOrdre.OrdreDuJoueur(lab);
+            if (ordre) _ordrePassages++; else _autoPassages++;
+            if (cause == 1)
+            {
+                _parLienJeu++;
+                if (_lignesLien < 15)
+                {
+                    _lignesLien++;
+                    Plugin.Log.LogInfo("[Portail] passage (lien suivi par le jeu, " + _lignesLien + "/15) : " + ((Component)(object)l).name + " en " + occ +
+                        " traverse " + depuis + " → " + vers + (ordre ? " (ordre du joueur)." : " (trajet autonome)."));
+                }
+            }
+            else
+            {
+                _parProximite++;
+                if (_lignesProx < 15)
+                {
+                    _lignesProx++;
+                    Plugin.Log.LogInfo("[Portail] passage (proximité + chemin vers l'autre côté, " + _lignesProx + "/15) : " + ((Component)(object)l).name + " en " + occ +
+                        " traverse " + depuis + " → " + vers + (ordre ? " (ordre du joueur)." : " (trajet autonome)."));
+                }
+            }
+            if (!ordre) Autonome(l, depuis, vers);
+        }
+
+        // 0.1.1 : bilan toutes les 5 minutes (appelé par Tick) s'il s'est passé quelque chose ; purge des recharges
+        static void Bilan()
+        {
+            float now = Time.realtimeSinceStartup;
+            if (now >= _rechargePurgeAt)
+            {
+                _rechargePurgeAt = now + 60f;
+                _rechargePurge.Clear();
+                float t = Time.time;
+                foreach (KeyValuePair<int, float> kv in _recharge) if (kv.Value < t) _rechargePurge.Add(kv.Key);
+                for (int i = 0; i < _rechargePurge.Count; i++) _recharge.Remove(_rechargePurge[i]);
+                PortailOrdre.PurgerSources();
+            }
+            if (now < _bilanAt) return;
+            bool premier = _bilanAt <= 0f;
+            _bilanAt = now + 300f;
+            int replis = PortailOrdre.Replis;
+            if (premier) { _bilanAuto = _autoPassages; _bilanOrdre = _ordrePassages; _bilanReplis = replis; return; }
+            int a = _autoPassages - _bilanAuto, o = _ordrePassages - _bilanOrdre, r = replis - _bilanReplis;
+            if (a == 0 && o == 0 && r == 0) return;
+            Plugin.Log.LogInfo("[Portail] bilan 5 min : " + a + " traversée(s) autonome(s), " + o + " traversée(s) d'ordre, " + r +
+                " repli(s) des ordres (depuis le début : " + _parLienJeu + " par le lien suivi par le jeu, " + _parProximite +
+                " par proximité, " + _trips + " téléportation(s) en tout).");
+            _bilanAuto = _autoPassages; _bilanOrdre = _ordrePassages; _bilanReplis = replis;
+        }
+
+        // 0.1.1 : diagnostic des passages décidés par l'IA (dernier ordre du Bricktron qui ne vient pas du joueur) :
+        // 12 lignes détaillées, puis un bilan toutes les 5 minutes s'il y a eu de nouveaux passages
+        static int _autoDiag, _autoTotal, _autoBilan;
+        static float _autoBilanAt;
+        static void Autonome(Locomotion4 l, XYZ depuis, XYZ vers)
+        {
+            try
+            {
+                Labor lab = ((Component)(object)l).GetComponent<Labor>();
+                if (lab == null || PortailOrdre.OrdreDuJoueur(lab)) return;
+                _autoTotal++;
+                if (_autoDiag < 12)
+                {
+                    _autoDiag++;
+                    Project p = lab.Project;
+                    Plugin.Log.LogInfo("[Portail] trajet autonome (" + _autoDiag + "/12) : " + lab.name + " passe par le portail " + depuis + " → " + vers +
+                        " pour sa tâche (" + (p == null ? "aucun projet" : p.name) + ").");
+                }
+                float now = Time.realtimeSinceStartup;
+                if (now >= _autoBilanAt && _autoTotal != _autoBilan)
+                {
+                    if (_autoBilanAt > 0f) Plugin.Log.LogInfo("[Portail] trajets autonomes : " + _autoTotal + " passage(s) décidé(s) par l'IA depuis le début (" + (_autoTotal - _autoBilan) + " ces 5 dernières minutes).");
+                    _autoBilan = _autoTotal;
+                    _autoBilanAt = now + 300f;
+                }
+            }
+            catch { }
+        }
+
+        // 0.1.1 : téléportation commune au passage automatique (TryTeleport) et à l'ordre « traverser » (PortailOrdre) :
+        // position sur l'entrée d'arrivée (même hauteur des pieds dans la case), effets aux deux bouts, compteur.
+        internal static void Traverser(Transform t, XYZ depuis, XYZ vers)
+        {
+            float feet = Mathf.Clamp(t.position.y - depuis.y, -0.1f, 0.9f);
+            Vector3 from = t.position;
+            t.position = vers.ToVector3() + Vector3.up * feet;
+            // 0.1.1 : nuée de lucioles + son d'apparition (hôte seulement), sinon bris de cristal comme avant
+            bool fait = false;
+            if (Plugin.PortailEffetsPassage.Value)
+            {
+                PortailMarqueur pa, pb;
+                _portailDe.TryGetValue(depuis, out pa); _portailDe.TryGetValue(vers, out pb);
+                fait = PortailArche.Passage(pa, from, pb, t.position);
+            }
+            if (!fait) { Effect(from); Effect(t.position); }
+            _trips++;
+            // relecture : recharge aussi pour la traversée commandée (PortailOrdre), sinon TryTeleport pourrait
+            // renvoyer tout de suite le Bricktron à son point de départ après un repli forcé
+            Locomotion4 loc = t.GetComponent<Locomotion4>();
+            if (loc != null) _recharge[loc.GetInstanceID()] = Time.time + Recharge;
+        }
+
+        // 0.1.1 : entrée actuelle d'un portail (relevée par Scan toutes les 2 s ; aucune si pas de case libre à côté)
+        internal static bool EntreeDe(PortailMarqueur m, out XYZ entree)
+        {
+            entree = default(XYZ);
+            if (m == null) return false;
+            foreach (KeyValuePair<XYZ, PortailMarqueur> kv in _portailDe)
+                if (kv.Value == m) { entree = kv.Key; return true; }
+            return false;
+        }
+
+        // 0.1.1 : vrai si la case est une entrée de portail (pour ne pas y garer un Bricktron)
+        internal static bool EstEntree(XYZ c) { return _portailDe.ContainsKey(c); }
+
+        // 0.1.1 : autres portails qui ont une entrée (destinations possibles depuis « a »)
+        internal static void Destinations(PortailMarqueur a, List<PortailMarqueur> dans)
+        {
+            dans.Clear();
+            foreach (KeyValuePair<XYZ, PortailMarqueur> kv in _portailDe)
+                if (kv.Value != null && kv.Value != a && kv.Value.isActiveAndEnabled && !dans.Contains(kv.Value)) dans.Add(kv.Value);
         }
 
         static void Effect(Vector3 at)
@@ -327,12 +652,13 @@ namespace CastleStoryRework.Magique
     public class PortailMarqueur : MonoBehaviour
     {
         float _next;
+        internal float ProchainSon, ProchainNuee;   // 0.1.1 : limites des effets de passage
         void OnEnable() { Portail.Markers.Add(this); }
         void OnDisable() { Portail.Markers.Remove(this); }
         void OnDestroy() { Portail.Markers.Remove(this); }
         void Update()
         {
-            if (Time.realtimeSinceStartup < _next) return;
+            if (PortailArche.Construite || Time.realtimeSinceStartup < _next) return;   // arche de pierre : rien à rafraîchir
             _next = Time.realtimeSinceStartup + 2f;
             // matières (le bois des planches n'est connu qu'une fois une planche chargée)
             try
@@ -347,6 +673,172 @@ namespace CastleStoryRework.Magique
                 }
             }
             catch { }
+        }
+    }
+    // 0.1.1 : posé sur chaque plan de portail (copié du modèle). À l'activation, répare un ancien masque de la case (0,2,0)
+    // (obstacle | occupy sur un plan, voir PortailArche.AjouterCaseHaute) ; sert aussi de filtre aux patchs de suivi.
+    public class PortailPlanVerif : MonoBehaviour
+    {
+        // liste des plans actifs, lue une fois par minute par PortailSuivi.Tick (pas de FindObjectsOfType)
+        internal static readonly List<PortailPlanVerif> Actifs = new List<PortailPlanVerif>();
+        void OnEnable()
+        {
+            bool repare = PortailArche.ReparerPlan(gameObject);
+            if (!Actifs.Contains(this)) Actifs.Add(this);
+            if (repare) StartCoroutine(VerifierRegistre());
+        }
+        void OnDisable() { Actifs.Remove(this); }
+
+        // Une image après une réparation : le registre des volumes (VolumeRegistry, lu par BuildGoal et les trajets) voit-il
+        // encore occupy | obstacle de ce plan sur la case haute ? Si oui (index fait à l'enregistrement, avant la
+        // réparation), la réparation est refaite et le volume réenregistré. Une ligne de journal par plan réparé.
+        System.Collections.IEnumerator VerifierRegistre()
+        {
+            yield return null;
+            try
+            {
+                IVolume vol = GetComponent<IVolume>();
+                if (vol == null) { Plugin.Log.LogInfo("[Portail] plan « " + name + " » réparé : pas de volume (IVolume) à vérifier dans le registre."); yield break; }
+                if (!vol.Registered) { Plugin.Log.LogInfo("[Portail] plan « " + name + " » réparé : volume pas encore enregistré, il le sera avec le masque corrigé."); yield break; }
+                XYZ haut = vol.Position + new XYZ(0, 2, 0);
+                if (!DansRegistre(vol, haut)) { Plugin.Log.LogInfo("[Portail] plan « " + name + " » : registre des volumes vérifié, case " + haut + " sans occupy ni obstacle de ce plan."); yield break; }
+                PortailArche.ReparerPlan(gameObject);
+                vol.Unregister();
+                vol.Register();
+                Plugin.Log.LogInfo("[Portail] plan « " + name + " » : le registre des volumes gardait occupy | obstacle en " + haut + " ; réparation refaite et volume réenregistré" +
+                                   (DansRegistre(vol, haut) ? ", mais la case reste occupée dans le registre (À SIGNALER)." : " : case libérée."));
+            }
+            catch (Exception e) { Plugin.Log.LogWarning("[Portail] vérification du registre des volumes : " + (e.InnerException ?? e).Message); }
+        }
+
+        static bool DansRegistre(IVolume vol, XYZ pos)
+        {
+            foreach (IVolume v in VolumeRegistry.VolumesWithPropertyAt(pos, VProperty.occupy)) if (ReferenceEquals(v, vol)) return true;
+            foreach (IVolume v in VolumeRegistry.VolumesWithPropertyAt(pos, VProperty.obstacle)) if (ReferenceEquals(v, vol)) return true;
+            return false;
+        }
+    }
+
+    // 0.1.1 (retour en jeu : « les Bricktrons ne terminent pas les portails ») : suivi d'un plan de portail, du premier
+    // matériau livré à l'objet construit. Blueprint.OnReceivedNewItem (récepteur modifié ; hôte : plein → MorphToObject)
+    // et Blueprint.MorphToObject (Transactor.SpawnUNet du résultat). Filtre : composant PortailPlanVerif, sans chaîne.
+    public static class PortailSuivi
+    {
+        // lignes « matériau reçu » plafonnées pour la partie (chaque livraison en écrit une)
+        const int MaxLignesRecu = 50;
+        static int _lignesRecu;
+        public static void OnReceivedNewItemPostfix(Brix.Game.Components.Blueprint __instance)
+        {
+            try
+            {
+                if (_lignesRecu >= MaxLignesRecu || __instance == null || __instance.GetComponent<PortailPlanVerif>() == null) return;
+                if (++_lignesRecu == MaxLignesRecu) Plugin.Log.LogInfo("[Portail] suivi des livraisons : " + MaxLignesRecu + " lignes écrites, les suivantes sont tues (le bilan par minute continue).");
+                var rec = __instance.GetComponent<Brix.Game.Semantique.Recepteur>();
+                if (rec == null) return;
+                bool plein = rec.IsFull();
+                Plugin.Log.LogInfo("[Portail] plan en " + Case(__instance.transform.position) + " : matériau reçu, contenu « " + Propre(rec.ContentString()) +
+                                   " » sur « " + Propre(rec.BaseCapacity != null ? rec.BaseCapacity.GetPrintableDescription() : "?") + " »" +
+                                   (plein ? " : COMPLET" + (UnityEngine.Networking.NetworkServer.active ? ", transformation en portail" : " (client : l'hôte transforme)") : "") + ".");
+            }
+            catch (Exception e) { Plugin.Log.LogWarning("[Portail] suivi du plan : " + e.Message); }
+        }
+
+        public static void MorphToObjectPostfix(Brix.Game.Components.Blueprint __instance, GameObject __result)
+        {
+            try
+            {
+                if (__instance == null || __instance.GetComponent<PortailPlanVerif>() == null) return;
+                if (__result != null)
+                    Plugin.Log.LogInfo("[Portail] plan en " + Case(__instance.transform.position) + " transformé en objet « " + __result.name + " » (" +
+                                       (__result.GetComponent<PortailMarqueur>() != null ? "portail reconnu" : "SANS marqueur de portail") + ").");
+                else
+                    Plugin.Log.LogWarning("[Portail] plan en " + Case(__instance.transform.position) + " : transformation sans objet (Transactor.SpawnUNet a rendu null).");
+            }
+            catch (Exception e) { Plugin.Log.LogWarning("[Portail] suivi de la transformation : " + e.Message); }
+        }
+
+        // Journal du chantier (retour partie 2) : une fois par minute au plus, une ligne par plan de portail posé dont
+        // l'état a changé : chantier, objectifs, ouvriers assignés, contenu reçu, ce qui manque encore.
+        static float _prochainBilan;
+        static readonly Dictionary<int, string> _derniers = new Dictionary<int, string>();
+        static readonly List<int> _aPurger = new List<int>();   // tampon réutilisé : identifiants de plans disparus
+        // relecture : essais de OnReceivedNewItem par plan complet non transformé (au plus RelancesMax, une par minute)
+        static readonly Dictionary<int, int> _relances = new Dictionary<int, int>();
+        const int RelancesMax = 6;
+        internal static void Tick()
+        {
+            if (Time.realtimeSinceStartup < _prochainBilan) return;
+            _prochainBilan = Time.realtimeSinceStartup + 60f;
+            if (PortailPlanVerif.Actifs.Count == 0) { _derniers.Clear(); _relances.Clear(); return; }
+            try
+            {
+                for (int i = PortailPlanVerif.Actifs.Count - 1; i >= 0; i--)
+                {
+                    PortailPlanVerif v = PortailPlanVerif.Actifs[i];
+                    if (v == null) { PortailPlanVerif.Actifs.RemoveAt(i); continue; }
+                    var bp = v.GetComponent<Brix.Game.Components.Blueprint>();
+                    if (bp == null || !bp.isPlaced) continue;
+                    var rec = v.GetComponent<Brix.Game.Semantique.Recepteur>();
+                    // Retour partie 3 : un plan chargé déjà complet (coût faussé à 16 cristaux avant le correctif de
+                    // Fabrique.DescSet, ou contenu livré avant la sauvegarde) ne reçoit plus rien, donc
+                    // Blueprint.OnReceivedNewItem n'est jamais rappelé : l'hôte le relance pour le transformer en portail.
+                    if (rec != null && UnityEngine.Networking.NetworkServer.active && !bp.IsAnti && !rec.IsEmpty() && rec.IsFull())
+                    {
+                        int pid = v.GetInstanceID(), essais;
+                        _relances.TryGetValue(pid, out essais);
+                        if (essais >= RelancesMax) continue;   // déjà signalé à la dernière relance
+                        _relances[pid] = ++essais;
+                        Plugin.Log.LogInfo("[Portail] plan en " + Case(v.transform.position) + " : complet (« " + Propre(rec.ContentString()) +
+                                           " » sur « " + Propre(rec.BaseCapacity != null ? rec.BaseCapacity.GetPrintableDescription() : "?") + " ») sans avoir été transformé : transformation relancée (essai " +
+                                           essais + "/" + RelancesMax + (essais == RelancesMax ? ", dernier essai" : "") + ").");
+                        bp.OnReceivedNewItem();
+                        continue;
+                    }
+                    Brix.Game.AI.Project pr = null;
+                    try { pr = bp.Project; } catch { }
+                    string chantier = pr == null ? "aucun chantier (plan non rattaché)"
+                        : "chantier « " + pr.name + " » : " + pr.GoalCounts() + " objectif(s), " + pr.CrewCount() + " ouvrier(s) assigné(s)";
+                    string etat = chantier + " ; reçu « " + Propre(rec != null ? rec.ContentString() : "?") + " », capacité restante (manque) « " +
+                                  Propre(rec != null && rec.CurrentCapacity != null ? rec.CurrentCapacity.GetPrintableDescription() : "?") + " »";
+                    int id = v.GetInstanceID();
+                    string avant;
+                    if (_derniers.TryGetValue(id, out avant) && avant == etat) continue;
+                    _derniers[id] = etat;
+                    Plugin.Log.LogInfo("[Portail] plan en " + Case(v.transform.position) + " : " + etat + ".");
+                }
+            }
+            catch (Exception e) { Plugin.Log.LogWarning("[Portail] bilan des chantiers : " + e.Message); }
+            // purge : plans transformés, détruits ou désactivés depuis le dernier bilan
+            _aPurger.Clear();
+            foreach (int id in _derniers.Keys)
+            {
+                bool actif = false;
+                for (int i = 0; i < PortailPlanVerif.Actifs.Count && !actif; i++)
+                    if (PortailPlanVerif.Actifs[i] != null && PortailPlanVerif.Actifs[i].GetInstanceID() == id) actif = true;
+                if (!actif) _aPurger.Add(id);
+            }
+            for (int i = 0; i < _aPurger.Count; i++) _derniers.Remove(_aPurger[i]);
+            if (_relances.Count > 0)
+            {
+                _aPurger.Clear();
+                foreach (int id in _relances.Keys)
+                {
+                    bool actif = false;
+                    for (int i = 0; i < PortailPlanVerif.Actifs.Count && !actif; i++)
+                        if (PortailPlanVerif.Actifs[i] != null && PortailPlanVerif.Actifs[i].GetInstanceID() == id) actif = true;
+                    if (!actif) _aPurger.Add(id);
+                }
+                for (int i = 0; i < _aPurger.Count; i++) _relances.Remove(_aPurger[i]);
+            }
+        }
+
+        static string Case(Vector3 p) { return "(" + Mathf.FloorToInt(p.x) + ", " + Mathf.FloorToInt(p.y) + ", " + Mathf.FloorToInt(p.z) + ")"; }
+
+        // noms internes lisibles dans le journal
+        static string Propre(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return "vide";
+            return s.Replace("\n", ", ").Replace("\r", "").Replace("PurifiedBlueCrystal", "cristal purifié").Replace("StoneBlock", "bloc de pierre").TrimEnd(',', ' ');
         }
     }
 }

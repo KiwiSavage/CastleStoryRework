@@ -12,15 +12,16 @@ using CastleStoryRework.AI;
 namespace CastleStoryRework.Logistique
 {
     [BepInPlugin(Guid, "Castle Story Rework - Logistique", Version)]
-    [BepInDependency(CastleStoryRework.AI.Plugin.Guid, "0.41.0")] // version minimale : une IA 0.40.x contient encore ce contenu (identifiants Csr en double)
+    [BepInDependency(CastleStoryRework.AI.Plugin.Guid, "0.41.1")] // version minimale : une IA 0.40.x contient encore ce contenu (identifiants Csr en double) ; 0.41.1 : correctifs GetGoalCount et Icones
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "fr.ben.castlestoryrework.logistique";
-        public const string Version = "0.1.0";
+        public const string Version = "0.1.1";
 
         internal static ConfigEntry<bool> LadderEnabled;
         internal static ConfigEntry<float> LadderClimbSpeed;
         internal static ConfigEntry<bool> LadderPassable;
+        internal static ConfigEntry<int> SeuilBrouette;
         internal static BepInEx.Logging.ManualLogSource Log;
 
         void Awake()
@@ -37,6 +38,11 @@ namespace CastleStoryRework.Logistique
             LadderClimbSpeed = Config.Bind("Echelle", "VitesseEscalade", 2f,
                 "Le long d'une échelle, les Bricktrons grimpent ce nombre de fois plus vite (1 = comme un mur).");
             Migration.Reprendre(Config, Logger, "Logistique", LadderEnabled, LadderPassable, LadderClimbSpeed);
+            SeuilBrouette = Config.Bind("Brouette", "SeuilVidage", 12,
+                "Nombre d'objets à partir duquel une brouette posée est ramenée au stockage le plus proche pour y être vidée " +
+                "(elle l'est aussi après 20 s sans nouveau dépôt). Le vidage est confié à son ouvrier dès qu'il est libre, " +
+                "sinon à un ouvrier sans travail proche. Jeu d'origine : pas de brouette ; Logistique 0.1.0 : seulement quand " +
+                "le jeu la jugeait pleine, ce qui n'arrivait presque jamais. 0 = seulement quand elle est vraiment pleine.");
 
             // Blocs Lua/Livre/langues (menus de l'échelle et de la brouette, plan de l'abri) : avant le chargement des Lua
             try { Superpositions.Enregistrer(typeof(Plugin).Assembly, "Logistique", 1, Logger); }

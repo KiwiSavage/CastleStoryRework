@@ -7,8 +7,10 @@
 // ouvriers reste donc dans la liste et occupe une place pour rien.
 //
 // Correctif :
-// 1. ménage : un chantier Bâtir sans aucun plan restant, non sélectionné, depuis DelaiSecondes, est supprimé
-//    (même commande réseau que le bouton Supprimer du jeu → fonctionne en multijoueur ; ses ouvriers redeviennent libres) ;
+// 1. ménage : un chantier Bâtir sans aucun plan restant, non sélectionné, sans ouvrier affecté, depuis DelaiSecondes,
+//    est supprimé (même commande réseau que le bouton Supprimer du jeu). 0.41.1 : un chantier vide qui garde des
+//    ouvriers n'est plus supprimé (ses ouvriers repassaient Inactif et le joueur perdait son affectation, alors qu'il
+//    allait peut-être y poser de nouveaux plans) ; seul l'hôte fait le ménage (chaque joueur envoyait sa commande) ;
 // 2. la limite passe à LimiteChantiers (réglage).
 using System;
 using System.Collections;
@@ -17,6 +19,7 @@ using System.Reflection;
 using Brix.Game.AI;
 using HarmonyLib;
 using UnityEngine;
+using UnityEngine.Networking;
 
 namespace CastleStoryRework.AI
 {
@@ -39,7 +42,7 @@ namespace CastleStoryRework.AI
             if (Time.realtimeSinceStartup < _next) return;
             _next = Time.realtimeSinceStartup + 2f;
             ApplyCap();
-            if (Plugin.EmptyProjectDelay.Value > 0f) Cleanup();
+            if (Plugin.EmptyProjectDelay.Value > 0f && NetworkServer.active) Cleanup();
         }
 
         void ApplyCap()
@@ -96,6 +99,7 @@ namespace CastleStoryRework.AI
                 var t = Traverse.Create(p);
                 object disabled = t.Field("AutoDeleteDisabled").GetValue();
                 if (disabled is bool && (bool)disabled) return false;
+                if (p.CrewCount() > 0) return false;   // 0.41.1 : ouvriers affectés = chantier gardé
                 object sel = t.Field("selection").GetValue() ?? t.Property("selection").GetValue();
                 if (sel is bool && (bool)sel) return false;   // en cours d'utilisation (pose de plans)
                 object goals = t.Field("goals").GetValue();

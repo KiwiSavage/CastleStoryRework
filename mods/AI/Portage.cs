@@ -24,7 +24,8 @@ namespace CastleStoryRework.AI
         // v0.36.5 (journal du 6/12) : même chose pour les planches, rondins, lingots de fer et de verre (le jeu donnait aussi
         // le sac pour 2 ou 3 planches de construction « Wood_DoublePlank ») : objet tenu selon la ressource et le nombre
         static readonly List<KeyValuePair<object, Factory.AssetKey[]>> _held = new List<KeyValuePair<object, Factory.AssetKey[]>>();
-        static MethodInfo _principaleOf;
+        // 0.41.1 : appel direct de Apparence.PrincipaleOf (plus de MethodInfo.Invoke ni de tableau par objet) et liste réutilisée
+        static readonly List<GameObject> _items = new List<GameObject>();
         static int _logs, _fixed;
         static readonly Dictionary<Recepteur, KeyValuePair<float, Factory.AssetKey>> _cache = new Dictionary<Recepteur, KeyValuePair<float, Factory.AssetKey>>();
 
@@ -35,8 +36,6 @@ namespace CastleStoryRework.AI
             _bag = acc == null ? null : AccessTools.Field(acc, "Bag")?.GetValue(null) as Factory.AssetKey;
             _brick = acc == null ? null : AccessTools.Field(acc, "HeldBrick")?.GetValue(null) as Factory.AssetKey;
             _stoneBlock = adj == null ? null : AccessTools.Field(adj, "stoneBlock")?.GetValue(null);
-            foreach (MethodInfo m in typeof(Apparence).GetMethods(BindingFlags.Static | BindingFlags.Public))
-                if (m.Name == "PrincipaleOf" && m.GetParameters().Length == 1 && m.GetParameters()[0].ParameterType == typeof(GameObject)) { _principaleOf = m; break; }
             Func<string, Factory.AssetKey> A = n => acc == null ? null : AccessTools.Field(acc, n)?.GetValue(null) as Factory.AssetKey;
             Func<string, object> J = n => adj == null ? null : AccessTools.Field(adj, n)?.GetValue(null);
             _held.Add(new KeyValuePair<object, Factory.AssetKey[]>(J("stoneBlock"), new[] { A("HeldBrick") }));
@@ -63,6 +62,19 @@ namespace CastleStoryRework.AI
             _cache.Clear();
         }
 
+        // texte de la charge, construit seulement quand il est journalisé (les 14 premiers cas)
+        static string Charge()
+        {
+            var sb = new System.Text.StringBuilder();
+            for (int i = 0; i < _items.Count && sb.Length < 300; i++)
+            {
+                object p = null;
+                try { p = Apparence.PrincipaleOf(_items[i]); } catch { }
+                sb.Append(_items[i].name).Append(" (").Append(p).Append(") ");
+            }
+            return sb.ToString();
+        }
+
         public static void CarryTypePostfix(Recepteur __instance, ref Factory.AssetKey __result)
         {
             // v0.38.2 : celui qui pousse une brouette n'a rien sur lui (plugin Logistique : charge montrée dans la caisse)
@@ -80,27 +92,33 @@ namespace CastleStoryRework.AI
             Factory.AssetKey before = __result;
             try
             {
-                var items = new List<GameObject>();
-                foreach (GameObject g in __instance.StoredGameObjectsSlinq.ToList()) if (g != null) items.Add(g);
-                Factory.AssetKey[] best = null; int count = 0;
-                var sb = new System.Text.StringBuilder();
-                foreach (GameObject g in items)
+                _items.Clear();
+                foreach (var d in __instance.StoredItems)
                 {
-                    object p = _principaleOf == null ? null : _principaleOf.Invoke(null, new object[] { g });
-                    if (p != null)
-                        foreach (var kv in _held)
-                            if (ReferenceEquals(p, kv.Key) || p.Equals(kv.Key) || p.ToString() == kv.Key.ToString())
-                            { if (best == null) best = kv.Value; if (best == kv.Value) count++; break; }
-                    if (sb.Length < 300) sb.Append(g.name).Append(" (").Append(p).Append(") ");
+                    GameObject g = d == null ? null : d.GameObject;
+                    if (g != null) _items.Add(g);
+                }
+                Factory.AssetKey[] best = null; int count = 0;
+                for (int i = 0; i < _items.Count; i++)
+                {
+                    object p = Apparence.PrincipaleOf(_items[i]);
+                    if (p == null) continue;
+                    for (int j = 0; j < _held.Count; j++)
+                    {
+                        var kv = _held[j];
+                        if (ReferenceEquals(p, kv.Key) || p.Equals(kv.Key) || p.ToString() == kv.Key.ToString())
+                        { if (best == null) best = kv.Value; if (best == kv.Value) count++; break; }
+                    }
                 }
                 if (best != null)
                 {
                     __result = best[Mathf.Clamp(count, 1, best.Length) - 1];
-                    if (_fixed++ < 8) Plugin.Log.LogInfo("[Portage] " + __instance.name + " : sac remplacé par " + __result.Name + " (charge : " + sb + ").");
+                    if (_fixed < 8) { _fixed++; Plugin.Log.LogInfo("[Portage] " + __instance.name + " : sac remplacé par " + __result.Name + " (charge : " + Charge() + ")."); }
                 }
-                else if (_logs++ < 6) Plugin.Log.LogInfo("[Portage] " + __instance.name + " porte un sac : " + sb);
+                else if (_logs < 6) { _logs++; Plugin.Log.LogInfo("[Portage] " + __instance.name + " porte un sac : " + Charge()); }
             }
-            catch (Exception e) { if (_logs++ < 6) Plugin.Log.LogWarning("[Portage] " + e.Message); }
+            catch (Exception e) { if (_logs < 6) { _logs++; Plugin.Log.LogWarning("[Portage] " + e); } }
+            _items.Clear();
             if (_cache.Count > 500) _cache.Clear();
             _cache[__instance] = new KeyValuePair<float, Factory.AssetKey>(Time.realtimeSinceStartup + 0.5f, __result.Equals(before) ? null : __result);
         }

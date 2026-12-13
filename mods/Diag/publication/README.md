@@ -2,7 +2,7 @@
 
 *English below · [Français plus bas](#français)*
 
-Diagnostic plugin for **Castle Story v1.8.8** (BepInEx 5). It does not change the game (except the experimental F12 cleanup): it measures it.
+Diagnostic plugin for **Castle Story v1.8.8** (BepInEx 5). It does not change the game (except the optional experimental Lua cleanup): it measures it.
 Install it **only to help track down a freeze or a bug**, then remove it: the measurements cost a little performance.
 
 ## Features
@@ -10,7 +10,9 @@ Install it **only to help track down a freeze or a bug**, then remove it: the me
 - Times suspect game functions (terrain, AI, meshes), Lua calls, menu building and loading steps.
 - Memory reading every 2 s during the first 5 minutes, then every 30 s.
 - **F10**: on-screen panel (FPS, frame time, memory, freezes). **F11**: size of the game's big tables (to the CSV).
-- **F8**: object count by type (can take up to 60 s). **F12** (alone): experimental Lua heap cleanup.
+- **F8**: object count by type (can take up to 60 s). Experimental Lua heap cleanup: no key by default.
+- All keys can be changed in the `[Touches]` section of the settings. Detailed menu timing is off by default
+  (`DetailConstructionMenus`), as is the trace of the Structures/Blocks build menus (`SuiviPanneauxConstruction`).
 
 ## Installation
 - **Mod manager**: install *CastleStoryRework_Diag*.
@@ -35,7 +37,7 @@ MIT. Castle Story and its files belong to their owners (Sauropod Studio); this p
 
 ## Français
 
-Plugin de diagnostic pour **Castle Story v1.8.8** (BepInEx 5). Il ne change pas le jeu (sauf le nettoyage expérimental de F12) : il le mesure.
+Plugin de diagnostic pour **Castle Story v1.8.8** (BepInEx 5). Il ne change pas le jeu (sauf le nettoyage Lua expérimental, facultatif) : il le mesure.
 À installer **seulement pour aider à trouver un gel ou un bug**, puis à retirer : les mesures coûtent un peu de performances.
 
 ### Fonctions
@@ -44,7 +46,10 @@ Plugin de diagnostic pour **Castle Story v1.8.8** (BepInEx 5). Il ne change pas 
   les étapes du chargement.
 - Relevé mémoire toutes les 2 s pendant les 5 premières minutes, puis toutes les 30 s.
 - **F10** : panneau à l'écran (images/s, temps d'image, mémoire, gels). **F11** : taille des grosses tables du jeu (dans le CSV).
-- **F8** : comptage des objets par type (jusqu'à 60 s de calcul). **F12** (seule) : nettoyage expérimental de la réserve Lua.
+- **F8** : comptage des objets par type (jusqu'à 60 s de calcul). Nettoyage expérimental de la réserve Lua : aucune touche par défaut.
+- Toutes les touches se règlent dans la section `[Touches]` des réglages. Le chronométrage détaillé des menus est
+  coupé par défaut (`DetailConstructionMenus`), comme le suivi des menus de construction Structures/Blocs
+  (`SuiviPanneauxConstruction`).
 
 ### Installation
 - **Gestionnaire de mods** : installer *CastleStoryRework_Diag*.

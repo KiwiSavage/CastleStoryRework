@@ -27,7 +27,7 @@ namespace CastleStoryRework.Logistique
         // ---------------------------------------------------------------- colonnes et liens
         class Link { public XYZ other; public int weight; public Vector3 wallDir; public float climbX, climbZ; }
         static Dictionary<XYZ, Link> _links = new Dictionary<XYZ, Link>();
-        static float _nextScan, _nextDemo;
+        static float _nextScan, _nextDemo, _dernierComplet = -100f;
 
         // v0.30.6 : démolition des échelles. Un plan de démolition (« anti-plan ») posé sur une échelle n'était jamais
         // exécuté : les cases d'accès sont dans le vide (échelle en hauteur, cases de l'échelle occupées). Une fois le
@@ -35,6 +35,9 @@ namespace CastleStoryRework.Logistique
         // (Blueprint.MorphToObject : la structure est retirée, le plan disparaît, matériaux rendus par la démolition
         // remboursée). Hôte seulement.
         static readonly Dictionary<int, float> _antiSeen = new Dictionary<int, float>();
+        // 0.1.1 : collections et accès au champ réutilisés (avant : HashSet, liste et Traverse alloués chaque seconde ; « commited » est un champ public)
+        static readonly HashSet<int> _antiVivants = new HashSet<int>();
+        static readonly List<int> _antiPartis = new List<int>();
         static void DemolishLadders()
         {
             if (Time.realtimeSinceStartup < _nextDemo) return;
@@ -43,12 +46,11 @@ namespace CastleStoryRework.Logistique
             try
             {
                 if (!UnityEngine.Networking.NetworkServer.active) return;
-                var alive = new HashSet<int>();
+                var alive = _antiVivants; alive.Clear();
                 foreach (Brix.Game.Components.Blueprint bp in FindObjectsOfType<Brix.Game.Components.Blueprint>())
                 {
                     if (bp == null || !bp.IsAnti) continue;
-                    object com = Traverse.Create(bp).Field("commited").GetValue();
-                    if (!(com is bool) || !(bool)com) continue;
+                    if (!bp.commited) continue;
                     var v = bp.GetComponent<IVolume>();
                     if (v == null) continue;
                     bool ladder = false;
@@ -64,9 +66,12 @@ namespace CastleStoryRework.Logistique
                     bp.MorphToObject();
                     Plugin.Log.LogInfo("[Échelle] démolition d'une échelle exécutée (plan de démolition validé).");
                 }
-                var gone = new List<int>();
-                foreach (int k in _antiSeen.Keys) if (!alive.Contains(k)) gone.Add(k);
-                foreach (int k in gone) _antiSeen.Remove(k);
+                if (_antiSeen.Count > 0)
+                {
+                    var gone = _antiPartis; gone.Clear();
+                    foreach (int k in _antiSeen.Keys) if (!alive.Contains(k)) gone.Add(k);
+                    for (int i = 0; i < gone.Count; i++) _antiSeen.Remove(gone[i]);
+                }
             }
             catch (Exception e) { Plugin.Log.LogWarning("[Échelle] démolition : " + e.Message); _nextDemo = Time.realtimeSinceStartup + 30f; }
         }
@@ -215,102 +220,277 @@ namespace CastleStoryRework.Logistique
                 return true;
             }
             public override bool Demarrer(Locomotion4 l) { return TryStart(l); }
+            // 0.1.1 : pied → haut (et retour) de chaque colonne, pour que l'IA réunisse les régions des deux bouts (LiensRegions)
+            public override void Paires(List<XYZ> de, List<XYZ> vers)
+            {
+                foreach (KeyValuePair<XYZ, Link> kv in _links) { de.Add(kv.Key); vers.Add(kv.Value.other); }
+            }
         }
 
-        // Recalcule les colonnes à partir des échelles construites (EchelleMarqueur), toutes les 2 s.
-        static void Scan()
+        // Recalcule les colonnes à partir des échelles construites (EchelleMarqueur).
+        // 0.1.1 (rapport du 13/12 : le tas grossit d'environ 1 Go par segment d'échelle, freezes du ramasse-miettes) :
+        // balayage sans allocation (clés numériques au lieu de chaînes « x;z;mur », collections réutilisées, textes de
+        // diagnostic construits seulement quand l'état d'une colonne change), relancé quand une échelle change
+        // (Echelle.Version), toutes les 2 s tant qu'une colonne n'est pas reliée en entier (le mur se construit), sinon
+        // toutes les 10 s. Mesures (durée, mémoire) journalisées au-delà d'un seuil.
+        // Colonne incomplète (rapport du 13/12 : colonne x=528 z=602, échelles y140–149, « pas de sol au-dessus du mur »
+        // puis Bricktrons bloqués en hauteur) : lien PARTIEL entre le pied le plus bas trouvé et le dessus de mur le plus
+        // haut trouvé derrière un des segments, au lieu d'aucun lien.
+        static readonly Vector3[] Murs = { Vector3.left, Vector3.right, Vector3.forward, Vector3.back };
+        static readonly XYZ[] MursXYZ = { new XYZ(-1, 0, 0), new XYZ(1, 0, 0), new XYZ(0, 0, 1), new XYZ(0, 0, -1) };
+        static readonly List<XYZ> _echCases = new List<XYZ>();
+        static readonly List<int> _echMurs = new List<int>();
+        static readonly Dictionary<XYZ, int> _hauteurs = new Dictionary<XYZ, int>();
+        static readonly Dictionary<long, List<int>> _groupes = new Dictionary<long, List<int>>();
+        static readonly Dictionary<long, int> _premiere = new Dictionary<long, int>();   // colonne → indice de sa première échelle
+        static readonly Stack<List<int>> _reserveListes = new Stack<List<int>>();
+        static readonly Dictionary<XYZ, Link> _liensB = new Dictionary<XYZ, Link>();
+        static readonly Dictionary<XYZ, KeyValuePair<XYZ, XYZ>> _colsB = new Dictionary<XYZ, KeyValuePair<XYZ, XYZ>>();
+        static readonly HashSet<XYZ> _sale = new HashSet<XYZ>();
+        static readonly Dictionary<XYZ, int> _etatColonne = new Dictionary<XYZ, int>();   // pied de colonne → code d'état journalisé
+        static readonly List<XYZ> _etatVus = new List<XYZ>();
+        static readonly System.Diagnostics.Stopwatch _chrono = new System.Diagnostics.Stopwatch();
+        static int _versionVue = -1, _incompletes, _sansLien, _partielles;
+        static int _logEchelles = -1, _logCols = -1, _logPartielles = -1, _logSansLien = -1;
+        // suivi de la mise à jour des chemins par le jeu après un changement de liens
+        static float _saleAt = -1f, _saleMinute;
+        static long _saleMem;
+        static int _saleGc, _saleCompte;
+
+        static long Cle(int x, int z, int mur) { return ((long)(x & 0xFFFFFF) << 32) | ((long)(z & 0xFFFFFF) << 4) | (long)mur; }
+
+        static List<int> Liste()
         {
-            var ladders = new List<KeyValuePair<XYZ, Vector3>>();   // case du bas de chaque échelle, direction du mur
-            var heights = new Dictionary<XYZ, int>();                  // hauteur (2, ou 1 pour une demi-échelle)
+            if (_reserveListes.Count > 0) return _reserveListes.Pop();
+            return new List<int>(8);
+        }
+
+        static void ViderGroupes()
+        {
+            foreach (List<int> ys in _groupes.Values) { ys.Clear(); _reserveListes.Push(ys); }
+            _groupes.Clear();
+            _premiere.Clear();
+        }
+
+        // Seuils des mesures : plus de 20 ms ou plus de 4 Mo alloués. « detail » n'est construit qu'au-delà.
+        // Relecture 0.1.1 : un avertissement par minute au plus (les dépassements tus sont comptés dans le suivant).
+        static int _dernierAvert = int.MinValue, _avertsTus;
+        internal static bool Depasse(System.Diagnostics.Stopwatch c, long mem0, out string detail)
+        {
+            detail = null;
+            long ms = c.ElapsedMilliseconds;
+            long d = GC.GetTotalMemory(false) - mem0;
+            if (ms < 20 && d < 4L * 1024 * 1024) return false;
+            int t = Environment.TickCount;
+            if (_dernierAvert != int.MinValue && unchecked(t - _dernierAvert) < 60000) { _avertsTus++; return false; }
+            _dernierAvert = t;
+            detail = ms + " ms, mémoire " + (d >= 0 ? "+" : "") + (d / (1024 * 1024)) + " Mo" + (_avertsTus > 0 ? " (+" + _avertsTus + " dépassement(s) tus depuis la minute précédente)" : "");
+            _avertsTus = 0;
+            return true;
+        }
+
+        static void Scan(bool force)
+        {
+            if (!force && Echelle.Version == _versionVue) return;
+            _versionVue = Echelle.Version;
+            _chrono.Reset(); _chrono.Start();
+            long mem0 = GC.GetTotalMemory(false);
+            _echCases.Clear(); _echMurs.Clear(); _hauteurs.Clear();
             foreach (EchelleMarqueur m in Echelle.Markers)
             {
                 if (m == null || !m.isActiveAndEnabled) continue;
                 Transform t = m.transform;
                 Vector3 wd = t.TransformDirection(Vector3.left);  // le mur est du côté -x de l'objet
-                wd = Mathf.Abs(wd.x) >= Mathf.Abs(wd.z) ? new Vector3(Mathf.Sign(wd.x), 0, 0) : new Vector3(0, 0, Mathf.Sign(wd.z));
+                int mur = Mathf.Abs(wd.x) >= Mathf.Abs(wd.z) ? (wd.x < 0 ? 0 : 1) : (wd.z > 0 ? 2 : 3);
                 XYZ cell = XYZ.FromVector3(t.position + Vector3.up * 0.1f);
                 // le mur doit être plein : sinon on essaie les autres directions horizontales
-                if (!Voxel.IsFull(cell + V(wd)))
-                    foreach (Vector3 d in new[] { Vector3.left, Vector3.right, Vector3.forward, Vector3.back })
-                        if (Voxel.IsFull(cell + V(d))) { wd = d; break; }
-                ladders.Add(new KeyValuePair<XYZ, Vector3>(cell, wd));
-                heights[cell] = m.Half ? 1 : 2;
+                if (!Voxel.IsFull(cell + MursXYZ[mur]))
+                    for (int d = 0; d < 4; d++)
+                        if (Voxel.IsFull(cell + MursXYZ[d])) { mur = d; break; }
+                _echCases.Add(cell); _echMurs.Add(mur);
+                _hauteurs[cell] = m.Half ? 1 : 2;
             }
             // regroupement par colonne : même x, z, mur ; échelles empilées tous les 2 blocs
-            var newLinks = new Dictionary<XYZ, Link>();
-            var newCols = new Dictionary<XYZ, KeyValuePair<XYZ, XYZ>>();
-            var groups = new Dictionary<string, List<int>>();
-            foreach (var l in ladders)
+            ViderGroupes();
+            for (int i = 0; i < _echCases.Count; i++)
             {
-                string k = l.Key.x + ";" + l.Key.z + ";" + l.Value;
-                List<int> ys; if (!groups.TryGetValue(k, out ys)) { ys = new List<int>(); groups[k] = ys; }
-                ys.Add(l.Key.y);
+                XYZ c = _echCases[i];
+                long k = Cle(c.x, c.z, _echMurs[i]);
+                List<int> ys; if (!_groupes.TryGetValue(k, out ys)) { ys = Liste(); _groupes[k] = ys; _premiere[k] = i; }
+                ys.Add(c.y);
             }
-            int cols = 0;
-            foreach (var g in groups)
+            _liensB.Clear(); _colsB.Clear();
+            int cols = 0, incompletes = 0, sansLien = 0, partielles = 0;
+            _etatVus.Clear();
+            foreach (var g in _groupes)
             {
-                string[] p = g.Key.Split(';');
-                int x = int.Parse(p[0]), z = int.Parse(p[1]);
-                Vector3 wd = ladders.Find(l => l.Key.x == x && l.Key.z == z && (l.Key.x + ";" + l.Key.z + ";" + l.Value) == g.Key).Value;
-                XYZ w = new XYZ(Mathf.RoundToInt(wd.x), 0, Mathf.RoundToInt(wd.z));
-                List<int> ys = g.Value; ys.Sort();
+                int mur = (int)(g.Key & 0xF);
+                List<int> ys = g.Value;
+                XYZ premiere = _echCases[_premiere[g.Key]];
+                int x = premiere.x, z = premiere.z;
+                Vector3 wd = Murs[mur];
+                XYZ w = MursXYZ[mur];
+                ys.Sort();
                 int start = 0;
                 for (int i = 1; i <= ys.Count; i++)
                 {
-                    int hPrev = H(heights, x, ys[i - 1], z);
+                    int hPrev = H(_hauteurs, x, ys[i - 1], z);
                     if (i < ys.Count && ys[i] - ys[i - 1] <= hPrev) continue;
-                    XYZ bottom = new XYZ(x, ys[start], z), top = new XYZ(x, ys[i - 1] + hPrev - 1, z);
-                    int colFrom = ys[start], colTo = ys[i - 1] + hPrev - 1;
+                    int fin = i;          // segments [start, fin)
+                    int debut = start;
                     start = i;
-                    // pied : la case de l'échelle si elle est posée au sol, sinon la case praticable juste en dessous
-                    // (échelle accrochée un peu au-dessus du sol) ou juste devant
-                    XYZ foot = default(XYZ); bool hasFoot = false;
-                    // v0.25.1 : jamais dans une case de l'échelle (occupée) : devant l'échelle, ou sous une échelle suspendue
-                    for (int dy = 0; dy >= -4 && !hasFoot; dy--)
-                        foreach (XYZ c in dy == 0 ? new[] { bottom - w } : new[] { bottom + XYZ.up * dy, bottom - w + XYZ.up * dy })
+                    XYZ bottom = new XYZ(x, ys[debut], z), top = new XYZ(x, ys[fin - 1] + hPrev - 1, z);
+                    // pied : le plus bas trouvé, segment par segment en montant
+                    XYZ foot = default(XYZ); int segPied = -1;
+                    for (int j = debut; j < fin && segPied < 0; j++)
+                        if (Pied(new XYZ(x, ys[j], z), w, out foot)) segPied = j;
+                    // haut : le dessus de mur le plus haut trouvé derrière un segment, en descendant, au-dessus du pied
+                    XYZ topNode = default(XYZ); int segHaut = -1;
+                    if (segPied >= 0)
+                        for (int j = fin - 1; j >= segPied && segHaut < 0; j--)
                         {
-                            if (Usable(c)) { foot = c; hasFoot = true; break; }
+                            XYZ segTop = new XYZ(x, ys[j] + H(_hauteurs, x, ys[j], z) - 1, z);
+                            if (Sommet(segTop, w, out topNode) && topNode.y > foot.y + 1) segHaut = j;
                         }
-                    if (!hasFoot)
+                    int etat = segPied < 0 ? 2 : segHaut < 0 ? 3 : (segPied > debut || segHaut < fin - 1) ? 1 : 0;
+                    int code = etat * 1000003 ^ (top.y - bottom.y) * 7919 ^ (etat <= 1 ? foot.y * 131 ^ topNode.y : 0);
+                    _etatVus.Add(bottom);
+                    int ancien;
+                    if (!_etatColonne.TryGetValue(bottom, out ancien) || ancien != code)
                     {
-                        string why = "[Échelle] colonne " + bottom + "→" + top + " (mur " + w + ") : pas de case praticable au pied, pas de lien. " + Describe(bottom, w);
-                        if (_logged.Add(why)) Plugin.Log.LogInfo(why);
-                        continue;
+                        _etatColonne[bottom] = code;
+                        JournalColonne(etat, bottom, top, w, foot, topNode);
                     }
-                    XYZ topNode = default(XYZ); bool found = false;
-                    // v0.25.1 : la case la plus BASSE sur le dessus du mur, posée sur du plein (avant : la première trouvée,
-                    // qui pouvait flotter au-dessus du mur quand la colonne dépasse → chute à l'arrivée)
-                    for (int dy = -3; dy <= 3 && !found; dy++)
-                    {
-                        XYZ c = top + w + XYZ.up * dy;
-                        if (Voxel.IsFull(c) || !Voxel.IsFull(c - XYZ.up)) continue;
-                        if (Usable(c)) { topNode = c; found = true; }
-                    }
-                    if (!found)
-                    {
-                        string why = "[Échelle] colonne " + bottom + "→" + top + " (mur " + w + ") : pas de sol au-dessus du mur, pas de lien. Haut du mur (y-1… y+3) : " + Column(top + w);
-                        if (_logged.Add(why)) Plugin.Log.LogInfo(why);
-                        continue;
-                    }
-                    string ok = "[Échelle] colonne " + bottom + "→" + top + " (mur " + w + ") : pied " + foot + " relié à " + topNode + ".";
-                    if (_logged.Add(ok)) Plugin.Log.LogInfo(ok);
+                    if (etat >= 2) { sansLien++; incompletes++; continue; }
+                    if (etat == 1) { partielles++; incompletes++; }
                     int weight = 40 + 10 * (topNode.y - foot.y + 2);
-                    bottom = foot;
-                    for (int cy = colFrom; cy <= colTo; cy++) newCols[new XYZ(x, cy, z)] = new KeyValuePair<XYZ, XYZ>(foot, topNode);
-                    newLinks[bottom] = new Link { other = topNode, weight = weight, wallDir = wd, climbX = x, climbZ = z };
-                    newLinks[topNode] = new Link { other = bottom, weight = weight + 60, wallDir = wd, climbX = x, climbZ = z };
+                    int colFrom = ys[segPied], colTo = ys[segHaut] + H(_hauteurs, x, ys[segHaut], z) - 1;
+                    for (int cy = colFrom; cy <= colTo; cy++) _colsB[new XYZ(x, cy, z)] = new KeyValuePair<XYZ, XYZ>(foot, topNode);
+                    Link ab, ba;
+                    // liens inchangés : mêmes objets (rien d'alloué)
+                    if (!_links.TryGetValue(foot, out ab) || !(ab.other == topNode) || ab.climbX != x || ab.climbZ != z)
+                        ab = new Link { other = topNode, weight = weight, wallDir = wd, climbX = x, climbZ = z };
+                    if (!_links.TryGetValue(topNode, out ba) || !(ba.other == foot) || ba.climbX != x || ba.climbZ != z)
+                        ba = new Link { other = foot, weight = weight + 60, wallDir = wd, climbX = x, climbZ = z };
+                    _liensB[foot] = ab;
+                    _liensB[topNode] = ba;
                     cols++;
                 }
             }
-            _cols = newCols;
-            if (Same(newLinks, _links)) return;
-            var dirty = new HashSet<XYZ>();
-            foreach (XYZ k in _links.Keys) dirty.Add(k);
-            foreach (XYZ k in newLinks.Keys) dirty.Add(k);
-            _links = newLinks;
-            _columns = cols;
-            LiensChemin.MarquerSale(dirty);
-            Plugin.Log.LogInfo("[Échelle] " + cols + " colonne(s) d'échelles utilisable(s) (" + ladders.Count + " échelle(s) construite(s)).");
+            // états des colonnes disparues : oubliés (la colonne sera rejournalisée si elle revient)
+            if (_etatColonne.Count > _etatVus.Count)
+            {
+                _sale.Clear();
+                foreach (XYZ k in _etatColonne.Keys) _sale.Add(k);
+                for (int i = 0; i < _etatVus.Count; i++) _sale.Remove(_etatVus[i]);
+                foreach (XYZ k in _sale) _etatColonne.Remove(k);
+                _sale.Clear();
+            }
+            _incompletes = incompletes; _sansLien = sansLien; _partielles = partielles;
+            // les lecteurs (chemins du jeu) voient toujours un dictionnaire complet : nouvelle copie seulement si changement
+            if (!SameCols(_colsB, _cols)) _cols = new Dictionary<XYZ, KeyValuePair<XYZ, XYZ>>(_colsB);
+            bool change = !Same(_liensB, _links);
+            if (change)
+            {
+                _sale.Clear();
+                foreach (XYZ k in _links.Keys) _sale.Add(k);
+                foreach (XYZ k in _liensB.Keys) _sale.Add(k);
+                _links = new Dictionary<XYZ, Link>(_liensB);
+                _columns = cols;
+                _chrono.Stop();
+                MarquerSaleMesure();
+                _chrono.Start();
+            }
+            if (change || _logEchelles != _echCases.Count || _logCols != cols || _logPartielles != partielles || _logSansLien != sansLien)
+            {
+                _logEchelles = _echCases.Count; _logCols = cols; _logPartielles = partielles; _logSansLien = sansLien;
+                Plugin.Log.LogInfo("[Échelle] " + cols + " colonne(s) d'échelles reliée(s), dont " + partielles + " en partie, "
+                    + sansLien + " sans lien (" + _echCases.Count + " échelle(s) construite(s))" + (change ? ", chemins mis à jour." : "."));
+            }
+            _chrono.Stop();
+            string mesure;
+            if (Depasse(_chrono, mem0, out mesure))
+                Plugin.Log.LogWarning("[Échelle] mesure : balayage des colonnes " + mesure + " (" + _echCases.Count + " échelle(s)).");
+        }
+
+        // Marque les cases des liens changés « à refaire » et suit ce que la reconstruction des chemins par le jeu coûte
+        // (mémoire 3 s plus tard), pour savoir si la croissance du tas vient de là. Avertit si les liens changent sans cesse.
+        static void MarquerSaleMesure()
+        {
+            var c = System.Diagnostics.Stopwatch.StartNew();
+            long mem0 = GC.GetTotalMemory(false);
+            LiensChemin.MarquerSale(_sale);
+            int n = _sale.Count;
+            _sale.Clear();
+            c.Stop();
+            string mesure;
+            if (Depasse(c, mem0, out mesure))
+                Plugin.Log.LogWarning("[Échelle] mesure : marquage de " + n + " case(s) à refaire " + mesure + ".");
+            float now = Time.realtimeSinceStartup;
+            if (_saleAt < 0f) { _saleAt = now; _saleMem = GC.GetTotalMemory(false); _saleGc = GC.CollectionCount(0); }
+            if (now - _saleMinute > 60f) { _saleMinute = now; _saleCompte = 0; }
+            if (++_saleCompte == 4)
+                Plugin.Log.LogWarning("[Échelle] les liens d'échelle ont changé 4 fois en moins d'une minute : colonnes instables, chaque changement fait reconstruire les chemins par le jeu.");
+        }
+
+        static void SuiviSale()
+        {
+            if (_saleAt < 0f || Time.realtimeSinceStartup - _saleAt < 3f) return;
+            long d = GC.GetTotalMemory(false) - _saleMem;
+            int gc = GC.CollectionCount(0) - _saleGc;
+            _saleAt = -1f;
+            if (d >= 16L * 1024 * 1024 || gc > 0)
+                Plugin.Log.LogInfo("[Échelle] mesure : 3 s après la mise à jour des chemins, mémoire " + (d >= 0 ? "+" : "") + (d / (1024 * 1024))
+                    + " Mo, " + gc + " passage(s) du ramasse-miettes.");
+        }
+
+        // pied : jamais dans une case de l'échelle (occupée) : devant l'échelle, ou sous une échelle suspendue (4 cases)
+        static bool Pied(XYZ bottom, XYZ w, out XYZ foot)
+        {
+            foot = bottom - w;
+            if (Usable(foot)) return true;
+            for (int dy = -1; dy >= -4; dy--)
+            {
+                foot = bottom + XYZ.up * dy; if (Usable(foot)) return true;
+                foot = bottom - w + XYZ.up * dy; if (Usable(foot)) return true;
+            }
+            foot = default(XYZ);
+            return false;
+        }
+
+        // haut : la case la plus BASSE sur le dessus du mur, posée sur du plein, autour du haut du segment (y-3… y+3)
+        static bool Sommet(XYZ top, XYZ w, out XYZ node)
+        {
+            for (int dy = -3; dy <= 3; dy++)
+            {
+                node = top + w + XYZ.up * dy;
+                if (Voxel.IsFull(node) || !Voxel.IsFull(node - XYZ.up)) continue;
+                if (Usable(node)) return true;
+            }
+            node = default(XYZ);
+            return false;
+        }
+
+        // une ligne par changement d'état d'une colonne (textes construits ici seulement)
+        static void JournalColonne(int etat, XYZ bottom, XYZ top, XYZ w, XYZ foot, XYZ topNode)
+        {
+            string col = "[Échelle] colonne " + bottom + "→" + top + " (mur " + w + ") : ";
+            if (etat == 0) Plugin.Log.LogInfo(col + "pied " + foot + " relié à " + topNode + ".");
+            else if (etat == 1)
+                Plugin.Log.LogInfo(col + "reliée EN PARTIE, pied " + foot + " → " + topNode + " (le reste de la colonne n'a pas de pied ou pas de dessus de mur praticable). Haut du mur derrière le sommet (y-1… y+3) : " + Column(top + w));
+            else if (etat == 2)
+                Plugin.Log.LogInfo(col + "pas de case praticable au pied, pas de lien. " + Describe(bottom, w) + " Refus : devant " + (bottom - w) + " " + (Refus(bottom - w) ?? "?")
+                    + ", dessous " + (bottom - XYZ.up) + " " + (Refus(bottom - XYZ.up) ?? "?") + ".");
+            else
+            {
+                // 0.1.1 (journal du 13/12 : colonne 528,140,602, « PPPPP ») : mur plein de y-1 à y+3 derrière le haut de
+                // l'échelle : le mur dépasse l'échelle d'au moins 3 blocs, il n'y a pas de dessus où sortir. On le dit au joueur.
+                string haut = Column(top + w);
+                string conseil = haut == "PPPPP" ? " Le mur dépasse le haut de l'échelle d'au moins 3 blocs : allonger l'échelle jusqu'au sommet du mur (ou dégager une case libre posée sur du plein derrière son dernier barreau)."
+                    : " Il faut, derrière le haut de l'échelle (3 blocs plus bas à 3 blocs plus haut), une case libre posée sur du plein.";
+                Plugin.Log.LogInfo(col + "pas de sol au-dessus du mur, pas de lien (aucun segment n'a de dessus de mur praticable au-dessus du pied " + foot
+                    + "). Haut du mur (y-1… y+3) : " + haut + ", derrière le sommet " + (top + w) + " : " + (Refus(top + w) ?? "praticable") + "." + conseil);
+            }
         }
 
         // diagnostic : contenu des cases autour du pied (P = plein, N = nœud de chemin, . = vide)
@@ -343,25 +523,53 @@ namespace CastleStoryRework.Logistique
             return sb.ToString();
         }
 
-        // case praticable : nœud de chemin, sol plein dessous, sans obstacle
-        static bool Usable(XYZ c)
+        static readonly Func<IVolume, bool> _bloque = Bloque;
+        static bool Bloque(IVolume v)
         {
-            WalkablePathNode n = PathNodeRegistry.At(c);
-            if (n == null || n.IsEmpty || Voxel.IsFull(c) || !Voxel.IsFull(c - XYZ.up)) return false;
-            TerrainPathNode tn = n as TerrainPathNode;
-            try { if (tn != null && tn.ObstacleCount > 0) return false; } catch { }
-            return true;
+            try { return v.PassThrough == null || !v.PassThrough.CanPassThrough(null); } catch { return true; }
+        }
+
+        // case praticable : nœud de chemin, sol plein dessous, sans obstacle fixe
+        static bool Usable(XYZ c) { return Refus(c) == null; }
+
+        // 0.1.1 : raison du refus d'une case (null = praticable), pour le diagnostic des colonnes sans lien. Textes constants.
+        static string Refus(XYZ c)
+        {
+            WalkablePathNode n = null;
+            try { n = PathNodeRegistry.At(c); } catch { return "registre des chemins illisible"; }
+            if (Voxel.IsFull(c)) return "case pleine";
+            if (!Voxel.IsFull(c - XYZ.up)) return "pas de sol plein dessous";
+            if (n == null) return "pas de nœud de chemin";
+            if (n.IsEmpty) return "nœud de chemin vide";
+            // 0.1.1 (journal du 13/12 : colonne 545,139,599 reliée puis déliée 72 fois) : TerrainPathNode.ObstacleCount compte
+            // aussi les Bricktrons de passage (présences) : celui qui arrive en haut de l'échelle coupait le lien, qui revenait
+            // à son départ. Seuls les obstacles fixes comptent : volumes « obstacle » (bâtiments, objets posés) et nature.
+            // Relecture : comme le jeu (BuildGoalFinder.PresenceTest), un volume traversable (porte ouverte, tas) ne bloque
+            // pas : une porte derrière le haut de l'échelle ne coupe plus le lien. Aucun personnage ici : test sans source
+            // (null) ; un volume dont le test échoue compte comme obstacle.
+            try { if (VolumeRegistry.HasVolumesWithPropertyAt(c, VProperty.obstacle, _bloque)) return "obstacle sur la case"; } catch { }
+            try { if (Brix.Engine.Nature.NatureRegistry.HasNatureBlockerAt(c)) return "arbre ou rocher sur la case"; } catch { }
+            return null;
         }
 
         static int H(Dictionary<XYZ, int> h, int x, int y, int z) { int v; return h.TryGetValue(new XYZ(x, y, z), out v) ? v : 2; }
 
-        static XYZ V(Vector3 d) { return new XYZ(Mathf.RoundToInt(d.x), 0, Mathf.RoundToInt(d.z)); }
-        static readonly HashSet<string> _logged = new HashSet<string>();
 
         static bool Same(Dictionary<XYZ, Link> a, Dictionary<XYZ, Link> b)
         {
             if (a.Count != b.Count) return false;
-            foreach (var kv in a) { Link o; if (!b.TryGetValue(kv.Key, out o) || !(o.other == kv.Value.other)) return false; }
+            foreach (var kv in a) { Link o; if (!b.TryGetValue(kv.Key, out o) || !(o.other == kv.Value.other) || o.climbX != kv.Value.climbX || o.climbZ != kv.Value.climbZ) return false; }
+            return true;
+        }
+
+        static bool SameCols(Dictionary<XYZ, KeyValuePair<XYZ, XYZ>> a, Dictionary<XYZ, KeyValuePair<XYZ, XYZ>> b)
+        {
+            if (a.Count != b.Count) return false;
+            foreach (var kv in a)
+            {
+                KeyValuePair<XYZ, XYZ> o;
+                if (!b.TryGetValue(kv.Key, out o) || !(o.Key == kv.Value.Key) || !(o.Value == kv.Value.Value)) return false;
+            }
             return true;
         }
 
@@ -379,7 +587,16 @@ namespace CastleStoryRework.Logistique
             DemolishLadders();
             if (!Plugin.LadderEnabled.Value) return;
             ReportTick();
-            if (Time.realtimeSinceStartup >= _nextScan) { _nextScan = Time.realtimeSinceStartup + 2f; try { Scan(); } catch (Exception e) { Plugin.Log.LogWarning("[Échelle] colonnes : " + e.Message); } }
+            SuiviSale();
+            if (Time.realtimeSinceStartup >= _nextScan)
+            {
+                // tous les 2 s si une échelle a changé ou si une colonne n'est pas reliée en entier, sinon toutes les 10 s
+                float now = Time.realtimeSinceStartup;
+                bool force = _incompletes > 0 || now - _dernierComplet >= 10f;
+                _nextScan = now + 2f;
+                try { Scan(force); if (force) _dernierComplet = now; }
+                catch (Exception e) { Plugin.Log.LogWarning("[Échelle] colonnes : " + e.Message); }
+            }
         }
 
         // objet porté (les objets tenus en main s'appellent « Held… » dans le jeu)
@@ -403,9 +620,7 @@ namespace CastleStoryRework.Logistique
                 Transform t = ((Component)(object)l).transform;
                 Vector3 from = t.position;
                 XYZ occ = XYZ.FromVector3(from + Vector3.up * 0.1f);
-                object nx = Traverse.Create(l).Property("PositionNext").GetValue();
-                if (!(nx is XYZ)) return false;
-                XYZ next = (XYZ)nx;
+                XYZ next = l.PositionNext;   // 0.1.1 : accès direct (avant : Traverse, alloué à chaque appel)
                 Link link;
                 XYZ start = occ;
                 if (!_links.TryGetValue(occ, out link) || !(next == link.other))

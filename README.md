@@ -3,7 +3,7 @@
 **English** · [Français](README.fr.md)
 
 <!-- versions:debut -->
-[![IA 0.41.0](https://img.shields.io/badge/IA-0.41.0-2f6fb3)](VERSIONS.md#ia) [![Logistique 0.1.0](https://img.shields.io/badge/Logistique-0.1.0-a0703c)](VERSIONS.md#logistique) [![Magique 0.1.0](https://img.shields.io/badge/Magique-0.1.0-7b3fb3)](VERSIONS.md#magique) [![Perf 0.9.0](https://img.shields.io/badge/Perf-0.9.0-2e8b57)](VERSIONS.md#perf) [![Diag 0.14.0](https://img.shields.io/badge/Diag-0.14.0-6c757d)](VERSIONS.md#diag)
+[![IA 0.41.1](https://img.shields.io/badge/IA-0.41.1-2f6fb3)](VERSIONS.md#ia) [![Logistique 0.1.1](https://img.shields.io/badge/Logistique-0.1.1-a0703c)](VERSIONS.md#logistique) [![Magique 0.1.1](https://img.shields.io/badge/Magique-0.1.1-7b3fb3)](VERSIONS.md#magique) [![Perf 0.9.1](https://img.shields.io/badge/Perf-0.9.1-2e8b57)](VERSIONS.md#perf) [![Diag 0.14.1](https://img.shields.io/badge/Diag-0.14.1-6c757d)](VERSIONS.md#diag)
 <!-- versions:fin -->
 
 **Mods to bring Castle Story back to life**: smarter Bricktrons, a smoother game, new content.
@@ -37,6 +37,11 @@ are welcome.
 | <img src="mods/AI/publication/icon.png" width="64"> | **[AI](mods/AI/publication/README.md)** | All players | Bricktrons that get back to work, tasks chosen by distance and access, priorities ×10, stuck Bricktrons detected (F7), speeds up to ×4. Base of the two content mods below. |
 | <img src="mods/Logistique/publication/icon.png" width="64"> | **[Logistique](mods/Logistique/publication/README.md)** | All players (requires AI) | New content: **ladders** and half-ladders you can climb while carrying, **wheelbarrows** and their shelter. |
 | <img src="mods/Magique/publication/icon.png" width="64"> | **[Magique](mods/Magique/publication/README.md)** | All players (requires AI) | New content: **blue crystals**, **magic furnace**, **teleportation portals**, glowing pallets. |
+| ![Coming soon](https://img.shields.io/badge/-Coming%20soon-e0a800) | **Logistique: wheelbarrow orders** | All players (requires AI) | Planned: a right-click wheel for the wheelbarrow with three orders: **wait until it is full before emptying**, **leave it here** and **empty it now**. Not available yet. |
+| ![Coming soon](https://img.shields.io/badge/-Coming%20soon-e0a800) | **Météo** (weather) | All players (requires AI) | Planned: **rain**, **thunderstorms**, **snow** on winter maps and **morning mist**, layered on the game's day/night cycle, with the game's own wind sound strengthened during storms. Not available yet ([design](docs/design/meteo.md)). |
+| ![Coming soon](https://img.shields.io/badge/-Coming%20soon-e0a800) | **Agriculture** (farming) | All players (requires AI) | Planned: **fields** and **crops** that grow in stages, sown and harvested by the Bricktrons, with growth affected by the weather. Not available yet. |
+| ![Coming soon](https://img.shields.io/badge/-Coming%20soon-e0a800) | **Enemies** | All players (requires AI) | Planned: new enemies, including **flying monsters** that attack from the air. Not available yet. |
+| ![Coming soon](https://img.shields.io/badge/-Coming%20soon-e0a800) | **Rival** | All players (requires AI) | Planned: a new game mode against a **rival Bricktron faction run by the AI**, which grows its base like you do; destroy its crystal before it destroys yours. Not available yet. |
 | <img src="mods/Perf/publication/icon.png" width="64"> | **[Perf](mods/Perf/publication/README.md)** | All players | Fewer freezes and faster loading, without changing gameplay: better Lua memory management, GameAnalytics statistics turned off. |
 | <img src="mods/Diag/publication/icon.png" width="64"> | **[Diag](mods/Diag/publication/README.md)** | To help hunt down a bug | Measures freezes and memory (F10, F11, F8). Install it only for the duration of an investigation. |
 

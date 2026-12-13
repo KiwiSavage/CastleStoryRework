@@ -11,9 +11,15 @@ namespace CastleStoryRework.Magique
         {
             // v0.30.4 : dessinées (la copie teintée des icônes du jeu donnait une image vide)
             // v0.32.1 : d'abord à partir des icônes du jeu (même style peint), sinon dessinées
-            Icones.Enregistrer("fournaise", () => Badge(Icones.FromGame("_Furnace", WarmToBlue), 0.42f) ?? Icones.Draw("CsrFournaiseIcon", FurnacePx));
+            // Magique 0.1.1 : l'icône suit l'apparence figée de la session (autel de cristal / arche de pierre) ; ancienne
+            // apparence → ancienne icône (fournaise teintée, arche en bois)
+            Icones.Enregistrer("fournaise", () => FournaiseAutel.Actif
+                ? Journal(Icones.Draw("CsrAutelIcon", AutelPx), "autel de cristal (fournaise magique)")
+                : Badge(Icones.FromGame("_Furnace", WarmToBlue), 0.42f) ?? Icones.Draw("CsrFournaiseIcon", FurnacePx));
             Icones.Enregistrer("purifie", () => Icones.FromGame("_Raw_Blue_Crystal", Purify, Sparkles) ?? Icones.Draw("CsrPurifieIcon", CrystalPx));
-            Icones.Enregistrer("portail", () => Badge(Portal(), 0.38f) ?? Portal());   // v0.33.1 : arche dessinée + petit cristal
+            Icones.Enregistrer("portail", () => PortailArche.Construite
+                ? Journal(Icones.Draw("CsrArchePierreIcon", ArchePierrePx), "arche de pierre (portail)")
+                : Badge(Portal(), 0.38f) ?? Portal());   // v0.33.1 : arche dessinée + petit cristal
         }
 
         // feu orangé → feu bleu ; la pierre (couleurs neutres) et le contour sombre ne changent pas
@@ -102,6 +108,71 @@ namespace CastleStoryRework.Magique
                     px[i] = Color.Lerp(px[i], new Color(c.r, c.g, c.b, 1f), c.a);
                 }
             return Icones.Make("CsrPortailIcon", px, w, h);
+        }
+
+        static Sprite Journal(Sprite s, string quoi)
+        {
+            Plugin.Log.LogInfo("[Icônes] menu de construction : icône dessinée « " + quoi + " »" + (s == null ? " ratée." : "."));
+            return s;
+        }
+
+        // pierre grise du jeu (dégradé vertical, joints sombres)
+        static Color32 PierrePx(float x, float y, float haut, float bas, bool joints)
+        {
+            float t = Mathf.Clamp01((y - haut) / Mathf.Max(1f, bas - haut));
+            float v = 0.70f - 0.22f * t + 0.05f * Mathf.Sin(x * 0.9f) * Mathf.Cos(y * 0.7f);
+            if (joints && (Mathf.Repeat(y - haut, 8f) < 1.1f || Mathf.Repeat(x + (Mathf.Floor((y - haut) / 8f) % 2f) * 5f, 10f) < 1.1f)) v *= 0.62f;
+            return Icones.C(v, v + 0.01f, v + 0.04f);
+        }
+
+        // cristal bleu taillé (losange allongé), facette claire à gauche, centre (cx, cy), demi-largeur r, demi-hauteur hh
+        static bool CristalBleu(float x, float y, float cx, float cy, float r, float hh, out Color32 c)
+        {
+            float dx = x - cx, dy = y - cy;
+            c = new Color32(0, 0, 0, 0);
+            if (Mathf.Abs(dx) / r + Mathf.Abs(dy) / hh > 1f) return false;
+            float l = dx < -r * 0.15f ? 1f : dx < r * 0.25f ? 0.85f : 0.62f;
+            c = Icones.C(0.35f * l + 0.1f, 0.68f * l + 0.1f, 1f * l, 1f);
+            return true;
+        }
+
+        // autel de cristal (fournaise magique, apparence 0.1.0+) : dalle et socle de pierre grise, deux piliers de cristal
+        // aux bords, gros cristal bleu qui flotte au-dessus avec un halo
+        static Color32 AutelPx(float x, float y)
+        {
+            Color32 c;
+            if (CristalBleu(x, y, 32f, 20f, 9f, 15f, out c)) return c;                        // cristal flottant
+            if (CristalBleu(x, y, 13f, 36f, 4f, 9f, out c) || CristalBleu(x, y, 51f, 36f, 4f, 9f, out c)) return c;   // piliers
+            float dx = Mathf.Abs(x - 32f);
+            if (y >= 52f && y <= 60f && dx <= 28f) return PierrePx(x, y, 52f, 60f, false);     // dalle
+            if (y >= 42f && y < 52f && dx <= 22f - (52f - y) * 0.3f) return PierrePx(x, y, 42f, 52f, true);   // socle
+            if (y >= 40f && y < 42f && dx <= 21f) return Icones.C(0.78f, 0.79f, 0.83f);     // rebord éclairé
+            float d = Mathf.Sqrt((x - 32f) * (x - 32f) + (y - 20f) * (y - 20f) * 0.6f);       // halo
+            if (d < 17f && y < 40f) return Icones.C(0.55f, 0.82f, 1f, 0.5f * (1f - d / 17f));
+            return new Color32(0, 0, 0, 0);
+        }
+
+        // arche de pierre (portail, apparence 0.1.0+) : montants et voûte en pierre grise, cristaux bleus sur la voûte,
+        // voile bleu dans l'ouverture, petite marche en bas
+        static Color32 ArchePierrePx(float x, float y)
+        {
+            float dx = x - 32f, dy = y - 22f;
+            bool ext = (y >= 22f ? Mathf.Abs(dx) <= 22f : dx * dx + dy * dy <= 22f * 22f) && y >= 0f && y <= 57f;
+            bool inte = (y >= 22f ? Mathf.Abs(dx) <= 13f : dx * dx + dy * dy <= 13f * 13f) && y <= 57f;
+            Color32 c;
+            if (CristalBleu(x, y, 32f, 4f, 4f, 5f, out c)) return c;                                    // cristal de clé
+            if (CristalBleu(x, y, 15f, 10f, 3f, 4f, out c) || CristalBleu(x, y, 49f, 10f, 3f, 4f, out c)) return c;
+            if (y > 56f && y <= 61f && Mathf.Abs(dx) <= 26f) return PierrePx(x, y, 56f, 61f, false);   // marche
+            if (inte)
+            {
+                float rx = dx / 13f, ry = (y - 34f) / 24f;
+                float d = Mathf.Clamp01(Mathf.Sqrt(rx * rx + ry * ry));
+                float sw = 0.5f + 0.5f * Mathf.Sin((Mathf.Atan2(ry, rx) + d * 4f) * 3f);
+                float k = (1f - d) * 0.75f + sw * 0.15f;
+                return Icones.C((40f + 150f * k) / 255f, (90f + 140f * k) / 255f, Mathf.Min(1f, (170f + 85f * k) / 255f));
+            }
+            if (ext) return PierrePx(x, y, 0f, 57f, true);
+            return new Color32(0, 0, 0, 0);
         }
 
         // fournaise de pierre arrondie, bouche éclairée en bleu, cristal au sommet

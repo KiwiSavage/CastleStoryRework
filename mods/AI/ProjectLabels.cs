@@ -41,6 +41,13 @@ namespace CastleStoryRework.AI
             catch (Exception e) { Plugin.Log.LogWarning("[Noms] enregistrement Lua : " + e.Message); }
         }
 
+        // 0.41.1 : tampons réutilisés (Menu_TaskList rappelle ce résumé à chaque changement du nombre de tâches)
+        static readonly Dictionary<string, int> _counts = new Dictionary<string, int>();
+        static readonly Dictionary<string, Factory.AssetKey> _keys = new Dictionary<string, Factory.AssetKey>();
+        static readonly List<KeyValuePair<string, int>> _list = new List<KeyValuePair<string, int>>();
+        static readonly Comparison<KeyValuePair<string, int>> _ordre =
+            (a, b) => b.Value != a.Value ? b.Value.CompareTo(a.Value) : string.CompareOrdinal(a.Key, b.Key);
+
         static DynValue Summary(ScriptExecutionContext ctx, CallbackArguments args)
         {
             Script s = ctx.OwnerScript;
@@ -54,8 +61,8 @@ namespace CastleStoryRework.AI
                 BuildGoalProvider provider = project.GetComponent<BuildGoalProvider>();
                 if (provider == null || provider.TrackedBlueprints == null) return result;
 
-                var counts = new Dictionary<string, int>();
-                var keys = new Dictionary<string, Factory.AssetKey>();
+                var counts = _counts; counts.Clear();
+                var keys = _keys; keys.Clear();
                 foreach (var bp in provider.TrackedBlueprints)
                 {
                     if (bp == null) continue;
@@ -67,8 +74,9 @@ namespace CastleStoryRework.AI
                     int c; counts.TryGetValue(n, out c); counts[n] = c + 1;
                     keys[n] = k;
                 }
-                var list = new List<KeyValuePair<string, int>>(counts);
-                list.Sort((a, b) => b.Value != a.Value ? b.Value.CompareTo(a.Value) : string.CompareOrdinal(a.Key, b.Key));
+                var list = _list; list.Clear();
+                foreach (var kv in counts) list.Add(kv);
+                list.Sort(_ordre);
                 foreach (var kv in list)
                 {
                     DynValue e = DynValue.NewTable(s);
@@ -80,6 +88,27 @@ namespace CastleStoryRework.AI
             }
             catch (Exception e) { Plugin.Log.LogWarning("[Noms] résumé : " + e.Message); }
             return result;
+        }
+
+        // 0.41.1 (retour partie 2) : Project.GetGoalCount (jeu) lève NullReferenceException quand le chantier passé
+        // par Lua n'existe plus côté C# (chantier sélectionné puis supprimé : chantier vide retiré, plan de portail
+        // transformé…) ; Data_Project:GetSelectedGoalCount l'appelle sans pcall au survol des boutons d'objectifs.
+        // Finaliseur : l'exception devient « 0 objectif », journalisée 5 fois au plus.
+        static int _goalNre;
+        public static Exception GetGoalCountFinalizer(Exception __exception, CallbackArguments args, ref DynValue __result)
+        {
+            if (__exception == null) return null;
+            if (!(__exception is NullReferenceException) && !(__exception is UnityEngine.MissingReferenceException)) return __exception;   // objet Unity détruit : même traitement
+            __result = DynValue.NewNumber(0);
+            if (_goalNre < 5)
+            {
+                _goalNre++;
+                string arg = "?";
+                try { arg = args.Count < 1 ? "aucun argument" : args[0].Type + " " + args[0].ToPrintString(); } catch { }
+                Plugin.Log.LogWarning("[Noms] Project.GetGoalCount sur un chantier disparu (" + arg + ") : 0 renvoyé au lieu de l'erreur"
+                    + (_goalNre == 5 ? " (dernier message)." : "."));
+            }
+            return null;
         }
     }
 }
