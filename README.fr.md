@@ -48,9 +48,10 @@ réglages (F1 en jeu) et sa compatibilité (multijoueur, sauvegardes).
 
 ## Installer
 
-> **État : en préparation de la première version publique.** Les paquets ne sont pas encore en ligne.
+> **Disponibles** sur [Thunderstore](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_AI/), [Nexus Mods](https://www.nexusmods.com/castlestory/mods/5) et la page [Releases](../../releases) :
+> IA ([Nexus](https://www.nexusmods.com/castlestory/mods/5)), Logistique ([Nexus](https://www.nexusmods.com/castlestory/mods/6)), Magique ([Nexus](https://www.nexusmods.com/castlestory/mods/7)),
+> Perf ([Nexus](https://www.nexusmods.com/castlestory/mods/8)), Diag ([Nexus](https://www.nexusmods.com/castlestory/mods/9)).
 
-Quand ils le seront :
 - **Avec un gestionnaire de mods** (le plus simple) : [r2modman](https://thunderstore.io/c/castle-story/p/ebkr/r2modman/)
   ou [Gale](https://thunderstore.io/c/castle-story/p/Kesomannen/GaleModManager/), communauté *Castle Story* sur
   Thunderstore, puis installer *CastleStoryRework_AI*, *_Logistique*, *_Magique*, *_Perf* ou *_Diag*. BepInEx (et l'IA pour
