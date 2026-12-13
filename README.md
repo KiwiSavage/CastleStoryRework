@@ -51,9 +51,10 @@ then French) with its features, its settings (F1 in game) and its compatibility 
 
 ## Installing
 
-> **Status: preparing the first public release.** The packages are not online yet.
+> **Available** on [Thunderstore](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_AI/), [Nexus Mods](https://www.nexusmods.com/castlestory/mods/5) and the [Releases](../../releases) page:
+> AI ([Nexus](https://www.nexusmods.com/castlestory/mods/5)), Logistique ([Nexus](https://www.nexusmods.com/castlestory/mods/6)), Magique ([Nexus](https://www.nexusmods.com/castlestory/mods/7)),
+> Perf ([Nexus](https://www.nexusmods.com/castlestory/mods/8)), Diag ([Nexus](https://www.nexusmods.com/castlestory/mods/9)).
 
-Once they are:
 - **With a mod manager** (the easiest): [r2modman](https://thunderstore.io/c/castle-story/p/ebkr/r2modman/)
   or [Gale](https://thunderstore.io/c/castle-story/p/Kesomannen/GaleModManager/), *Castle Story* community on
   Thunderstore, then install *CastleStoryRework_AI*, *_Logistique*, *_Magique*, *_Perf* or *_Diag*. BepInEx (and AI for
