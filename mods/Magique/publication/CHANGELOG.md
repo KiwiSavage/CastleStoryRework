@@ -3,6 +3,23 @@
 Player-facing summary. Full technical log: `docs/CHANGELOG.md` in the GitHub repository.
 Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans le dépôt GitHub.
 
+## 0.2.0
+### Added / Ajouté
+- Finished purified crystals waiting to be carried away now sit on the magic altar, for every player.
+  Les cristaux purifiés terminés, en attente d'être emportés, sont maintenant posés sur l'autel magique, chez tous les joueurs.
+- A Bricktron going through a portal stops in front of the veil while fireflies are drawn in, then teleports (0.6 s,
+  setting *PortailDelaiPassage*, 0 = instant as before).
+  Un Bricktron qui passe un portail s'arrête devant le voile pendant l'aspiration des lucioles, puis il est téléporté
+  (0,6 s, réglage *PortailDelaiPassage*, 0 = immédiat comme avant).
+### Changed / Modifié
+- Portal fireflies and spawn sound are now seen and heard by every player, not only the host.
+  Les lucioles et le son de passage des portails sont maintenant vus et entendus par tous les joueurs, pas seulement l'hôte.
+### Fixed / Corrigé
+- Portal fireflies no longer leave a trail.
+  Les lucioles des portails ne laissent plus de traînée.
+- A harmless warning about a missing network type no longer appears in the log at startup.
+  Un avertissement sans gravité sur un type réseau introuvable n'apparaît plus dans le journal au lancement.
+
 ## 0.1.1
 ### Added / Ajouté
 - The magic furnace is now a stone altar with a floating crystal; raw crystals appear on it while purifying.

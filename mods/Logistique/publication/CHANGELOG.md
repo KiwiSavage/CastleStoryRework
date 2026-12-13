@@ -3,6 +3,28 @@
 Player-facing summary. Full technical log: `docs/CHANGELOG.md` in the GitHub repository.
 Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans le dépôt GitHub.
 
+## 0.1.2
+### Added / Ajouté
+- Wheelbarrow wheel orders: Wait until full / Empty when idle, Leave here, Empty (host only; the mode is not saved).
+  Ordres de roue de la brouette : Attendre qu'elle soit pleine / Vider dès que possible, Laisser ici, Vider (hôte
+  seulement ; le mode n'est pas sauvegardé).
+- Multiplayer: the host only sends wheelbarrow positions to players who have the plugin, and warns about the others.
+  Multijoueur : l'hôte n'envoie les positions des brouettes qu'aux joueurs qui ont le plugin et signale les autres.
+### Changed / Modifié
+- Requires AI 0.41.2. / Nécessite l'IA 0.41.2.
+- Wheelbarrow unloading is visible: small loads (4 items), round trips to the storage. / Le déchargement de la brouette
+  se voit : petites charges (4 objets), allers-retours jusqu'au stockage.
+- Ladder columns can be built from the ground up to 24 blocks high. / Les colonnes d'échelles se construisent depuis le
+  sol jusqu'à 24 blocs de haut.
+### Fixed / Corrigé
+- Only free workers push wheelbarrows; a player order makes the Bricktron drop it. / Seuls les ouvriers libres poussent
+  une brouette ; un ordre du joueur la lui fait poser.
+- Wheelbarrow building sites get their cost right and are finished. / Les chantiers de brouette ont le bon coût et sont terminés.
+- Fewer wheelbarrows on stairs; walking past stairs no longer makes a worker drop it. / Moins de brouettes dans les
+  escaliers ; longer un escalier ne fait plus poser la brouette.
+- A player order is obeyed even while moving or bringing back a wheelbarrow. / Un ordre du joueur est suivi même
+  pendant un déplacement ou un retour de brouette.
+
 ## 0.1.1
 ### Fixed / Corrigé
 - Wheelbarrows are now emptied: once they hold 12 items (or after 20 s without a new load), a worker pushes them to

@@ -3,6 +3,12 @@
 Player-facing summary. Full technical log: `docs/CHANGELOG.md` in the GitHub repository.
 Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans le dépôt GitHub.
 
+## 0.41.2
+### Fixed / Corrigé
+- No more script error when project labels are shown. / Plus d'erreur de script à l'affichage des étiquettes de projet.
+- Stuck Bricktrons are freed at most every 10 s, never while climbing a modded ladder. / Les Bricktrons coincés sont
+  dégagés au plus toutes les 10 s, jamais pendant qu'ils grimpent à une échelle d'un mod.
+
 ## 0.41.1
 ### Fixed / Corrigé
 - Modded build costs and storage sizes no longer overwrite each other (a portal asked for 16 purified crystals

@@ -30,6 +30,35 @@
 >	
 >	BUTTON StockpileAcceptNone
 @FIN
+@BLOC 2
+@DEJA BUTTON BrouetteVider
+<	BUTTON BrouetteDeplacer
+>	BUTTON BrouetteAttendre
+>	Name : ##gamemenu_brouette_attendre
+>	Effect: Event_CsrBrouette_Attendre
+>	Icon : _Stockpile
+>	Tooltip : ##gamemenu_brouette_attendre_text
+>	
+>	BUTTON BrouetteNormal
+>	Name : ##gamemenu_brouette_normal
+>	Effect: Event_CsrBrouette_Normal
+>	Icon : _Drop_There
+>	Tooltip : ##gamemenu_brouette_normal_text
+>	
+>	BUTTON BrouetteLaisser
+>	Name : ##gamemenu_brouette_laisser
+>	Effect: Event_CsrBrouette_Laisser
+>	Icon : _Take_Here
+>	Tooltip : ##gamemenu_brouette_laisser_text
+>	
+>	BUTTON BrouetteVider
+>	Name : ##gamemenu_brouette_vider
+>	Effect: Event_CsrBrouette_Vider
+>	Icon : _Stockpile_Empty
+>	Tooltip : ##gamemenu_brouette_vider_text
+>	
+>	BUTTON BrouetteDeplacer
+@FIN
 @FICHIER Info/Livre/PieMenu_Menus.txt
 @BLOC 1
 @DEJA MENU BrouetteAnywhere
@@ -102,6 +131,43 @@
 >		End
 >	Else: Palette
 @FIN
+@BLOC 4
+@DEJA Condition_CsrBrouette_AttendrePleine
+<	Button: BrouetteDeplacer
+<	Button: StockpileAcceptNone
+>	Button: BrouetteDeplacer
+>	If: Condition_CsrBrouette_Ordres
+>		If: Condition_CsrBrouette_AttendrePleine
+>			Button: BrouetteNormal
+>		Else
+>			Button: BrouetteAttendre
+>		End
+>	Else:
+>		Hole
+>	End
+>	If: Condition_CsrBrouette_Ordres
+>		Button: BrouetteLaisser
+>	Else:
+>		Hole
+>	End
+>	If: Condition_CsrBrouette_Ordres
+>		Button: BrouetteVider
+>	Else:
+>		Hole
+>	End
+>	Button: StockpileAcceptNone
+@FIN
+@BLOC 5
+<	Hole
+<	Hole
+<	Hole
+<	Hole
+<
+<MENU Project	
+>	Hole
+>
+>MENU Project	
+@FIN
 @FICHIER Info/Languages/English/language.csv
 @BLOC 1
 @DEJA ##gamemenu_brouette_deplacer,
@@ -110,6 +176,19 @@
 >##gamemenu_brouette_deplacer,Move,
 >##gamemenu_brouette_deplacer_text,Choose a new spot for the wheelbarrow (left click). A worker will push it there.,
 @FIN
+@BLOC 2
+@DEJA ##gamemenu_brouette_vider,
+<##gamemenu_brouette_deplacer,Move,
+>##gamemenu_brouette_deplacer,Move,
+>##gamemenu_brouette_attendre,Wait until full,
+>##gamemenu_brouette_attendre_text,The wheelbarrow is only emptied once full.,
+>##gamemenu_brouette_normal,Empty when idle,
+>##gamemenu_brouette_normal_text,The wheelbarrow is emptied when full or after 20 s without a new load.,
+>##gamemenu_brouette_laisser,Leave here,
+>##gamemenu_brouette_laisser_text,The wheelbarrow stays here and returns here after each trip.,
+>##gamemenu_brouette_vider,Empty,
+>##gamemenu_brouette_vider_text,A worker takes the wheelbarrow to storage right away.,
+@FIN
 @FICHIER Info/Languages/French/language.csv
 @BLOC 1
 @DEJA ##gamemenu_brouette_deplacer,
@@ -117,4 +196,17 @@
 >##gamemenu_stockpilewheel_acceptnone_text,Vos Bricktrons ignoreront cette palette,
 >##gamemenu_brouette_deplacer,Déplacer,
 >##gamemenu_brouette_deplacer_text,Choisir une nouvelle place pour la brouette (clic gauche). Un ouvrier va l'y pousser.,
+@FIN
+@BLOC 2
+@DEJA ##gamemenu_brouette_vider,
+<##gamemenu_brouette_deplacer,Déplacer,
+>##gamemenu_brouette_deplacer,Déplacer,
+>##gamemenu_brouette_attendre,Attendre qu'elle soit pleine,
+>##gamemenu_brouette_attendre_text,La brouette ne part vider que lorsqu'elle est pleine.,
+>##gamemenu_brouette_normal,Vider dès que possible,
+>##gamemenu_brouette_normal_text,La brouette part vider quand elle est pleine ou après 20 s sans dépôt.,
+>##gamemenu_brouette_laisser,Laisser ici,
+>##gamemenu_brouette_laisser_text,La brouette reste à cet endroit et y revient après chaque trajet.,
+>##gamemenu_brouette_vider,Vider,
+>##gamemenu_brouette_vider_text,Un ouvrier emmène tout de suite la brouette au stockage.,
 @FIN

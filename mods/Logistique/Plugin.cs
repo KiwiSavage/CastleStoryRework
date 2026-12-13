@@ -12,16 +12,17 @@ using CastleStoryRework.AI;
 namespace CastleStoryRework.Logistique
 {
     [BepInPlugin(Guid, "Castle Story Rework - Logistique", Version)]
-    [BepInDependency(CastleStoryRework.AI.Plugin.Guid, "0.41.1")] // version minimale : une IA 0.40.x contient encore ce contenu (identifiants Csr en double) ; 0.41.1 : correctifs GetGoalCount et Icones
+    [BepInDependency(CastleStoryRework.AI.Plugin.Guid, "0.41.2")] // version minimale : une IA 0.40.x contient encore ce contenu (identifiants Csr en double) ; 0.41.1 : correctifs GetGoalCount et Icones ; 0.41.2 : SourceLiens.Pilote
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "fr.ben.castlestoryrework.logistique";
-        public const string Version = "0.1.1";
+        public const string Version = "0.1.2";
 
         internal static ConfigEntry<bool> LadderEnabled;
         internal static ConfigEntry<float> LadderClimbSpeed;
         internal static ConfigEntry<bool> LadderPassable;
         internal static ConfigEntry<int> SeuilBrouette;
+        internal static ConfigEntry<bool> OrdresBrouette, AttendrePleineDefaut;
         internal static BepInEx.Logging.ManualLogSource Log;
 
         void Awake()
@@ -43,6 +44,15 @@ namespace CastleStoryRework.Logistique
                 "(elle l'est aussi après 20 s sans nouveau dépôt). Le vidage est confié à son ouvrier dès qu'il est libre, " +
                 "sinon à un ouvrier sans travail proche. Jeu d'origine : pas de brouette ; Logistique 0.1.0 : seulement quand " +
                 "le jeu la jugeait pleine, ce qui n'arrivait presque jamais. 0 = seulement quand elle est vraiment pleine.");
+            OrdresBrouette = Config.Bind("Brouette", "OrdresRoue", true,
+                "Ajoute à la roue de la brouette (clic droit) trois ordres : « Attendre qu'elle soit pleine » / « Vider dès que " +
+                "possible », « Laisser ici » et « Vider ». Ordres réservés à l'hôte d'une partie à plusieurs. Le mode et la place " +
+                "ne sont pas sauvegardés. Jeu d'origine : pas de brouette ; Logistique 0.1.1 : seulement « Déplacer ». " +
+                "false = boutons cachés et mode « Attendre » ignoré.");
+            AttendrePleineDefaut = Config.Bind("Brouette", "AttendrePleineParDefaut", false,
+                "Mode des brouettes à la construction et au chargement d'une partie : true = elles ne partent vider que pleines " +
+                "(seuil SeuilVidage), sans la règle des 20 s. Se change brouette par brouette dans sa roue. Jeu d'origine : pas " +
+                "de brouette ; Logistique 0.1.1 : false (pleine ou 20 s sans dépôt).");
 
             // Blocs Lua/Livre/langues (menus de l'échelle et de la brouette, plan de l'abri) : avant le chargement des Lua
             try { Superpositions.Enregistrer(typeof(Plugin).Assembly, "Logistique", 1, Logger); }
@@ -57,6 +67,8 @@ namespace CastleStoryRework.Logistique
 
             var h = new Harmony(Guid);
             try { Brouette.Init(h); } catch (Exception e) { Logger.LogError("Brouette : patch échoué : " + e.Message); }
+            BrouetteOrdres.Init(h);   // 0.1.2 : commandes de la roue enregistrées au plus tard au test du tag « Brouette »
+            gameObject.AddComponent<BrouetteBandeau>();   // 0.1.2 : messages des ordres de la roue (BrouetteOrdres)
             if (LadderEnabled.Value)
             {
                 try

@@ -220,6 +220,8 @@ namespace CastleStoryRework.Logistique
                 return true;
             }
             public override bool Demarrer(Locomotion4 l) { return TryStart(l); }
+            // 0.1.2 : l'IA ne « dégage » pas un Bricktron que nous faisons grimper (Arrets.CheckSnapToFloor)
+            public override bool Pilote(Locomotion4 l) { return _climbing.ContainsKey(l); }
             // 0.1.1 : pied → haut (et retour) de chaque colonne, pour que l'IA réunisse les régions des deux bouts (LiensRegions)
             public override void Paires(List<XYZ> de, List<XYZ> vers)
             {
@@ -433,15 +435,25 @@ namespace CastleStoryRework.Logistique
                 Plugin.Log.LogWarning("[Échelle] les liens d'échelle ont changé 4 fois en moins d'une minute : colonnes instables, chaque changement fait reconstruire les chemins par le jeu.");
         }
 
+        static int _saleJournal;
+
         static void SuiviSale()
         {
             if (_saleAt < 0f || Time.realtimeSinceStartup - _saleAt < 3f) return;
             long d = GC.GetTotalMemory(false) - _saleMem;
             int gc = GC.CollectionCount(0) - _saleGc;
             _saleAt = -1f;
-            if (d >= 16L * 1024 * 1024 || gc > 0)
+            // 0.1.2 (test du 13/12 : tas de 3,7 à 7 Go, puis « mémoire -4903 Mo, 1 passage ») : les 20 premières mises à jour
+            // sont toujours journalisées avec la taille du tas et le nombre de passages depuis le lancement, pour distinguer
+            // une fuite (le tas reste haut après un passage) de déchets accumulés dans le tas agrandi par Perf (il retombe)
+            bool premieres = _saleJournal < 20;
+            if (d >= 16L * 1024 * 1024 || gc > 0 || premieres)
+            {
+                _saleJournal++;
                 Plugin.Log.LogInfo("[Échelle] mesure : 3 s après la mise à jour des chemins, mémoire " + (d >= 0 ? "+" : "") + (d / (1024 * 1024))
-                    + " Mo, " + gc + " passage(s) du ramasse-miettes.");
+                    + " Mo, " + gc + " passage(s) du ramasse-miettes (tas " + (GC.GetTotalMemory(false) / (1024 * 1024)) + " Mo, "
+                    + GC.CollectionCount(0) + " passage(s) depuis le lancement).");
+            }
         }
 
         // pied : jamais dans une case de l'échelle (occupée) : devant l'échelle, ou sous une échelle suspendue (4 cases)
@@ -488,6 +500,12 @@ namespace CastleStoryRework.Logistique
                 string haut = Column(top + w);
                 string conseil = haut == "PPPPP" ? " Le mur dépasse le haut de l'échelle d'au moins 3 blocs : allonger l'échelle jusqu'au sommet du mur (ou dégager une case libre posée sur du plein derrière son dernier barreau)."
                     : " Il faut, derrière le haut de l'échelle (3 blocs plus bas à 3 blocs plus haut), une case libre posée sur du plein.";
+                // 0.1.2 : une échelle de plus se pose au-dessus ; elle se construit depuis le pied tant qu'elle est à moins de
+                // Echelle.ProfondeurAcces cases du sol (au-delà, l'ouvrier ne l'atteint pas : elle reste en chantier)
+                int reste = top.y + 1 - foot.y;
+                conseil += " Prochaine échelle à " + reste + " case(s) au-dessus du pied" + (reste > Echelle.ProfondeurAcces
+                    ? " : HORS de portée des ouvriers depuis le sol (" + Echelle.ProfondeurAcces + " cases), elle ne sera pas construite."
+                    : " (portée depuis le sol : " + Echelle.ProfondeurAcces + " cases).");
                 Plugin.Log.LogInfo(col + "pas de sol au-dessus du mur, pas de lien (aucun segment n'a de dessus de mur praticable au-dessus du pied " + foot
                     + "). Haut du mur (y-1… y+3) : " + haut + ", derrière le sommet " + (top + w) + " : " + (Refus(top + w) ?? "praticable") + "." + conseil);
             }

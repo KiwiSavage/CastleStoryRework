@@ -1,8 +1,8 @@
 # Météo : pluie, orage, neige, brouillard (proposition)
 
 Statut : **proposition** à valider par l'utilisateur (voir « Questions ouvertes »). Nouveau plugin de contenu **Meteo**
-(`fr.ben.castlestoryrework.meteo`, version 0.1.0), dépendant de l'IA (`[BepInDependency]`) comme Logistique et Magique.
-L'IA ne le référence pas. Demande de l'utilisateur du 13/12/2026 (`docs/ROADMAP.md`, « Nouveau mod : météo »).
+(`fr.ben.castlestoryrework.meteo`, version 0.1.0). Choix validé à l'implémentation : le plugin est **autonome**, sans
+dépendance à l'IA (ni `[BepInDependency]` ni référence à sa DLL) ; il s'installe seul ou avec les autres mods. Demande de l'utilisateur du 13/12/2026 (`docs/ROADMAP.md`, « Nouveau mod : météo »).
 
 ## Problème / objectif joueur
 Aujourd'hui, le ciel de Castle Story ne change qu'avec l'heure : soleil, crépuscule, nuit, aube. Une partie de deux heures
@@ -257,6 +257,11 @@ tout varie en proportion de l'intensité courante.
   sauvegarde. Il faut d'abord vérifier en jeu que la locomotion lit bien ces propriétés et que Mono ne les inline pas
   (journal « [Météo] vitesse : accesseur lu n fois/s »). En repli : écriture par l'accesseur en écriture, avec la valeur
   d'origine retenue par Bricktron et rétablie avant chaque sauvegarde et à l'arrêt.
+- **Constat à l'implémentation** : les accesseurs ne sont pas lus par la locomotion (elle lit directement
+  `Movement.Walking.WalkSpeedMperS` / `Movement.Running.RunSpeedMperS`). C'est donc la méthode de repli qui est retenue :
+  vitesses écrites, origines rétablies pendant la sauvegarde (`GameObjectSerializer.GetJsonGameState`), pendant les
+  recalculs du jeu (`Occupation.OnJobChange`, `Profession.set_CharacterLevel`), à la fin de l'épisode, à l'arrêt et au
+  changement de scène. Faute de l'un de ces crochets, le ralentissement est désactivé.
 - **Lanternes sous l'orage** (`LanternesSousOrage`, local, visuel mais utile) : suffixe sur `ActivateAtNight.BrixSlowUpdate`.
   Si un orage est à plus de 50 % d'intensité, la lumière s'allume comme la nuit (mêmes règles d'alliés, intensité
   × l'intensité de l'orage). On rend la main au jeu à la fin de l'orage.
@@ -342,21 +347,30 @@ avant les deux-points.
   changement de phase et toutes les 30 s pour les joueurs qui arrivent en cours de partie (moins de 40 octets). Chaque
   invité recalcule localement les transitions et tire les éclairs avec la même graine. Un léger décalage des éclairs
   est accepté (c'est décoratif).
-  - Invité avec le plugin et hôte sans : **aucune météo** (ciel du jeu), journal « pas de météo de l'hôte ».
-  - Hôte avec le plugin et invité sans : l'invité voit le ciel normal. Il subit quand même le ralentissement, puisque
-    la locomotion tourne chez l'hôte : il faut l'écrire dans le README (« tous les joueurs doivent avoir le plugin »,
-    comme Logistique).
+  - **Poignée de main (message n° 9436)** : un invité qui a le plugin s'annonce à l'hôte (message vide, 2 et 12 s après
+    le chargement, puis toutes les 20 s pendant 5 min, tant qu'il n'a pas reçu d'état). Chaque annonce part seule dans
+    son paquet (`FlushChannels` avant et après) : un hôte sans le plugin jette le reste d'un paquet après un identifiant
+    inconnu. L'hôte enregistre le gestionnaire dès que son serveur est actif (vérifié chaque seconde, le serveur étant
+    recréé à chaque partie) et n'envoie l'état n° 9432 (`conn.Send`) qu'aux connexions annoncées, tout de suite à
+    l'annonce puis comme ci-dessus. Les connexions sont suivies par objet et oubliées à la déconnexion.
+  - Invité avec le plugin et hôte sans : **aucune météo** (ciel du jeu), journal « pas de météo de l'hôte » ; l'hôte
+    journalise des « Unknown message ID » pour les annonces.
+  - Hôte avec le plugin et invité sans : l'invité ne reçoit rien et voit le ciel normal. Il subit quand même le
+    ralentissement, puisque la locomotion tourne chez l'hôte. 60 s après que sa connexion est prête sans annonce,
+    l'hôte journalise « ne s'est pas annoncée en 60 s » et affiche le bandeau « un joueur n'a pas le plugin Météo ».
+    Le README le dit (« tous les joueurs doivent avoir le plugin »).
   - Réglages L (densité, flash, volume, annonces, lanternes) : chacun les siens. Réglages H : seuls ceux de l'hôte comptent.
-- **Sauvegardes** : **rien n'est sauvé en V1**. On n'écrit pas de vitesse (accesseur en lecture) et on ne touche à aucun
-  objet sauvegardé. Au chargement, le temps est clair. Une sauvegarde faite sous l'orage se recharge au soleil, ce qui
+- **Sauvegardes** : **la météo n'est pas sauvée en V1**. Les vitesses ralenties sont écrites dans les personnages (§6),
+  mais les vitesses d'origine sont remises pendant l'écriture de la sauvegarde (`GameObjectSerializer.GetJsonGameState`) :
+  la partie est enregistrée avec des vitesses normales. Au chargement, le temps est clair. Une sauvegarde faite sous l'orage se recharge au soleil, ce qui
   est accepté (question 8).
 - **Performances** :
   - un seul `ParticleSystem` par phénomène (créé à la première utilisation, puis réutilisé), sans collision ni ombre,
     `maxParticles` plafonné (1 500/800), émission proportionnelle à l'intensité, désactivé en Clair ;
   - recalage de la boîte et calcul de la lumière 4 fois par seconde ; seuls le flash et le trait de l'éclair s'animent
     à chaque image, pendant 0,3 s ;
-  - aucune allocation par image en Clair, aucun parcours de voxels ; le suffixe sur `get_*SpeedMperS` ne fait qu'une
-    multiplication (sortie immédiate si le facteur vaut 1) ;
+  - aucune allocation par image en Clair, aucun parcours de voxels ; les vitesses sont réécrites une fois par seconde
+    réelle pendant un épisode seulement (recherche des `Locomotion4`), rien hors épisode ;
   - coût cible : moins de 0,3 ms par image en orage. À mesurer avec le plugin Diag (temps par image avant et après).
 
 ## Journal attendu (`LogOutput.log`)

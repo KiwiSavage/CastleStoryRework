@@ -2,8 +2,10 @@
 
 *English below · [Français plus bas](#français)*
 
+**⚠ REQUIRES the [CastleStoryRework_AI](https://www.nexusmods.com/castlestory/mods/5) plugin: install it first, without it this mod does not load.**
+
 Blue magic crystals for **Castle Story v1.8.8**, created at runtime from the game's own assets, without modifying the
-game files. Part of Castle Story Rework: **requires the *CastleStoryRework_AI* plugin** (0.41.1 or later).
+game files. Part of Castle Story Rework: **requires the *CastleStoryRework_AI* plugin** (0.41.2 or later).
 Until AI 0.40.1, this content was inside the AI plugin. Without this plugin, the game has no blue crystal at all.
 
 ## Features
@@ -11,9 +13,12 @@ Until AI 0.40.1, this content was inside the AI plugin. Without this plugin, the
   (purple) enemies.
 - Quarries and tunnels can **keep or leave** the blue crystal; a blue-crystal button in the storage filters.
 - The **magic furnace** purifies blue crystals (4 for 1 purified crystal by default). It looks like a stone altar with a
-  floating crystal that spins faster and glows while it works.
+  floating crystal that spins faster and glows while it works. Finished purified crystals waiting to be carried away
+  are shown on the altar, for every player.
 - **Teleport portals**, built with purified crystals and stone blocks: a stone arch with inlaid crystals, a moving blue
-  veil and fireflies. Fireflies and a spawn sound at both ends when a Bricktron goes through (seen by the host only).
+  veil and fireflies. A Bricktron going through stops in front of the veil while fireflies are drawn into it (0.6 s,
+  setting *PortailDelaiPassage*, 0 = instant), then reappears at the other portal; fireflies and a spawn sound at both
+  ends, seen by every player.
 - **Send Bricktrons through a portal**: click the arch (or use *Move to* in its wheel) with Bricktrons selected (host
   only in multiplayer), or hold
   right click on it and choose **Cross the Portal** (every player). With several destinations, a click sends them to
@@ -26,7 +31,7 @@ Until AI 0.40.1, this content was inside the AI plugin. Without this plugin, the
 
 ## Installation
 - **Mod manager** (r2modman, Gale, Thunderstore Mod Manager): install *CastleStoryRework_Magique*; the AI plugin and BepInEx are installed with it.
-- **Manual**: install BepInEx 5.4.x x64 and the *CastleStoryRework_AI* plugin (0.41.1 or later) first, then extract
+- **Manual**: install BepInEx 5.4.x x64 and the *CastleStoryRework_AI* plugin (0.41.2 or later) first, then extract
   the zip in the game folder (the DLL goes to `BepInEx\plugins\`).
 - Without the AI plugin, BepInEx does not load this plugin and says so in `BepInEx\LogOutput.log`.
 
@@ -38,7 +43,7 @@ Setting names and descriptions are in French. The AI plugin setting *Fichiers du
 applies to this plugin.
 
 ## Compatibility
-- **Castle Story v1.8.8** (Steam), Windows, **BepInEx 5.4.x**, *CastleStoryRework_AI* 0.41.1 or later.
+- **Castle Story v1.8.8** (Steam), Windows, **BepInEx 5.4.x**, *CastleStoryRework_AI* 0.41.2 or later.
 - **Multiplayer**: every player must have the same plugins and versions. Portals now take 3 cells in height (the cell
   above the arch can no longer be built on). The *PortailArche* setting also decides this volume: use the same value for
   every player (changes take effect at the next game start).
@@ -57,8 +62,10 @@ this package contains none of them.
 
 ## Français
 
+**⚠ NÉCESSITE le plugin [CastleStoryRework_AI](https://www.nexusmods.com/castlestory/mods/5) : installez-le d'abord, sans lui ce mod ne se charge pas.**
+
 Cristaux magiques bleus pour **Castle Story v1.8.8**, créés au lancement à partir des assets du jeu, sans modifier les
-fichiers du jeu. Fait partie de Castle Story Rework : **nécessite le plugin *CastleStoryRework_AI*** (0.41.1 ou plus
+fichiers du jeu. Fait partie de Castle Story Rework : **nécessite le plugin *CastleStoryRework_AI*** (0.41.2 ou plus
 récent). Jusqu'à l'IA 0.40.1, ce contenu était dans le plugin IA. Sans ce plugin, le jeu n'a aucun cristal bleu.
 
 ### Fonctions
@@ -66,10 +73,12 @@ récent). Jusqu'à l'IA 0.40.1, ce contenu était dans le plugin IA. Sans ce plu
   les plus forts (violets).
 - Les carrières et tunnels peuvent **garder ou laisser** le cristal bleu ; bouton du cristal bleu dans les filtres du stockage.
 - La **fournaise magique** purifie les cristaux bleus (4 pour 1 cristal purifié par défaut). Elle a l'apparence d'un
-  autel de pierre au cristal flottant, qui tourne plus vite et brille pendant la fabrication.
+  autel de pierre au cristal flottant, qui tourne plus vite et brille pendant la fabrication. Les cristaux purifiés
+  terminés, en attente d'être emportés, sont posés sur l'autel, chez tous les joueurs.
 - **Portails de téléportation**, construits avec des cristaux purifiés et des blocs de pierre : arche de pierre aux
-  cristaux incrustés, voile bleu animé et lucioles. Lucioles et son d'apparition aux deux bouts quand un Bricktron passe
-  (vus par l'hôte seulement).
+  cristaux incrustés, voile bleu animé et lucioles. Un Bricktron qui passe s'arrête devant le voile pendant que les
+  lucioles y sont aspirées (0,6 s, réglage *PortailDelaiPassage*, 0 = immédiat), puis réapparaît à l'autre portail ;
+  lucioles et son d'apparition aux deux bouts, vus par tous les joueurs.
 - **Faire traverser un portail** : clic sur l'arche (ou *Se déplacer vers* de sa roue) avec des Bricktrons sélectionnés
   (hôte seulement en multijoueur), ou
   clic droit maintenu dessus puis **Traverser le portail** (tous les joueurs). Avec plusieurs destinations, le clic les
@@ -82,7 +91,7 @@ récent). Jusqu'à l'IA 0.40.1, ce contenu était dans le plugin IA. Sans ce plu
 
 ### Installation
 - **Gestionnaire de mods** (r2modman, Gale, Thunderstore Mod Manager) : installer *CastleStoryRework_Magique* ; le plugin IA et BepInEx s'installent avec.
-- **À la main** : installer d'abord BepInEx 5.4.x x64 et le plugin *CastleStoryRework_AI* (0.41.1 ou plus récent),
+- **À la main** : installer d'abord BepInEx 5.4.x x64 et le plugin *CastleStoryRework_AI* (0.41.2 ou plus récent),
   puis extraire le zip dans le dossier du jeu (la DLL va dans `BepInEx\plugins\`).
 - Sans le plugin IA, BepInEx ne charge pas ce plugin et l'écrit dans `BepInEx\LogOutput.log`.
 
@@ -93,7 +102,7 @@ BepInEx.ConfigurationManager. Au premier lancement, les réglages que vous aviez
 Le réglage de l'IA *Fichiers du jeu (en memoire) / Actives* s'applique aussi à ce plugin.
 
 ### Compatibilité
-- **Castle Story v1.8.8** (Steam), Windows, **BepInEx 5.4.x**, *CastleStoryRework_AI* 0.41.1 ou plus récent.
+- **Castle Story v1.8.8** (Steam), Windows, **BepInEx 5.4.x**, *CastleStoryRework_AI* 0.41.2 ou plus récent.
 - **Multijoueur** : tous les joueurs doivent avoir les mêmes plugins dans les mêmes versions. Les portails occupent
   désormais 3 cases de haut (la case au-dessus de l'arche ne peut plus être construite). Le réglage *PortailArche*
   décide aussi de ce volume : même valeur pour tous les joueurs (le changement prend effet au prochain lancement du jeu).

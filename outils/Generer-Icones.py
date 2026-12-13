@@ -1,8 +1,8 @@
 # Génère les icônes 256x256 des paquets (Thunderstore exige un PNG 256x256) dans mods/<Mod>/publication/icon.png.
 # Fond commun (pierre, bandeau du nom du mod). Depuis IA 0.41.0 : l'échelle (docs/img/echelle-icone.png) passe à
-# Logistique, IA dessine un engrenage, Magique un cristal bleu.
-# Usage : python outils\Generer-Icones.py
-import math, os
+# Logistique, IA dessine un engrenage, Magique un cristal bleu, Météo un nuage d'orage.
+# Usage : python outils\Generer-Icones.py [Mod ...]   (sans argument : toutes les icônes)
+import math, os, sys
 from PIL import Image, ImageDraw, ImageFont
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -104,7 +104,32 @@ def diag():
     bandeau(img, "DIAG")
     return img
 
-for mod, f in (("AI", ia), ("Perf", perf), ("Diag", diag), ("Logistique", logistique), ("Magique", magique)):
+def meteo():
+    img = fond((70, 96, 128, 255))
+    d = ImageDraw.Draw(img)
+    # gouttes de pluie, éclair, puis nuage par-dessus
+    for x, y in ((70, 132), (104, 150), (176, 136), (196, 160), (86, 168)):
+        d.line((x, y, x - 8, y + 20), fill=(150, 200, 245), width=5)
+    d.polygon([(132, 112), (110, 150), (126, 150), (112, 184), (152, 138), (134, 138), (148, 112)],
+              fill=(250, 220, 90), outline=(60, 50, 20))
+    gris, bord = (215, 220, 230), (40, 44, 56)
+    for x0, y0, x1, y1 in ((44, 70, 112, 126), (84, 36, 170, 118), (140, 60, 214, 126)):
+        d.ellipse((x0 - 3, y0 - 3, x1 + 3, y1 + 3), fill=bord)
+    d.rounded_rectangle((47, 92, 211, 129), radius=18, fill=bord)
+    for x0, y0, x1, y1 in ((44, 70, 112, 126), (84, 36, 170, 118), (140, 60, 214, 126)):
+        d.ellipse((x0, y0, x1, y1), fill=gris)
+    d.rounded_rectangle((50, 95, 208, 126), radius=16, fill=gris)
+    bandeau(img, "METEO")
+    return img
+
+ICONES = (("AI", ia), ("Perf", perf), ("Diag", diag), ("Logistique", logistique), ("Magique", magique), ("Meteo", meteo))
+demandes = [a.lower() for a in sys.argv[1:]]
+inconnus = [a for a in demandes if a not in [m.lower() for m, _ in ICONES]]
+if inconnus:
+    sys.exit("mod inconnu : " + ", ".join(inconnus) + " (attendu : " + ", ".join(m for m, _ in ICONES) + ")")
+for mod, f in ICONES:
+    if demandes and mod.lower() not in demandes:
+        continue
     chemin = os.path.join(RACINE, "mods", mod, "publication", "icon.png")
     f().save(chemin)
     print("écrit :", chemin)

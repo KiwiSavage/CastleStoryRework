@@ -555,8 +555,12 @@ namespace CastleStoryRework.Logistique
 
         // Construction en hauteur : un ouvrier doit se tenir dans une case « accès » du plan. Celles du tableau sont juste
         // devant, à côté et jusqu'à 2 cases dessous : pour une échelle posée sur une échelle, elles sont dans le vide.
-        // On ajoute des accès plus bas, devant le mur, jusqu'à 10 cases (une colonne de 5 échelles se construit depuis le
-        // sol, l'ouvrier « tend » la suivante), et sur le dessus du mur derrière le haut de l'échelle (depuis le sommet).
+        // On ajoute des accès plus bas, devant le mur, jusqu'à ProfondeurAcces cases (une colonne d'échelles se construit
+        // depuis le sol, l'ouvrier « tend » la suivante), et sur le dessus du mur derrière le haut de l'échelle (depuis le sommet).
+        // 0.1.2 (test du 13/12 : 6e échelle d'une colonne posée à 12 cases du sol, jamais construite) : 10 -> 24 cases,
+        // soit une colonne d'une douzaine d'échelles.
+        internal const int ProfondeurAcces = 24;
+
         static void ExtendAccess(GameObject go)
         {
             int n = 0;
@@ -568,13 +572,13 @@ namespace CastleStoryRework.Logistique
                 long access = 1L << (int)VProperty.access;
                 object mask = maskType.IsEnum ? Enum.ToObject(maskType, access) : Convert.ChangeType(access, maskType);
                 var cells = new List<XYZ>();
-                for (int dy = -3; dy >= -10; dy--) { cells.Add(new XYZ(0, dy, 0)); cells.Add(new XYZ(1, dy, 0)); }
+                for (int dy = -3; dy >= -ProfondeurAcces; dy--) { cells.Add(new XYZ(0, dy, 0)); cells.Add(new XYZ(1, dy, 0)); }
                 for (int dz = -1; dz <= 1; dz++) cells.Add(new XYZ(-1, 2, dz));     // sur le mur, au-dessus du haut de l'échelle
                 foreach (VolumeDataComponent vdc in go.GetComponentsInChildren<VolumeDataComponent>(true))
                     foreach (XYZ c in cells) { try { add.Invoke(vdc, new object[] { c, mask }); n++; } catch { } }
             }
             catch (Exception e) { Plugin.Log.LogWarning("[Échelle] accès non ajoutés : " + e.Message); }
-            Plugin.Log.LogInfo("[Échelle] cases d'accès ajoutées au plan (construction en colonne depuis le sol ou le sommet) : " + n);
+            Plugin.Log.LogInfo("[Échelle] cases d'accès ajoutées au plan (construction en colonne depuis le sol jusqu'à " + ProfondeurAcces + " cases, ou depuis le sommet) : " + n);
         }
 
         // Coût : 2 planches (le prix de deux blocs « planche simple »), au lieu de celui du grand tableau.

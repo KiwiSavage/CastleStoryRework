@@ -13,6 +13,7 @@ body:
         - Magique (CastleStoryRework.Magique)
         - Perf (CastleStoryRework.Perf)
         - Diag (CastleStoryRework.Diag)
+        - Météo (CastleStoryRework.Meteo)
         - Nouveau / New
     validations:
       required: true

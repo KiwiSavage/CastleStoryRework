@@ -6,11 +6,11 @@ from pathlib import Path
 
 RACINE = Path(__file__).resolve().parent.parent
 DEPOT_GITHUB = "https://github.com/KiwiSavage/CastleStoryRework"
-MODS = ["AI", "Logistique", "Magique", "Perf", "Diag"]
+MODS = ["AI", "Logistique", "Magique", "Perf", "Diag", "Meteo"]
 DEPENDENT_DE_L_IA = ["Logistique", "Magique"]
 # Préfixe des tags (<prefixe>-v<version>), le même que celui attendu par .github/workflows/publier.yml.
-PREFIXE_TAG = {"AI": "ia", "Logistique": "logistique", "Magique": "magique", "Perf": "perf", "Diag": "diag"}
-NOM_AFFICHE = {"AI": "IA", "Logistique": "Logistique", "Magique": "Magique", "Perf": "Perf", "Diag": "Diag"}
+PREFIXE_TAG = {"AI": "ia", "Logistique": "logistique", "Magique": "magique", "Perf": "perf", "Diag": "diag", "Meteo": "meteo"}
+NOM_AFFICHE = {"AI": "IA", "Logistique": "Logistique", "Magique": "Magique", "Perf": "Perf", "Diag": "Diag", "Meteo": "Météo"}
 
 RE_VERSION = re.compile(r'const\s+string\s+Version\s*=\s*"([^"]+)"')
 RE_TITRE = re.compile(r"^##\s+(\d+\.\d+\.\d+)(.*)$", re.M)

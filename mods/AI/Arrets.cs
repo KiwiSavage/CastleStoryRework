@@ -25,7 +25,6 @@ namespace CastleStoryRework.AI
         static Stat _stall = new Stat(), _blocked = new Stat();
         static readonly Dictionary<XYZ, int> _spots = new Dictionary<XYZ, int>();
         static readonly Dictionary<string, int> _why = new Dictionary<string, int>();
-        static MethodInfo _blockInfo;
         static FieldInfo _labor, _iter;
         static PropertyInfo _hasCurrent;
         static float _next, _nextReport;
@@ -163,18 +162,29 @@ namespace CastleStoryRework.AI
         // ex. un bloc posé sur la case où se tient le Bricktron) → le jeu déclare le chemin bloqué en boucle, des
         // centaines de fois par minute, au même endroit. Après 20 échecs en moins de 3 s, on replace le Bricktron sur la
         // case libre la plus proche (FloorPicker, comme le jeu quand il sort un Bricktron d'un obstacle).
-        class Snap { public int n; public float since; }
+        // 0.41.2 (journal du 13/12 : 37 blocages par CheckSnapToFloor en 549, 140, 614) : deux dégagements du même Bricktron
+        // sont espacés de 10 s au moins (le jeu a le temps de recalculer son chemin) ; trois dégagements en moins d'une
+        // minute = boucle (il retourne se coincer au même endroit) : une ligne au journal, avec la position.
+        // Un Bricktron qui monte une échelle (LiensChemin.Pilote) n'est jamais dégagé.
+        class Snap { public int n; public float since, dernier = -100f, boucleDebut = -100f; public int boucle; }
         static readonly Dictionary<Locomotion4, Snap> _snaps = new Dictionary<Locomotion4, Snap>();
         static MethodInfo _nearest;
-        static int _unstuck;
+        static int _unstuck, _bouclesNotees;
         static void Unstick(Locomotion4 l)
         {
             if (!Plugin.Unstick.Value) return;   // (le compteur de CheckSnapToFloor dit déjà que c'est un échec de sol)
             float now = Time.time;
             Snap s;
-            if (!_snaps.TryGetValue(l, out s) || now - s.since > 3f) { _snaps[l] = new Snap { n = 1, since = now }; return; }
+            if (!_snaps.TryGetValue(l, out s))
+            {
+                if (_snaps.Count > 256) _snaps.Clear();   // relecture 0.41.2 : Bricktrons disparus (morts, partie rechargée)
+                s = new Snap(); _snaps[l] = s;
+            }
+            if (now - s.since > 3f) { s.n = 1; s.since = now; return; }
             if (++s.n < 20) return;
-            _snaps.Remove(l);
+            s.n = 0; s.since = now;
+            if (now - s.dernier < 10f) return;          // dégagé il y a moins de 10 s : on laisse le jeu recalculer
+            if (LiensChemin.Pilote(l)) return;          // montée d'échelle en cours : surtout pas
             try
             {
                 if (_nearest == null) _nearest = AccessTools.Method(typeof(Locomotion4), "GetNearestFreePosition");
@@ -183,10 +193,16 @@ namespace CastleStoryRework.AI
                 if (!(r is Vector3)) return;
                 Vector3 to = (Vector3)r;
                 if (to == Vector3.zero || (to - l.transform.position).sqrMagnitude > 25f) return;
+                Vector3 from = l.transform.position;
                 l.transform.position = to;
                 _unstuck++;
+                s.dernier = now;
+                if (now - s.boucleDebut > 60f) { s.boucleDebut = now; s.boucle = 0; }
+                if (++s.boucle == 3 && _bouclesNotees++ < 10)
+                    Plugin.Log.LogWarning("[Arrêts] " + l.name + " dégagé 3 fois en moins d'une minute (dernier : " + from.ToString("F1") + " → " + to.ToString("F1")
+                        + ") : il retourne se coincer au même endroit (sol ou bloc mal relié par le jeu).");
             }
-            catch (Exception e) { Plugin.Log.LogWarning("[Arrêts] dégagement impossible : " + e.Message); }
+            catch (Exception e) { Plugin.Log.LogWarning("[Arrêts] dégagement impossible : " + (e.InnerException ?? e).Message); }
         }
 
         static bool Following(Locomotion4 l)
@@ -241,37 +257,35 @@ namespace CastleStoryRework.AI
         {
             if (_dumped.Contains(c) || _dumped.Count > 10) return;
             _dumped.Add(c);
-            try
+            // 0.41.2 (journal du 13/12 : « relevé impossible : Exception has been thrown by the target of an invocation ») :
+            // Voxel.GetBlockInfo appelé directement (avant : par réflexion, l'erreur réelle était cachée) et case par case :
+            // une case illisible (hors du monde chargé) s'affiche « ? » au lieu d'annuler tout le relevé ; la première
+            // erreur est journalisée avec sa vraie cause.
+            Exception premiere = null;
+            var sb = new System.Text.StringBuilder("[Arrêts] blocs autour de " + c + " (x-1..x+1, z-1..z+1) : ");
+            for (int dy = -1; dy <= 1; dy++)
             {
-                if (_blockInfo == null)
-                {
-                    Type vt = AccessTools.TypeByName("Brix.Engine.Voxel");
-                    foreach (MethodInfo m in vt.GetMethods(BindingFlags.Static | BindingFlags.Public))
-                        if (m.Name == "GetBlockInfo" && m.GetParameters().Length == 1 && m.GetParameters()[0].ParameterType == typeof(XYZ)) { _blockInfo = m; break; }
-                }
-                var sb = new System.Text.StringBuilder("[Arrêts] blocs autour de " + c + " (x-1..x+1, z-1..z+1) : ");
-                for (int dy = -1; dy <= 1; dy++)
-                {
-                    sb.Append(" | y").Append(dy >= 0 ? "+" : "").Append(dy).Append(':');
-                    for (int dz = -1; dz <= 1; dz++)
-                        for (int dx = -1; dx <= 1; dx++)
+                sb.Append(" | y").Append(dy >= 0 ? "+" : "").Append(dy).Append(':');
+                for (int dz = -1; dz <= 1; dz++)
+                    for (int dx = -1; dx <= 1; dx++)
+                    {
+                        XYZ p = new XYZ(c.x + dx, c.y + dy, c.z + dz);
+                        string name = "?";
+                        try
                         {
-                            string name = "?";
-                            if (_blockInfo != null)
-                            {
-                                object bi = _blockInfo.Invoke(null, new object[] { new XYZ(c.x + dx, c.y + dy, c.z + dz) });
-                                object key = bi == null ? null : Traverse.Create(bi).Field("Key").GetValue();
-                                name = key == null ? "-" : key.ToString();
-                                if (name.Contains(".")) name = name.Substring(name.LastIndexOf('.') + 1);
-                                if (name.Length == 0 || name == "Empty") name = "-";
-                            }
-                            WalkablePathNode n = PathNodeRegistry.At(new XYZ(c.x + dx, c.y + dy, c.z + dz));
-                            sb.Append(' ').Append(name).Append(n != null && !n.IsEmpty ? "*" : "");
+                            BlockInfo bi = Voxel.GetBlockInfo(p);
+                            name = bi == null || bi.Key == null ? "-" : bi.Key.ToString();
+                            if (name.Contains(".")) name = name.Substring(name.LastIndexOf('.') + 1);
+                            if (name.Length == 0 || name == "Empty") name = "-";
                         }
-                }
-                Plugin.Log.LogInfo(sb.Append("   (* = case où l'on peut marcher)").ToString());
+                        catch (Exception e) { if (premiere == null) premiere = e.InnerException ?? e; }
+                        bool marche = false;
+                        try { WalkablePathNode n = PathNodeRegistry.At(p); marche = n != null && !n.IsEmpty; } catch (Exception e) { if (premiere == null) premiere = e.InnerException ?? e; }
+                        sb.Append(' ').Append(name).Append(marche ? "*" : "");
+                    }
             }
-            catch (Exception e) { Plugin.Log.LogWarning("[Arrêts] relevé impossible : " + e.Message); }
+            Plugin.Log.LogInfo(sb.Append("   (* = case où l'on peut marcher)").ToString());
+            if (premiere != null) Plugin.Log.LogWarning("[Arrêts] relevé partiel (cases « ? ») : " + premiere.GetType().Name + " : " + premiere.Message);
         }
 
         static string Pct(int a, int n) { return (100 * a / Math.Max(1, n)) + " %"; }

@@ -2,7 +2,8 @@
 // « PurifiedBrimstone -> 3 »… mais rien pour le cristal bleu : le cristal miné restait au sol, jamais porté ni stocké.
 // Règle : tout contenant (Bricktron, palette, atelier…) qui accepte le soufre (OrangeCrystal) accepte la même quantité de
 // cristal bleu, et celui qui accepte le soufre purifié accepte autant de cristal purifié. Appliqué aux modèles des
-// fabriques (une fois) et aux objets déjà en jeu (toutes les 5 s, jusqu'à ce que tout soit à jour).
+// fabriques (une fois) et aux objets déjà en jeu (toutes les 5 s, jusqu'à ce que tout soit à jour ; depuis Magique 0.2.0,
+// registre rempli par Recepteur.Start au lieu d'un FindObjectsOfType toutes les 5 s).
 //
 // Magique 0.1.1 (retour joueur : « des structures ne se valident pas à la fin de la construction (atelier de magie et
 // atelier pour les bombes) ») : pour un plan (Blueprint) ou un chantier (BuildGoal), la capacité du récepteur EST le coût de
@@ -53,6 +54,40 @@ namespace CastleStoryRework.Magique
             return _blue != null;
         }
 
+        // 0.2.0 : registre des récepteurs au lieu d'un FindObjectsOfType<Recepteur> toutes les 5 s. Chaque Recepteur.Start
+        // (postfixe) inscrit le récepteur dans _suivis ; Tick examine les suivis toutes les 5 s : contenant ordinaire mis à
+        // jour puis oublié, plan ou chantier gardé (réparation, puis contenant une fois construit) jusqu'à sa disparition.
+        // Balayage complet de sûreté toutes les 60 s (récepteur recyclé ou dont le Start n'appelle pas la base), et toutes
+        // les 5 s comme avant si le patch n'a pas pu être posé.
+        static readonly List<Recepteur> _suivis = new List<Recepteur>();
+        static readonly HashSet<int> _suivisIds = new HashSet<int>();
+        static bool _registreOk;
+        static float _prochainBalayage;
+
+        internal static void Init(Harmony h)
+        {
+            try
+            {
+                h.Patch(AccessTools.Method(typeof(Recepteur), "Start"), postfix: new HarmonyMethod(typeof(Capacites).GetMethod("RecepteurStartPostfix")));
+                _registreOk = true;
+                Plugin.Log.LogInfo("Patch OK : Recepteur.Start (registre des contenants pour le cristal bleu / purifié)");
+            }
+            catch (Exception e) { Plugin.Log.LogError("[Capacités] patch Recepteur.Start échoué (balayage toutes les 5 s gardé) : " + e.Message); }
+        }
+
+        public static void RecepteurStartPostfix(Recepteur __instance)
+        {
+            if (__instance == null) return;
+            if (_suivisIds.Add(__instance.GetInstanceID())) _suivis.Add(__instance);
+        }
+
+        static void Suivre(Recepteur r)
+        {
+            int id = r.GetInstanceID();
+            if (_done.Contains(id) || _plansFaits.Contains(id) && !EstPlan(r)) return;
+            if (_suivisIds.Add(id)) _suivis.Add(r);
+        }
+
         internal static void Tick()
         {
             if (Time.realtimeSinceStartup < _next) return;
@@ -77,15 +112,32 @@ namespace CastleStoryRework.Magique
                     }
                     Plugin.Log.LogInfo("[Capacités] modèles : " + n + " contenant(s) acceptent maintenant le cristal bleu / purifié (plans et chantiers exclus).");
                 }
-                int live = 0;
-                foreach (Recepteur r in UnityEngine.Object.FindObjectsOfType<Recepteur>())
+                if (!_registreOk || Time.realtimeSinceStartup >= _prochainBalayage)
                 {
-                    if (r == null) continue;
-                    int id = r.GetInstanceID();
-                    if (_done.Contains(id) || _plansFaits.Contains(id)) continue;
-                    if (EstPlan(r)) { VerifierPlan(r); continue; }
-                    _done.Add(id);
-                    if (Fix(r)) live++;
+                    _prochainBalayage = Time.realtimeSinceStartup + 60f;
+                    foreach (Recepteur r in UnityEngine.Object.FindObjectsOfType<Recepteur>()) if (r != null) Suivre(r);
+                }
+                int live = 0;
+                for (int i = _suivis.Count - 1; i >= 0; i--)
+                {
+                    Recepteur r = _suivis[i];
+                    bool oublier;
+                    if (r == null) oublier = true;   // détruit
+                    else
+                    {
+                        int id = r.GetInstanceID();
+                        if (_done.Contains(id)) oublier = true;
+                        else if (EstPlan(r)) { VerifierPlan(r); oublier = false; }   // plan suivi jusqu'à sa construction ou sa disparition
+                        else
+                        {
+                            _done.Add(id);
+                            if (Fix(r)) live++;
+                            oublier = true;
+                        }
+                    }
+                    if (!oublier) continue;
+                    if (!ReferenceEquals(r, null)) _suivisIds.Remove(r.GetInstanceID());   // identifiant lisible même après destruction
+                    _suivis.RemoveAt(i);
                 }
                 if (live > 0) { _fixedTotal += live; Plugin.Log.LogInfo("[Capacités] en jeu : " + live + " contenant(s) mis à jour (total " + _fixedTotal + ")."); }
                 PurgerPlans();

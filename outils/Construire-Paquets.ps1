@@ -25,8 +25,8 @@
   manifest doit dépendre de KiwiSavage-CastleStoryRework_AI-<version de l'IA dans Plugin.cs>.
 #>
 param(
-    [ValidateSet('AI', 'Perf', 'Diag', 'Logistique', 'Magique')]
-    [string[]] $Mod = @('AI', 'Perf', 'Diag', 'Logistique', 'Magique'),
+    [ValidateSet('AI', 'Perf', 'Diag', 'Logistique', 'Magique', 'Meteo')]
+    [string[]] $Mod = @('AI', 'Perf', 'Diag', 'Logistique', 'Magique', 'Meteo'),
     [switch] $SansCompiler,
     [string] $GameDir
 )
@@ -109,7 +109,8 @@ function Markdown-Vers-BBCode([string] $md) {
         $t = [regex]::Replace($t, '!\[([^\]]*)\]\(([^)]+)\)', '[img]$2[/img]')
         $t = [regex]::Replace($t, '\[([^\]]+)\]\(#[^)]*\)', '$1')   # ancre interne : sans objet sur Nexus
         $t = [regex]::Replace($t, '\[([^\]]+)\]\(([^)]+)\)', '[url=$2]$1[/url]')
-        $t = [regex]::Replace($t, '\*\*([^*]+)\*\*', '[b]$1[/b]')
+        # Gras : peut contenir un italique *…* (ex. « **nécessite le plugin *X*** »).
+        $t = [regex]::Replace($t, '\*\*((?:[^*]|\*[^*]+\*)+)\*\*', '[b]$1[/b]')
         $t = [regex]::Replace($t, '(?<![\w*])\*([^*\s][^*]*)\*(?![\w*])', '[i]$1[/i]')
         $t = [regex]::Replace($t, '`([^`]+)`', '[font=Courier New]$1[/font]')
 
@@ -118,6 +119,7 @@ function Markdown-Vers-BBCode([string] $md) {
         elseif ($t -match '^###+\s+(.*)$') { $t = "[size=4][b]$($Matches[1])[/b][/size]" }
         elseif ($t -match '^\s*[-*]\s+(.*)$') { $t = "[*]$($Matches[1])" }
         elseif ($t -match '^\s*---+\s*$') { $t = '[line]' }
+        elseif ($t.StartsWith('[b]' + [char]0x26A0)) { $t = "[size=4][color=#e05050]$t[/color][/size]" }   # avertissement en tête (mod requis)
 
         $sortie.Add($t)
     }

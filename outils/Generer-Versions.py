@@ -1,21 +1,70 @@
 # -*- coding: utf-8 -*-
-"""Génère VERSIONS.md (versions et historique des mods) et les badges de version des README (README.md anglais, README.fr.md).
+"""Génère VERSIONS.md (versions et historique des mods), le journal détaillé de chaque mod (docs/changelog/<mod>.md,
+extrait de docs/CHANGELOG.md) et les badges de version des README (README.md anglais, README.fr.md).
 
-  python outils/Generer-Versions.py             # réécrit VERSIONS.md et les badges des README
+  python outils/Generer-Versions.py             # réécrit VERSIONS.md, docs/changelog/ et les badges des README
   python outils/Generer-Versions.py --verifier  # code 1 s'ils ne sont pas à jour (utilisé par Verifier-Depot.py)
 
 Sources : la constante Version de mods/<Mod>/Plugin.cs et les titres « ## <version> » de
-mods/<Mod>/publication/CHANGELOG.md. Le résultat ne dépend que des fichiers (ni date ni état de GitHub).
+mods/<Mod>/publication/CHANGELOG.md, et les entrées de docs/CHANGELOG.md dont le titre nomme le mod
+(« ## AI 0.41.0 / Logistique 0.1.0 — … », « ## 29/11/2026 – … (plugin IA 0.6) »). Le résultat ne dépend que des fichiers (ni date ni état de GitHub).
 """
 import argparse
 import re
 import sys
+from urllib.parse import quote
 
 from versions_mods import (DEPENDENT_DE_L_IA, DEPOT_GITHUB, MODS, NOM_AFFICHE, RACINE, entrees_changelog, tag,
                            version_actuelle)
 
-COULEUR = {"AI": "2f6fb3", "Logistique": "a0703c", "Magique": "7b3fb3", "Perf": "2e8b57", "Diag": "6c757d"}
+COULEUR = {"AI": "2f6fb3", "Logistique": "a0703c", "Magique": "7b3fb3", "Perf": "2e8b57", "Diag": "6c757d", "Meteo": "4a90b8"}
 DEBUT_BADGES, FIN_BADGES = "<!-- versions:debut -->", "<!-- versions:fin -->"
+
+
+# Noms par lesquels docs/CHANGELOG.md désigne un mod dans ses titres
+ALIAS = {"AI": "AI", "IA": "AI", "Logistique": "Logistique", "Magique": "Magique", "Perf": "Perf", "Diag": "Diag",
+         "Météo": "Meteo", "Meteo": "Meteo"}
+RE_MOD_VERSION = re.compile(r"\b(" + "|".join(ALIAS) + r")\s+(\d+\.\d+(?:\.\d+)?)\b")
+
+
+def fichier_journal(mod):
+    return f"docs/changelog/{mod.lower()}.md"
+
+
+def cle_version(v):
+    return tuple(int(x) for x in v.split(".")) + (0,) * (3 - v.count(".") - 1)
+
+
+def journal_du_mod(mod):
+    """docs/changelog/<mod>.md : entrées de docs/CHANGELOG.md qui nomment le mod, de la plus récente à la plus ancienne."""
+    texte = lire(RACINE / "docs" / "CHANGELOG.md")
+    titres = list(re.finditer(r"^##\s+(.+)$", texte, re.M))
+    entrees = []
+    for i, m in enumerate(titres):
+        titre = m.group(1).strip()
+        versions = [v for nom, v in RE_MOD_VERSION.findall(titre) if ALIAS[nom] == mod]
+        if not versions:
+            continue
+        fin = titres[i + 1].start() if i + 1 < len(titres) else len(texte)
+        entrees.append((cle_version(versions[0]), i, titre, texte[m.end():fin].strip()))
+    entrees.sort(key=lambda e: (e[0], -e[1]), reverse=True)   # version décroissante, ordre du fichier à égalité
+    nom = NOM_AFFICHE[mod]
+    l = [
+        f"# Journal détaillé : {nom}",
+        "",
+        f"Page générée par `python outils/Generer-Versions.py` à partir de [docs/CHANGELOG.md](../CHANGELOG.md) (toutes les",
+        f"entrées dont le titre nomme {nom}) : ne pas la modifier à la main. Version actuelle : **{version_actuelle(mod)}**.",
+        f"Résumé pour les joueurs : [CHANGELOG de publication](../../mods/{mod}/publication/CHANGELOG.md) ; versions et",
+        f"liens « comparer » : [VERSIONS.md](../../VERSIONS.md#{ancre(mod)}).",
+    ]
+    if mod == "AI":
+        l += ["", "Avant la 0.41.0, l'IA contenait aussi la brouette, les échelles, le cristal bleu et les portails, "
+                  "repris depuis par Logistique et Magique."]
+    for _, _, titre, corps in entrees:
+        l += ["", f"## {titre}", ""]
+        if corps:
+            l.append(corps)
+    return "\n".join(l).rstrip() + "\n"
 
 
 def ancre(mod):
@@ -53,7 +102,7 @@ def versions_md():
         "fusion, chaque nouvelle version y reçoit un tag `<mod>-v<version>` : les liens « comparer » montrent tout ce qui a",
         "changé dans le dépôt entre deux versions d'un mod.",
         "",
-        "| Mod | Version | Nécessite | Journal | Présentation |",
+        "| Mod | Version | Nécessite | Journaux | Présentation |",
         "|---|---|---|---|---|",
     ]
     v_ia = version_actuelle("AI")
@@ -62,7 +111,7 @@ def versions_md():
         v = version_actuelle(mod)
         dep = f"IA {v_ia} ou plus récente" if mod in DEPENDENT_DE_L_IA else "—"
         l.append(f"| [{NOM_AFFICHE[mod]}](#{ancre(mod)}) | [{v}]({DEPOT_GITHUB}/tree/{tag(mod, v)}) | {dep} "
-                 f"| [CHANGELOG](mods/{mod}/publication/CHANGELOG.md) | [README](mods/{mod}/publication/README.md) |")
+                 f"| [joueurs](mods/{mod}/publication/CHANGELOG.md) · [détaillé]({fichier_journal(mod)}) | [README](mods/{mod}/publication/README.md) |")
     for mod in MODS:
         entrees = entrees_changelog(mod)
         l += ["", f"## {NOM_AFFICHE[mod]}", "", "| Version | Contenu | Dans le dépôt |", "|---|---|---|"]
@@ -77,7 +126,7 @@ def versions_md():
 
 def badges():
     return " ".join(
-        f"[![{NOM_AFFICHE[m]} {version_actuelle(m)}](https://img.shields.io/badge/{NOM_AFFICHE[m]}-{version_actuelle(m)}-{COULEUR[m]})]"
+        f"[![{NOM_AFFICHE[m]} {version_actuelle(m)}](https://img.shields.io/badge/{quote(NOM_AFFICHE[m])}-{version_actuelle(m)}-{COULEUR[m]})]"
         f"(VERSIONS.md#{ancre(m)})" for m in MODS)
 
 
@@ -97,6 +146,8 @@ def lire(p):
 def ecarts():
     """Liste des fichiers pas à jour, avec leur contenu attendu."""
     attendus = {RACINE / "VERSIONS.md": versions_md()}
+    for mod in MODS:
+        attendus[RACINE / fichier_journal(mod)] = journal_du_mod(mod)
     for nom in ("README.md", "README.fr.md"):  # README anglais (page d'accueil) et français : mêmes badges
         attendus[RACINE / nom] = readme_avec_badges(lire(RACINE / nom))
     return {p: t for p, t in attendus.items() if lire(p) != t}
@@ -112,11 +163,12 @@ def main():
         if args.verifier:
             print(f"ERREUR : {nom} n'est pas à jour (python outils/Generer-Versions.py)")
         else:
+            chemin.parent.mkdir(parents=True, exist_ok=True)
             with open(chemin, "w", encoding="utf-8", newline="\n") as fh:
                 fh.write(texte)
             print(f"{nom} réécrit.")
     if not a_faire:
-        print("VERSIONS.md et badges des README à jour.")
+        print("VERSIONS.md, journaux par mod et badges des README à jour.")
     return 1 if (args.verifier and a_faire) else 0
 
 

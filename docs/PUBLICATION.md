@@ -1,10 +1,10 @@
 # Publication des mods
 
-Cinq paquets : **CastleStoryRework_AI**, **CastleStoryRework_Logistique**, **CastleStoryRework_Magique**,
-**CastleStoryRework_Perf**, **CastleStoryRework_Diag**, publiés sur
+Six paquets : **CastleStoryRework_AI**, **CastleStoryRework_Logistique**, **CastleStoryRework_Magique**,
+**CastleStoryRework_Meteo**, **CastleStoryRework_Perf**, **CastleStoryRework_Diag**, publiés sur
 Thunderstore (communauté `castle-story`), GitHub Releases et Nexus Mods (https://www.nexusmods.com/games/castlestory).
 Toutes les plateformes renvoient les bugs vers un seul endroit : les issues GitHub
-(modèles dans `.github/ISSUE_TEMPLATE/`). Les étiquettes `mod: IA`, `mod: Logistique`, `mod: Magique`, `mod: Perf` et
+(modèles dans `.github/ISSUE_TEMPLATE/`). Les étiquettes `mod: IA`, `mod: Logistique`, `mod: Magique`, `mod: Météo`, `mod: Perf` et
 `mod: Diag` sont posées automatiquement d'après la réponse « Mod » du formulaire (`.github/workflows/etiquettes.yml`) ;
 elles doivent exister dans le dépôt (Issues > Labels), sinon `gh issue edit` échoue.
 
@@ -28,7 +28,7 @@ La DLL `CastleStoryRework.<Mod>.dll` est ajoutée à la construction (`outils\Co
 ## Construire les paquets
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File outils\Construire-Paquets.ps1            # les cinq mods
+powershell -ExecutionPolicy Bypass -File outils\Construire-Paquets.ps1            # les six mods
 powershell -ExecutionPolicy Bypass -File outils\Construire-Paquets.ps1 -Mod AI -SansCompiler
 powershell -ExecutionPolicy Bypass -File outils\Construire-Paquets.ps1 -Mod Logistique,Magique   # compile l'IA d'abord
 ```
@@ -60,7 +60,7 @@ un fichier inattendu se trouve dans `publication/`. Il ne publie rien. Résultat
 **Ensuite, à chaque sortie : la release GitHub déclenche tout** (`.github/workflows/publier.yml`)
 1. `Construire-Paquets.ps1 -Mod <Mod>`.
 2. Créer la release **sur le tag déjà posé dans `main`** à la fusion de la version (`ia-v<version>`,
-   `logistique-v<version>`, `magique-v<version>`, `perf-v<version>` ou `diag-v<version>`, voir « Branches et versions »
+   `logistique-v<version>`, `magique-v<version>`, `meteo-v<version>`, `perf-v<version>` ou `diag-v<version>`, voir « Branches et versions »
    dans `CLAUDE.md`), avec le texte de `notes-de-version.md` et, en pièces jointes, les deux zips et `SHA256SUMS.txt`
    (page Releases de GitHub, ou `gh release create ia-v0.40.0 --verify-tag dist\CastleStoryRework_AI-0.40.0-*.zip dist\SHA256SUMS.txt --notes-file dist\AI\notes-de-version.md`).
    Construire les zips depuis `main` à ce tag (`git switch --detach ia-v0.40.0`), pas depuis `development`.
@@ -78,7 +78,7 @@ sautée ; si la variable est remplie mais le secret absent, le job échoue avec 
 | `THUNDERSTORE_TOKEN` | secret | jeton du compte de service Thunderstore |
 | `NEXUSMODS_API_KEY` | secret | clé d'API Nexus |
 | `THUNDERSTORE_NAMESPACE` | variable | nom de l'équipe Thunderstore (vide = étape Thunderstore sautée) |
-| `NEXUS_FILE_ID_AI`, `_LOGISTIQUE`, `_MAGIQUE`, `_PERF`, `_DIAG` | variables | identifiant du fichier Nexus de chaque mod (vide = étape Nexus sautée) |
+| `NEXUS_FILE_ID_AI`, `_LOGISTIQUE`, `_MAGIQUE`, `_METEO`, `_PERF`, `_DIAG` | variables | identifiant du fichier Nexus de chaque mod (vide = étape Nexus sautée) |
 
 Les jetons ne vont jamais dans le dépôt ni dans un fichier local suivi par git.
 

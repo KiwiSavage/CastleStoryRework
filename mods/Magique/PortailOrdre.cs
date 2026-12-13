@@ -21,6 +21,8 @@
 //    Chez l'hôte, chaque Bricktron est suivi : sur l'entrée de A sans téléportation, immobile 4 s ou 90 s sans traverser
 //    → repli garanti : marche vers l'entrée de A puis téléportation (Portail.Traverser). Sans case libre là-bas : repli
 //    d'emblée. Journal : « [Portail] suivi 1 s / 3 s / 6 s » pour les 12 premiers Bricktrons ordonnés.
+//  - 0.2.0 : la traversée commandée passe par Portail.Passer (délai devant le voile, réglage PortailDelaiPassage) ;
+//    dégagement à la fin du délai (FinAttente), abandon si l'attente est annulée ou si le joueur donne un autre ordre.
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -108,7 +110,7 @@ namespace CastleStoryRework.Magique
             catch (Exception e) { Plugin.Log.LogError("[Portail] clic sur le portail : patch ContextualActor échoué : " + e.Message); }
             try
             {
-                Type cmd = AccessTools.TypeByName("UNetContextualCmd") ?? AccessTools.TypeByName("Brix.Input.ContextualOrders.UNetContextualCmd");   // relecture : nom court d'abord (le nom long ne résout pas : avertissement HarmonyX à chaque lancement)
+                Type cmd = ChercherType(acteur.Assembly, "UNetContextualCmd");   // 0.2.0 : sans AccessTools.TypeByName (avertissement HarmonyX « Could not find type » à chaque lancement)
                 int n = 0;
                 if (cmd != null)
                     foreach (MethodInfo m in cmd.GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
@@ -121,6 +123,20 @@ namespace CastleStoryRework.Magique
                 else Plugin.Log.LogWarning("[Portail] clic sur le portail : UNetContextualCmd.CallCmd… introuvable, clic simple laissé au jeu (la roue reste).");
             }
             catch (Exception e) { Plugin.Log.LogError("[Portail] clic sur le portail : patch UNetContextualCmd échoué : " + e.Message); }
+        }
+
+        // Type cherché d'abord par son nom complet (Brix.Game.Network, carte IL) dans l'assemblage de ContextualActor, puis par son nom court dans tous les
+        // types de cet assemblage (espace de noms inconnu), sans journal d'erreur de HarmonyX
+        static Type ChercherType(Assembly a, string nom)
+        {
+            Type t = a.GetType("Brix.Game.Network." + nom, false);
+            if (t != null) return t;
+            Type[] types;
+            try { types = a.GetTypes(); }
+            catch (ReflectionTypeLoadException e) { types = e.Types; }
+            for (int i = 0; i < types.Length; i++)
+                if (types[i] != null && types[i].Name == nom) return types[i];
+            return null;
         }
 
         public static void ClicLocalPrefix() { _clicLocalImage = Time.frameCount; }
@@ -349,8 +365,19 @@ namespace CastleStoryRework.Magique
                 if (_voyages.Count == 0 || !joueur || _ordreInterne) return;
                 Voyage v;
                 if (!_voyages.TryGetValue(__instance, out v)) return;
+                // 0.2.0 : ordre du joueur pendant le délai devant le voile : jamais absorbé par « attendus » (les ordres
+                // internes du plugin sortent plus haut sans le décrémenter, il peut rester > 0)
+                Transform corps = Corps(__instance);
+                if (Portail.EnAttente(corps))
+                {
+                    _voyages.Remove(__instance);
+                    Portail.AnnulerAttente(corps, "nouvel ordre du joueur");
+                    return;
+                }
                 if (v.attendus > 0 && Time.realtimeSinceStartup <= v.attendusJusque) { v.attendus--; return; }
                 _voyages.Remove(__instance);
+                // 0.2.0 : nouvel ordre pendant le délai devant le voile : pas de téléportation
+                Portail.AnnulerAttente(Corps(__instance), "nouvel ordre du joueur");
             }
             catch { }
         }
@@ -548,6 +575,8 @@ namespace CastleStoryRework.Magique
                 if (l == null || !l.gameObject.activeInHierarchy) { Retirer(v); continue; }   // mort ou retiré : sans message
                 Transform t = Corps(l);
                 Vector3 p = t.position;
+                // 0.2.0 : délai devant le voile (Portail.Attente) : rien à décider avant la fin
+                if (Portail.EnAttente(t)) { v.dernierMouvement = now; v.dernierePos = p; continue; }
                 if (v.traverse)
                 {
                     if (now < v.controle) continue;
@@ -604,7 +633,10 @@ namespace CastleStoryRework.Magique
                         Retirer(v);
                         continue;
                     }
-                    Portail.Traverser(t, ea, eb);
+                    // 0.2.0 : délai devant le voile ; la suite (dégagement ou abandon) vient à la fin de l'attente
+                    Voyage vv = v;
+                    XYZ ebv = eb;
+                    if (!Portail.Passer(t, ea, eb, ok => FinAttente(vv, ebv, ok))) continue;
                     _traversesBilan++;
                     if (_lignesTraverse < 40)
                     {
@@ -623,6 +655,26 @@ namespace CastleStoryRework.Magique
                 if (now - v.dernierMouvement > 10f) { Abandon(v, "immobile 10 s"); continue; }
                 if (now - v.t0 > 180f) { Abandon(v, "180 s écoulées"); continue; }
             }
+        }
+
+        // 0.2.0 : fin du délai de la traversée commandée
+        static void FinAttente(Voyage v, XYZ eb, bool ok)
+        {
+            Labor l = v.labor;
+            if (!ok || l == null)
+            {
+                if (l != null) Plugin.Log.LogInfo("[Portail] ordre : traversée de " + l.name + " annulée pendant le délai devant le portail.");
+                Retirer(v);
+                return;
+            }
+            _traversesBilan++;
+            if (_lignesTraverse < 40)
+            {
+                _lignesTraverse++;
+                Plugin.Log.LogInfo("[Portail] ordre : " + l.name + " traverse vers " + eb + " après le délai devant le portail.");
+            }
+            v.traverse = true; v.entreeB = eb; v.controle = Time.time + 1f;
+            Degager(l, eb, v);
         }
 
         static void Abandon(Voyage v, string raison)

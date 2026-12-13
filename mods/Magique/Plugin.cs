@@ -11,11 +11,11 @@ using CastleStoryRework.AI;
 namespace CastleStoryRework.Magique
 {
     [BepInPlugin(Guid, "Castle Story Rework - Magique", Version)]
-    [BepInDependency(CastleStoryRework.AI.Plugin.Guid, "0.41.1")] // version minimale : une IA 0.40.x contient encore ce contenu (identifiants Csr en double) ; 0.41.1 : correctifs GetGoalCount et Icones
+    [BepInDependency(CastleStoryRework.AI.Plugin.Guid, "0.41.2")] // version minimale : une IA 0.40.x contient encore ce contenu (identifiants Csr en double) ; 0.41.1 : correctifs GetGoalCount et Icones ; 0.41.2 : SourceLiens.Pilote (Bricktron tenu devant le voile)
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "fr.ben.castlestoryrework.magique";
-        public const string Version = "0.1.1";
+        public const string Version = "0.2.0";
 
         internal static ConfigEntry<bool> BlueCrystals;
         internal static ConfigEntry<float> BlueCrystalThreshold;
@@ -28,6 +28,8 @@ namespace CastleStoryRework.Magique
         internal static ConfigEntry<int> PortailLucioles, FournaiseLucioles;
         // 0.1.1 : section « Portails » (ordre « traverser »)
         internal static ConfigEntry<bool> PortailOrdreTraverser;
+        // 0.2.0 : attente devant le voile avant la téléportation (décision 3 de la fiche portail)
+        internal static ConfigEntry<float> PortailDelaiPassage;
         internal static ConfigEntry<bool> JournalDetaille;
         internal static BepInEx.Logging.ManualLogSource Log;
 
@@ -72,7 +74,8 @@ namespace CastleStoryRework.Magique
                     new AcceptableValueRange<int>(0, 12)));
             PortailEffetsPassage = Config.Bind("Apparence magique", "PortailEffetsPassage", true,
                 "Lucioles et son d'apparition au départ et à l'arrivée (désactivé : bris de cristal, comme avant 0.1.1). " +
-                "Vus sur l'hôte seulement.");
+                "Vus par tous les joueurs depuis 0.2.0 (chaque invité détecte lui-même le saut d'un Bricktron d'un portail à l'autre ; " +
+                "avant 0.2.0 : sur l'hôte seulement).");
             PortailLumiere = Config.Bind("Apparence magique", "PortailLumiere", true,
                 "Lumière bleue du voile. Avant 0.1.1 : aucune lumière.");
             PortailOrdreTraverser = Config.Bind("Portails", "PortailOrdreTraverser", true,
@@ -81,6 +84,11 @@ namespace CastleStoryRework.Magique
                 "un bouton par destination, 8 au plus). Désactivé (jeu d'origine) : ils marchent jusqu'au portail " +
                 "sans le traverser ; les passages automatiques par le chemin et le bouton de la roue restent. Clic simple : hôte de la " +
                 "partie seulement (en multijoueur, les clics des invités gardent le comportement du jeu ; la roue marche pour tous).");
+            PortailDelaiPassage = Config.Bind("Portails", "PortailDelaiPassage", 0.6f,
+                new ConfigDescription("Secondes pendant lesquelles un Bricktron reste immobile devant le voile, aspiré par les lucioles, " +
+                    "avant d'être téléporté. Ordre annulé, Bricktron tué ou portail détruit pendant ce temps : il n'est pas téléporté. " +
+                    "Décidé par l'hôte seulement. Avant 0.2.0 : 0 (passage instantané). 0 = désactivé.",
+                    new AcceptableValueRange<float>(0f, 2f)));
             // relecture 0.1.1 : relevés volumineux du journal (hiérarchie des objets du portail et de la fournaise, environ
             // 90 lignes au démarrage) réservés au diagnostic
             JournalDetaille = Config.Bind("Diagnostic", "JournalDetaille", false,
@@ -106,6 +114,7 @@ namespace CastleStoryRework.Magique
             try { FournaiseMagique.Init(h); } catch (Exception e) { Logger.LogError("Fournaise magique : patch échoué : " + e.Message); }
             try { FournaiseRoue.Init(h); } catch (Exception e) { Logger.LogError("Fournaise magique : patch de la roue échoué : " + e.Message); }
             try { Magique.FournaiseAutel.Init(h); } catch (Exception e) { Logger.LogError("Fournaise magique : patch du feu échoué : " + e.Message); }
+            try { Capacites.Init(h); } catch (Exception e) { Logger.LogError("Capacités : patch du registre échoué : " + e.Message); }
             // 0.1.1 : suivi de la construction des portails (journal)
             try
             {
@@ -123,6 +132,14 @@ namespace CastleStoryRework.Magique
             catch (Exception e) { Logger.LogError("Portail : patch de la transformation des plans échoué : " + e.Message); }
             try { LiensChemin.Enregistrer(new Portail.Source()); }
             catch (Exception e) { Logger.LogError("Portail : liens de chemin échoués : " + e.Message); }
+            // 0.2.0 : un Bricktron tué pendant le délai de passage n'est pas téléporté
+            try
+            {
+                h.Patch(AccessTools.Method(typeof(Brix.Game.AI.Locomotion4), "Die"),
+                    prefix: new HarmonyMethod(typeof(Portail).GetMethod("DiePrefix")));
+                Logger.LogInfo("Patch OK : Locomotion4.Die (délai de passage du portail annulé à la mort)");
+            }
+            catch (Exception e) { Logger.LogError("Portail : patch de Locomotion4.Die échoué (le délai s'annule quand même si le Bricktron disparaît) : " + e.Message); }
             // 0.1.1 : ordre « traverser » (clic d'ordre sur un portail, roue) et bandeau de messages
             try { PortailRoue.Init(h); } catch (Exception e) { Logger.LogError("Portail : patch de la roue échoué : " + e.Message); }
             try { PortailOrdre.Init(h); gameObject.AddComponent<PortailMenu>(); }

@@ -12,9 +12,11 @@
 //    Bricktrons) : instanciée sous un parent inactif, tous les composants sauf Transform / MeshFilter / Renderer /
 //    ParticleSystem / Light / TrailRenderer sont détruits avant toute activation. Jamais de SpawnUNet. Repli : petit
 //    système de particules construit par le code.
-//  - Passage (hôte) : son d'apparition d'un Bricktron au départ et à l'arrivée (1 fois par portail et par 0,5 s), nuée
-//    de lucioles aspirée dans le voile de départ (0,6 s) puis jaillissant du voile d'arrivée (1,2 s), 1 nuée par
-//    portail et par 0,3 s.
+//  - Passage : son d'apparition d'un Bricktron au départ et à l'arrivée (1 fois par portail et par 0,5 s), nuée
+//    de lucioles aspirée dans le voile de départ (0,6 s, ou la durée du délai de passage) puis jaillissant du voile
+//    d'arrivée (1,2 s), 1 nuée par portail et par 0,3 s, 16 nuées au plus. 0.2.0 : vu par tous les joueurs (l'hôte
+//    au moment de sa décision : Depart au début du délai, Arrivee à la téléportation ; chaque invité au saut qu'il
+//    observe, Portail.DetecterClient). Lucioles sans traînée : TrailRenderer retiré, traînées de particules coupées.
 using System;
 using System.Collections.Generic;
 using System.Reflection;
@@ -321,6 +323,8 @@ namespace CastleStoryRework.Magique
                         nPs++;
                         var main = ps.main;
                         if (!main.playOnAwake || !main.loop) { main.playOnAwake = true; main.loop = true; forces++; }
+                        var tm = ps.trails;
+                        if (tm.enabled) { tm.enabled = false; trainees++; }   // 0.2.0 : traînées de particules coupées aussi
                         var em = ps.emission;
                         var pr = ps.GetComponent<ParticleSystemRenderer>();
                         if (em.enabled && (em.rateOverTimeMultiplier > 0f || em.burstCount > 0) && pr != null && pr.enabled && pr.sharedMaterial != null) psVisibles++;
@@ -330,9 +334,11 @@ namespace CastleStoryRework.Magique
                         MeshFilter mf = mr.GetComponent<MeshFilter>();
                         if (mr.enabled && mr.sharedMaterial != null && mf != null && mf.sharedMesh != null) maillages++;
                     }
-                    foreach (TrailRenderer tr in g.GetComponentsInChildren<TrailRenderer>(true)) trainees++;
+                    int traineesRestantes = 0;
+                    foreach (TrailRenderer tr in g.GetComponentsInChildren<TrailRenderer>(true)) { tr.enabled = false; traineesRestantes++; }   // repli si indestructible
                     sb.Append(" ; gardés : ").Append(nPs).Append(" ParticleSystem (").Append(psVisibles).Append(" qui émettent, ").Append(forces)
-                      .Append(" forcés en lecture auto + boucle), ").Append(maillages).Append(" MeshRenderer visible(s), ").Append(trainees).Append(" TrailRenderer");
+                      .Append(" forcés en lecture auto + boucle), ").Append(maillages).Append(" MeshRenderer visible(s), ").Append(traineesRestantes)
+                      .Append(" TrailRenderer (désactivé), ").Append(trainees).Append(" traînée(s) de particules coupée(s)");
                     if (restants > 0 || psVisibles + maillages == 0)
                     {
                         sb.Append(restants > 0 ? " ; " + restants + " composant(s) indestructible(s) : repli" : " ; rien de visible : repli");
@@ -353,7 +359,10 @@ namespace CastleStoryRework.Magique
 
         static bool Garder(Component k)
         {
-            return k is Transform || k is MeshFilter || k is Renderer || k is ParticleSystem || k is Light;   // TrailRenderer est un Renderer
+            // 0.2.0 (journal de test : « 1 TrailRenderer » gardé sur Environment.Firefly) : la traînée est retirée, critère
+            // « lucioles sans traînée » de la fiche (TrailRenderer est un Renderer : exclu explicitement)
+            if (k is TrailRenderer) return false;
+            return k is Transform || k is MeshFilter || k is Renderer || k is ParticleSystem || k is Light;
         }
 
         // Retour partie 2 : « Environment.BricktronFirefly absente ». Les clés du jeu (Brix.External.Factories.Environment) sont
@@ -440,12 +449,17 @@ namespace CastleStoryRework.Magique
         {
             bool ok = false;
             float t = Time.time;
-            ok |= Effet(depart, posDepart, true, t);
-            ok |= Effet(arrivee, posArrivee, false, t);
+            ok |= Effet(depart, posDepart, true, t, 0.6f);
+            ok |= Effet(arrivee, posArrivee, false, t, 1.2f);
             return ok;
         }
 
-        static bool Effet(PortailMarqueur m, Vector3 pos, bool aspire, float t)
+        // 0.2.0 : délai de passage chez l'hôte : aspiration au début de l'attente (durée = délai, 0,6 s au moins), puis
+        // jaillissement à la téléportation
+        internal static bool Depart(PortailMarqueur m, Vector3 pos, float duree) { return Effet(m, pos, true, Time.time, Mathf.Max(0.6f, duree)); }
+        internal static bool Arrivee(PortailMarqueur m, Vector3 pos) { return Effet(m, pos, false, Time.time, 1.2f); }
+
+        static bool Effet(PortailMarqueur m, Vector3 pos, bool aspire, float t, float duree)
         {
             try
             {
@@ -460,7 +474,7 @@ namespace CastleStoryRework.Magique
                 if (m != null) m.ProchainNuee = t + 0.3f;
                 Nuee n = Libre();
                 if (n == null) return true;
-                n.Centre = centre; n.Debut = t; n.Aspire = aspire; n.Duree = aspire ? 0.6f : 1.2f; n.Active = true;
+                n.Centre = centre; n.Debut = t; n.Aspire = aspire; n.Duree = duree; n.Active = true;
                 for (int i = 0; i < ParNuee; i++)
                 {
                     Vector3 d = UnityEngine.Random.onUnitSphere;

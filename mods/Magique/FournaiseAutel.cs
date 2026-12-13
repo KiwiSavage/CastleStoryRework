@@ -9,8 +9,15 @@
 //    le premier s'éclaircit vers la teinte du cristal purifié puis éclate quand un cristal est produit (hôte).
 //  - Fabrication = FurnaceEffects.burning (patch), sinon (client) commandes en file.
 //  - Feu, particules, animation et sons de la fournaise d'origine coupés sur l'autel (préfixes StartBurning/StopBurning).
+//  - 0.2.0 (décision 4 de la fiche) : cristaux purifiés terminés, en attente d'être emportés, posés dans la cuvette après
+//    les commandes, teinte purifiée, chez tous les joueurs. Le jeu ne réplique de la fournaise que la SyncVar
+//    FurnaceRecipeDisplay.ingots (fer, verre, commandes), remplie par Furnace.RefreshIngots à chaque changement de file ou
+//    d'inventaire. Pour l'autel seulement, un postfixe de RefreshIngots y écrit (−n, n, commandes) avec n = cristaux
+//    purifiés du contenu : l'affichage d'origine (SwitchMats) n'en montre aucun lingot (boucle fer de 0 à −n, verre de 0 à
+//    0), donc une fournaise d'apparence ancienne chez un autre joueur reste inchangée ; l'autel lit n = −x.
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using HarmonyLib;
 using UnityEngine;
 
@@ -57,6 +64,61 @@ namespace CastleStoryRework.Magique
             }
             catch (Exception e) { Plugin.Log.LogError("Fournaise magique : patch StopBurning échoué : " + e.Message); }
             if (!PatchOk) Plugin.Log.LogWarning("[Fournaise magique] un seul des deux patchs du feu est posé : feu d'origine gardé sur l'autel.");
+            try
+            {
+                Type four = AccessTools.TypeByName("Brix.Game.Components.Furnace");
+                _fAffichage = AccessTools.Field(four, "furnaceIngots");
+                _fRecepteur = AccessTools.Field(four, "recepteur");
+                if (_fAffichage == null || _fRecepteur == null) throw new Exception("champs furnaceIngots / recepteur introuvables");
+                h.Patch(AccessTools.Method(four, "RefreshIngots"), postfix: new HarmonyMethod(typeof(FournaiseAutel).GetMethod("RefreshIngotsPostfix")));
+                Plugin.Log.LogInfo("Patch OK : fournaise magique, Furnace.RefreshIngots (cristaux purifiés terminés affichés sur l'autel)");
+            }
+            catch (Exception e) { Plugin.Log.LogError("Fournaise magique : patch RefreshIngots échoué (cristaux terminés non affichés) : " + e.Message); }
+        }
+
+        // ---------------------------------------------------------------- cristaux terminés (décision 4)
+        static FieldInfo _fAffichage, _fRecepteur;
+        static MethodInfo _valeur;
+        static object _adjPur;
+        static bool _valeurCherchee, _erreurDite;
+
+        // appelé à chaque changement de file ou d'inventaire d'une fournaise (rare) : réflexion acceptée
+        public static void RefreshIngotsPostfix(Component __instance)
+        {
+            try
+            {
+                if (__instance == null) return;
+                if (__instance.GetComponentInChildren<FournaiseAutelAnim>(true) == null && __instance.GetComponentInParent<FournaiseAutelAnim>() == null) return;   // fournaise normale : rien ne change
+                var aff = _fAffichage.GetValue(__instance) as FurnaceRecipeDisplay;
+                var rec = _fRecepteur.GetValue(__instance) as Brix.Game.Semantique.Recepteur;
+                if (aff == null || rec == null) return;
+                int n = Purifies(rec);
+                if (n <= 0) return;   // l'original a déjà écrit (fer, verre, commandes)
+                aff.Set(-n, n, Mathf.Max(0, (int)aff.Networkingots.z));
+            }
+            catch (Exception e)
+            {
+                if (!_erreurDite) { _erreurDite = true; Plugin.Log.LogWarning("[Fournaise magique] cristaux terminés sur l'autel : " + e.Message); }
+            }
+        }
+
+        static int Purifies(Brix.Game.Semantique.Recepteur rec)
+        {
+            object d = rec.ContentDescription;
+            if (d == null) return 0;
+            if (!_valeurCherchee)
+            {
+                _valeurCherchee = true;
+                _adjPur = AccessTools.Field(AccessTools.TypeByName("Brix.Game.AI.Adjectif"), "purifiedBlueCrystal")?.GetValue(null);
+                if (_adjPur != null)
+                    foreach (MethodInfo m in d.GetType().GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
+                        if (m.Name == "Value" && !m.IsGenericMethodDefinition && m.GetParameters().Length == 1 && m.GetParameters()[0].ParameterType.IsInstanceOfType(_adjPur))
+                        { _valeur = m; break; }
+                Plugin.Log.LogInfo("[Fournaise magique] cristaux terminés sur l'autel : " + (_valeur != null ? "lecture du contenu par Description." + _valeur.Name + "(" + _valeur.GetParameters()[0].ParameterType.Name + ")" : "lecture impossible (adjectif ou Description.Value introuvable)") + ".");
+            }
+            if (_valeur == null) return 0;
+            object v = _valeur.Invoke(d, new[] { _adjPur });
+            return v == null ? 0 : Mathf.RoundToInt(Convert.ToSingle(v));
         }
 
         // Autel : pas de feu, de particules, d'animation ni de son ; l'état « burning » est tenu pour l'Update du jeu
@@ -181,8 +243,9 @@ namespace CastleStoryRework.Magique
         FurnaceEffects _effets;
         readonly Transform[] _empl = new Transform[FournaiseAutel.MaxEmplacements];
         Renderer _emplRendu0;
-        int _nEmpl, _visibles = -1, _file;
-        Material _matCourant, _matBase;
+        int _nEmpl, _visibles = -1, _file, _termines, _cleCuvette = -1;
+        bool _premierControle = true;   // premier relevé de la SyncVar : état de départ (arrivée en partie, chargement), pas d'éclat
+        Material _matCourant, _matBase, _matPurifie;
         Color _couleurBase, _emissionBase;
         bool _aEmission, _aCouleur, _allie = true, _pret, _attenteProduit;
         float _baseY, _angle, _prochainControle, _debut, _finVue = -1f;
@@ -249,6 +312,10 @@ namespace CastleStoryRework.Magique
                         _aEmission = _matCourant.HasProperty("_EmissionColor");
                         if (_aEmission) { _emissionBase = _matCourant.GetColor("_EmissionColor"); _matCourant.EnableKeyword("_EMISSION"); }
                         _emplRendu0.sharedMaterial = _matCourant;
+                        // cristal purifié terminé (0.2.0) : teinte et lueur du cristal purifié, partagée par les emplacements
+                        _matPurifie = new Material(_matBase) { name = "CsrCristalTermine" };
+                        if (_aCouleur) _matPurifie.color = Purifie;
+                        if (_aEmission) { _matPurifie.EnableKeyword("_EMISSION"); _matPurifie.SetColor("_EmissionColor", EmissionPurifie); }
                     }
                 }
                 _eclat = ApparenceMagique.Eclat(autel, "CsrEclat", 0.8f, 1.6f, 0.09f);
@@ -267,7 +334,7 @@ namespace CastleStoryRework.Magique
             catch (Exception e) { enabled = false; Plugin.Log.LogWarning("[Fournaise magique] animation de l'autel : " + e.Message); }
         }
 
-        void OnDestroy() { if (_matCourant != null) Destroy(_matCourant); }
+        void OnDestroy() { if (_matCourant != null) Destroy(_matCourant); if (_matPurifie != null) Destroy(_matPurifie); }
 
         bool EnFabrication()
         {
@@ -288,9 +355,14 @@ namespace CastleStoryRework.Magique
             if (t >= _prochainControle)
             {
                 _prochainControle = t + 0.25f;
-                int avant = _file;
+                int avant = _file, termAvant = _termines;
                 bool allieAvant = _allie;
-                if (_affichage != null) _file = Mathf.Max(0, (int)_affichage.Networkingots.z);
+                if (_affichage != null)
+                {
+                    Vector3 v = _affichage.Networkingots;
+                    _file = Mathf.Max(0, (int)v.z);
+                    _termines = v.x < 0f ? Mathf.RoundToInt(-v.x) : 0;   // (−n, n, commandes) : voir RefreshIngotsPostfix
+                }
                 try
                 {
                     var u = Brix.Game.User.LocalUser;
@@ -315,16 +387,38 @@ namespace CastleStoryRework.Magique
                     }
                     _eclair = 1f;
                 }
+                // client : pas de burnUntil, l'éclat suit l'arrivée d'un cristal terminé (l'hôte a déjà eu le sien)
+                else if (!_premierControle && _termines > termAvant && _allie && allieAvant && !UnityEngine.Networking.NetworkServer.active && _eclat != null && _central != null)
+                {
+                    _eclat.transform.position = _central.position;
+                    _eclat.Emit(24);
+                    _eclair = 1f;
+                }
+                _premierControle = false;
             }
             bool fab = EnFabrication();
 
-            // cuvette : autant de cristaux que de commandes (alliés seulement)
-            int voulu = _allie ? Mathf.Min(_file, _nEmpl) : 0;
-            if (voulu != _visibles)
+            // cuvette : commandes en file (cristaux bruts, le premier en cours), puis cristaux purifiés terminés (alliés seulement)
+            int nCmd = _allie ? Mathf.Min(_file, _nEmpl) : 0;
+            int voulu = _allie ? Mathf.Min(_file + _termines, _nEmpl) : 0;
+            int cle = nCmd * 100 + voulu;
+            if (cle != _cleCuvette)
             {
-                for (int i = 0; i < _nEmpl; i++) if (_empl[i] != null) _empl[i].gameObject.SetActive(i < voulu);
-                _visibles = voulu;
-                _debut = t;
+                for (int i = 0; i < _nEmpl; i++)
+                {
+                    Transform e = _empl[i];
+                    if (e == null) continue;
+                    e.gameObject.SetActive(i < voulu);
+                    if (i >= voulu) continue;
+                    bool termine = i >= nCmd;
+                    Renderer r = i == 0 ? _emplRendu0 : e.GetComponentInChildren<Renderer>(true);   // seulement quand la cuvette change
+                    if (r != null && _matBase != null) r.sharedMaterial = termine ? (_matPurifie ?? _matBase) : (i == 0 ? _matCourant : _matBase);
+                    float s = termine ? 1.3f : 1f;
+                    e.localScale = new Vector3(s, s, s);
+                }
+                if (nCmd != _visibles) _debut = t;
+                _visibles = nCmd;
+                _cleCuvette = cle;
             }
 
             // progression : (t − début) / (burnUntil − début), sinon boucle de 4 s

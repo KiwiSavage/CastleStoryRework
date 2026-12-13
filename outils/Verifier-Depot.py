@@ -11,7 +11,7 @@
 4. Syntaxe des fichiers JSON et Python.
 5. VERSIONS.md et badges du README à jour (outils/Generer-Versions.py).
 6. Avec --base <réf> (pull request vers main, push sur development) : chaque mod modifié depuis <réf> (mods/<Mod>/ ou
-   mods/Commun/) a une version plus grande qu'à <réf>, sans tag existant, et une entrée dans docs/CHANGELOG.md ;
+   mods/Commun/, sauf Diag pour Commun seul) a une version plus grande qu'à <réf>, sans tag existant, et une entrée dans docs/CHANGELOG.md ;
    aucune version ne baisse. Une version par cycle : voir « Branches et versions » dans CLAUDE.md.
 
   python outils/Verifier-Depot.py --base origin/main
@@ -29,7 +29,10 @@ import sys
 from pathlib import Path
 
 RACINE = Path(__file__).resolve().parent.parent
-MODS = ["AI", "Logistique", "Magique", "Perf", "Diag"]
+MODS = ["AI", "Logistique", "Magique", "Perf", "Diag", "Meteo"]
+# Outil de dépannage (décision du 13/12/2026) : republié seulement quand ses propres fichiers changent ; un changement de
+# mods/Commun/ seul ne l'oblige pas à changer de version (simple avertissement).
+COMMUN_FACULTATIF = {"Diag"}
 DEPENDENT_DE_L_IA = ["Logistique", "Magique"]
 NOM_THUNDERSTORE = {m: "CastleStoryRework_" + m for m in MODS}
 
@@ -49,6 +52,8 @@ LUA_AUTORISES = {
     "mods/Magique/Superpositions/fichiers/Info/Lua/LUI/Article/Tooltip/Structure_CsrPortail.lua",
 }
 TAILLE_MAX = 2 * 1024 * 1024          # au-delà, un fichier suivi est suspect
+TAILLE_CAPTURE_MAX = 600 * 1024     # images de docs/captures (JPEG ~1600 px)
+TAILLE_GIF_MAX = 2 * 1024 * 1024 - 1024  # GIF animés de docs/captures (~6 s, 480 px)
 ANCRE_MAX_LIGNES = 40                 # lignes « < » par bloc de superposition
 ANCRE_MAX_TOTAL = 400                 # lignes « < » par fichier remplacements.txt
 
@@ -58,6 +63,10 @@ erreurs = []
 def erreur(msg):
     erreurs.append(msg)
     print("ERREUR : " + msg)
+
+
+def avertir(msg):
+    print("AVERTISSEMENT : " + msg)
 
 
 def lire(p):
@@ -90,6 +99,14 @@ def verifier_fichiers(suivis):
         if "/Superpositions/fichiers/" in f and ext not in {".lua", ".json", ".png"}:
             erreur(f"{f} : type de fichier inattendu dans Superpositions/fichiers")
         chemin = RACINE / f
+        if f.startswith("docs/captures/") and p.name != "README.md":
+            if ext not in {".jpg", ".png", ".gif"}:
+                erreur(f"{f} : capture attendue en .jpg, .png ou .gif")
+            else:
+                limite = TAILLE_GIF_MAX if ext == ".gif" else TAILLE_CAPTURE_MAX
+                if chemin.is_file() and chemin.stat().st_size > limite:
+                    erreur(f"{f} : {chemin.stat().st_size // 1024} Kio, capture trop lourde "
+                           f"(max {limite // 1024} Kio, à recompresser avec outils/Convertir-Capture.py)")
         if chemin.is_file() and chemin.stat().st_size > TAILLE_MAX:
             erreur(f"{f} : {chemin.stat().st_size // 1024} Kio, fichier trop gros pour ce dépôt")
 
@@ -266,13 +283,19 @@ def verifier_versions_base(base):
     journal = (RACINE / "docs" / "CHANGELOG.md").read_text(encoding="utf-8-sig")
     for mod in MODS:
         avant, apres = version_au_commit(mod, base), version_au_commit(mod, "HEAD")
-        modifie = commun or any(f.startswith(f"mods/{mod}/") for f in changes)
+        propre = any(f.startswith(f"mods/{mod}/") for f in changes)
+        modifie = commun or propre
         if not apres:
             continue
         if avant and version_tuple(apres) < version_tuple(avant):
             erreur(f"{mod} : la version baisse ({avant} à {base}, {apres} ici)")
             continue
         if not modifie and avant == apres:
+            continue
+        if modifie and avant == apres and not propre and mod in COMMUN_FACULTATIF:
+            avertir(f"{mod} : seul mods/Commun/ a changé depuis {base} ; {mod} n'est pas republié et garde l'ancien "
+                    f"Commun (s'il est chargé le premier, c'est son Rapport.cs qui répond à Ctrl+F12) : à incrémenter "
+                    f"si le changement de Commun doit atteindre ses utilisateurs")
             continue
         if modifie and avant == apres:
             erreur(f"{mod} : fichiers modifiés depuis {base} mais version inchangée ({apres}) : l'incrémenter, "

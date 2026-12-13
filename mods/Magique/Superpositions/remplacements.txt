@@ -67,6 +67,13 @@
 >h.Label = meta[k].Name
 >if meta[k].CsrTooltip then h.CsrTooltip = function(on, p) local mt = _m.menu_tooltip if not mt then return end if on then mt.ev_onSet:Invoke({targetPanel = p, tooltip = meta[k].CsrTooltip}) else mt.ev_onReset:Invoke() end end end -- [CastleStoryRework] infobulle (plugin Magique)
 @FIN
+@BLOC 4
+@DEJA h.hasHotkey = i <= 5
+<h.OnAction = ||h.Visible() and Data.Operable:AddToQueue(GetRecipeAtSlotIndex(i))
+<h.hasHotkey = true
+>h.OnAction = ||h.Visible() and Data.Operable:AddToQueue(GetRecipeAtSlotIndex(i))
+>h.hasHotkey = i <= 5 -- [CastleStoryRework] 6e recette (kit de mage) sans raccourci clavier
+@FIN
 @FICHIER Info/Lua/LUI/Menus/Game/SidebarFloatingMenu.lua
 @BLOC 1
 @TOUS
@@ -98,8 +105,14 @@
 >
 >return _t
 @FIN
+@BLOC 2
+@DEJA CsrRecipeKitMage
+<	Recipes = { Recipe.ArtificerKit, Recipe.SentinelWard, Recipe.HealingWard, Recipe.CaptureWard, Recipe.PylonWard },
+>	Recipes = { Recipe.ArtificerKit, Recipe.SentinelWard, Recipe.HealingWard, Recipe.CaptureWard, Recipe.PylonWard, CsrRecipeKitMage }, -- [CastleStoryRework] kit de mage batisseur
+@FIN
 @FICHIER Info/Lua/LUI/Meta/Meta_Recipe.lua
 @BLOC 1
+@DEJA if CsrRecipeCristal then _t:Add(CsrRecipeCristal
 @SANSFIN<
 @SANSFIN>
 <
@@ -108,6 +121,12 @@
 >if CsrRecipeCristal then _t:Add(CsrRecipeCristal, {Name = ||GetLocalized("##resource_purifiedbluecrystal"), Info = ||GetLocalized("##resource_purifiedbluecrystal_info"), Icon = ||(CsrIcon and CsrIcon("purifie")) or IconKeys._Raw_Blue_Crystal:Get64()}) end -- [CastleStoryRework]
 >
 >return _t
+@FIN
+@BLOC 2
+@DEJA CsrRecipeKitMage
+<if CsrRecipeCristal then _t:Add(CsrRecipeCristal, {Name = ||GetLocalized("##resource_purifiedbluecrystal"), Info = ||GetLocalized("##resource_purifiedbluecrystal_info"), Icon = ||(CsrIcon and CsrIcon("purifie")) or IconKeys._Raw_Blue_Crystal:Get64()}) end -- [CastleStoryRework]
+>if CsrRecipeCristal then _t:Add(CsrRecipeCristal, {Name = ||GetLocalized("##resource_purifiedbluecrystal"), Info = ||GetLocalized("##resource_purifiedbluecrystal_info"), Icon = ||(CsrIcon and CsrIcon("purifie")) or IconKeys._Raw_Blue_Crystal:Get64()}) end -- [CastleStoryRework]
+>if CsrRecipeKitMage then _t:Add(CsrRecipeKitMage, {Name = ||GetLocalized("##recipe_csr_magekit"), Info = ||GetLocalized("##recipe_csr_magekit_info"), Icon = ||(CsrIcon and CsrIcon("mage")) or IconKeys._Artificer_Kit:Get64()}) end -- [CastleStoryRework] kit de mage batisseur
 @FIN
 @FICHIER Info/Lua/LUI/Meta/Meta_Resource.lua
 @BLOC 1
@@ -427,6 +446,13 @@
 >##gamemenu_csr_portal_higher, - {0} blocks higher,
 >##gamemenu_csr_portal_lower, - {0} blocks lower,
 @FIN
+@BLOC 6
+@DEJA ##recipe_csr_magekit,
+<##recipe_artificerkit_info,Artificers can either throw ranged projectiles with their staff or heal allies.,
+>##recipe_artificerkit_info,Artificers can either throw ranged projectiles with their staff or heal allies.,
+>##recipe_csr_magekit,Builder Mage Kit,
+>##recipe_csr_magekit_info,"Wand, cape and hat. The Bricktron who equips them at the rack makes materials fly to nearby building sites.",
+@FIN
 @FICHIER Info/Languages/French/language.csv
 @BLOC 1
 @DEJA ##resource_purifiedbluecrystal,
@@ -473,4 +499,11 @@
 >##gamemenu_csr_portal_dir_behind,Derrière,
 >##gamemenu_csr_portal_higher, - plus haut de {0} blocs,
 >##gamemenu_csr_portal_lower, - plus bas de {0} blocs,
+@FIN
+@BLOC 6
+@DEJA ##recipe_csr_magekit,
+<##recipe_artificerkit_info,Les artificiers peuvent soit lancer des projectiles ou guérir leur alliés,
+>##recipe_artificerkit_info,Les artificiers peuvent soit lancer des projectiles ou guérir leur alliés,
+>##recipe_csr_magekit,Kit de mage bâtisseur,
+>##recipe_csr_magekit_info,"Baguette, cape et chapeau. Le Bricktron qui s'en équipe au râtelier fait voler les matériaux jusqu'aux chantiers proches.",
 @FIN
