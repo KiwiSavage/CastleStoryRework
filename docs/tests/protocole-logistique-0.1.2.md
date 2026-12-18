@@ -14,6 +14,7 @@ Ce protocole couvre tout ce que Logistique 0.1.2 apporte, sauf les rails et les 
 Pour chaque étape, noter **OK / KO / pas vu**, avec ce que vous avez vu si c'est KO.
 
 ## Résultats (partie du 18/12)
+- **0. Chargement : OK** (journal du 18/12 : toutes les lignes `Patch OK` attendues, aucun `Patch partiel` ni `échoué`).
 - **1. Chantier de brouette : OK** (retour joueur).
 - **2. Poussée et déchargement visible : OK** (retour joueur ; journal : Zefram gare la brouette près de Palette (5),
   « 8 objet(s) en 3 voyage(s), 16 s »).
@@ -26,7 +27,16 @@ Pour chaque étape, noter **OK / KO / pas vu**, avec ce que vous avez vu si c'es
 - **5. Escaliers : OK** (retour joueur ; journal : 3 types de blocs escalier reconnus, dont Stone_Staircase et
   Stone_StairSpiralLeft, « 37 case(s) d'escalier évitée(s) en 2 min » par les pousseurs, aucune brouette laissée au pied
   ni saut).
-- 0, 3, 4, 7, 8, 9 : pas encore testées.
+- **4. Ordres de roue de la brouette : OK** (retour joueur : « étape 4 ça a l'air bon » ; journal : roue reconnue sur la
+  brouette (« Brouette → oui »), « Pilip (ouvrier libre) va vider une brouette chargée (1 objets) dans Palette (10) »,
+  puis « 1 objet(s) en 1 voyage(s), 13 s » ; aucune brouette vidée au sol). Les ordres eux-mêmes ne laissent pas de
+  ligne dédiée dans le journal : verdict sur le retour joueur.
+- **3. Ordres du joueur et changement de métier : OK** (retour joueur ; journal : « Coin a reçu un ordre du joueur
+  (Builder/Builder) : brouette posée sur place et libérée, elle sera confiée à un autre ouvrier (2 objet(s) dedans) »,
+  puis la brouette est reprise par un ouvrier libre). Le cas de l'archer ne laisse aucune ligne « n'est plus ouvrier »
+  dans le journal : verdict sur le retour joueur seul (« c'est bon pour l'archer et la brouette » ; aucun archer vu avec une brouette).
+- **7. Trousses d'outils : KO** (retour joueur : « le kit est fabriqué mais n'est pas visible et pas entreposé dans les rateliers », « aucun kit ne sort de la forge » ; journal : « fin de fabrication … posée à côté de la forge »). La trousse était posée au sol, sans rendu, et jamais ramassée. Premier correctif (trousse gardée dans la forge) : la trousse renforcée suivante est bloquée, « pas de place pour le produit » (la trousse de fer occupe la place d'outil, personne ne l'en sort). Second correctif : la trousse finie est mise directement au râtelier le plus proche ; **OK** le 18/12 (« la trousse était bien au ratelier et le bricktron a miner plus vite »). Sac de minerai invisible chez le porteur (la trousse occupait l'emplacement Back du sac) : trousse déplacée au cou (« emplacement Back → Neck »), **OK** le 18/12 (« le sac est visible et le rendu est pas mal »). Porteur incapable de reposer sa trousse (« le bricktron avec la sacoche dans le dos ne peut pas se déséquiper ») : rangement au râtelier par clic droit ajouté, à tester (étape 7.4). Reste à voir : trousse renforcée fabriquée puis rangée au râtelier.
+- 0, 8, 9 : pas encore testées.
 
 ## 0. Chargement
 Dans `LogOutput.log`, chercher les lignes `Patch OK` de Logistique. Il ne doit y avoir aucun `Patch partiel` ni
@@ -120,7 +130,8 @@ Au journal :
 
 À voir :
 - les ouvriers apportent fer, planches et engrenage, puis frappent à la forge ;
-- la trousse finie est posée **à côté** de la forge, puis rangée dans un râtelier ;
+- la trousse finie apparaît dans le râtelier le plus proche (il faut un râtelier avec de la place), et la trousse
+  suivante en file démarre ;
 - la sacoche s'affiche sur l'établi pendant la fabrication ;
 - les infobulles des deux trousses donnent le bon multiplicateur (1,5 et 2).
 
@@ -129,17 +140,30 @@ Au journal :
 À voir :
 - il prend la trousse ; au geste suivant, ses outils changent de couleur ;
 - il abat, mine et construit visiblement plus vite ;
+- quand il mine et remplit son sac, le sac de minerai est visible sur son dos (main sur l'épaule) et la trousse
+  reste visible ailleurs sur le corps (dire où) ;
 - un chevalier ou un archer ne prend **jamais** de trousse, et son kit reste complet sans elle ;
 - les chevaliers (KnightKit) et les engrenages se fabriquent toujours.
 
 3. Sauvegarder puis recharger avec une trousse portée : l'ouvrier la garde.
 
+4. Cliquer (clic droit) l'ouvrier qui porte la trousse sur un râtelier qui a de la place.
+
+À voir :
+- il va au râtelier et y pose la trousse ; elle disparaît de son dos et apparaît sur le râtelier ;
+- il garde sa hache et sa pioche ; au geste suivant, ses outils reprennent leur couleur d'origine et sa cadence normale ;
+- un autre ouvrier peut ensuite la prendre (clic droit sur le même râtelier) ;
+- s'il porte des ressources, il les range d'abord : recliquer ensuite.
+
 Au journal :
 - `[Outils] clones créés : 2 trousses, 6 outils … ; recettes C# n° 245 et 240.`, avec les mêmes numéros à chaque
   partie ;
+- `[Outils] CsrTrousseFer : emplacement Back → Neck, pour laisser la place au sac de portage (…)` (idem pour
+  CsrTrousseRenforcee) ;
 - `[Outils] forge « … » : accepte maintenant les ingrédients des trousses` ;
-- `début de fabrication`, puis `fin de fabrication …, posée à côté de la forge` ;
-- `[Outils] coups accélérés : N (palier 1), M (palier 2)`.
+- `début de fabrication`, puis `fin de fabrication …, rangée dans la forge`, puis `… rangée dans le râtelier « … »` ;
+- `[Outils] coups accélérés : N (palier 1), M (palier 2)` ;
+- `[Outils] … a reposé sa trousse (palier n) dans le râtelier « … »` (sinon `… ne peut pas reposer sa trousse sur « … » : raison`).
 
 Si rien ne se fabrique, la ligne `ne peut pas démarrer depuis … s (…)` dit ce qui manque. Dans `output_log.txt` :
 aucune `KeyNotFoundException`.

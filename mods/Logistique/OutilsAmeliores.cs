@@ -101,6 +101,10 @@ namespace CastleStoryRework.Logistique
         static Func<object, float> _lireReveil;
         static Action<object, float> _ecrireReveil;
         static int _rechercheAuto;                                            // dans Knowledge._ClosestToolFrom_Test
+        static Labor _rangeur;                                                // ToolNode.StoreToolsIn d'un porteur de trousse
+        static int _cadreRangeur;                                             // image de ce rangement (garde si le postfix ne passe pas)
+        static readonly Dictionary<int, int> _refusRangement = new Dictionary<int, int>();   // une ligne par ouvrier/râtelier/raison
+        static List<GameObject> _outilsTest;
         // listes statiques privées de ToolRack (lues une fois)
         static List<Ressource> _armes, _accessoires, _chapeaux;
         static List<List<Ressource>> _classes;
@@ -146,6 +150,10 @@ namespace CastleStoryRework.Logistique
             Patch(h, AccessTools.Method(typeof(Toolbag), "HasTool", new[] { typeof(Factory.AssetKey) }), null, "HasToolPostfix", "outil porté selon la trousse");
             Patch(h, AccessTools.Method(typeof(Toolbag), "CompileToolStatistics"), null, "CompileToolStatisticsPostfix", "trousse relue à chaque changement d'équipement");
             Patch(h, AccessTools.Method(typeof(ToolRack), "GetContextualActionFor"), null, "ActionRatelierPostfix", "râtelier : prendre une trousse");
+            Patch(h, AccessTools.Method(typeof(ToolRack), "GetContextualActionFor"), null, "RangerTroussePostfix", "râtelier : reposer sa trousse (clic droit)");
+            Patch(h, AccessTools.Method(typeof(Recepteur), "HasRoomForAllOf", new[] { typeof(Toolbag) }), "PlaceTroussePrefix", null, "râtelier : seule la trousse compte pour la place");
+            Patch(h, AccessTools.Method(typeof(ToolNode), "StoreToolsIn"), "RangementPrefix", "RangementPostfix", "râtelier : rangement de la trousse seule");
+            Patch(h, AccessTools.Method(typeof(ToolRack), "StoreFromToolBag", new[] { typeof(GameObject) }), "DepotOutilPrefix", null, "râtelier : outils d'ouvrier gardés au rangement de la trousse");
             Patch(h, AccessTools.Method(typeof(ToolNode), "CanEquipRackContent"), null, "PeutPrendreTroussePostfix", "râtelier : trousse accessible à un ouvrier");
             Patch(h, AccessTools.Method(typeof(ToolNode), "EquipRackContent"), "PriseRatelierPrefix", "PriseRatelierPostfix", "râtelier : prise de la trousse");
             Patch(h, AccessTools.Method(typeof(ToolRack), "GetKit"), "GetKitPrefix", "GetKitPostfix", "râtelier : trousse hors des kits de soldat, trousse seule");
@@ -245,7 +253,7 @@ namespace CastleStoryRework.Logistique
             }
         }
 
-        // ================================================================ forge : place des ingrédients, trousse posée à côté
+        // ================================================================ forge : place des ingrédients et de la trousse
         // 0.1.2 (retour du 18/12 : « la trousse d'outils n'a pas l'air de se fabriquer » ; journal : recette 240 en file à la
         // forge, aucune fabrication, aucune erreur). La forge d'origine ne connaît que le fer (KnightKit, Cog) : sa capacité
         // (Recepteur.BaseCapacity) ne prévoit ni planches ni engrenage, et le plafond des ingrédients à aller chercher est
@@ -255,9 +263,14 @@ namespace CastleStoryRework.Logistique
         // Recepteur.HasRoomFor(Creates)) : les planches (et l'engrenage, et le 3e/4e lingot de la trousse renforcée) ne
         // pouvaient jamais être livrés, la recette restait en file sans opérateur. Même cause que la fournaise magique.
         // Correctif : chaque forge (CraftingStation.Initialize, puis revérifiée toutes les 5 s) accepte fer 4, engrenage 1,
-        // planches 2 et plusieurs ressources à la fois ; le plafond des ingrédients est relevé. Les deux recettes de trousse
-        // posent leur produit à côté de la forge (DropOnCompletion) : aucun adjectif de produit n'est ajouté à la forge, qui
-        // accepterait sinon de vraies sacoches. Activer = false : forges et recettes remises comme à l'origine.
+        // planches 2 et plusieurs ressources à la fois ; le plafond des ingrédients est relevé. Activer = false : forges et
+        // recettes remises comme à l'origine.
+        // Retour suivant (18/12 : « le kit est fabriqué mais n'est pas visible et pas entreposé dans les râteliers » ; journal :
+        // « fin de fabrication … posée à côté de la forge ») : une trousse posée au sol (DropOnCompletion → Recipe.DropAll →
+        // Recepteur.ScatterObjects) est une sacoche hors de tout porteur ou râtelier, sans rendu, et aucun ouvrier ne ramasse
+        // un accessoire au sol : elle était perdue. Correctif : la trousse reste dans la forge (DropOnCompletion d'origine,
+        // faux), comme les pièces du kit de chevalier, puis elle est mise au râtelier (SortirTrousses) ; la forge reçoit, si sa
+        // capacité ne la prévoit pas déjà (HasBaseRoomFor), les adjectifs non ressources de la trousse (quantité 1).
         static Type _typeForge;
         static FieldInfo _champInventaire, _champPlafond, _champDepot, _champTravail;
         static MethodInfo _rafraichir;
@@ -268,7 +281,8 @@ namespace CastleStoryRework.Logistique
         sealed class Origine { public Description Capacite; public bool Multiple; public int Plafond = -1; public bool Modifiee; }
         static readonly Dictionary<CraftingStation, Origine> _origines = new Dictionary<CraftingStation, Origine>();
         static bool _forgeDetaillee, _depotOrigine;
-        static int _depotEtat = -1;   // -1 inconnu, 0 valeur d'origine, 1 trousse posée à côté de la forge
+        static int _depotEtat = -1;   // -1 inconnu, 0 valeur d'origine, 1 trousse gardée dans la forge
+        static bool _placeSignalee;
         static int _forgesAjustees, _forgesRemises;
         static Recipe _dernierDebut;
         static int _lignesTrousse;
@@ -313,7 +327,8 @@ namespace CastleStoryRework.Logistique
                 if (cs == null || _typeForge == null || !_typeForge.IsInstanceOfType(cs)) return;
                 if (!_forges.Contains(cs)) _forges.Add(cs);
                 _forgesPretes.Remove(cs);   // objet du pool réinitialisé : capacité revérifiée
-                if (Activer) AjusterForge(cs); else RemettreForge(cs);
+                if (!Activer) RemettreForge(cs);
+                else if (_faits) AjusterForge(cs);   // sinon dans 5 s (Forges), une fois les trousses clonées
             }
             catch (Exception e) { Plugin.Log.LogWarning("[Outils] forge (initialisation) : " + e.Message); }
         }
@@ -344,6 +359,7 @@ namespace CastleStoryRework.Logistique
             bool change = Assurer(b, Adjectif.iron, 4, ref avant);
             change |= Assurer(b, Adjectif.cog, 1, ref avant);
             change |= Assurer(b, Adjectif.plankBlock, 2, ref avant);
+            change |= PlaceTrousses(r, b, ref avant);
             bool multiple = !r.AcceptMultipleResourceType;
             if (multiple) { if (avant == null) avant = Texte(b); r.AcceptMultipleResourceType = true; change = true; }
             if (change)
@@ -359,8 +375,31 @@ namespace CastleStoryRework.Logistique
             _forgeDetaillee = true;
             Plugin.Log.LogInfo("[Outils] forge « " + cs.gameObject.name + " » : accepte maintenant les ingrédients des trousses (fer 4, engrenage 1, planches 2" +
                                (multiple ? ", plusieurs ressources à la fois" : "") + ")" +
-                               (_depotEtat == 1 ? " ; la trousse sera posée à côté de la forge" : "") +
+                               (_depotEtat == 1 ? " ; la trousse finie est mise au râtelier le plus proche" : "") +
                                ". Capacité avant [" + avant + "], après [" + Texte(b) + "].");
+        }
+
+        // place d'une trousse finie dans la forge (NeedsWork demande Recepteur.HasRoomFor(Creates) quand rien n'est posé à côté)
+        static bool PlaceTrousses(Recepteur r, Description b, ref string avant)
+        {
+            bool change = false;
+            for (int p = 1; p < 3; p++)
+            {
+                Factory.AssetKey k = _clesTrousses[p];
+                if (k == null || !Factory.Exist(k) || r.HasBaseRoomFor(k)) continue;
+                IDescriptor d = Factory.Peek(k).GetComponent<Apparence>() as IDescriptor;
+                if (d == null || d.Description == null) continue;
+                foreach (KeyValuePair<Type, Adjectif> kv in d.Description.DicoAdjectif)
+                    if (kv.Value != null && !(kv.Value is Ressource) && kv.Value.quantifiable != null)
+                        change |= Assurer(b, kv.Value, 1, ref avant);
+                if (!_placeSignalee)
+                {
+                    _placeSignalee = true;
+                    Plugin.Log.LogInfo("[Outils] forge : la trousse [" + Texte(d.Description) + "] n'avait pas sa place dans la forge (capacité [" +
+                                       (avant ?? Texte(b)) + "]) : adjectifs ajoutés à la capacité.");
+                }
+            }
+            return change;
         }
 
         // Activer = false : capacité, ressources multiples et plafond d'origine remis (seulement si on les avait changés)
@@ -385,7 +424,7 @@ namespace CastleStoryRework.Logistique
             if (_forgesRemises == 1) Plugin.Log.LogInfo("[Outils] forge « " + cs.gameObject.name + " » remise comme à l'origine (Activer = false) : accepte [" + Texte(r.BaseCapacity) + "].");
         }
 
-        // trousse posée à côté de la forge (NeedsWork ne demande alors pas sa place) ; valeur d'origine si Activer = false
+        // trousse gardée dans la forge (jamais posée au sol, où elle serait invisible et perdue) ; valeur d'origine si Activer = false
         static void AppliquerDepot(bool actif)
         {
             if (_champDepot == null || _recetteFer == null || _recetteRenforcee == null) return;
@@ -394,7 +433,7 @@ namespace CastleStoryRework.Logistique
             try
             {
                 if (_depotEtat < 0) _depotOrigine = _recetteFer.DropOnCompletion;
-                bool v = actif || _depotOrigine;
+                bool v = !actif && _depotOrigine;
                 _champDepot.SetValue(_recetteFer, v);
                 _champDepot.SetValue(_recetteRenforcee, v);
                 _depotEtat = voulu;
@@ -443,7 +482,7 @@ namespace CastleStoryRework.Logistique
                 if (__0 == null || !EstTrousse(__0.Info)) return;
                 if (ReferenceEquals(__0, _dernierDebut)) _dernierDebut = null;   // le pool de Recipe réutilise les objets
                 JournalTrousse("[Outils] forge « " + __instance.gameObject.name + " » : fin de fabrication d'une " + NomTrousse(__0.Info) +
-                               (__0.DropOnCompletion ? ", posée à côté de la forge" : ", rangée dans la forge (un ouvrier la portera au râtelier)") +
+                               (__0.DropOnCompletion ? ", posée à côté de la forge" : ", rangée dans la forge (elle sera mise au râtelier le plus proche)") +
                                (__instance.LoopRecipe ? ", recette relancée (en boucle)" : "") + ".");
                 CraftingStation cs = __instance.GetComponent<CraftingStation>();
                 if (cs != null) _attentes.Remove(cs);
@@ -465,13 +504,15 @@ namespace CastleStoryRework.Logistique
                     if (!Activer) RemettreForge(cs);
                     else if (_faits) AjusterForge(cs);
                     SurveillerForge(cs, now);
+                    if (Activer) SortirTrousses(cs, now);
                 }
                 catch (Exception e) { Plugin.Log.LogWarning("[Outils] forge « " + cs.name + " » : " + e.Message); }
             }
             foreach (CraftingStation cs in _forgesPretes) if (cs == null) _forgesMortes.Add(cs);
             foreach (CraftingStation cs in _attentes.Keys) if (cs == null) _forgesMortes.Add(cs);
             foreach (CraftingStation cs in _origines.Keys) if (cs == null) _forgesMortes.Add(cs);
-            for (int i = 0; i < _forgesMortes.Count; i++) { _forgesPretes.Remove(_forgesMortes[i]); _attentes.Remove(_forgesMortes[i]); _origines.Remove(_forgesMortes[i]); }
+            foreach (CraftingStation cs in _sortieProchaine.Keys) if (cs == null) _forgesMortes.Add(cs);
+            for (int i = 0; i < _forgesMortes.Count; i++) { _forgesPretes.Remove(_forgesMortes[i]); _attentes.Remove(_forgesMortes[i]); _origines.Remove(_forgesMortes[i]); _sortieProchaine.Remove(_forgesMortes[i]); }
             _forgesMortes.Clear();
         }
 
@@ -506,7 +547,8 @@ namespace CastleStoryRework.Logistique
                             (place ? "" : " ; pas de place pour le produit") +
                             " ; à chercher [" + (chercher == null ? "rien" : Texte(chercher)) + "]" +
                             " ; opérateur " + (op == null ? "aucun" : op.gameObject.name) +
-                            " ; accepte [" + Texte(r.CurrentCapacity) + "]";
+                            " ; accepte [" + Texte(r.CurrentCapacity) + "]" +
+                            " ; contient [" + Texte(r.ContentDescription) + "]";
             a.Prochain = now + RappelBlocage;
             if (raison != a.Dernier)
             {
@@ -515,6 +557,75 @@ namespace CastleStoryRework.Logistique
                                Mathf.RoundToInt(now - a.Depuis) + " s (" + raison + ").");
             }
             _attentes[cs] = a;
+        }
+
+        // 0.1.2 (retour du 18/12 : « aucun kit ne sort de la forge » ; journal : trousse renforcée bloquée, « pas de place
+        // pour le produit », capacité Outil -> 0) : la trousse finie reste dans la forge (voir plus haut), mais aucun
+        // ouvrier ne l'en sort pour la porter au râtelier ; elle occupe la seule place d'outil de la forge et bloque la
+        // trousse suivante. Correctif : chez l'hôte, toutes les 5 s, une trousse présente dans une forge est rangée
+        // directement dans le râtelier de la même colonie le plus proche qui a de la place (changement de parent,
+        // synchronisé par le GenericParentTracker du jeu). Sans râtelier libre, elle reste dans la forge (raison
+        // journalisée, nouvel essai toutes les 30 s).
+        static readonly List<GameObject> _aSortir = new List<GameObject>();
+        static readonly Dictionary<CraftingStation, float> _sortieProchaine = new Dictionary<CraftingStation, float>();
+        static int _sortiesJournal;
+        static bool _sansRatelierSignale;
+        const float RappelSortie = 30f;
+
+        static void SortirTrousses(CraftingStation cs, float now)
+        {
+            if (!NetworkServer.active) return;
+            Recepteur r = cs.recepteur;
+            if (r == null || r.StoredItems == null || r.StoredItems.Count == 0) return;
+            float t;
+            if (_sortieProchaine.TryGetValue(cs, out t) && now < t) return;
+            _aSortir.Clear();
+            foreach (IDescriptor d in r.StoredItems)
+                if (d != null && d.GameObject != null && EstTrousse(d)) _aSortir.Add(d.GameObject);
+            if (_aSortir.Count == 0) { _sortieProchaine.Remove(cs); return; }
+            ToolRack[] rateliers = UnityEngine.Object.FindObjectsOfType<ToolRack>();
+            object fac = Brouette.FactionDe(cs.gameObject);
+            Vector3 pos = cs.transform.position;
+            bool reste = false, sortie = false;
+            for (int i = 0; i < _aSortir.Count; i++)
+            {
+                GameObject go = _aSortir[i];
+                IDescriptor d = go.GetComponent<IDescriptor>();
+                ToolRack best = null; float bd = float.MaxValue; int vus = 0;
+                foreach (ToolRack tr in rateliers)
+                {
+                    if (tr == null || !tr.isActiveAndEnabled || tr.recepteur == null) continue;
+                    if (!Equals(Brouette.FactionDe(tr.gameObject), fac)) continue;   // forge sans colonie lue : râteliers sans colonie seulement
+                    vus++;
+                    if (!tr.recepteur.HasRoomFor(d)) continue;
+                    float dist = (tr.transform.position - pos).sqrMagnitude;
+                    if (dist < bd) { bd = dist; best = tr; }
+                }
+                if (best == null)
+                {
+                    reste = true;
+                    if (!_sansRatelierSignale)
+                    {
+                        _sansRatelierSignale = true;
+                        Plugin.Log.LogInfo("[Outils] forge « " + cs.gameObject.name + " » : " + go.name + " reste dans la forge, " +
+                                           (vus == 0 ? "aucun râtelier dans la colonie" : "aucun des " + vus + " râteliers n'a de place") +
+                                           " (nouvel essai toutes les " + (int)RappelSortie + " s).");
+                    }
+                    continue;
+                }
+                best.recepteur.AddObject(go, false);
+                _sansRatelierSignale = false;
+                sortie = true;
+                if (_sortiesJournal++ < MaxLignesTrousse)
+                    Plugin.Log.LogInfo("[Outils] forge « " + cs.gameObject.name + " » : " + go.name + " rangée dans le râtelier « " + best.gameObject.name +
+                                       " » (" + Mathf.RoundToInt(Mathf.Sqrt(bd)) + " m).");
+                // une seule par passage : la place du râtelier n'est peut-être comptée qu'au suivi du changement de parent
+                if (i < _aSortir.Count - 1) reste = true;
+                break;
+            }
+            _aSortir.Clear();
+            // une trousse sortie : la suivante au prochain passage (5 s) ; aucune : nouvel essai dans 30 s
+            if (reste && !sortie) _sortieProchaine[cs] = now + RappelSortie; else _sortieProchaine.Remove(cs);
         }
 
         static Description Ingredients(RecipeInfo info)
@@ -565,7 +676,7 @@ namespace CastleStoryRework.Logistique
                 _recetteRenforcee = Recette(2, _clesTrousses[2]);
                 Array.Clear(_gabarits, 0, _gabarits.Length);
                 _faits = true;
-                AppliquerDepot(Activer);   // trousse posée à côté de la forge
+                AppliquerDepot(Activer);   // trousse gardée dans la forge
                 Plugin.Log.LogInfo("[Outils] clones créés : " + trousses + " trousses, " + outils + " outils (trousses depuis " + sac +
                                    ") ; recettes C# n° " + _recetteFer.id + " et " + _recetteRenforcee.id + ".");
             }
@@ -588,6 +699,7 @@ namespace CastleStoryRework.Logistique
                     Tool t = go.GetComponentInChildren<Tool>(true);
                     if (t != null) t.Aesthetic = true;
                     else Plugin.Log.LogWarning("[Outils] " + nom + " : pas de composant Tool, la trousse pourrait compter comme un outil.");
+                    PlacerTrousse(go, nom);
                 }
                 else
                 {
@@ -605,6 +717,52 @@ namespace CastleStoryRework.Logistique
             }
             _sources[nom] = src;
             return k;
+        }
+
+        // Retour du 18/12 : un porteur de trousse qui mine avait la pose du sac (main sur l'épaule) sans sac visible.
+        // Le sac de portage (Accessories.Bag, Interaction.UpdateCarrying → Toolbag.EquipMagicalTool) n'est équipé que si
+        // son emplacement n'a pas de « vrai » outil (HasRealToolAt) : la trousse, copie non magique de la sacoche, occupe
+        // ce même emplacement, donc le sac est refusé alors que la pose (CarryMode) est réglée. La trousse est accrochée
+        // ailleurs : réglé sur le modèle cloné, donc identique chez tous les joueurs et dans les sauvegardes.
+        static readonly Slot[] EmplacementsTrousse = { Slot.Front, Slot.Neck, Slot.LeftFoot };
+
+        static void PlacerTrousse(GameObject go, string nom)
+        {
+            Grip g = go.GetComponentInChildren<Grip>(true);
+            if (g == null) { Plugin.Log.LogWarning("[Outils] " + nom + " : pas de Grip, emplacement inchangé."); return; }
+            var pris = new HashSet<Slot> { Slot.RightHand, Slot.Invalid };
+            var noms = new List<string>();
+            // sac de portage et objets tenus (Accessories.Held*) : emplacements à laisser libres
+            foreach (FieldInfo f in typeof(Accessories).GetFields(BindingFlags.Public | BindingFlags.Static))
+            {
+                if (f.FieldType != typeof(Factory.AssetKey) || (f.Name != "Bag" && !f.Name.StartsWith("Held"))) continue;
+                try
+                {
+                    var cle = (Factory.AssetKey)f.GetValue(null);
+                    if (cle == null || !Factory.Exist(cle)) continue;
+                    GameObject p = Factory.Peek(cle);
+                    Grip pg = p == null ? null : p.GetComponentInChildren<Grip>(true);
+                    if (pg == null) continue;
+                    if (pris.Add(pg.PropSlot) || f.Name == "Bag") noms.Add(f.Name + " " + pg.PropSlot);
+                }
+                catch (Exception) { }
+            }
+            Slot avant = g.PropSlot;
+            if (!pris.Contains(avant))
+            {
+                Plugin.Log.LogInfo("[Outils] " + nom + " : emplacement " + avant + " gardé (portage : " + string.Join(", ", noms.ToArray()) + ").");
+                return;
+            }
+            foreach (Slot s in EmplacementsTrousse)
+            {
+                if (pris.Contains(s)) continue;
+                g.PropSlot = s;
+                Plugin.Log.LogInfo("[Outils] " + nom + " : emplacement " + avant + " → " + s + ", pour laisser la place au sac de portage (" +
+                                   string.Join(", ", noms.ToArray()) + ").");
+                return;
+            }
+            Plugin.Log.LogWarning("[Outils] " + nom + " : aucun emplacement libre, " + avant + " gardé : le sac de portage peut rester invisible (" +
+                                  string.Join(", ", noms.ToArray()) + ").");
         }
 
         static void Teinter(GameObject go, int palier)
@@ -961,6 +1119,110 @@ namespace CastleStoryRework.Logistique
             catch { }
         }
 
+        // Le jeu ne propose « ranger au râtelier » (GoStoreInRack) qu'aux soldats : un ouvrier porteur de trousse ne pouvait
+        // pas la reposer (retour du 18/12 : « le bricktron avec la sacoche dans le dos ne peut pas se déséquiper »).
+        // Clic droit d'un porteur sur un râtelier de sa faction qui a de la place pour la trousse : ordre de rangement.
+        // Le rangement lui-même est celui du jeu (ToolNode.StoreToolsIn) ; seules les trousses y passent (DepotOutilPrefix).
+        public static void RangerTroussePostfix(ToolRack __instance, Labor __0, ref OrderPackage<Labor> __result)
+        {
+            if (!_faits || __0 == null || __instance == null) return;
+            try
+            {
+                Labor l = __0;
+                if (l.toolbag == null || l.Occupation == null || l.Occupation.CurrentOccupation != Occupation.Type.Builder) return;
+                if (TrousseDe(l.toolbag) == 0) return;   // appelé au survol à chaque image : test le moins cher d'abord
+                if (__result != null && (ReferenceEquals(__result.Instruction, Order.AboutTools.GoStoreInRack) ||
+                                         ReferenceEquals(__result.Instruction, Order.Transfer.GoStoreInto))) return;   // il range ce qu'il porte
+                string raison = null;
+                if (l.faction == null || !l.faction.IsSame(__instance.gameObject)) raison = "râtelier d'une autre faction";
+                else if (!__instance.HasRoomForEquipmentOf(l)) raison = "pas de place pour la trousse";
+                if (raison == null)
+                {
+                    __result = Order.Package.OfGameObject<Labor>(Order.AboutTools.GoStoreInRack, __instance.gameObject, Labor.DecisionSource.User);
+                    return;
+                }
+                // kit complet proposé par le jeu, ou râtelier d'une autre faction survolé : pas un refus à noter
+                if (raison[0] != 'p' || (__result != null && ReferenceEquals(__result.Instruction, Order.AboutTools.GoEquipRackContent))) return;
+                int cle = l.GetInstanceID() ^ (__instance.GetInstanceID() * 397);
+                int code = raison[0] == 'p' ? 2 : 1;
+                int avant;
+                if (_refusRangement.TryGetValue(cle, out avant) && avant == code) return;
+                if (_refusRangement.Count > 200) _refusRangement.Clear();
+                _refusRangement[cle] = code;
+                Plugin.Log.LogInfo("[Outils] " + l.gameObject.name + " ne peut pas reposer sa trousse sur « " + __instance.gameObject.name + " » : " + raison + ".");
+            }
+            catch { }
+        }
+
+        // Recepteur.HasRoomForAllOf(sac) : pour un râtelier et le sac d'un porteur de trousse, seules les trousses comptent
+        // (la hache et la pioche de l'ouvrier, outils « magiques », ne vont jamais au râtelier et restent dans le sac).
+        public static bool PlaceTroussePrefix(Recepteur __instance, Toolbag __0, ref bool __result)
+        {
+            if (!_faits || __instance == null || __0 == null) return true;
+            try
+            {
+                if (TrousseDe(__0) == 0 || __instance.GetComponent<ToolRack>() == null) return true;
+                if (_outilsTest == null) _outilsTest = new List<GameObject>();
+                _outilsTest.Clear();
+                __0.Tools(ref _outilsTest);
+                int n = 0;
+                bool ok = true;
+                for (int i = 0; i < _outilsTest.Count && ok; i++)
+                {
+                    GameObject go = _outilsTest[i];
+                    if (go == null || go.GetComponent<CsrMarqueTrousse>() == null) continue;
+                    n++;
+                    ok = __instance.HasRoomFor(go);
+                }
+                _outilsTest.Clear();
+                if (n == 0) return true;
+                __result = ok;
+                return false;
+            }
+            catch { return true; }
+        }
+
+        public static void RangementPrefix(Labor __0, GameObject __1, out int __state)
+        {
+            __state = 0;
+            _rangeur = null;
+            if (!_faits || __0 == null || __0.toolbag == null) return;
+            try
+            {
+                __state = TrousseDe(__0.toolbag);
+                if (__state > 0) { _rangeur = __0; _cadreRangeur = Time.frameCount; }
+            }
+            catch { }
+        }
+
+        public static void RangementPostfix(Labor __0, GameObject __1, bool __result, int __state)
+        {
+            if (__state == 0) return;
+            _rangeur = null;
+            try
+            {
+                int apres = __0 != null && __0.toolbag != null ? TrousseDe(__0.toolbag) : -1;
+                string rat = __1 != null ? __1.name : "?";
+                if (apres == 0)
+                    Plugin.Log.LogInfo("[Outils] " + __0.gameObject.name + " a reposé sa trousse (palier " + __state + ") dans le râtelier « " + rat +
+                                       " » : outils d'origine au prochain geste.");
+                else
+                    Plugin.Log.LogWarning("[Outils] " + (__0 != null ? __0.gameObject.name : "?") + " n'a pas pu reposer sa trousse dans « " + rat +
+                                          " » (rangement " + (__result ? "accepté" : "refusé") + ", palier après : " + apres + ").");
+            }
+            catch { }
+        }
+
+        // pendant le rangement d'un porteur de trousse, le râtelier ne prend que la trousse
+        public static bool DepotOutilPrefix(GameObject __0, ref bool __result)
+        {
+            if (_rangeur == null || __0 == null) return true;
+            if (Time.frameCount != _cadreRangeur) { _rangeur = null; return true; }
+            if (__0.GetComponent<CsrMarqueTrousse>() != null) return true;
+            __result = true;
+            return false;
+        }
+
         public static void PeutPrendreTroussePostfix(Labor __0, GameObject __1, ref bool __result)
         {
             // recherche autonome d'un outil (Knowledge.ClosestToolFrom) : jeu d'origine ; seul l'ordre du joueur
@@ -1050,7 +1312,8 @@ namespace CastleStoryRework.Logistique
             {
                 if (d == null || EstTrousse(d)) continue;
                 GameObject go = d.GameObject;
-                if (go != null) _horsTrousse.Add(go);
+                // pièces déclarées hors du kit ordinaire (Magique : kit de mage), comptées par leur plugin
+                if (go != null && !CastleStoryRework.AI.Rateliers.EstHorsKit(go)) _horsTrousse.Add(go);
             }
             return _horsTrousse;
         }

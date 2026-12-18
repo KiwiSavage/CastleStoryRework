@@ -280,6 +280,29 @@ Rien à faire en jeu. Toutes les 5 min, s'il y a des mages, le journal écrit :
 - **Échec** : bilan absent alors qu'un mage existe, ou compteurs incohérents avec ce qui a été vu (par exemple
   `k = 0` alors que les briques ont volé).
 
+### 23. Râtelier mélangé (8 min, retour du 18/12)
+Retour de l'utilisateur : sur un râtelier où les pièces du mage étaient mêlées à des outils et des armes, le chapeau
+du mage ne pouvait plus être repris, et un Bricktron sans équipement ne pouvait plus redevenir mage.
+1. Sur un même râtelier, ranger un kit de mage complet **et** un kit d'artificier (rangez un mage, puis un artificier).
+2. Clic droit d'un ouvrier **sans équipement** sur ce râtelier : il prend la baguette, la cape **et** le chapeau
+   pointu, et devient mage (pas de mélange bâton d'artificier + chapeau pointu).
+3. Ne laisser que le chapeau pointu sur un râtelier qui contient aussi des outils d'artificier. Clic droit d'un
+   ouvrier les mains vides : il **reprend le chapeau**.
+4. Laisser jouer 5 min avec plusieurs râteliers : les pièces du mage ne doivent pas être déplacées d'un râtelier à
+   l'autre par le rangement automatique.
+5. Râtelier avec **deux kits complets** (mage et artificier) : le kit de mage est toujours donné en premier (limite
+   connue, pas un échec). Pour un artificier, prenez un râtelier sans pièce de mage.
+6. **Pièce égarée** : faire reprendre le chapeau par un ouvrier (étape 3), puis lui donner un autre ordre pour qu'il le
+   lâche, ou le retrouver au sol. En 20 à 30 s, le chapeau doit revenir dans le râtelier le plus proche qui a de la
+   place. Vérifier aussi que la baguette n'est jamais perdue pendant toute la partie.
+- **Journal** : « [Mage] pièce « CsrBaguette (0) » : … » à chaque changement d'état (portée, sur le râtelier, tenue,
+  au sol) ; pour l'étape 6 : « [Mage] pièce « … » égarée au sol à (x, y, z) : rangée dans le râtelier « … » (n m). ».
+  Éventuellement « [Mage] râtelier « … » mélangé : pièce(s) de mage isolée(s) (…) laissée(s) hors du
+  kit… » (une fois par râtelier) ; aucune ligne « … a présenté … » ou regroupement qui cite une baguette, une cape ou
+  un chapeau de mage.
+- **Échec** : chapeau impossible à reprendre, kit incohérent (pièces de deux métiers), pièce du mage déplacée par
+  le rangement des râteliers, pièce restée au sol plus d'une minute ou introuvable.
+
 ## À me rapporter
 - Pour chaque étape : OK / problème / non fait, avec l'**heure approximative**.
 - Les deux temps du chronométrage (étape 6).
@@ -294,13 +317,17 @@ Rien à faire en jeu. Toutes les 5 min, s'il y a des mages, le journal écrit :
 
 ## Lignes attendues pour l'analyse (`work\Castle Story\BepInEx\LogOutput.log` et copies `csr_debug\mage-partie*.log`)
 
-### `Patch OK : mage bâtisseur (…)` : 22 attendues
+### `Patch OK : mage bâtisseur (…)` : 28 attendues
 `recette du kit, n° 101` ; `métier d'ouvrier (type)` ; `métier d'ouvrier (emploi)` ; `animations d'ouvrier` ;
 `équipement de la baguette` ; `rangement de la baguette` ; `métier recalculé à chaque changement d'équipement` ;
 `kit d'artificier inchangé` ; `icône du mage` ; `lévitation des matériaux` ; `pas de démolition de plan` ;
 `refus DigGoal`, `refus LandscapeGoal`, `refus TreeGoal`, `refus NatureHarvestGoal`, `refus BuildStairsGoal` ;
 `refus CleanUpGoal (Specialise)`, `refus LitterGoal (Specialise)`, `refus TransformGoal (Specialise)`,
 `refus RepairGoal (Specialise)` ; `visuels éteints au changement de scène` ; `charge qui flotte, Portage.MainsVides`.
+Plus les trois patchs du râtelier mélangé (`RatelierMage.cs`) : `râtelier mélangé : kit de mage complet ou kit sans
+pièce de mage`, `… : kit complet sans pièce de mage isolée`, `… : un ouvrier reprend une pièce de mage`, puis `râtelier mélangé : pièces de mage laissées en place par le
+regroupement des râteliers`, `râtelier mélangé : pièces de mage hors du kit ordinaire, trousse de Logistique comprise`
+et `pièces égarées : relevé et retour au râtelier`.
 Aucune ligne `HasWepon` (patch retiré à la relecture). En-tête : `Castle Story Rework - Magique 0.2.0`.
 
 ### Lignes `[Mage]` attendues
@@ -359,3 +386,4 @@ Aucune ligne `HasWepon` (patch retiré à la relecture). En-tête : `Castle Stor
 | 21 | `Actif = false` : marche tout de suite ; au relancement, recette absente, sauvegarde chargée | 20 | | |
 | 22 | Multijoueur : invité voit mage, charge flottante, blocs ; arc, lumière et son chez l'hôte seulement | 21 | | |
 | 23 | Bilan `[Mage] bilan :` cohérent (posés par lévitation / amenés puis posés à pied / à pied / interrompus) | 22 | | |
+| 24 | Râtelier mélangé : kit de mage entier, chapeau isolé repris par clic droit, pièces du mage jamais regroupées, pièce au sol rendue au râtelier | 23 | | |

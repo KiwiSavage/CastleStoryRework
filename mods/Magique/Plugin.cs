@@ -265,6 +265,7 @@ namespace CastleStoryRework.Magique
             Capacites.Tick();
             PortagePurifie.Tick();
             MageBatisseur.Tick();
+            PiecesEgarees.Tick();
         }
     }
 }

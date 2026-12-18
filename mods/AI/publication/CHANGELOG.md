@@ -7,6 +7,9 @@ Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans 
 ### Added / Ajouté
 - For content plugins: a way to keep some Bricktrons out of automatic worker tasks. / Pour les plugins de
   contenu : un moyen de tenir certains Bricktrons à l'écart des tâches automatiques d'ouvrier.
+- For content plugins: rack items that tool-rack tidying leaves in place, and rack items outside the regular kit. /
+  Pour les plugins de contenu : des objets de râtelier que le rangement des râteliers laisse en place, et des objets
+  hors du kit ordinaire.
 ### Fixed / Corrigé
 - No more script error when project labels are shown. / Plus d'erreur de script à l'affichage des étiquettes de projet.
 - Stuck Bricktrons are freed at most every 10 s, never while climbing a modded ladder. / Les Bricktrons coincés sont

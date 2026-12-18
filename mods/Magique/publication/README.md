@@ -8,6 +8,12 @@ Blue magic crystals for **Castle Story v1.8.8**, created at runtime from the gam
 game files. Part of Castle Story Rework: **requires the *CastleStoryRework_AI* plugin** (0.41.2 or later).
 Until AI 0.40.1, this content was inside the AI plugin. Without this plugin, the game has no blue crystal at all.
 
+![Magic portal / Portail magique](https://raw.githubusercontent.com/KiwiSavage/CastleStoryRework/main/docs/captures/arcane-portail.jpg)
+
+![Floating crystal altar / Autel à cristal flottant](https://raw.githubusercontent.com/KiwiSavage/CastleStoryRework/main/docs/captures/arcane-autel.jpg)
+
+![Builder mage next to the altar / Mage bâtisseur près de l'autel](https://raw.githubusercontent.com/KiwiSavage/CastleStoryRework/main/docs/captures/arcane-mage-batisseur.jpg)
+
 ## Features
 - **Blue crystal veins** deep underground (planned by the studio, disabled in the game), also dropped by the stronger
   (purple) enemies.

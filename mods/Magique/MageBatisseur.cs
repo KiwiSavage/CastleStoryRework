@@ -214,6 +214,11 @@ namespace CastleStoryRework.Magique
             Patch(h, TypeInventaireAtelier(), "ItemToPickup", null, "ProduitAEmporterPostfix", "pièce du kit finie emportée de l'autel");
             Patch(h, typeof(CraftingStation), "ProductionIs", null, "ProductionIsPostfix", "pièce du kit finie reconnue comme produit");
             Patch(h, typeof(ToolRack), "GetKit", null, "KitRatelierPostfix", "journal : kit de mage complet sur un râtelier", Priority.Low);
+            // retour joueur (18/12) : râtelier mélangé, chapeau du mage impossible à reprendre (RatelierMage.cs)
+            try { RatelierMage.Init(h); }
+            catch (Exception e) { Plugin.Log.LogError("Mage bâtisseur : râtelier mélangé : " + e.Message); }
+            try { PiecesEgarees.Init(); }
+            catch (Exception e) { Plugin.Log.LogError("Mage bâtisseur : pièces égarées : " + e.Message); }
             // retour joueur (18/12, 19:20) : déséquiper sur un râtelier sans effet (le porteur du kit passe pour un ouvrier)
             // postfix bas : après OutilsAmeliores.ActionRatelierPostfix de Logistique
             Patch(h, typeof(ToolRack), "GetContextualActionFor", null, "RatelierContextuelPostfix", "déséquiper : clic droit sur un râtelier", Priority.Low);

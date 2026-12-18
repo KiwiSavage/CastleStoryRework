@@ -34,6 +34,16 @@ Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans 
 - Ladder, half ladder and wheelbarrow names follow the game language. / Les noms de l'échelle, de la demi-échelle et
   de la brouette suivent la langue du jeu.
 ### Fixed / Corrigé
+- Builder mage pieces (Arcane) on a rack no longer complete another kit next to a toolkit. / Les pièces du mage
+  (Magique) posées sur un râtelier ne complètent plus un autre kit à côté d'une trousse.
+- A finished toolkit is put into the nearest weapon rack with room (it used to be dropped on the ground, invisible
+  and lost, then stayed stuck in the forge and blocked the next one). / Une trousse finie est mise dans le râtelier le
+  plus proche qui a de la place (elle était posée au sol, invisible et perdue, puis restait coincée dans la forge et
+  bloquait la suivante).
+- A worker carrying a toolkit shows the ore bag again (the toolkit sat in the bag's place).
+  Un ouvrier qui porte une trousse montre de nouveau le sac de minerai (la trousse occupait la place du sac).
+- A worker can put their toolkit back: right-click them on a tool rack that has room for it.
+  Un ouvrier peut reposer sa trousse : clic droit sur un râtelier qui a de la place.
 - Hovering a wheelbarrow or a mine cart shows all its contents, one line per type with its quantity. / Le survol
   d'une brouette ou d'un wagon affiche tout son contenu, une ligne par sorte avec sa quantité.
 - Only free workers push wheelbarrows; a player order makes the Bricktron drop it. / Seuls les ouvriers libres poussent

@@ -42,6 +42,16 @@ Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans 
   Cape du mage bâtisseur : taillée sur le vrai corps du Bricktron, elle ne traverse plus le dos et le couvre du cou
   jusqu'aux cuisses.
 ### Fixed / Corrigé
+- A mage piece left on the ground (the wand could get lost) is put back into the nearest tool rack with room after
+  about 20 seconds. / Une pièce du mage laissée au sol (la baguette pouvait se perdre) est remise dans le râtelier le
+  plus proche qui a de la place au bout de 20 secondes environ.
+- A tool rack mixing mage pieces with other tools now gives the full mage kit, or leaves the mage pieces out of the
+  other kit; a worker with empty hands can take back a lone mage piece (such as the pointed hat) with a right-click,
+  and rack tidying no longer moves mage pieces.
+  Un râtelier qui mêle des pièces du mage à d'autres outils donne maintenant le kit de mage entier, ou laisse les
+  pièces du mage hors de l'autre kit ; un ouvrier les mains
+  vides reprend une pièce de mage isolée (le chapeau pointu par exemple) par un clic droit, et le rangement des
+  râteliers ne déplace plus les pièces du mage.
 - Builder mage: the order to unequip on a tool rack works again; the three pieces go back to the rack and he becomes
   a worker again.
   Mage bâtisseur : l'ordre de déséquiper sur un râtelier fonctionne ; les trois pièces retournent au râtelier et il

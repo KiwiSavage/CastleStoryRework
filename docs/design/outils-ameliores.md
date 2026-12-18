@@ -323,8 +323,11 @@ ouvertes du § 10 suivent toutes la recommandation de la fiche.
 4. **Râtelier** : le jeu ne donne que des kits complets (`HasFullKit`). Postfixes sur `ToolRack.GetContextualActionFor`,
    `ToolNode.CanEquipRackContent` et `ToolRack.GetKit` : un ouvrier sans trousse, cliqué sur un râtelier qui en contient une,
    prend la meilleure. Conséquence : sur un tel râtelier, cet ouvrier n'a plus l'ordre « vider le râtelier »
-   (`GoPickUpFrom`). Un ouvrier **ne peut pas reposer** sa trousse au râtelier (`GoStoreInRack` est réservé aux soldats par
-   le jeu) : il la garde jusqu'à sa mort ou un changement de métier.
+   (`GoPickUpFrom`). Le jeu réserve « ranger au râtelier » (`GoStoreInRack`) aux soldats ; depuis le retour du 18/12
+   (« le bricktron avec la sacoche dans le dos ne peut pas se déséquiper »), un ouvrier porteur de trousse cliqué sur un
+   râtelier de sa faction qui a de la place la repose (postfixe `RangerTroussePostfix`). Pour ce rangement, seule la
+   trousse compte pour la place (`Recepteur.HasRoomForAllOf`) et seule elle passe au râtelier (`StoreFromToolBag`) : la
+   hache et la pioche restent dans le sac. S'il porte des ressources, il les range d'abord (ordre du jeu).
 5. **Cadence** : vitesse de l'`Animator` relue toutes les 0,25 s d'après le paramètre `WorkState` (hache 4, pioche 5 ;
    marteau 3 et engin de siège 2 seulement si `AccelererConstruction`). Les coups étant des événements d'animation, le délai
    anti-doublon `AnimationEvent.SleepDelay` est divisé par k (postfixe `AnimationEventBoard.NewEvent`). Pas de repli
