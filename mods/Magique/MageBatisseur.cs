@@ -217,6 +217,7 @@ namespace CastleStoryRework.Magique
             // retour joueur (18/12, 19:20) : déséquiper sur un râtelier sans effet (le porteur du kit passe pour un ouvrier)
             // postfix bas : après OutilsAmeliores.ActionRatelierPostfix de Logistique
             Patch(h, typeof(ToolRack), "GetContextualActionFor", null, "RatelierContextuelPostfix", "déséquiper : clic droit sur un râtelier", Priority.Low);
+            Patch(h, typeof(Recepteur), "HasRoomForAllOf", "ToutLeSacPrefix", null, "déséquiper : seules les pièces du kit comptent pour le râtelier");
             Patch(h, typeof(ToolNode), "GoStoreToolsInRack", "OrdreRatelierPrefix", null, "déséquiper : journal de l'ordre reçu");
             Patch(h, typeof(ToolNode), "StoreToolsIn", "RangerKitPrefix", "RangerKitPostfix", "déséquiper : journal du rangement au râtelier");
             try
@@ -756,9 +757,58 @@ namespace CastleStoryRework.Magique
         {
             if (rack == null || labor == null || labor.Profession == null || labor.Profession.toolbag == null) return "Bricktron ou râtelier absent";
             if (!rack.recepteur.HasRoomForAllOf(labor.Profession.toolbag))
-                return "le râtelier n'a pas de place pour toutes les pièces portées (" + rack.recepteur.ContentDescription + ")";
-            if (!rack.HasRoomForKit()) return "râtelier plein ou réservé à un autre kit";
+                return "le râtelier n'a pas de place pour les pièces du kit (" + DetailPieces(rack.recepteur, labor.Profession.toolbag) +
+                       " ; contenu [" + Court(rack.recepteur.ContentDescription) + "], place [" + Court(rack.recepteur.CurrentCapacity) + "])";
+            if (!rack.HasRoomForKit()) return "râtelier plein ou réservé à un autre kit (contenu [" + Court(rack.recepteur.ContentDescription) + "])";
             return null;
+        }
+
+        // « pièce : oui/non » pour chaque objet du sac ; les outils d'ouvrier (hache…) sont marqués « hors kit »
+        static string DetailPieces(Recepteur rec, Toolbag tb)
+        {
+            List<GameObject> outils = new List<GameObject>();
+            tb.Tools(ref outils);
+            var sb = new System.Text.StringBuilder();
+            for (int i = 0; i < outils.Count; i++)
+            {
+                GameObject go = outils[i];
+                if (go == null) continue;
+                if (sb.Length > 0) sb.Append(", ");
+                bool kit = go.GetComponent<CsrMarqueMage>() != null;
+                sb.Append(go.name).Append(kit ? "" : " (hors kit)").Append(" : ").Append(rec.HasRoomFor(go) ? "accepté" : "refusé");
+            }
+            return sb.Length > 0 ? sb.ToString() : "sac vide";
+        }
+
+        // Retour joueur (18/12, 20:05) : « aucune action n'est faite après l'ordre donné ». Journal : « le râtelier n'a pas de
+        // place pour toutes les pièces portées ». Recepteur.HasRoomForAllOf(Toolbag) exige que TOUT le sac tienne sur le
+        // râtelier ; le porteur du kit, compté comme ouvrier, garde aussi son outil d'ouvrier (hache), qu'aucun râtelier
+        // n'accepte. Pour le sac d'un porteur et le récepteur d'un râtelier, seules les pièces du kit comptent ; les autres
+        // restent dans le sac (StoreFromToolBag passe un outil refusé sans erreur).
+        [ThreadStatic] static List<GameObject> _outilsTest;
+        public static bool ToutLeSacPrefix(Recepteur __instance, Toolbag __0, ref bool __result)
+        {
+            try
+            {
+                if (__instance == null || __0 == null || !EstPorteur(__0) || __instance.GetComponent<ToolRack>() == null) return true;
+                if (_outilsTest == null) _outilsTest = new List<GameObject>();
+                _outilsTest.Clear();
+                __0.Tools(ref _outilsTest);
+                int pieces = 0;
+                bool ok = true;
+                for (int i = 0; i < _outilsTest.Count && ok; i++)
+                {
+                    GameObject go = _outilsTest[i];
+                    if (go == null || go.GetComponent<CsrMarqueMage>() == null) continue;
+                    pieces++;
+                    ok = __instance.HasRoomFor(go);
+                }
+                _outilsTest.Clear();
+                if (pieces == 0) return true;
+                __result = ok;
+                return false;
+            }
+            catch { return true; }
         }
 
         public static void RatelierContextuelPostfix(ToolRack __instance, Labor __0, ref OrderPackage<Labor> __result)
@@ -1021,6 +1071,16 @@ namespace CastleStoryRework.Magique
                 if (Cloner(src, noms[i], i == 0, app) != null) refaits++;
             }
             Plugin.Log.LogInfo("[Mage] kit : fabrique recréée, " + refaits + " pièce(s) du kit refaite(s).");
+        }
+
+        // modèle (gabarit de la fabrique) d'une pièce du kit : 0 baguette, 1 cape, 2 chapeau ; null si pas encore cloné
+        internal static GameObject ModelePiece(int piece)
+        {
+            string nom = piece == 0 ? NomBaguette : piece == 1 ? NomCape : NomChapeau;
+            Factory.AssetKey src;
+            if (!_sources.TryGetValue(nom, out src) || src == null) return null;
+            var k = new Factory.AssetKey(src.Factory, nom);
+            return Factory.Exist(k) ? Factory.Peek(k) : null;
         }
 
         static void Repartir(int[] cr, int[] pl, int[] ti)

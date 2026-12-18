@@ -11,6 +11,8 @@ Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans 
   râtelier fait voler les matériaux d'un stockage proche jusqu'aux blocs qu'il construit (réglages *Mage bâtisseur*).
   An archer or artificer wearing a mage piece keeps his job; the kit always costs at least 3 ingredients.
   Un archer ou un artificier qui porte une pièce du mage garde son métier ; le kit coûte toujours au moins 3 ingrédients.
+  A kit put back on a rack shows the wand, cape and pointed hat (not the artificer's staff, satchel and hat).
+  Un kit rangé sur un râtelier montre la baguette, la cape et le chapeau pointu (et non le bâton, la sacoche et le chapeau d'artificier).
 - Finished purified crystals waiting to be carried away now sit on the magic altar, for every player.
   Les cristaux purifiés terminés, en attente d'être emportés, sont maintenant posés sur l'autel magique, chez tous les joueurs.
 - A Bricktron going through a portal stops in front of the veil while fireflies are drawn in, then teleports (0.6 s,

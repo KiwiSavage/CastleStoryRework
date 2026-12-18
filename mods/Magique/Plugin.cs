@@ -187,6 +187,7 @@ namespace CastleStoryRework.Magique
             try { FournaiseMagique.Init(h); } catch (Exception e) { Logger.LogError("Fournaise magique : patch échoué : " + e.Message); }
             // 0.2.0 : mage bâtisseur (après la fournaise : sa recette Lua est publiée après celle du cristal purifié)
             try { MageBatisseur.Init(h); } catch (Exception e) { Logger.LogError("Mage bâtisseur : patch échoué : " + e.Message); }
+            try { PresentoirMage.Init(h); } catch (Exception e) { Logger.LogError("Mage bâtisseur : patch du présentoir échoué : " + e.Message); }
             try { FournaiseRoue.Init(h); } catch (Exception e) { Logger.LogError("Fournaise magique : patch de la roue échoué : " + e.Message); }
             try { Magique.FournaiseAutel.Init(h); } catch (Exception e) { Logger.LogError("Fournaise magique : patch du feu échoué : " + e.Message); }
             try { Capacites.Init(h); } catch (Exception e) { Logger.LogError("Capacités : patch du registre échoué : " + e.Message); }
