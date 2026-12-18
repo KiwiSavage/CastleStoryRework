@@ -20,6 +20,8 @@ Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans 
   Un Bricktron qui passe un portail s'arrête devant le voile pendant l'aspiration des lucioles, puis il est téléporté
   (0,6 s, réglage *PortailDelaiPassage*, 0 = immédiat comme avant).
 ### Changed / Modifié
+- Hovering a storage that holds blue and purified crystal now shows one line per crystal, each with its own icon and count.
+  Le survol d'un stockage qui contient du cristal bleu et du cristal purifié montre une ligne par cristal, chacune avec son icône et sa quantité.
 - Portal fireflies and spawn sound are now seen and heard by every player, not only the host.
   Les lucioles et le son de passage des portails sont maintenant vus et entendus par tous les joueurs, pas seulement l'hôte.
 - Portal messages, "Keep Blue Crystal", portal and magic furnace names and tooltips follow the game language.

@@ -260,6 +260,7 @@ namespace CastleStoryRework.Magique
             Magique.PortailArche.Tick();
             PortailSuivi.Tick();
             PaletteCristaux.Tick();
+            CristauxSurvol.Tick();
             PaletteBleue.Tick();
             Capacites.Tick();
             PortagePurifie.Tick();

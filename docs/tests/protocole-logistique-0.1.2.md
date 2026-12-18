@@ -23,7 +23,10 @@ Pour chaque étape, noter **OK / KO / pas vu**, avec ce que vous avez vu si c'es
   **Corrigé et validé (3e partie du 18/12)** : cases de l'échelle calculées avec les maillages vidés, dont la boîte
   est à l'origine du monde. Après correction : plus de lags (retour joueur), chargement de la partie aux 10 échelles
   avec un tas de 2,0 Go au lieu de 12 Go et sans le freeze de 10 s, échelle n° 11 terminée sans freeze (+0 Mo).
-- 0, 3, 4, 5, 7, 8, 9 : pas encore testées.
+- **5. Escaliers : OK** (retour joueur ; journal : 3 types de blocs escalier reconnus, dont Stone_Staircase et
+  Stone_StairSpiralLeft, « 37 case(s) d'escalier évitée(s) en 2 min » par les pousseurs, aucune brouette laissée au pied
+  ni saut).
+- 0, 3, 4, 7, 8, 9 : pas encore testées.
 
 ## 0. Chargement
 Dans `LogOutput.log`, chercher les lignes `Patch OK` de Logistique. Il ne doit y avoir aucun `Patch partiel` ni
