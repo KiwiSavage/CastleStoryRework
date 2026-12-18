@@ -1,17 +1,22 @@
-# Castle Story Rework - vérifie les « superpositions » des plugins IA, Logistique et Magique : les modifications des
+# Castle Story Rework - vérifie les « superpositions » des plugins IA, Logistique, Magique, Agriculture, Ennemis, Rival et Garderobe : les modifications des
 # fichiers texte du jeu (Lua, Livre, langues) que les plugins appliquent EN MÉMOIRE au chargement.
 #
 # 0.41.0 : chaque plugin a son fichier source, modifié à la main :
 #   mods/AI/Superpositions/remplacements.txt          (liste des tâches, nouveau chantier, vitesse...)
 #   mods/Logistique/Superpositions/remplacements.txt  (échelles, brouette)
 #   mods/Magique/Superpositions/remplacements.txt     (cristal bleu, fournaise magique, portail)
+#   mods/Agriculture/Superpositions/remplacements.txt (plan « Champ », 0.1.0)
+#   mods/Ennemis/Superpositions/remplacements.txt     (volants des vagues d'Invasion et des attaques de Conquête, 0.1.0)
+#   mods/Rival/Superpositions/remplacements.txt       (faction Rival de la Conquête solo, 0.1.0)
+#   mods/Garderobe/Superpositions/remplacements.txt   (garde-robe des Bricktrons, 0.1.0)
 # et ses fichiers ajoutés dans mods/<Mod>/Superpositions/fichiers/.
 #
-# Ce script rejoue EXACTEMENT l'algorithme de mods/AI/Superpositions.cs (ordre IA, Logistique, Magique ; chaque plugin
+# Ce script rejoue EXACTEMENT l'algorithme de mods/AI/Superpositions.cs (ordre IA, Logistique, Magique, Agriculture, Ennemis, Rival, Garderobe ; chaque plugin
 # tout ou rien par fichier ; @DEJA, @TOUS, @SANSFIN) sur la copie d'origine, pour chaque combinaison de plugins :
-#   IA seul, IA + Logistique, IA + Magique, les trois.
-# Il vérifie aussi que le résultat des trois est stable (rejouer ne change rien), qu'une copie déjà patchée sur le disque
-# (work/) est reconnue, et compare le résultat des trois à work/ (référence testée en jeu).
+#   IA seul, puis IA avec chaque sous-ensemble de Logistique, Magique, Agriculture, Ennemis, Rival et Garderobe.
+# Il vérifie aussi que chaque résultat est stable (rejouer ne change rien), qu'une copie déjà patchée sur le disque
+# (work/) est reconnue, et compare le résultat IA + Logistique + Magique à work/ (référence testée en jeu) ; Agriculture,
+# Ennemis, Rival et Garderobe, absents de work/, doivent seulement s'appliquer à cette copie.
 #
 # Usage :
 #   python outils\Generer-Superpositions.py ["<copie d'origine>\Castle Story" ["<copie patchée>\Castle Story"]]
@@ -32,7 +37,12 @@ if 'steamapps' in os.path.abspath(WORK).lower() or 'steamapps' in os.path.abspat
     sys.exit("Refus : pointe le script vers des copies du jeu, pas vers le dossier Steam.")
 
 # (nom, ordre, dossier) : même ordre que Superpositions.Enregistrer dans les plugins.
-MODS = [('IA', 0, 'AI'), ('Logistique', 1, 'Logistique'), ('Magique', 2, 'Magique')]
+MODS = [('IA', 0, 'AI'), ('Logistique', 1, 'Logistique'), ('Magique', 2, 'Magique'), ('Agriculture', 3, 'Agriculture'),
+        ('Ennemis', 4, 'Ennemis'), ('Rival', 5, 'Rival'), ('Garderobe', 6, 'Garderobe')]
+# combinaison comparée à work/ (Agriculture, Ennemis, Rival et Garderobe n'y sont pas appliqués)
+REFERENCE_WORK = ['IA', 'Logistique', 'Magique']
+# plugins absents de work/ : ils doivent seulement s'appliquer à la copie patchée, puis être stables
+HORS_WORK = ['Agriculture', 'Ennemis', 'Rival', 'Garderobe']
 erreurs = []
 
 
@@ -77,8 +87,16 @@ def assembler(lignes, sans_fin, fin):
 def appliquer_mod(t, blocs, fin):
     """Superpositions.AppliquerBlocs : (texte, nb appliqués, erreur)."""
     n = 0
+    t0 = t   # texte avant ce plugin : un @DEJA ne doit pas être reconnu dans le texte ajouté par ses propres blocs
     for b in blocs:
-        if b['deja'] is not None and b['deja'] in t: continue
+        if b['deja'] is not None and b['deja'] in t:
+            # @DEJA apporté par un bloc précédent du même plugin alors que l'ancre est encore là : le bloc serait sauté à
+            # tort (un « bloc bis » dont l'ancre a disparu, comme IA GameMenu.lua 1 bis, reste permis)
+            ancre = assembler(b['av'], b['sfa'], fin)
+            if b['deja'] not in t0 and ancre and ancre in t:
+                return None, n, f"bloc {b['rang'] + 1} : @DEJA « {b['deja'][:60]} » trouvé seulement dans le texte " \
+                    "ajouté par un bloc précédent du même plugin (le bloc serait toujours sauté)"
+            continue
         avant = assembler(b['av'], b['sfa'], fin)
         apres = assembler(b['ap'], b['sfp'], fin)
         n_avant = t.count(avant) if avant else 0
@@ -120,7 +138,8 @@ def main():
     cles = sorted({c for m in blocs_par_mod.values() for c in m})
 
     origine = {c: lire(os.path.join(ORIG, *affiches[c].split('/'))) for c in cles}
-    combinaisons = [['IA']] + [['IA'] + list(c) for n in (1, 2) for c in itertools.combinations(['Logistique', 'Magique'], n)]
+    options = ['Logistique', 'Magique', 'Agriculture', 'Ennemis', 'Rival', 'Garderobe']
+    combinaisons = [['IA']] + [['IA'] + list(c) for n in range(1, len(options) + 1) for c in itertools.combinations(options, n)]
     complet = {}
     for combo in combinaisons:
         nom = ' + '.join(combo)
@@ -135,8 +154,10 @@ def main():
             if t2 != t or pannes2:
                 erreurs.append(f"[{nom}] {affiches[c]} : rejouer les blocs modifie encore le fichier "
                                f"({', '.join(m for m, _ in pannes2) or 'texte différent'})"); ok = False
-            if len(combo) == 3: complet[c] = t
+            if combo == REFERENCE_WORK: complet[c] = t
         print(f"  {nom} : {'OK' if ok else 'ERREUR'}")
+    # fichier que seuls des plugins hors de work/ modifient : la référence est la copie d'origine
+    for c in cles: complet.setdefault(c, origine[c])
 
     if os.path.isdir(WORK):
         print(f"Comparaison avec la copie patchée : {WORK}")
@@ -145,11 +166,21 @@ def main():
             if not os.path.exists(p): continue
             w = lire(p)
             # copie déjà patchée sur le disque : reconnue, rien de plus n'est appliqué
-            t, pannes = patcher(w, c, blocs_par_mod, ['IA', 'Logistique', 'Magique'])
+            t, pannes = patcher(w, c, blocs_par_mod, REFERENCE_WORK)
             for mod, err in pannes:
                 erreurs.append(f"[copie patchée] {affiches[c]} : {mod} ne reconnaît pas le fichier, {err}")
             if not pannes and t != w:
                 print(f"  attention : {affiches[c]} : la copie patchée serait encore modifiée en mémoire")
+            # Agriculture, Ennemis, Rival et Garderobe ne sont pas dans work/ : chacun doit s'appliquer à la copie patchée, puis être stable
+            for hors in HORS_WORK:
+                if not blocs_par_mod[hors].get(c): continue
+                ta, pannes = patcher(w, c, blocs_par_mod, REFERENCE_WORK + [hors])
+                for mod, err in pannes:
+                    erreurs.append(f"[copie patchée + {hors}] {affiches[c]} : {mod} ne s'applique pas, {err}")
+                ta2, pannes2 = patcher(ta, c, blocs_par_mod, REFERENCE_WORK + [hors])
+                if ta2 != ta or pannes2:
+                    erreurs.append(f"[copie patchée + {hors}] {affiches[c]} : rejouer les blocs modifie encore le fichier")
+                if not pannes: print(f"  {hors} s'applique à la copie patchée : {affiches[c]}")
             if complet.get(c) == w:
                 print(f"  identique : {affiches[c]}")
             elif c.endswith('.csv') and sorted(lignes(complet.get(c, ''))) == sorted(lignes(w)):

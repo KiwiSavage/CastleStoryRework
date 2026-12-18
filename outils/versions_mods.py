@@ -6,11 +6,21 @@ from pathlib import Path
 
 RACINE = Path(__file__).resolve().parent.parent
 DEPOT_GITHUB = "https://github.com/KiwiSavage/CastleStoryRework"
-MODS = ["AI", "Logistique", "Magique", "Perf", "Diag"]
-DEPENDENT_DE_L_IA = ["Logistique", "Magique"]
+MODS = [m for m in ["AI", "Logistique", "Magique", "Perf", "Diag", "Meteo", "Agriculture", "Ennemis", "Rival", "Garderobe"]
+        if (RACINE / "mods" / m / "Plugin.cs").exists()]  # branche de sortie : seuls les mods présents
+DEPENDENT_DE_L_IA = ["Logistique", "Magique", "Agriculture", "Ennemis", "Rival", "Garderobe"]
 # Préfixe des tags (<prefixe>-v<version>), le même que celui attendu par .github/workflows/publier.yml.
-PREFIXE_TAG = {"AI": "ia", "Logistique": "logistique", "Magique": "magique", "Perf": "perf", "Diag": "diag"}
-NOM_AFFICHE = {"AI": "IA", "Logistique": "Logistique", "Magique": "Magique", "Perf": "Perf", "Diag": "Diag"}
+PREFIXE_TAG = {"AI": "ia", "Logistique": "logistique", "Magique": "magique", "Perf": "perf", "Diag": "diag", "Meteo": "meteo",
+               "Agriculture": "agriculture", "Ennemis": "ennemis", "Rival": "rival", "Garderobe": "garderobe"}
+NOM_AFFICHE = {"AI": "IA", "Logistique": "Logistique", "Magique": "Magique", "Perf": "Perf", "Diag": "Diag", "Meteo": "Météo",
+               "Agriculture": "Agriculture", "Ennemis": "Ennemis", "Rival": "Rival", "Garderobe": "Garderobe"}
+
+# Complete Pack (mods/Pack) : pas de Plugin.cs, sa version est celle de mods/Pack/publication/manifest.json ;
+# sa composition (mods publiés, noms des paquets) est dans mods/Pack/composition.json. Tag pack-v<version>.
+PACK = "Pack"
+PREFIXE_TAG[PACK] = "pack"
+NOM_AFFICHE[PACK] = "Complete Pack"
+RE_VERSION_MANIFEST = re.compile(r'"version_number"\s*:\s*"([^"]+)"')
 
 RE_VERSION = re.compile(r'const\s+string\s+Version\s*=\s*"([^"]+)"')
 RE_TITRE = re.compile(r"^##\s+(\d+\.\d+\.\d+)(.*)$", re.M)
@@ -28,13 +38,25 @@ def version_dans(texte):
     return m.group(1) if m else None
 
 
+def source_version(mod):
+    """Fichier qui porte la version : Plugin.cs pour un mod, manifest.json pour le pack."""
+    return "mods/Pack/publication/manifest.json" if mod == PACK else f"mods/{mod}/Plugin.cs"
+
+
+def _version(mod, texte):
+    if mod == PACK:
+        m = RE_VERSION_MANIFEST.search(texte or "")
+        return m.group(1) if m else None
+    return version_dans(texte)
+
+
 def version_actuelle(mod):
-    return version_dans((RACINE / "mods" / mod / "Plugin.cs").read_text(encoding="utf-8-sig"))
+    return _version(mod, (RACINE / source_version(mod)).read_text(encoding="utf-8-sig"))
 
 
 def version_au_commit(mod, ref):
-    """Version du mod dans ref, ou None si le mod n'existe pas encore à ce commit."""
-    return version_dans(git("show", f"{ref}:mods/{mod}/Plugin.cs", check=False))
+    """Version du mod (ou du pack) dans ref, ou None s'il n'existe pas encore à ce commit."""
+    return _version(mod, git("show", f"{ref}:{source_version(mod)}", check=False))
 
 
 def version_tuple(v):

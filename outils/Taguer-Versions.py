@@ -1,28 +1,30 @@
 # -*- coding: utf-8 -*-
-"""Pose les tags <mod>-v<version> sur la branche main (lancé par .github/workflows/tags.yml à chaque fusion).
+"""Pose les tags <mod>-v<version> (et pack-v<version> du Complete Pack) sur la branche main (lancé par .github/workflows/tags.yml à chaque fusion).
 
   python outils/Taguer-Versions.py              # simulation : affiche les tags qui manquent, ne crée rien
   python outils/Taguer-Versions.py --pousser    # crée les tags annotés et les pousse sur origin
 
 Parcourt l'historique « first-parent » de la référence (HEAD par défaut, --ref pour une autre) du plus ancien au plus
 récent, et pose chaque tag sur le premier commit où la version apparaît dans mods/<Mod>/Plugin.cs. Sur main, ce
-premier commit est le commit de fusion de la pull request. Seules les versions qui ont une entrée « ## <version> » dans
+premier commit est le commit de fusion de la pull request. Pour le Complete Pack, la version est celle de
+mods/Pack/publication/manifest.json. Seules les versions qui ont une entrée « ## <version> » dans
 mods/<Mod>/publication/CHANGELOG.md sont taguées (pas les versions internes d'avant la publication).
 Un tag qui existe déjà n'est jamais déplacé.
 """
 import argparse
 import sys
 
-from versions_mods import MODS, NOM_AFFICHE, entrees_changelog, git, tag, version_au_commit
+from versions_mods import MODS, NOM_AFFICHE, PACK, entrees_changelog, git, tag, version_au_commit
 
 
 def tags_manquants(ref):
     existants = set((git("tag", "--list") or "").split())
-    changelogs = {m: {v: (st, corps) for v, st, corps in entrees_changelog(m)} for m in MODS}
+    paquets = MODS + [PACK]   # le Complete Pack : tag pack-v<version>, version lue dans son manifest.json
+    changelogs = {m: {v: (st, corps) for v, st, corps in entrees_changelog(m)} for m in paquets}
     vus = set()
     a_creer = []
     for commit in git("rev-list", "--first-parent", "--reverse", ref).split():
-        for mod in MODS:
+        for mod in paquets:
             v = version_au_commit(mod, commit)
             if not v or (mod, v) in vus:
                 continue
