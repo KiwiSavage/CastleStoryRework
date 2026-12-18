@@ -1,8 +1,9 @@
 # Génère les icônes 256x256 des paquets (Thunderstore exige un PNG 256x256) dans mods/<Mod>/publication/icon.png.
 # Fond commun (pierre, bandeau du nom du mod). Depuis IA 0.41.0 : l'échelle (docs/img/echelle-icone.png) passe à
-# Logistique, IA dessine un engrenage, Magique un cristal bleu.
-# Usage : python outils\Generer-Icones.py
-import math, os
+# Logistique, IA dessine un engrenage, Magique un cristal bleu, Météo un nuage d'orage. Le Complete Pack
+# (mods/Pack/publication/icon.png) dessine un château doré sur une caisse.
+# Usage : python outils\Generer-Icones.py [Mod ...]   (sans argument : toutes les icônes)
+import math, os, sys
 from PIL import Image, ImageDraw, ImageFont
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -104,7 +105,124 @@ def diag():
     bandeau(img, "DIAG")
     return img
 
-for mod, f in (("AI", ia), ("Perf", perf), ("Diag", diag), ("Logistique", logistique), ("Magique", magique)):
+def meteo():
+    img = fond((70, 96, 128, 255))
+    d = ImageDraw.Draw(img)
+    # gouttes de pluie, éclair, puis nuage par-dessus
+    for x, y in ((70, 132), (104, 150), (176, 136), (196, 160), (86, 168)):
+        d.line((x, y, x - 8, y + 20), fill=(150, 200, 245), width=5)
+    d.polygon([(132, 112), (110, 150), (126, 150), (112, 184), (152, 138), (134, 138), (148, 112)],
+              fill=(250, 220, 90), outline=(60, 50, 20))
+    gris, bord = (215, 220, 230), (40, 44, 56)
+    for x0, y0, x1, y1 in ((44, 70, 112, 126), (84, 36, 170, 118), (140, 60, 214, 126)):
+        d.ellipse((x0 - 3, y0 - 3, x1 + 3, y1 + 3), fill=bord)
+    d.rounded_rectangle((47, 92, 211, 129), radius=18, fill=bord)
+    for x0, y0, x1, y1 in ((44, 70, 112, 126), (84, 36, 170, 118), (140, 60, 214, 126)):
+        d.ellipse((x0, y0, x1, y1), fill=gris)
+    d.rounded_rectangle((50, 95, 208, 126), radius=16, fill=gris)
+    bandeau(img, "METEO")
+    return img
+
+def agriculture():
+    img = fond((92, 120, 52, 255))
+    d = ImageDraw.Draw(img)
+    # sillons de terre, puis trois plantes de fibre
+    for y in (136, 162):
+        d.rounded_rectangle((26, y, 230, y + 18), radius=9, fill=(120, 84, 50), outline=(70, 48, 26), width=3)
+    vert, bord = (150, 215, 90), (40, 70, 20)
+    for x in (70, 128, 186):
+        d.line((x, 146, x, 40), fill=bord, width=10)
+        d.line((x, 146, x, 40), fill=vert, width=5)
+        for dx, y in ((-26, 62), (24, 52), (-22, 92), (22, 84), (-16, 118), (16, 112)):
+            d.ellipse((x + min(0, dx) - 2, y - 9, x + max(0, dx) + 2, y + 9), fill=vert, outline=bord, width=3)
+    bandeau(img, "AGRICULTURE")
+    return img
+
+def ennemis():
+    img = fond((60, 30, 40, 255))
+    d = ImageDraw.Draw(img)
+    # tour de pierre sous un toit, et une créature ailée qui plonge
+    d.rectangle((40, 130, 108, 214), fill=(150, 150, 160), outline=(50, 50, 60), width=4)
+    for y in (158, 186):
+        d.line((40, y, 108, y), fill=(50, 50, 60), width=3)
+    d.polygon([(30, 132), (74, 92), (118, 132)], fill=(170, 70, 50), outline=(60, 24, 18))
+    rouge, bord = (220, 60, 70), (40, 10, 16)
+    corps = (150, 70, 186, 116)
+    aile_g = [(168, 90), (118, 46), (130, 86), (104, 84)]
+    aile_d = [(168, 90), (222, 40), (204, 84), (228, 88)]
+    for aile in (aile_g, aile_d):
+        d.polygon(aile, fill=rouge, outline=bord)
+    d.ellipse(corps, fill=rouge, outline=bord, width=4)
+    d.ellipse((160, 84, 170, 94), fill=(255, 230, 120))
+    d.line((168, 116, 156, 138), fill=bord, width=5)
+    d.line((176, 116, 184, 138), fill=bord, width=5)
+    bandeau(img, "ENEMIES")
+    return img
+
+def rival():
+    img = fond((40, 34, 50, 255))
+    d = ImageDraw.Draw(img)
+    # deux drapeaux face à face : bleu (joueur) contre rouge (Rival), épées croisées au milieu
+    for x0, coul in ((44, (60, 130, 230)), (212, (220, 50, 80))):
+        d.line((x0, 216, x0, 52), fill=(60, 44, 30), width=8)
+        sens = 1 if x0 < 128 else -1
+        d.polygon([(x0, 56), (x0 + sens * 62, 76), (x0, 100)], fill=coul, outline=(30, 20, 20))
+    acier, bord = (210, 215, 225), (40, 40, 50)
+    for (xa, ya, xb, yb) in ((84, 196, 172, 92), (172, 196, 84, 92)):
+        d.line((xa, ya, xb, yb), fill=bord, width=12)
+        d.line((xa, ya, xb, yb), fill=acier, width=6)
+    for xg in (94, 162):
+        d.line((xg - 14, 174, xg + 14, 174), fill=(150, 110, 50), width=7)
+    bandeau(img, "RIVAL")
+    return img
+
+def garderobe():
+    img = fond((70, 40, 70, 255))
+    d = ImageDraw.Draw(img)
+    # chapeau haut-de-forme sur une tête de Bricktron, sac à dos derrière
+    d.rounded_rectangle((150, 120, 214, 200), radius=14, fill=(150, 100, 60), outline=(60, 36, 20), width=4)
+    d.line((162, 140, 202, 140), fill=(60, 36, 20), width=4)
+    d.rounded_rectangle((64, 118, 172, 210), radius=18, fill=(225, 180, 120), outline=(70, 46, 26), width=5)
+    for x in (96, 140):
+        d.ellipse((x - 8, 150, x + 8, 166), fill=(30, 30, 40))
+    d.rectangle((40, 104, 196, 120), fill=(40, 30, 50), outline=(15, 10, 20), width=3)
+    d.rectangle((70, 38, 166, 108), fill=(40, 30, 50), outline=(15, 10, 20), width=3)
+    d.rectangle((70, 84, 166, 100), fill=(200, 60, 90))
+    bandeau(img, "WARDROBE")
+    return img
+
+def pack():
+    img = fond((96, 74, 48, 255))
+    d = ImageDraw.Draw(img)
+    # château doré : deux tours crénelées, mur et porte, sur une caisse (tout le contenu en un paquet)
+    or_, bord = (214, 170, 90), (40, 34, 24)
+    d.rounded_rectangle((30, 150, 226, 186), radius=6, fill=(150, 104, 60), outline=bord, width=4)
+    for x in (70, 128, 186):
+        d.line((x, 152, x, 184), fill=bord, width=3)
+    d.rectangle((60, 82, 196, 150), fill=or_, outline=bord, width=4)
+    for x0 in (36, 164):
+        d.rectangle((x0, 46, x0 + 56, 150), fill=or_, outline=bord, width=4)
+        for i in range(3):
+            cx = x0 + 4 + i * 18
+            d.rectangle((cx, 30, cx + 12, 48), fill=or_, outline=bord, width=3)
+    for i in range(4):
+        cx = 96 + i * 18
+        d.rectangle((cx, 68, cx + 12, 84), fill=or_, outline=bord, width=3)
+    d.rounded_rectangle((110, 108, 146, 150), radius=16, fill=(70, 50, 30), outline=bord, width=4)
+    for x0 in (52, 180):
+        d.rectangle((x0, 76, x0 + 24, 100), fill=(62, 92, 120), outline=bord, width=3)
+    bandeau(img, "PACK")
+    return img
+
+ICONES = (("Pack", pack), ("AI", ia),("Perf", perf), ("Diag", diag), ("Logistique", logistique), ("Magique", magique), ("Meteo", meteo),
+          ("Agriculture", agriculture), ("Ennemis", ennemis), ("Rival", rival), ("Garderobe", garderobe))
+demandes = [a.lower() for a in sys.argv[1:]]
+inconnus = [a for a in demandes if a not in [m.lower() for m, _ in ICONES]]
+if inconnus:
+    sys.exit("mod inconnu : " + ", ".join(inconnus) + " (attendu : " + ", ".join(m for m, _ in ICONES) + ")")
+for mod, f in ICONES:
+    if demandes and mod.lower() not in demandes:
+        continue
     chemin = os.path.join(RACINE, "mods", mod, "publication", "icon.png")
     f().save(chemin)
     print("écrit :", chemin)

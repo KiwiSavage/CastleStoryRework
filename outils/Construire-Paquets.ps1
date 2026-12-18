@@ -21,13 +21,28 @@
   powershell -ExecutionPolicy Bypass -File outils\Construire-Paquets.ps1 -Mod AI -SansCompiler
   powershell -ExecutionPolicy Bypass -File outils\Construire-Paquets.ps1 -Mod Logistique,Magique
 
-  Logistique et Magique dépendent du plugin IA : leur compilation compile d'abord l'IA (référence à sa DLL), et leur
+  powershell -ExecutionPolicy Bypass -File outils\Construire-Paquets.ps1 -Mod Pack -SansCompiler
+
+  -Mod Pack (jamais construit par défaut) : Complete Pack, décrit par mods\Pack\composition.json.
+         CastleStoryRework_CompletePack-<v>-thunderstore.zip  (manifest, README, CHANGELOG, icon : aucune DLL)
+         CastleStoryRework_CompletePack-<v>-tout-en-un.zip    (à extraire dans le jeu : BepInEx 5 pris dans la copie
+             locale du jeu (winhttp.dll, doorstop_config.ini, BepInEx\core seulement), DLL des mods publiés de la
+             composition, ConfigurationManager et ses traductions, licences de mods\Pack\licences)
+         Pack\nexus-description.txt, Pack\notes-de-version.md
+  Diag n'est jamais dans le pack. Aucun fichier du jeu : chaque entrée est vérifiée (liste blanche, absence du même
+  chemin et de la même empreinte SHA-256 dans original\Castle Story). Le zip tout-en-un est écrit sous un nom
+  temporaire et ne prend son nom (et sa place dans SHA256SUMS) qu'une fois ce contrôle réussi. Sans original\, c'est
+  une erreur, sauf avec -SansOriginal (contrôle par empreinte sauté). Une erreur dans un mod de la composition
+  construit dans la même commande (-Mod AI,Pack) bloque le pack.
+
+  Logistique, Magique, Agriculture, Ennemis, Rival et Garderobe dépendent du plugin IA : leur compilation compile d'abord l'IA (référence à sa DLL), et leur
   manifest doit dépendre de KiwiSavage-CastleStoryRework_AI-<version de l'IA dans Plugin.cs>.
 #>
 param(
-    [ValidateSet('AI', 'Perf', 'Diag', 'Logistique', 'Magique')]
-    [string[]] $Mod = @('AI', 'Perf', 'Diag', 'Logistique', 'Magique'),
+    [ValidateSet('AI', 'Perf', 'Diag', 'Logistique', 'Magique', 'Meteo', 'Agriculture', 'Ennemis', 'Rival', 'Garderobe', 'Pack')]
+    [string[]] $Mod = @('AI', 'Perf', 'Diag', 'Logistique', 'Magique', 'Meteo', 'Agriculture', 'Ennemis', 'Rival', 'Garderobe'),
     [switch] $SansCompiler,
+    [switch] $SansOriginal,   # -Mod Pack : accepter l'absence de original\Castle Story (contrôle contre le jeu sauté)
     [string] $GameDir
 )
 
@@ -40,7 +55,13 @@ $Dist = Join-Path $Racine 'dist'
 $Utf8 = New-Object System.Text.UTF8Encoding($false)
 $Erreurs = New-Object System.Collections.Generic.List[string]
 
-function Ajouter-Erreur([string] $m) { $Erreurs.Add($m); Write-Host "  ERREUR : $m" -ForegroundColor Red }
+# Mods en erreur pendant cette commande : un mod de la composition en erreur bloque le pack.
+$ModsEnErreur = @{}
+$ModCourant = $null
+function Ajouter-Erreur([string] $m) {
+    $Erreurs.Add($m); Write-Host "  ERREUR : $m" -ForegroundColor Red
+    if ($script:ModCourant) { $ModsEnErreur[$script:ModCourant] = $true }
+}
 
 function Lire-Texte([string] $p) { [System.IO.File]::ReadAllText($p, [System.Text.Encoding]::UTF8) }
 
@@ -109,7 +130,8 @@ function Markdown-Vers-BBCode([string] $md) {
         $t = [regex]::Replace($t, '!\[([^\]]*)\]\(([^)]+)\)', '[img]$2[/img]')
         $t = [regex]::Replace($t, '\[([^\]]+)\]\(#[^)]*\)', '$1')   # ancre interne : sans objet sur Nexus
         $t = [regex]::Replace($t, '\[([^\]]+)\]\(([^)]+)\)', '[url=$2]$1[/url]')
-        $t = [regex]::Replace($t, '\*\*([^*]+)\*\*', '[b]$1[/b]')
+        # Gras : peut contenir un italique *…* (ex. « **nécessite le plugin *X*** »).
+        $t = [regex]::Replace($t, '\*\*((?:[^*]|\*[^*]+\*)+)\*\*', '[b]$1[/b]')
         $t = [regex]::Replace($t, '(?<![\w*])\*([^*\s][^*]*)\*(?![\w*])', '[i]$1[/i]')
         $t = [regex]::Replace($t, '`([^`]+)`', '[font=Courier New]$1[/font]')
 
@@ -118,6 +140,7 @@ function Markdown-Vers-BBCode([string] $md) {
         elseif ($t -match '^###+\s+(.*)$') { $t = "[size=4][b]$($Matches[1])[/b][/size]" }
         elseif ($t -match '^\s*[-*]\s+(.*)$') { $t = "[*]$($Matches[1])" }
         elseif ($t -match '^\s*---+\s*$') { $t = '[line]' }
+        elseif ($t.StartsWith('[b]' + [char]0x26A0)) { $t = "[size=4][color=#e05050]$t[/color][/size]" }   # avertissement en tête (mod requis)
 
         $sortie.Add($t)
     }
@@ -129,13 +152,32 @@ function Markdown-Vers-BBCode([string] $md) {
 if (-not (Test-Path $Dist)) { New-Item -ItemType Directory -Path $Dist | Out-Null }
 
 # Mods qui dépendent du plugin IA (référence à sa DLL, dépendance Thunderstore) ; l'IA est traitée en premier.
-$DependantsIA = @('Logistique', 'Magique')
-$Mod = @($Mod | Sort-Object { if ($_ -eq 'AI') { 0 } else { 1 } })
+$DependantsIA = @('Logistique', 'Magique', 'Agriculture', 'Ennemis', 'Rival', 'Garderobe')
+$Mod = @($Mod | Sort-Object { if ($_ -eq 'AI') { 0 } elseif ($_ -eq 'Pack') { 2 } else { 1 } })
 $VersionIA = $null
 if ((Lire-Texte (Join-Path $Racine 'mods\AI\Plugin.cs')) -match 'const\s+string\s+Version\s*=\s*"([^"]+)"') { $VersionIA = $Matches[1] }
 $IACompilee = $false
 
-foreach ($m in $Mod) {
+# Compile un projet (dotnet build Release) ; renvoie $false en cas d'échec.
+function Compiler-Projet([string] $projet, [string[]] $extra = @()) {
+    $arguments = @('build', $projet, '-c', 'Release', '-nologo', '-v', 'q') + $extra
+    if ($GameDir) {
+        # Le csproj attend une barre finale ; doublée pour que PowerShell 5.1 ne la lise pas comme \" .
+        $arguments += "-p:GameDir=$($GameDir.TrimEnd('\', '/'))\\"
+    }
+    & dotnet @arguments | Out-Host   # sortie affichée, pas renvoyée (sinon elle se mêle au booléen)
+    return ($LASTEXITCODE -eq 0)
+}
+
+# Source .cs la plus récente d'un dossier (bin et obj exclus), pour repérer une DLL périmée.
+function Source-PlusRecente([string] $dossier) {
+    Get-ChildItem -LiteralPath $dossier -Recurse -File -Filter '*.cs' | Where-Object { $_.FullName -notmatch '\\(bin|obj)\\' } |
+        Sort-Object LastWriteTime -Descending | Select-Object -First 1
+}
+
+$ModsSeuls = @($Mod | Where-Object { $_ -ne 'Pack' })
+foreach ($m in $ModsSeuls) {
+    $ModCourant = $m
     Write-Host "=== $m ===" -ForegroundColor Cyan
     $dossierMod = Join-Path $Racine "mods\$m"
     $pub = Join-Path $dossierMod 'publication'
@@ -146,17 +188,11 @@ foreach ($m in $Mod) {
     # 1. Compilation
     if (-not $SansCompiler) {
         $aCompiler = @($csproj)
-        # Logistique et Magique référencent mods\AI\bin\Release\CastleStoryRework.AI.dll : la compiler d'abord.
+        # Logistique, Magique, Agriculture, Ennemis, Rival et Garderobe référencent mods\AI\bin\Release\CastleStoryRework.AI.dll : la compiler d'abord.
         if ($m -in $DependantsIA -and -not $IACompilee) { $aCompiler = @((Join-Path $Racine 'mods\AI\CastleStoryRework.AI.csproj'), $csproj) }
         $echec = $false
         foreach ($projet in $aCompiler) {
-            $arguments = @('build', $projet, '-c', 'Release', '-nologo', '-v', 'q')
-            if ($GameDir) {
-                # Le csproj attend une barre finale ; doublée pour que PowerShell 5.1 ne la lise pas comme \" .
-                $arguments += "-p:GameDir=$($GameDir.TrimEnd('\', '/'))\\"
-            }
-            & dotnet @arguments
-            if ($LASTEXITCODE -ne 0) { $echec = $true; break }
+            if (-not (Compiler-Projet $projet)) { $echec = $true; break }
             if ($projet -like '*CastleStoryRework.AI.csproj') { $IACompilee = $true }
         }
         if ($echec) { Ajouter-Erreur "$m : la compilation a échoué"; continue }
@@ -260,6 +296,242 @@ foreach ($m in $Mod) {
     Write-Host "  $(Split-Path -Leaf $zipTs)"
     Write-Host "  $(Split-Path -Leaf $zipManuel)"
     Write-Host "  $m\nexus-description.txt, $m\notes-de-version.md"
+}
+
+$ModCourant = $null
+
+# ---------------------------------------------------------------- Complete Pack (-Mod Pack)
+if ($Mod -contains 'Pack') {
+    Write-Host "=== Pack ===" -ForegroundColor Cyan
+    $nbErreurs = $Erreurs.Count
+    $dossierPack = Join-Path $Racine 'mods\Pack'
+    $pub = Join-Path $dossierPack 'publication'
+    $compo = (Lire-Texte (Join-Path $dossierPack 'composition.json')) | ConvertFrom-Json
+    foreach ($f in 'manifest.json', 'README.md', 'CHANGELOG.md', 'icon.png') {
+        if (-not (Test-Path (Join-Path $pub $f))) { Ajouter-Erreur "Pack : publication\$f manquant" }
+    }
+    $inattendus = Get-ChildItem -LiteralPath $pub -Recurse -Force | Where-Object {
+        $_.PSIsContainer -or $_.Name -notin 'manifest.json', 'README.md', 'CHANGELOG.md', 'icon.png' }
+    foreach ($f in $inattendus) { Ajouter-Erreur "Pack : élément inattendu dans publication : $($f.Name)" }
+    if ($Erreurs.Count -gt $nbErreurs) { Write-Host "  Paquets non construits." -ForegroundColor Yellow }
+    else {
+        $manifeste = (Lire-Texte (Join-Path $pub 'manifest.json')) | ConvertFrom-Json
+        $version = $manifeste.version_number
+        Write-Host "  Version : $version"
+        if ($version -notmatch '^\d+\.\d+\.\d+$') { Ajouter-Erreur "Pack : la version « $version » n'est pas au format X.Y.Z" }
+        if ($manifeste.name -cne $compo.paquet) { Ajouter-Erreur "Pack : nom « $($manifeste.name) », attendu $($compo.paquet) (composition.json)" }
+        if (-not $manifeste.description -or $manifeste.description.Length -gt 250) { Ajouter-Erreur "Pack : description vide ou de plus de 250 caractères" }
+        $changelog = Lire-Texte (Join-Path $pub 'CHANGELOG.md')
+        if ($changelog -match '(?m)^##\s+(\S+)') {
+            if ($Matches[1] -ne $version) { Ajouter-Erreur "Pack : la première entrée du CHANGELOG est $($Matches[1]), attendu $version" }
+        } else { Ajouter-Erreur "Pack : aucune entrée « ## <version> » dans le CHANGELOG" }
+        $taille = Taille-Png (Join-Path $pub 'icon.png')
+        if ($null -eq $taille -or $taille[0] -ne 256 -or $taille[1] -ne 256) { Ajouter-Erreur "Pack : icon.png absent ou pas en 256x256" }
+
+        # Mods du pack : seulement ceux marqués publiés dans composition.json ; jamais Diag.
+        $membres = @($compo.mods | Where-Object { $_.publie })
+        $attendues = @($compo.bepinex)
+        $entreesMods = New-Object System.Collections.Generic.List[object]
+        foreach ($mb in $membres) {
+            $d = $mb.dossier
+            if ($d -eq 'Diag') { Ajouter-Erreur "Pack : Diag ne doit pas être dans le pack"; continue }
+            if ($ModsEnErreur.ContainsKey($d)) { Ajouter-Erreur "Pack : $d est en erreur plus haut dans cette commande : pack non construit"; continue }
+            $dossierMod = Join-Path $Racine "mods\$d"
+            if ((Lire-Texte (Join-Path $dossierMod 'Plugin.cs')) -notmatch 'const\s+string\s+Version\s*=\s*"([^"]+)"') {
+                Ajouter-Erreur "Pack : version introuvable dans mods\$d\Plugin.cs"; continue
+            }
+            $attendues += "$($compo.equipe)-$($mb.paquet)-$($Matches[1])"
+            $dllMod = Join-Path $dossierMod "bin\Release\$($mb.dll)"
+            if (-not $SansCompiler -and $d -notin $ModsSeuls) {
+                $projets = @(Join-Path $dossierMod "CastleStoryRework.$d.csproj")
+                if ($d -in $DependantsIA -and -not $IACompilee) { $projets = @((Join-Path $Racine 'mods\AI\CastleStoryRework.AI.csproj')) + $projets }
+                foreach ($projet in $projets) {
+                    if (-not (Compiler-Projet $projet)) { Ajouter-Erreur "Pack : la compilation de $(Split-Path -Leaf $projet) a échoué"; break }
+                    if ($projet -like '*CastleStoryRework.AI.csproj') { $IACompilee = $true }
+                }
+            }
+            if (-not (Test-Path -LiteralPath $dllMod)) { Ajouter-Erreur "Pack : DLL introuvable ($dllMod)"; continue }
+            $recent = @((Source-PlusRecente $dossierMod), (Source-PlusRecente (Join-Path $Racine 'mods\Commun'))) |
+                Where-Object { $_ } | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+            if ($recent -and $recent.LastWriteTime -gt (Get-Item -LiteralPath $dllMod).LastWriteTime) {
+                Ajouter-Erreur "Pack : $($mb.dll) est plus ancienne que $($recent.Name) : recompiler (sans -SansCompiler)"; continue
+            }
+            $prefixe = "BepInEx/plugins/CastleStoryRework.$d"
+            $entreesMods.Add(@{ Nom = "$prefixe/$($mb.dll)"; Source = $dllMod })
+            $entreesMods.Add(@{ Nom = "$prefixe/README.md"; Source = (Join-Path $dossierMod 'publication\README.md') })
+            $entreesMods.Add(@{ Nom = "$prefixe/CHANGELOG.md"; Source = (Join-Path $dossierMod 'publication\CHANGELOG.md') })
+        }
+        $deps = @($manifeste.dependencies)
+        foreach ($a in $attendues) { if ($a -notin $deps) { Ajouter-Erreur "Pack : dépendance « $a » absente du manifest" } }
+        foreach ($a in $deps) { if ($a -notin $attendues) { Ajouter-Erreur "Pack : dépendance « $a » inattendue (version périmée ou mod non publié)" } }
+        $nonPublies = @($compo.mods | Where-Object { -not $_.publie } | ForEach-Object { $_.dossier })
+        if ($nonPublies) { Write-Host "  Non publiés, hors du pack : $($nonPublies -join ', ')" -ForegroundColor Yellow }
+
+        # ConfigurationManager (menu F1) : zip tout-en-un seulement.
+        $cm = $compo.configmanager
+        $dllCm = Join-Path $Racine $cm.dll
+        $srcCm = Join-Path $Racine 'mods\ConfigManager\src'
+        if (-not $SansCompiler) {
+            if (-not (Compiler-Projet (Join-Path $Racine $cm.projet) @("-p:SolutionDir=$srcCm\\"))) { Ajouter-Erreur "Pack : la compilation de ConfigurationManager a échoué" }
+        }
+        if (-not (Test-Path -LiteralPath $dllCm)) { Ajouter-Erreur "Pack : ConfigurationManager.dll introuvable ($dllCm)" }
+        else {
+            $recent = Source-PlusRecente $srcCm
+            if ($recent -and $recent.LastWriteTime -gt (Get-Item -LiteralPath $dllCm).LastWriteTime) {
+                Ajouter-Erreur "Pack : ConfigurationManager.dll est plus ancienne que $($recent.Name) : recompiler (sans -SansCompiler)"
+            }
+        }
+
+        # BepInEx 5 : fichiers de BepInEx seulement, pris dans la copie locale du jeu (jamais un fichier du jeu).
+        $jeu = if ($GameDir) { $GameDir.TrimEnd('\', '/') } else { Join-Path $Racine 'work\Castle Story' }
+        $entreesBep = New-Object System.Collections.Generic.List[object]
+        foreach ($f in 'winhttp.dll', 'doorstop_config.ini') {
+            $p = Join-Path $jeu $f
+            if (Test-Path -LiteralPath $p) { $entreesBep.Add(@{ Nom = $f; Source = $p }) } else { Ajouter-Erreur "Pack : $f introuvable dans $jeu" }
+        }
+        $core = Join-Path $jeu 'BepInEx\core'
+        if (-not (Test-Path -LiteralPath (Join-Path $core 'BepInEx.dll'))) { Ajouter-Erreur "Pack : BepInEx\core\BepInEx.dll introuvable dans $jeu" }
+        else {
+            $vBep = (Get-Item -LiteralPath (Join-Path $core 'BepInEx.dll')).VersionInfo.FileVersion
+            Write-Host "  BepInEx : $vBep (copie locale : $jeu)"
+            if ($vBep -notlike '5.4.*') { Ajouter-Erreur "Pack : BepInEx $vBep, attendu 5.4.x (comme $($compo.bepinex))" }
+            foreach ($f in Get-ChildItem -LiteralPath $core -Recurse -File) {
+                $rel = $f.FullName.Substring($core.Length + 1).Replace('\', '/')
+                $entreesBep.Add(@{ Nom = "BepInEx/core/$rel"; Source = $f.FullName })
+            }
+        }
+
+        # doorstop_config.ini : Doorstop actif, qui charge le préchargeur de BepInEx, sans débogueur.
+        $ini = Join-Path $jeu 'doorstop_config.ini'
+        if (Test-Path -LiteralPath $ini) {
+            $texteIni = Lire-Texte $ini
+            if ($texteIni -notmatch '(?m)^\s*enabled\s*=\s*true\s*$') { Ajouter-Erreur "Pack : doorstop_config.ini : « enabled = true » attendu" }
+            if ($texteIni -notmatch '(?m)^\s*target_assembly\s*=\s*BepInEx[\\/]core[\\/]BepInEx\.Preloader\.dll\s*$') {
+                Ajouter-Erreur "Pack : doorstop_config.ini : « target_assembly=BepInEx\core\BepInEx.Preloader.dll » attendu"
+            }
+            if ($texteIni -match '(?m)^\s*debug_(enabled|suspend)\s*=\s*true\s*$') { Ajouter-Erreur "Pack : doorstop_config.ini : le débogueur Mono doit être désactivé (debug_enabled / debug_suspend = false)" }
+        }
+
+        $original = Join-Path $Racine 'original\Castle Story'
+        $avecOriginal = Test-Path -LiteralPath $original
+        if (-not $avecOriginal) {
+            if ($SansOriginal) { Write-Host "  AVERTISSEMENT : $original absent (-SansOriginal) : contrôle contre le jeu d'origine sauté" -ForegroundColor Yellow }
+            else { Ajouter-Erreur "Pack : $original absent : impossible de vérifier qu'aucun fichier du jeu n'est inclus (option -SansOriginal pour passer outre)" }
+        }
+
+        $base = "$($manifeste.name)-$version"
+        $zipTs = Join-Path $Dist "$base-thunderstore.zip"
+        $zipTout = Join-Path $Dist "$base-tout-en-un.zip"
+        if ($Erreurs.Count -gt $nbErreurs) {
+            # Un zip resté d'une construction précédente ne doit pas passer pour celui-ci (ni entrer dans SHA256SUMS).
+            foreach ($z in $zipTs, $zipTout) { if (Test-Path -LiteralPath $z) { Remove-Item -LiteralPath $z -Force } }
+            Write-Host "  Paquets non construits." -ForegroundColor Yellow
+        }
+        else {
+            $dossierTextes = Join-Path $Dist 'Pack'
+            if (-not (Test-Path $dossierTextes)) { New-Item -ItemType Directory -Path $dossierTextes | Out-Null }
+            # Écrits sous un nom temporaire (hors du filtre *.zip de SHA256SUMS), renommés seulement après le contrôle.
+            $tmpTs = Join-Path $Dist "$base-thunderstore.tmp"
+            $tmpTout = Join-Path $Dist "$base-tout-en-un.tmp"
+            foreach ($z in $zipTs, $zipTout) { if (Test-Path -LiteralPath $z) { Remove-Item -LiteralPath $z -Force } }
+            Ecrire-Zip $tmpTs @(
+                @{ Nom = 'manifest.json'; Source = (Join-Path $pub 'manifest.json') },
+                @{ Nom = 'README.md'; Source = (Join-Path $pub 'README.md') },
+                @{ Nom = 'CHANGELOG.md'; Source = (Join-Path $pub 'CHANGELOG.md') },
+                @{ Nom = 'icon.png'; Source = (Join-Path $pub 'icon.png') }
+            )
+            $entrees = New-Object System.Collections.Generic.List[object]
+            $entrees.AddRange($entreesBep)
+            $entrees.AddRange($entreesMods)
+            $entrees.Add(@{ Nom = 'BepInEx/plugins/ConfigurationManager/ConfigurationManager.dll'; Source = $dllCm })
+            $trad = Join-Path $Racine $cm.traductions
+            if (Test-Path -LiteralPath $trad) {
+                foreach ($f in Get-ChildItem -LiteralPath $trad -Recurse -File) {
+                    $entrees.Add(@{ Nom = "BepInEx/Translation/$($f.FullName.Substring($trad.Length + 1).Replace('\', '/'))"; Source = $f.FullName })
+                }
+            }
+            foreach ($f in Get-ChildItem -LiteralPath (Join-Path $dossierPack 'licences') -File -Filter '*.txt') {
+                $source = $f.FullName
+                if ($f.Name -eq 'LISEZMOI-licences.txt') {
+                    # Lien vers la source exacte de cette version (tag pack-v<version>) : construit d'après la version.
+                    $source = Join-Path $dossierTextes $f.Name
+                    [System.IO.File]::WriteAllText($source, (Lire-Texte $f.FullName).Replace('{VERSION_PACK}', $version), $Utf8)
+                    if ((Lire-Texte $source) -notmatch "tree/pack-v$([regex]::Escape($version))/mods/ConfigManager") {
+                        Ajouter-Erreur "Pack : LISEZMOI-licences.txt sans lien vers tree/pack-v$version/mods/ConfigManager"
+                    }
+                }
+                $entrees.Add(@{ Nom = "BepInEx/licences/$($f.Name)"; Source = $source })
+            }
+            $entrees.Add(@{ Nom = "BepInEx/plugins/$($manifeste.name)/README.md"; Source = (Join-Path $pub 'README.md') })
+            $entrees.Add(@{ Nom = "BepInEx/plugins/$($manifeste.name)/CHANGELOG.md"; Source = (Join-Path $pub 'CHANGELOG.md') })
+            Ecrire-Zip $tmpTout $entrees.ToArray()
+
+            # Contrôle final : liste blanche des chemins ; aucun chemin ni aucune empreinte SHA-256 du jeu d'origine.
+            $seg = '[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*'   # segment de chemin : ni « .. », ni « \ », ni « : »
+            $autorises = @(
+                '^(winhttp\.dll|doorstop_config\.ini)$',
+                '^BepInEx/core/(0Harmony|BepInEx|HarmonyX|Mono\.Cecil|MonoMod)[^/]*\.(dll|xml)$',
+                '^BepInEx/plugins/CastleStoryRework\.[A-Za-z]+/(CastleStoryRework\.[A-Za-z]+\.dll|README\.md|CHANGELOG\.md)$',
+                '^BepInEx/plugins/ConfigurationManager/ConfigurationManager\.dll$',
+                "^BepInEx/Translation/fr/(?:$seg/)*$seg\.txt$",
+                "^BepInEx/plugins/$($manifeste.name)/(README|CHANGELOG)\.md$",
+                '^BepInEx/licences/[^/]+\.txt$'
+            )
+            # Empreintes du jeu d'origine, calculées seulement pour les fichiers de même taille qu'une entrée.
+            $parTaille = @{}
+            if ($avecOriginal) {
+                foreach ($f in Get-ChildItem -LiteralPath $original -Recurse -File -Force) {
+                    if (-not $parTaille.ContainsKey($f.Length)) { $parTaille[$f.Length] = New-Object System.Collections.Generic.List[string] }
+                    $parTaille[$f.Length].Add($f.FullName)
+                }
+            }
+            $empreintesJeu = @{}
+            $sha = [System.Security.Cryptography.SHA256]::Create()
+            $nbAvant = $Erreurs.Count
+            try {
+                foreach ($z in $tmpTs, $tmpTout) {
+                    $nomZip = if ($z -eq $tmpTs) { Split-Path -Leaf $zipTs } else { Split-Path -Leaf $zipTout }
+                    $archive = [System.IO.Compression.ZipFile]::OpenRead($z)
+                    try {
+                        foreach ($e in $archive.Entries) {
+                            $n = $e.FullName
+                            if ($z -eq $tmpTs) { $ok = ([System.IO.Path]::GetExtension($n).ToLowerInvariant() -in '.md', '.json', '.png') -and $n -notmatch '/' }
+                            else { $ok = [bool]($autorises | Where-Object { $n -cmatch $_ }) }
+                            if ($n -match 'Diag' -or $n.Contains('\') -or $n -match '(^|/)\.\.(/|$)') { $ok = $false }
+                            if (-not $ok) { Ajouter-Erreur "Pack : fichier interdit dans $nomZip : $n" }
+                            if ($avecOriginal -and (Test-Path -LiteralPath (Join-Path $original $n))) {
+                                Ajouter-Erreur "Pack : $n existe dans le jeu d'origine : fichier du jeu interdit dans $nomZip"
+                            }
+                            if ($parTaille.ContainsKey($e.Length)) {
+                                $s = $e.Open()
+                                try { $h = [BitConverter]::ToString($sha.ComputeHash($s)) } finally { $s.Dispose() }
+                                foreach ($fj in $parTaille[$e.Length]) {
+                                    if (-not $empreintesJeu.ContainsKey($fj)) {
+                                        $fl = [System.IO.File]::OpenRead($fj)
+                                        try { $empreintesJeu[$fj] = [BitConverter]::ToString($sha.ComputeHash($fl)) } finally { $fl.Dispose() }
+                                    }
+                                    if ($empreintesJeu[$fj] -eq $h) { Ajouter-Erreur "Pack : $n a le même contenu que $($fj.Substring($original.Length + 1)) du jeu d'origine ($nomZip)" }
+                                }
+                            }
+                        }
+                        Write-Host "  $nomZip : $($archive.Entries.Count) fichier(s)"
+                    } finally { $archive.Dispose() }
+                }
+            } finally { $sha.Dispose() }
+            if ($avecOriginal) { Write-Host "  Contrôle contre le jeu d'origine : $($empreintesJeu.Count) empreinte(s) comparée(s)" }
+
+            if ($Erreurs.Count -gt $nbAvant) {
+                Remove-Item -LiteralPath $tmpTs, $tmpTout -Force
+                Write-Host "  Contrôle final en échec : zips supprimés." -ForegroundColor Yellow
+            } else {
+                Move-Item -LiteralPath $tmpTs -Destination $zipTs
+                Move-Item -LiteralPath $tmpTout -Destination $zipTout
+                [System.IO.File]::WriteAllText((Join-Path $dossierTextes 'nexus-description.txt'), (Markdown-Vers-BBCode (Lire-Texte (Join-Path $pub 'README.md'))), $Utf8)
+                [System.IO.File]::WriteAllText((Join-Path $dossierTextes 'notes-de-version.md'), (Entree-Changelog $changelog $version), $Utf8)
+                Write-Host "  Pack\nexus-description.txt, Pack\notes-de-version.md"
+            }
+        }
+    }
 }
 
 # Empreintes de tous les zips présents (format sha256sum : « empreinte  nom »).

@@ -19,6 +19,11 @@ body:
         - Magique (CastleStoryRework.Magique)
         - Perf (CastleStoryRework.Perf)
         - Diag (CastleStoryRework.Diag)
+        - Météo (CastleStoryRework.Meteo)
+        - Agriculture (CastleStoryRework.Agriculture)
+        - Ennemis (CastleStoryRework.Ennemis)
+        - Rival (CastleStoryRework.Rival)
+        - Garderobe (CastleStoryRework.Garderobe)
         - Je ne sais pas / Not sure
     validations:
       required: true
