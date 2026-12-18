@@ -6,7 +6,8 @@ from pathlib import Path
 
 RACINE = Path(__file__).resolve().parent.parent
 DEPOT_GITHUB = "https://github.com/KiwiSavage/CastleStoryRework"
-MODS = ["AI", "Logistique", "Magique", "Perf", "Diag", "Meteo", "Agriculture", "Ennemis", "Rival", "Garderobe"]
+MODS = [m for m in ["AI", "Logistique", "Magique", "Perf", "Diag", "Meteo", "Agriculture", "Ennemis", "Rival", "Garderobe"]
+        if (RACINE / "mods" / m / "Plugin.cs").exists()]  # branche de sortie : seuls les mods présents
 DEPENDENT_DE_L_IA = ["Logistique", "Magique", "Agriculture", "Ennemis", "Rival", "Garderobe"]
 # Préfixe des tags (<prefixe>-v<version>), le même que celui attendu par .github/workflows/publier.yml.
 PREFIXE_TAG = {"AI": "ia", "Logistique": "logistique", "Magique": "magique", "Perf": "perf", "Diag": "diag", "Meteo": "meteo",

@@ -31,7 +31,8 @@ import sys
 from pathlib import Path
 
 RACINE = Path(__file__).resolve().parent.parent
-MODS = ["AI", "Logistique", "Magique", "Perf", "Diag", "Meteo", "Agriculture", "Ennemis", "Rival", "Garderobe"]
+MODS = [m for m in ["AI", "Logistique", "Magique", "Perf", "Diag", "Meteo", "Agriculture", "Ennemis", "Rival", "Garderobe"]
+        if (RACINE / "mods" / m / "Plugin.cs").exists()]  # branche de sortie : seuls les mods présents
 # Outil de dépannage (décision du 13/12/2026) : republié seulement quand ses propres fichiers changent ; un changement de
 # mods/Commun/ seul ne l'oblige pas à changer de version (simple avertissement).
 COMMUN_FACULTATIF = {"Diag"}
