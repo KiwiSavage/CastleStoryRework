@@ -1,4 +1,4 @@
-// Rendu de la météo : particules autour du point visé, assombrissement relatif à la lumière du jeu, brouillard, éclairs.
+// Rendu de la météo : particules autour du point visé (arrêtées par les toits, éclaboussures : MeteoGouttes), assombrissement relatif à la lumière du jeu, brouillard, éclairs.
 // Tout ce qui est écrit dans le jeu (intensité des lumières, couleurs ambiantes, brume) l'est par « dernière valeur
 // écrite » : si le jeu a changé la valeur depuis notre écriture, sa nouvelle valeur devient la base. Rien n'est donc
 // figé : l'aube, le crépuscule et la nuit continuent, en plus terne. À l'arrêt on rend la base, le jeu reprend la main.
@@ -83,6 +83,18 @@ namespace CastleStoryRework.Meteo
         static Vector3 _point;
         static float _distCam = 40f;
         static float _prochainRecalage;
+        static Collider _touche;                 // objet touché par le rayon du point visé (couche du terrain)
+        static bool _pluieActive;                // pour le bilan d'éclaboussures de fin d'épisode
+
+        internal static Material MateriauParticules { get { return _matParticules; } }
+        // Point visé par la caméra (sol), recalé par Tick.
+        internal static Vector3 Point { get { return _point; } }
+        internal static string ShaderParticules { get { return _shaderParticules; } }
+        // Qualité du terrain Low/Medium : budgets de particules divisés par deux.
+        internal static bool QualiteBasse
+        {
+            get { try { return Brix.Engine.Neo.terrainLodQuality < 2; } catch { return false; } }
+        }
 
         // ------------------------------------------------------------------ éclairs
         static LineRenderer _trait;
@@ -96,6 +108,19 @@ namespace CastleStoryRework.Meteo
         static int _eclairsSeconde, _numeroEclair;
         static float _tonnerreA = -1f, _tonnerreDist;
         static Vector3 _tonnerrePos;
+        // lot C : branches (réserve de 8 traits réutilisés), éclairs dans les nuages, impacts proches
+        static readonly LineRenderer[] _branches = new LineRenderer[8];
+        static readonly float[] _finBranches = new float[8];
+        static int _brancheSuivante;
+        static readonly Vector3[] _pointsBranche = new Vector3[6];
+        // Forme (zigzags, branches) tirée à part : chez tous les joueurs qui reçoivent la même graine, même moment, même
+        // angle et même distance ; le type dépend des réglages locaux et le point de chute de la caméra.
+        static System.Random _rndForme;
+        static float _intensiteFlash = 0.8f;
+        static float _debutNuages = -1f;
+        static float _tonnerrePitch = 1f, _tonnerreVol = 1f;
+        /// <summary>Multiplicateur de la couleur des nuages pendant un éclair dans les nuages (1 = aucun), lu par MeteoCiel.</summary>
+        internal static float EclatNuages = 1f;
 
         internal static GameObject Racine
         {
@@ -140,6 +165,10 @@ namespace CastleStoryRework.Meteo
                 _lune != null ? _lune.name : "absente",
                 _sunlight != null ? _sunlight.BrumeDistance.ToString("0.0") : "?",
                 RenderSettings.fog ? "actif" : "inactif", RenderSettings.fogMode, _shaderParticules, qualite));
+            try { MeteoGouttes.Diagnostic(_shaderParticules, Meteo.NomModeJeu); }
+            catch (Exception e) { Meteo.Erreur("effets pluie", e); }
+            try { MeteoBrume.Diagnostic(_shaderParticules); }
+            catch (Exception e) { Meteo.Erreur("brume basse", e); }
         }
 
         static void ChercherLumieres()
@@ -183,7 +212,11 @@ namespace CastleStoryRework.Meteo
                 _prochainRecalage = reel + 0.25f;
                 Recaler(cam);
                 MettreAJourParticules();
+                MeteoVision.Lire();
+                MeteoBrume.Piloter(cam, _point, _distCam);
             }
+            MeteoGouttes.TickPas(_pluie, _point, _distCam);
+            MeteoTraces.SonderNeige(_point, _distCam);
             Eclairs(cam);
         }
 
@@ -193,9 +226,15 @@ namespace CastleStoryRework.Meteo
             Ray rayon = cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
             RaycastHit hit;
             if (Physics.Raycast(rayon, out hit, 600f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            {
                 _point = hit.point;
+                _touche = hit.collider;
+            }
             else
+            {
                 _point = t.position + t.forward * 40f;
+                _touche = null;
+            }
             _distCam = Vector3.Distance(t.position, _point);
         }
 
@@ -209,12 +248,16 @@ namespace CastleStoryRework.Meteo
             float plafondQualite = basse ? 0.5f : 1f;
             bool visible = Meteo.EnJeu && i > 0.001f && densite > 0f && _distCam <= 250f && Time.timeScale > 0f;
 
-            Piloter(ref _pluie, "CsrMeteoPluie", true, visible && (p == Phenomene.Pluie || p == Phenomene.Orage),
-                1500f * densite * plafondQualite * (p == Phenomene.Orage ? 1f : 0.7f) * i);
-            Piloter(ref _neige, "CsrMeteoNeige", false, visible && p == Phenomene.Neige, 800f * densite * plafondQualite * i);
+            bool pluieActive = visible && (p == Phenomene.Pluie || p == Phenomene.Orage);
+            Piloter(ref _pluie, "CsrMeteoPluie", true, p == Phenomene.Orage, pluieActive,
+                1500f * densite * plafondQualite * (p == Phenomene.Orage ? 1f : 0.7f) * i, plafondQualite);
+            Piloter(ref _neige, "CsrMeteoNeige", false, false, visible && p == Phenomene.Neige, 800f * densite * plafondQualite * i,
+                plafondQualite);
+            if (_pluieActive && !pluieActive) MeteoGouttes.FinEpisode();
+            _pluieActive = pluieActive;
         }
 
-        static void Piloter(ref ParticleSystem ps, string nom, bool pluie, bool actif, float nombre)
+        static void Piloter(ref ParticleSystem ps, string nom, bool pluie, bool orage, bool actif, float nombre, float plafondQualite)
         {
             if (!actif)
             {
@@ -226,20 +269,49 @@ namespace CastleStoryRework.Meteo
 
             float zoom = Mathf.Clamp(_distCam / 80f, 1f, 2f);
             Transform t = ps.transform;
-            t.position = _point + Vector3.up * 30f;
+            // Vent commun (fiche meteo-suite.md, 3.3) : pluie inclinée (6 blocs/s × force), neige qui dérive (0,5 à 2 blocs/s) ;
+            // l'émetteur recule contre le vent du chemin parcouru pendant la chute (30 blocs), la pluie couvre donc le point visé.
+            Vector3 vent = Vector3.zero;
+            if (MeteoSocle.VentVisible)
+            {
+                float f = MeteoSocle.ForceRendu;
+                float v = pluie ? 6f * f : (f > 0.001f ? Mathf.Lerp(0.5f, 2f, f) : 0f);
+                vent = MeteoSocle.Direction * v;
+            }
+            float chute = pluie ? 30f / 25f : 30f / 2.5f;
+            t.position = _point + Vector3.up * 30f - vent * chute;
+            var vitesse = ps.velocityOverLifetime;
+            if (vent.sqrMagnitude > 1e-4f)
+            {
+                vitesse.enabled = true;
+                vitesse.space = ParticleSystemSimulationSpace.World;
+                vitesse.x = new ParticleSystem.MinMaxCurve(vent.x);
+                vitesse.y = new ParticleSystem.MinMaxCurve(0f);
+                vitesse.z = new ParticleSystem.MinMaxCurve(vent.z);
+            }
+            else if (vitesse.enabled) vitesse.enabled = false;
+
             var forme = ps.shape;
             forme.box = new Vector3(60f * zoom, 60f * zoom, 1f);
 
+            // Arrêt par les toits : les gouttes meurent au contact ; celles qui passent le bord d'une île vivent plus
+            // longtemps pour tomber dans le vide. L'émission reste calculée sur la vie sans collision (même densité au-dessus
+            // du sol), maxParticles laisse la marge des gouttes qui tombent dans le vide.
             float vie = pluie ? 1.2f : 12f;
-            int max = Mathf.Max(1, Mathf.RoundToInt(nombre));
+            bool toits = MeteoGouttes.CollisionActive;
+            float vieReelle = toits ? (pluie ? 2.4f : 20f) : vie;
+            int max = Mathf.Max(1, Mathf.RoundToInt(nombre * (toits ? (pluie ? 2f : 1.7f) : 1f)));
             var main = ps.main;
             main.maxParticles = max;
+            main.startLifetime = vieReelle;
             // gouttes et flocons suivent la lumière ambiante (pas de pluie blanche la nuit)
             float lum = Mathf.Clamp(RenderSettings.ambientLight.grayscale * 1.6f, 0.25f, 1f);
-            main.startColor = pluie ? new Color(0.70f * lum, 0.76f * lum, 0.85f * lum, 0.55f)
-                                    : new Color(0.95f * lum, 0.97f * lum, 1f * lum, 0.9f);
+            Color couleur = pluie ? new Color(0.70f * lum, 0.76f * lum, 0.85f * lum, 0.55f)
+                                  : new Color(0.95f * lum, 0.97f * lum, 1f * lum, 0.9f);
+            main.startColor = couleur;
             var emission = ps.emission;
             emission.rateOverTime = new ParticleSystem.MinMaxCurve(nombre / vie);
+            MeteoGouttes.Piloter(ps, pluie, orage, couleur, plafondQualite, _distCam, _touche);
             if (!ps.isEmitting) ps.Play(true);
         }
 
@@ -330,10 +402,12 @@ namespace CastleStoryRework.Meteo
         {
             float reel = Time.realtimeSinceStartup;
             if (_trait != null && _trait.enabled && reel >= _finTrait) _trait.enabled = false;
+            for (int b = 0; b < _branches.Length; b++)
+                if (_branches[b] != null && _branches[b].enabled && reel >= _finBranches[b]) _branches[b].enabled = false;
             if (_tonnerreA >= 0f && reel >= _tonnerreA)
             {
                 _tonnerreA = -1f;
-                MeteoSon.Tonnerre(_tonnerreDist, _tonnerrePos);
+                MeteoSon.Tonnerre(_tonnerreDist, _tonnerrePos, _tonnerrePitch, _tonnerreVol);
             }
 
             bool orage = Meteo.EnJeu && Meteo.Actuel == Phenomene.Orage && Meteo.Intensite >= 0.6f && cam != null;
@@ -343,6 +417,7 @@ namespace CastleStoryRework.Meteo
             {
                 _graineEclairs = Meteo.GraineEclairs;
                 _rndEclairs = new System.Random(_graineEclairs);
+                _rndForme = new System.Random(_graineEclairs ^ 0x5bd1e995);
                 _prochainEclair = Time.time + Lerp(8f, 25f);
             }
             if (Time.time < _prochainEclair) return;
@@ -351,26 +426,59 @@ namespace CastleStoryRework.Meteo
             if (reel - _debutSeconde >= 1f) { _debutSeconde = reel; _eclairsSeconde = 0; }
             if (++_eclairsSeconde > 3) return;   // vitesse x4 : pas plus de 3 éclairs par seconde réelle
 
-            // point de chute : secteur de ±35° devant la caméra, entre 60 et 200 blocs du point visé
+            // Type (lot C) : les deux tirages sont toujours faits, puis comparés aux réglages locaux. Impact proche avec la
+            // probabilité EclairsProches (jamais dans les nuages) ; sinon un éclair sur trois reste dans les nuages.
+            double tirageProche = _rndEclairs.NextDouble();
+            double tirageNuages = _rndEclairs.NextDouble();
+            bool proche = tirageProche < Plugin.EclairsProches.Value / 100.0;
+            bool nuages = !proche && Plugin.EclairsDansLesNuages.Value && tirageNuages < 1.0 / 3.0;
+
+            // point de chute : secteur de ±35° devant la caméra, entre 60 et 200 blocs du point visé (25 à 60 si proche)
             Vector3 avant = cam.transform.forward;
             avant.y = 0f;
             if (avant.sqrMagnitude < 1e-4f) avant = Vector3.forward;
             avant.Normalize();
             float angle = Lerp(-35f, 35f);
-            float dist = Lerp(60f, 200f);
+            float dist = proche ? Lerp(25f, 60f) : Lerp(60f, 200f);
             Vector3 chute = _point + Quaternion.Euler(0f, angle, 0f) * avant * dist;
-            Dessiner(chute);
+            Vector3 camPos = cam.transform.position;
+            if (proche) chute = Eloigner(chute, camPos, avant);
+            if (nuages) chute.y += 150f;   // dans les nuages : ni trait ni lumière, le tonnerre vient de là-haut
+            else Dessiner(chute);
 
             _numeroEclair++;
-            if (Plugin.EclairsFlash.Value) _debutFlash = reel;
-            float distCam = Vector3.Distance(cam.transform.position, chute);
+            if (Plugin.EclairsFlash.Value)
+            {
+                if (nuages) _debutNuages = reel;
+                else { _debutFlash = reel; _intensiteFlash = proche ? 1f : 0.8f; }
+            }
+            float distCam = Vector3.Distance(camPos, chute);
+            float delai = proche ? 0f : distCam / 340f * 0.3f;   // proche : claquement immédiat
             _tonnerreDist = distCam;
             _tonnerrePos = chute;
-            _tonnerreA = reel + distCam / 340f * 0.3f;
+            _tonnerreA = reel + delai;
+            _tonnerrePitch = nuages ? 0.7f : proche ? 1.15f : 1f;   // nuages : plus sourd ; proche : plus sec
+            _tonnerreVol = nuages ? 0.55f : proche ? 1.4f : 1f;
             if (Plugin.JournalDetaille.Value)
-                Plugin.Log.LogInfo(string.Format("[Météo] éclair n°{0} à {1:0} blocs, tonnerre dans {2:0.0} s.",
-                    _numeroEclair, distCam, distCam / 340f * 0.3f));
+                Plugin.Log.LogInfo(string.Format("[Météo] éclair n°{0} ({1}) à {2:0} blocs, tonnerre dans {3:0.0} s.",
+                    _numeroEclair, nuages ? "dans les nuages" : proche ? "proche" : "au sol", distCam, delai));
         }
+
+        /// <summary>Impact proche : jamais à moins de 20 blocs de la caméra (distance réelle, hauteur comprise).</summary>
+        static Vector3 Eloigner(Vector3 chute, Vector3 cam, Vector3 avant)
+        {
+            Vector3 d = chute - cam;
+            float dy = d.y;
+            d.y = 0f;
+            float h = d.magnitude;
+            float min2 = 20f * 20f - dy * dy;   // carré de la distance horizontale minimale
+            if (min2 <= h * h) return chute;
+            float min = Mathf.Sqrt(min2) + 1f;
+            Vector3 dir = h > 0.01f ? d / h : avant;
+            return new Vector3(cam.x + dir.x * min, chute.y, cam.z + dir.z * min);
+        }
+
+        static float Forme(float a, float b) { return a + (b - a) * (float)_rndForme.NextDouble(); }
 
         static float Lerp(float a, float b) { return a + (b - a) * (float)_rndEclairs.NextDouble(); }
 
@@ -393,19 +501,20 @@ namespace CastleStoryRework.Meteo
                     _trait.startColor = new Color(0.85f, 0.9f, 1f, 1f);
                     _trait.endColor = new Color(0.7f, 0.8f, 1f, 0.8f);
                 }
-                int segments = 8 + _rndEclairs.Next(5);   // 8 à 12 segments
+                int segments = 8 + _rndForme.Next(5);   // 8 à 12 segments
                 Vector3 haut = chute + Vector3.up * 150f;
                 for (int n = 0; n <= segments; n++)
                 {
                     float f = n / (float)segments;
                     Vector3 p = Vector3.Lerp(haut, chute, f);
-                    if (n > 0 && n < segments) { p.x += Lerp(-8f, 8f); p.z += Lerp(-8f, 8f); }
+                    if (n > 0 && n < segments) { p.x += Forme(-8f, 8f); p.z += Forme(-8f, 8f); }
                     _pointsTrait[n] = p;
                 }
                 _trait.positionCount = segments + 1;
                 _trait.SetPositions(_pointsTrait);   // les points au-delà de positionCount sont ignorés
                 _trait.enabled = true;
                 _finTrait = Time.realtimeSinceStartup + 0.25f;
+                if (Plugin.EclairsRamifies.Value) Branches(segments);
 
                 if (_flash == null)
                 {
@@ -423,10 +532,63 @@ namespace CastleStoryRework.Meteo
             catch (Exception e) { Meteo.Erreur("éclair", e); }
         }
 
+        // 1 à 3 branches parties des segments du tiers supérieur, 20 à 50 % de la longueur du trait, largeur moitié.
+        static void Branches(int segments)
+        {
+            int nb = 1 + _rndForme.Next(3);
+            int tiers = Mathf.Max(1, segments / 3);
+            float t = Time.realtimeSinceStartup;
+            for (int b = 0; b < nb; b++)
+            {
+                int i = _brancheSuivante;
+                _brancheSuivante = (i + 1) % _branches.Length;
+                LineRenderer lr = _branches[i];
+                if (lr == null)
+                {
+                    var go = new GameObject("CsrEclairBranche");
+                    go.transform.SetParent(Racine.transform, false);
+                    lr = go.AddComponent<LineRenderer>();
+                    lr.useWorldSpace = true;
+                    lr.startWidth = 0.6f;
+                    lr.endWidth = 0.2f;
+                    lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    lr.receiveShadows = false;
+                    lr.sharedMaterial = _trait.sharedMaterial;
+                    lr.startColor = _trait.startColor;
+                    lr.endColor = _trait.endColor;
+                    _branches[i] = lr;
+                }
+                Vector3 p0 = _pointsTrait[1 + _rndForme.Next(tiers)];
+                float longueur = 150f * Forme(0.2f, 0.5f);
+                Vector3 cote = Quaternion.Euler(0f, Forme(0f, 360f), 0f) * Vector3.forward;
+                Vector3 fin = p0 + Vector3.down * (longueur * 0.75f) + cote * (longueur * 0.65f);
+                int n = 3 + _rndForme.Next(3);              // 3 à 5 segments
+                float zig = 8f * longueur / n / 15f;        // mêmes zigzags que le trait, à l'échelle des segments
+                for (int k = 0; k <= n; k++)
+                {
+                    Vector3 p = Vector3.Lerp(p0, fin, k / (float)n);
+                    if (k > 0 && k < n) { p.x += Forme(-zig, zig); p.z += Forme(-zig, zig); }
+                    _pointsBranche[k] = p;
+                }
+                lr.positionCount = n + 1;
+                lr.SetPositions(_pointsBranche);
+                lr.enabled = true;
+                _finBranches[i] = t + 0.25f;
+            }
+        }
+
+        static void CouperBranches()
+        {
+            for (int b = 0; b < _branches.Length; b++) if (_branches[b] != null) _branches[b].enabled = false;
+            _debutNuages = -1f;
+            EclatNuages = 1f;
+        }
+
         // ------------------------------------------------------------------ Appliquer (LateUpdate) : lumière et brouillard
         internal static void Appliquer()
         {
             FlashImage();
+            FlashNuages();
             float i = Meteo.EnJeu ? Meteo.Intensite : 0f;
             if (i <= 0.0005f)
             {
@@ -484,8 +646,18 @@ namespace CastleStoryRework.Meteo
             float t = Time.realtimeSinceStartup - _debutFlash;
             bool allume = t < 0.08f || (t >= 0.14f && t < 0.29f);
             if (t >= 0.29f || !Plugin.EclairsFlash.Value) { _debutFlash = -1f; allume = false; }
-            _flash.intensity = allume ? 0.8f : 0f;
+            _flash.intensity = allume ? _intensiteFlash : 0f;
             _flash.enabled = allume;
+        }
+
+        // Éclair dans les nuages : couleur des nuages × 2,5 pendant 0,1 s puis 0,15 s (appliquée par MeteoCiel).
+        static void FlashNuages()
+        {
+            if (_debutNuages < 0f) { EclatNuages = 1f; return; }
+            float t = Time.realtimeSinceStartup - _debutNuages;
+            bool allume = t < 0.1f || (t >= 0.16f && t < 0.31f);
+            if (t >= 0.31f || !Plugin.EclairsFlash.Value) { _debutNuages = -1f; allume = false; }
+            EclatNuages = allume ? 2.5f : 1f;
         }
 
         static void RendreFog()
@@ -506,12 +678,19 @@ namespace CastleStoryRework.Meteo
             _fogPilote = false;
             _sunlight = null; _soleil = null; _lune = null; _camera = null;
             _prochaineRecherche = 0f; _prochaineCamera = 0f;
+            _touche = null;
+            _pluieActive = false;
+            MeteoGouttes.Lacher();
+            MeteoBrume.Lacher();
+            MeteoTraces.Lacher();
+            MeteoVision.Oublier();
             if (_pluie != null) _pluie.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             if (_neige != null) _neige.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             if (_trait != null) _trait.enabled = false;
             _debutFlash = -1f;
             _tonnerreA = -1f;
             if (_flash != null) _flash.enabled = false;
+            CouperBranches();
         }
 
         internal static void Restaurer()
@@ -527,12 +706,15 @@ namespace CastleStoryRework.Meteo
                 if (_fogPilote) RendreFog();
             }
             catch (Exception e) { Meteo.Erreur("restauration", e); _soleilI.Actif = _luneI.Actif = _brume.Actif = false; }
+            _pluieActive = false;
+            try { MeteoGouttes.Lacher(); } catch (Exception e) { Meteo.Erreur("éclaboussures", e); }
             if (_pluie != null) _pluie.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             if (_neige != null) _neige.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             if (_trait != null) _trait.enabled = false;
             _debutFlash = -1f;
             _tonnerreA = -1f;
             if (_flash != null) _flash.enabled = false;
+            CouperBranches();
         }
     }
 }

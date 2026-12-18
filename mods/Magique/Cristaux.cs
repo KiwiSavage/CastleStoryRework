@@ -28,6 +28,7 @@ namespace CastleStoryRework.Magique
                 h.Patch(AccessTools.Method(loader, "ReadPresetDeepResourcesSettings"), postfix: post);
             InitFilter(h);
             InitIcons(h);
+            CristauxSurvol.Init(h);   // 0.2.0 : icône du cristal bleu au survol des palettes
             InitEnemyDrops(h);
             Plugin.Log.LogInfo("Patch OK : cristaux bleus dans la profondeur (réglage Cristaux / CristauxBleus = " + Plugin.BlueCrystals.Value + ")");
         }

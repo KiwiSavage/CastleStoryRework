@@ -5,6 +5,12 @@ Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans 
 
 ## 0.2.0
 ### Added / Ajouté
+- Builder mage: a builder mage kit (wand, cape, pointed hat) made at the magic workshop. The Bricktron who puts it on
+  at the rack makes building materials fly from nearby storage to the blocks he builds (settings in *Mage bâtisseur*).
+  Mage bâtisseur : un kit (baguette, cape, chapeau pointu) fabriqué à l'atelier de magie. Le Bricktron qui l'enfile au
+  râtelier fait voler les matériaux d'un stockage proche jusqu'aux blocs qu'il construit (réglages *Mage bâtisseur*).
+  An archer or artificer wearing a mage piece keeps his job; the kit always costs at least 3 ingredients.
+  Un archer ou un artificier qui porte une pièce du mage garde son métier ; le kit coûte toujours au moins 3 ingrédients.
 - Finished purified crystals waiting to be carried away now sit on the magic altar, for every player.
   Les cristaux purifiés terminés, en attente d'être emportés, sont maintenant posés sur l'autel magique, chez tous les joueurs.
 - A Bricktron going through a portal stops in front of the veil while fireflies are drawn in, then teleports (0.6 s,
@@ -14,11 +20,51 @@ Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans 
 ### Changed / Modifié
 - Portal fireflies and spawn sound are now seen and heard by every player, not only the host.
   Les lucioles et le son de passage des portails sont maintenant vus et entendus par tous les joueurs, pas seulement l'hôte.
+- Portal messages, "Keep Blue Crystal", portal and magic furnace names and tooltips follow the game language.
+  Les messages du portail, « Garder le cristal bleu », les noms et infobulles du portail et de la fournaise magique
+  suivent la langue du jeu.
+- Builder mage: he now builds from a distance much more often (up to 11 cells, he only walks until in range),
+  carries up to 3 loads by magic, orbiting around him in a blue glow, and the material flies from his hand
+  (settings *ChargesPorteesParMagie*, *OrbiteDesCharges*).
+  Mage bâtisseur : il construit beaucoup plus souvent à distance (jusqu'à 11 cases, il ne marche que jusqu'à portée),
+  porte jusqu'à 3 charges par magie, en orbite autour de lui dans une lueur bleue, et le matériau part de sa main
+  (réglages *ChargesPorteesParMagie*, *OrbiteDesCharges*).
+- Builder mage cape: wider, opaque from every side, and supple: it flows behind him when he walks or turns and
+  falls back at rest (setting *SouplesseCape*).
+  Cape du mage bâtisseur : plus large, opaque de tous les côtés, et souple : elle flotte derrière lui quand il marche
+  ou tourne et retombe au repos (réglage *SouplesseCape*).
 ### Fixed / Corrigé
+- Builder mage worn: the pointed hat sits on top of the head and the cape hangs close to the back, from the neck down;
+  the wand is clearly visible and held tip up and forward; the original staff, satchel and hat never show up; the game's tools (axe, hammer, pick) are hidden while the wand is held, and come back when it is
+  put away.
+  Mage bâtisseur porté : le chapeau pointu est sur le sommet de la tête et la cape pend contre le dos, depuis le cou ;
+  la baguette est bien visible, tenue pointe vers l'avant et le haut ; le bâton, la sacoche et le chapeau d'origine ne
+  réapparaissent plus ; les outils du jeu (hache, marteau, pioche) sont cachés tant que la
+  baguette est tenue et reviennent quand elle est rangée.
+- Hovering a blue crystal pallet shows the crystal icon again. / Le survol d'une palette de cristaux bleus montre de
+  nouveau l'icône du cristal.
+- Builder mage kit: the wand, pointed hat and cape now look like mage gear when worn (no more red cap, satchel or
+  floating crystal).
+  Kit du mage bâtisseur : la baguette, le chapeau pointu et la cape ont maintenant l'air d'un équipement de mage une fois
+  portés (plus de casquette rouge, de sacoche ni de cristal qui flotte).
+- Builder mage kit: the magic altar no longer stops after the wand. The finished wand is carried away so the cape and
+  the hat can be made, and the altar now accepts purified crystals for the kit.
+  Kit du mage bâtisseur : l'autel magique ne s'arrête plus après la baguette. La baguette finie est emportée pour que la
+  cape et le chapeau soient fabriqués, et l'autel accepte maintenant le cristal purifié pour le kit.
+- The magic altar blueprint now shows its silhouette while placing it (also the arch portal).
+  Le plan de l'autel magique montre sa silhouette pendant le placement (le portail en arche aussi).
+- Builder mage kit: each step is now written in the log (piece started, made, left in the workshop, rack) to find why
+  the order stopped after the wand; the altar now accepts purified crystal.
+  Kit du mage bâtisseur : chaque étape est écrite dans le journal (pièce démarrée, fabriquée, laissée à l'atelier,
+  râtelier) pour trouver pourquoi la commande s'arrêtait après la baguette ; l'autel accepte le cristal purifié.
 - Portal fireflies no longer leave a trail.
   Les lucioles des portails ne laissent plus de traînée.
 - A harmless warning about a missing network type no longer appears in the log at startup.
   Un avertissement sans gravité sur un type réseau introuvable n'apparaît plus dans le journal au lancement.
+- Builder mage: ordering the kit at the magic workshop is now recognised (the kit was never detected), and portal
+  messages in the log are limited to orders that involve a portal.
+  Mage bâtisseur : la commande du kit à l'atelier de magie est maintenant reconnue (le kit n'était jamais détecté), et
+  les messages du portail dans le journal se limitent aux ordres qui concernent un portail.
 
 ## 0.1.1
 ### Added / Ajouté

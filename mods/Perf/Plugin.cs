@@ -25,7 +25,7 @@ namespace CastleStoryRework.Perf
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "fr.ben.castlestoryrework.perf";
-        public const string Version = "0.9.1";
+        public const string Version = "0.9.2";
 
         ConfigEntry<bool> _luaHeapEnabled;
         ConfigEntry<int> _luaHeapInitial;
@@ -83,7 +83,9 @@ namespace CastleStoryRework.Perf
                 "chargement et le ramasse-miettes repasse dès que 15-30 Mo sont alloués (gel ~0,5 s toutes les 20-30 s). " +
                 "Mesurée juste après un passage naturel du ramasse-miettes (au plus toutes les 10 s), quand l'occupation du tas est " +
                 "exacte : mesurée à un autre moment, les objets morts pas encore ramassés comptaient comme utilisés et la marge " +
-                "grandissait pour rien. Jeu d'origine : aucune marge. " +
+                "grandissait pour rien. L'agrandissement se fait par blocs de 32 Mo, en lots de 35 ms au plus toutes les 0,25 s, " +
+                "au moins 3 s après le ramasse-miettes et 10 s après le niveau prêt, jamais pendant une sauvegarde ni dans les 5 s " +
+                "qui suivent. Jeu d'origine : aucune marge. " +
                 "-1 = automatique selon la RAM du PC (32 Go : 1024 ; 16 Go : 768 ; 8 Go : 256). 0 = désactivé.");
             _maxHeapMb = Config.Bind("Memoire", "TasMaximalMo", -1,
                 "Taille maximale du tas que la marge libre peut atteindre. -1 = automatique : 40 % de la RAM du PC " +
@@ -112,6 +114,7 @@ namespace CastleStoryRework.Perf
             }
             if (pre > 0) PreGrowHeap(pre);
             if (_thumbWidth.Value > 0) InitThumbnail();
+            InitSuiviSauvegarde();
             InitVidangeur();
             if (_luaHeapEnabled.Value) InitLuaHeap();
             if (_weakPruneSeconds.Value > 0f) InitWeakPrune();
@@ -380,8 +383,69 @@ namespace CastleStoryRework.Perf
             return Math.Min(6144, (int)(SystemInfo.systemMemorySize * 0.4f));
         }
 
+        // 0.9.2 (rapport du 18/12, 17:27:30) : « tas 4017 Mo, utilisé 3784 Mo → +790 Mo (808 ms) », juste après une
+        // sauvegarde de 1,8 s : l'agrandissement allouait tout d'un coup (blocs de 512 Mo dans la même image), d'où un
+        // second gel collé à celui de la sauvegarde. Il est maintenant mesuré juste après le ramasse-miettes (occupation
+        // exacte), et suspendu pendant une sauvegarde et les 5 s qui suivent. Les blocs déjà alloués sont gardés jusqu'au
+        // dernier (sinon le tas réutiliserait la place libérée au lieu de grandir), puis lâchés ensemble.
+        // 0.9.2, suite (rapport du 18/12, démarrage) : « +793 Mo en 7 blocs, 1925 ms, 856 ms au plus par bloc », avec des
+        // gels de 973, 569 et 658 ms juste après le niveau prêt : des blocs de 128 Mo coûtaient trop par image. Les blocs
+        // font maintenant 32 Mo (plus si la limite de sections du tas l'exige), par lots espacés de 0,25 s : un lot
+        // s'arrête dès qu'il a pris 35 ms, ou avant un bloc qui dépasserait ce budget d'après le précédent. Rien ne
+        // commence avant 10 s de niveau prêt (ni dans les menus). La fin est la même : on s'arrête quand le tas a grandi de
+        // ce qui manquait (ou quand on a alloué 1,5 fois ce qui manquait). Un passage du ramasse-miettes déclenché par un
+        // bloc reste possible (Boehm ramasse avant de grandir) : il est compté dans la ligne du journal.
+        const int BlocMargeMin = 32 * 1024 * 1024, BlocMargeMax = 128 * 1024 * 1024;
+        const int SectionsMargeMax = 64;                         // limite de sections du tas (voir crash du 29/11)
+        const long OctetsMargeMax = 4L << 30;                    // 4 Go au plus sur la session
+        const float DelaiApresGc = 3f, DelaiApresSauvegarde = 5f, IntervalleLots = 0.25f, DelaiApresNiveau = 10f;
+        const double BudgetLotMs = 35.0;
+        readonly List<byte[]> _margeTenue = new List<byte[]>();
+        long _margeRestante, _margeFaite, _margeHeap, _margeUsed, _margeCibleTas, _margeTotale;
+        float _margeProchainBloc, _niveauPretDepuis = -1f;
+        double _margeMs, _margeMsMax, _margeLotMax, _margeDernierBloc;
+        int _sectionsMarge, _margeBlocs, _margeLots, _margeGc0, _margeSections0;
+
+        // sauvegarde en cours / fin de la dernière (horodatage Stopwatch : GetJsonGameState peut ne pas être sur le fil principal)
+        static volatile bool _sauvegardeEnCours;
+        static long _finSauvegarde;
+
+        void InitSuiviSauvegarde()
+        {
+            try
+            {
+                Type ser = AccessTools.TypeByName("Brix.IO.Serialization.GameObjectSerializer");
+                MethodInfo m = ser == null ? null : AccessTools.Method(ser, "GetJsonGameState");
+                if (m == null) { Logger.LogWarning("Marge libre : GameObjectSerializer.GetJsonGameState introuvable, sauvegardes non repérées."); return; }
+                new Harmony(Guid + ".sauvegarde").Patch(m,
+                    prefix: new HarmonyMethod(typeof(Plugin).GetMethod("SauvegardePrefix", BindingFlags.Static | BindingFlags.Public)),
+                    finalizer: new HarmonyMethod(typeof(Plugin).GetMethod("SauvegardeFinalizer", BindingFlags.Static | BindingFlags.Public)));
+                Logger.LogInfo("Patch OK : GameObjectSerializer.GetJsonGameState (marge libre différée après une sauvegarde)");
+            }
+            catch (Exception e) { Logger.LogWarning("Marge libre : repérage des sauvegardes : " + e.Message); }
+        }
+
+        public static void SauvegardePrefix() { _sauvegardeEnCours = true; }
+
+        public static Exception SauvegardeFinalizer(Exception __exception)
+        {
+            _finSauvegarde = System.Diagnostics.Stopwatch.GetTimestamp();
+            _sauvegardeEnCours = false;
+            return __exception;
+        }
+
+        static bool PresDUneSauvegarde()
+        {
+            if (_sauvegardeEnCours) return true;
+            long fin = _finSauvegarde;
+            if (fin == 0) return false;
+            return (System.Diagnostics.Stopwatch.GetTimestamp() - fin) < (long)(DelaiApresSauvegarde * System.Diagnostics.Stopwatch.Frequency);
+        }
+
+        // mesure, juste après un passage du ramasse-miettes : décide combien ajouter, sans rien allouer
         void CheckFreeMargin()
         {
+            if (_margeRestante > 0) return;                     // agrandissement déjà en cours
             long heap = HeapSize(), used;
             try { used = mono_gc_get_used_size(); } catch { used = GC.GetTotalMemory(false); }
             if (heap <= 0 || used <= 0) return;
@@ -394,22 +458,78 @@ namespace CastleStoryRework.Perf
             if (target > max) target = max;
             long toAdd = target - heap;
             if (toAdd < 64L << 20) return;
-            if (_marginGrows >= 8) return;                       // limite de sections du tas (voir crash du 29/11)
-            var sw = System.Diagnostics.Stopwatch.StartNew();
-            var hold = new List<byte[]>();
-            long done = 0;
-            const int chunk = 512 * 1024 * 1024;
-            while (done < toAdd)
+            if (_marginGrows >= 8 || _sectionsMarge >= SectionsMargeMax || _margeTotale >= OctetsMargeMax) return;
+            _margeRestante = toAdd; _margeFaite = 0; _margeHeap = heap; _margeUsed = used; _margeCibleTas = heap + toAdd;
+            _margeMs = 0; _margeMsMax = 0; _margeLotMax = 0; _margeDernierBloc = 0; _margeBlocs = 0; _margeLots = 0;
+            _margeGc0 = GC.CollectionCount(0); _margeSections0 = _sectionsMarge;
+            _margeProchainBloc = Time.realtimeSinceStartup + DelaiApresGc;
+        }
+
+        // taille du prochain bloc : 32 Mo, plus si les sections restantes ne suffiraient pas (0 : le tas a atteint la cible)
+        int TailleBlocMarge()
+        {
+            int restantes = SectionsMargeMax - _sectionsMarge;
+            if (restantes <= 0) return 0;
+            long reste = _margeCibleTas - HeapSize();
+            if (reste < 16L * 1024 * 1024) return 0;
+            long taille = Math.Max((long)BlocMargeMin, (reste + restantes - 1) / restantes);
+            return (int)Math.Min(taille, (long)BlocMargeMax);
+        }
+
+        // un lot de blocs au plus par appel (un lot toutes les 0,25 s, 35 ms au plus), jamais près d'une sauvegarde
+        void TickMarge()
+        {
+            float t = Time.realtimeSinceStartup;
+            if (t < _margeProchainBloc) return;
+            _margeProchainBloc = t + IntervalleLots;
+            if (PresDUneSauvegarde()) return;
+            // jamais pendant un chargement, ni dans les 10 s qui suivent le niveau prêt (les menus ne comptent pas)
+            if (_niveauPretDepuis < 0f || t < _niveauPretDepuis + DelaiApresNiveau) return;
+            long freq = System.Diagnostics.Stopwatch.Frequency;
+            long debutLot = System.Diagnostics.Stopwatch.GetTimestamp();
+            double lot = 0;
+            bool fini = false;
+            int blocsLot = 0;
+            while (true)
             {
-                int n = (int)Math.Min((long)chunk, toAdd - done);
-                if (n < 16 * 1024 * 1024) break;
-                hold.Add(new byte[n]);
-                done += n;
+                int n = TailleBlocMarge();
+                if (n < 16 * 1024 * 1024 || _margeTotale >= OctetsMargeMax) { fini = true; break; }
+                // le bloc précédent dit à peu près ce que coûtera celui-ci : on ne dépasse pas le budget du lot
+                if (blocsLot > 0 && lot + _margeDernierBloc * n / Math.Max(1.0, (double)BlocMargeMin) > BudgetLotMs) break;
+                long tasAvant = HeapSize();
+                long ts = System.Diagnostics.Stopwatch.GetTimestamp();
+                _margeTenue.Add(new byte[n]);
+                double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - ts) * 1000.0 / freq;
+                if (HeapSize() > tasAvant) _sectionsMarge++;   // le tas a grandi : une section de plus
+                _margeBlocs++;
+                blocsLot++;
+                _margeFaite += n;
+                _margeTotale += n;
+                _margeRestante = Math.Max(1L, _margeRestante - n);   // > 0 : remplissage en cours
+                _margeMs += ms;
+                if (ms > _margeMsMax) _margeMsMax = ms;
+                _margeDernierBloc = ms * BlocMargeMin / (double)n;   // ramené à un bloc de 32 Mo
+                lot = (System.Diagnostics.Stopwatch.GetTimestamp() - debutLot) * 1000.0 / freq;
+                // fin : le tas a grandi de ce qui manquait, ou on a alloué 1,5 fois ce qui manquait (place recyclée)
+                if (HeapSize() >= _margeCibleTas || _margeFaite >= (_margeCibleTas - _margeHeap) * 3 / 2) { fini = true; break; }
+                if (lot >= BudgetLotMs) break;
             }
-            hold.Clear();
+            if (blocsLot > 0)
+            {
+                _margeLots++;
+                if (lot > _margeLotMax) _margeLotMax = lot;
+            }
+            if (!fini) return;
+            int blocs = _margeTenue.Count;
+            _margeTenue.Clear();
+            _margeRestante = 0;
+            if (_margeFaite <= 0) return;
             _marginGrows++;
-            Logger.LogInfo(string.Format("Marge libre : tas {0} Mo, utilisé {1} Mo → +{2} Mo ({3} ms) ; tas maintenant {4} Mo.",
-                heap >> 20, used >> 20, done >> 20, sw.ElapsedMilliseconds, HeapSize() >> 20));
+            Logger.LogInfo(string.Format("Marge libre : tas {0} Mo, utilisé {1} Mo → +{2} Mo alloués en {3} bloc(s), {4} lot(s) ({5:0} ms au total, " +
+                "{6:0} ms au plus par lot, {7:0} ms au plus par bloc, {8} passage(s) du ramasse-miettes pendant le remplissage, " +
+                "{9} section(s) de tas ajoutée(s), {10} sur la session) ; tas maintenant {11} Mo.",
+                _margeHeap >> 20, _margeUsed >> 20, _margeFaite >> 20, blocs, _margeLots, _margeMs, _margeLotMax, _margeMsMax,
+                GC.CollectionCount(0) - _margeGc0, _sectionsMarge - _margeSections0, _sectionsMarge, HeapSize() >> 20));
         }
 
         void Update()
@@ -420,12 +540,28 @@ namespace CastleStoryRework.Perf
             // (si le compteur reste à 0, le Mono du jeu ne le tient pas : on revient au rythme fixe d'avant)
             int gc = GC.CollectionCount(0);
             if (gc == 0) { _gcMargin = -1; _gcPrune = -1; }
+            // 0.9.2 : la marge attend 10 s de niveau prêt (signal remis à zéro à chaque changement de scène)
+            if (!Brix.Engine.GameSignals.Received(Brix.Engine.GameSignals.LevelReady))
+            {
+                _niveauPretDepuis = -1f;
+                // relecture : retour au menu pendant un remplissage : il est abandonné (le tas déjà agrandi le reste)
+                if (_margeRestante > 0)
+                {
+                    _margeRestante = 0;
+                    _margeTenue.Clear();
+                    Logger.LogInfo("Marge libre : remplissage abandonné (niveau quitté), " + (_margeFaite >> 20) + " Mo alloués.");
+                }
+            }
+            else if (_niveauPretDepuis < 0f) _niveauPretDepuis = Time.realtimeSinceStartup;
             if (_freeMarginMb.Value != 0 && gc != _gcMargin && Time.realtimeSinceStartup >= _nextMarginCheck)
             {
                 _gcMargin = gc;
                 _nextMarginCheck = Time.realtimeSinceStartup + 10f;
                 try { CheckFreeMargin(); } catch (Exception e) { Logger.LogWarning("Marge libre : " + e); }
             }
+            if (_margeRestante > 0)
+                try { TickMarge(); }
+                catch (Exception e) { _margeRestante = 0; _margeTenue.Clear(); Logger.LogWarning("Marge libre : " + e); }
             if (_fChildClosures != null && gc != _gcPrune && Time.realtimeSinceStartup >= _nextPrune)
             {
                 _gcPrune = gc;

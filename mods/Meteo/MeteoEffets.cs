@@ -73,10 +73,25 @@ namespace CastleStoryRework.Meteo
             Balayer();
         }
 
+        // Personnages de la scène, relus au plus une fois par seconde (FindObjectsOfType alloue un tableau) : partagé par le
+        // ralentissement et les éclaboussures des pas (MeteoGouttes). Le tableau peut contenir des objets détruits depuis.
+        static Locomotion4[] _personnages = new Locomotion4[0];
+        static float _personnagesLus = -10f;
+        internal static Locomotion4[] Personnages()
+        {
+            float reel = Time.realtimeSinceStartup;
+            if (reel - _personnagesLus >= 0.9f || reel < _personnagesLus)
+            {
+                _personnages = UnityEngine.Object.FindObjectsOfType<Locomotion4>();
+                _personnagesLus = reel;
+            }
+            return _personnages;
+        }
+
         // Une fois par seconde pendant un ralentissement : nouveaux personnages, nouvelle base, nouveau facteur.
         static void Balayer()
         {
-            Locomotion4[] tous = UnityEngine.Object.FindObjectsOfType<Locomotion4>();
+            Locomotion4[] tous = Personnages();
             float f = Facteur;
             for (int n = 0; n < tous.Length; n++)
             {

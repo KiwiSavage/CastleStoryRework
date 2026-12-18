@@ -1,0 +1,10 @@
+{
+  "name": "CastleStoryRework_Ennemis",
+  "version_number": "0.1.0",
+  "website_url": "https://github.com/KiwiSavage/CastleStoryRework",
+  "description": "Flying enemies for Castle Story v1.8.8: from wave 4, Corruptron flyers cross your walls, dive on Bricktrons left in the open and damage the top of your castle. Roofs protect. Requires CastleStoryRework_AI.",
+  "dependencies": [
+    "BepInEx-BepInExPack-5.4.2305",
+    "KiwiSavage-CastleStoryRework_AI-0.41.2"
+  ]
+}

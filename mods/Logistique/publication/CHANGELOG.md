@@ -5,18 +5,37 @@ Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans 
 
 ## 0.1.2
 ### Added / Ajouté
+- Improved tools: iron and reinforced toolkits made at the forge and stored in a weapon rack; a worker carrying one
+  gets tinted tools and works 1.5 or 2 times faster (adjustable in F1).
+  Outils améliorés : trousses d'outils de fer et renforcés, faites à la forge et rangées au râtelier ; un ouvrier qui
+  en porte une prend des outils teintés et travaille 1,5 ou 2 fois plus vite (réglable dans F1).
 - Wheelbarrow wheel orders: Wait until full / Empty when idle, Leave here, Empty (host only; the mode is not saved).
   Ordres de roue de la brouette : Attendre qu'elle soit pleine / Vider dès que possible, Laisser ici, Vider (hôte
   seulement ; le mode n'est pas sauvegardé).
 - Multiplayer: the host only sends wheelbarrow positions to players who have the plugin, and warns about the others.
   Multijoueur : l'hôte n'envoie les positions des brouettes qu'aux joueurs qui ont le plugin et signale les autres.
+- Drawbridge and portcullis, next to the heavy door in the build menu: raise or lower them from their wheel; a raised
+  drawbridge or a lowered portcullis lets no one through (state not saved: lowered drawbridge, raised portcullis on load).
+  Pont-levis et herse, à côté de la porte lourde dans le menu de construction : on les lève ou les abaisse depuis leur
+  roue ; pont relevé ou herse baissée, personne ne passe (état non sauvegardé : pont abaissé, herse levée au chargement).
+- Rails, sloped rails and mine carts: a worker pushes the cart along the track from the loading end to the unloading
+  end; wheel orders Leave now / Wait until full / Empty (host only).
+  Rails, rails en pente et wagons : un ouvrier pousse le wagon le long de la voie du bout de chargement au bout de
+  déchargement ; ordres de roue Partir maintenant / Attendre qu'il soit plein / Vider (hôte seulement).
 ### Changed / Modifié
 - Requires AI 0.41.2. / Nécessite l'IA 0.41.2.
 - Wheelbarrow unloading is visible: small loads (4 items), round trips to the storage. / Le déchargement de la brouette
   se voit : petites charges (4 objets), allers-retours jusqu'au stockage.
 - Ladder columns can be built from the ground up to 24 blocks high. / Les colonnes d'échelles se construisent depuis le
   sol jusqu'à 24 blocs de haut.
+- One Bricktron at a time climbs a ladder column; the others wait their turn at the end of the ladder (setting
+  `GrimpeursParColonne`). / Un seul Bricktron à la fois grimpe une colonne d'échelles ; les autres attendent leur tour
+  au bout de l'échelle (réglage `GrimpeursParColonne`).
+- Ladder, half ladder and wheelbarrow names follow the game language. / Les noms de l'échelle, de la demi-échelle et
+  de la brouette suivent la langue du jeu.
 ### Fixed / Corrigé
+- Hovering a wheelbarrow or a mine cart shows all its contents, one line per type with its quantity. / Le survol
+  d'une brouette ou d'un wagon affiche tout son contenu, une ligne par sorte avec sa quantité.
 - Only free workers push wheelbarrows; a player order makes the Bricktron drop it. / Seuls les ouvriers libres poussent
   une brouette ; un ordre du joueur la lui fait poser.
 - Wheelbarrow building sites get their cost right and are finished. / Les chantiers de brouette ont le bon coût et sont terminés.
@@ -24,6 +43,23 @@ Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans 
   escaliers ; longer un escalier ne fait plus poser la brouette.
 - A player order is obeyed even while moving or bringing back a wheelbarrow. / Un ordre du joueur est suivi même
   pendant un déplacement ou un retour de brouette.
+- Wheelbarrow messages follow the game language (they were in English for French players).
+  Les messages de la brouette suivent la langue du jeu (ils étaient en anglais chez les joueurs en français).
+- Forge: queuing a toolkit no longer raises an error; the workbench shows a satchel while it is made.
+  Forge : mettre une trousse en file ne provoque plus d'erreur ; l'établi montre une sacoche pendant la fabrication.
+- Toolkits are now actually made at the forge: workers bring the planks and the cog it needs, and the finished toolkit is placed next to the forge.
+  Les trousses d'outils se fabriquent enfin à la forge : les ouvriers y apportent les planches et l'engrenage, et la trousse finie est posée à côté de la forge.
+- A built wheelbarrow keeps the building site as its place; storage runs never target a building site. / Une brouette
+  construite garde l'emplacement du chantier comme place ; le vidage ne vise jamais un chantier.
+- Fewer "Combine mesh instance is null" errors after placing a wheelbarrow site. / Moins d'erreurs « Combine mesh
+  instance is null » après la pose d'un chantier de brouette.
+- Bricktrons no longer get stuck in masses at both ends of a ladder: they start from the next tile and land on the
+  floor. / Les Bricktrons ne se bloquent plus en masse aux deux bouts d'une échelle : ils partent depuis la case
+  voisine et arrivent posés sur le sol.
+- A worker no longer leaves the wheelbarrow in a narrow passage: it picks a nearby flat spot off its path.
+  Un ouvrier ne laisse plus la brouette dans un passage étroit : il choisit une case plate voisine, hors de son chemin.
+- More detailed log about wheelbarrows and ladders, to help track the remaining issues.
+  Journal plus détaillé sur les brouettes et les échelles, pour suivre les problèmes restants.
 
 ## 0.1.1
 ### Fixed / Corrigé

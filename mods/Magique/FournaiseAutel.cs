@@ -68,8 +68,7 @@ namespace CastleStoryRework.Magique
             {
                 Type four = AccessTools.TypeByName("Brix.Game.Components.Furnace");
                 _fAffichage = AccessTools.Field(four, "furnaceIngots");
-                _fRecepteur = AccessTools.Field(four, "recepteur");
-                if (_fAffichage == null || _fRecepteur == null) throw new Exception("champs furnaceIngots / recepteur introuvables");
+                if (_fAffichage == null) throw new Exception("champ furnaceIngots introuvable");
                 h.Patch(AccessTools.Method(four, "RefreshIngots"), postfix: new HarmonyMethod(typeof(FournaiseAutel).GetMethod("RefreshIngotsPostfix")));
                 Plugin.Log.LogInfo("Patch OK : fournaise magique, Furnace.RefreshIngots (cristaux purifiés terminés affichés sur l'autel)");
             }
@@ -77,7 +76,7 @@ namespace CastleStoryRework.Magique
         }
 
         // ---------------------------------------------------------------- cristaux terminés (décision 4)
-        static FieldInfo _fAffichage, _fRecepteur;
+        static FieldInfo _fAffichage;
         static MethodInfo _valeur;
         static object _adjPur;
         static bool _valeurCherchee, _erreurDite;
@@ -90,7 +89,11 @@ namespace CastleStoryRework.Magique
                 if (__instance == null) return;
                 if (__instance.GetComponentInChildren<FournaiseAutelAnim>(true) == null && __instance.GetComponentInParent<FournaiseAutelAnim>() == null) return;   // fournaise normale : rien ne change
                 var aff = _fAffichage.GetValue(__instance) as FurnaceRecipeDisplay;
-                var rec = _fRecepteur.GetValue(__instance) as Brix.Game.Semantique.Recepteur;
+                // recepteur : propriété publique de Brix.Game.Components.GameComponent (dont dérive la fournaise) ;
+                // repli sur le composant Recepteur si elle est vide
+                var gc = __instance as Brix.Game.Components.GameComponent;
+                Brix.Game.Semantique.Recepteur rec = gc != null ? gc.recepteur : null;
+                if (rec == null) rec = __instance.GetComponent<Brix.Game.Semantique.Recepteur>();
                 if (aff == null || rec == null) return;
                 int n = Purifies(rec);
                 if (n <= 0) return;   // l'original a déjà écrit (fer, verre, commandes)
@@ -205,10 +208,11 @@ namespace CastleStoryRework.Magique
                 e.gameObject.SetActive(false);   // plan : cuvette vide ; objet : selon les commandes
             }
 
+            int fantomes = plan ? ApparenceMagique.AjouterAuPlan(go, autel) : 0;   // plan : silhouette visible au placement
             if (!plan) go.AddComponent<FournaiseAutelAnim>();
             Plugin.Log.LogInfo("[Fournaise magique] autel construit sur « " + go.name + " » (" + (plan ? "plan" : "objet") + ", " + masques +
                 " rendu(s) d'origine masqué(s), empreinte " + sx.ToString("F1") + " × " + sz.ToString("F1") + " d'après " + source + ", " + n +
-                " emplacement(s), matière " + (pierre != null ? pierre.name : "aucune") + ").");
+                " emplacement(s), matière " + (pierre != null ? pierre.name : "aucune") + (plan ? ", " + fantomes + " rendu(s) ajouté(s) au fantôme du plan" : "") + ").");
         }
 
         static int Emplacements(GameObject go)

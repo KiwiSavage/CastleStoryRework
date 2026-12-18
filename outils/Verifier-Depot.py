@@ -6,6 +6,8 @@
 1. Aucun fichier du jeu ni code décompilé suivi par git (DLL, EXE, assets, Lua hors liste blanche…).
 2. Cohérence des paquets de chaque mod : Plugin.cs (Version) = manifest.json = première entrée du CHANGELOG.md ;
    manifest conforme à Thunderstore ; icon.png en 256x256 ; dépendance de Logistique et Magique à l'IA.
+   Complete Pack (mods/Pack) : dépendances du manifest = BepInEx + mods publiés de composition.json à leur Plugin.Version,
+   version du manifest en tête de son CHANGELOG.md, tableau du README à jour.
 3. Forme des fichiers de superpositions (mods/*/Superpositions/remplacements.txt), comme les lit Superpositions.cs,
    et taille des ancres (« < ») : de courts extraits seulement.
 4. Syntaxe des fichiers JSON et Python.
@@ -29,11 +31,11 @@ import sys
 from pathlib import Path
 
 RACINE = Path(__file__).resolve().parent.parent
-MODS = ["AI", "Logistique", "Magique", "Perf", "Diag", "Meteo"]
+MODS = ["AI", "Logistique", "Magique", "Perf", "Diag", "Meteo", "Agriculture", "Ennemis", "Rival", "Garderobe"]
 # Outil de dépannage (décision du 13/12/2026) : republié seulement quand ses propres fichiers changent ; un changement de
 # mods/Commun/ seul ne l'oblige pas à changer de version (simple avertissement).
 COMMUN_FACULTATIF = {"Diag"}
-DEPENDENT_DE_L_IA = ["Logistique", "Magique"]
+DEPENDENT_DE_L_IA = ["Logistique", "Magique", "Agriculture", "Ennemis", "Rival", "Garderobe"]
 NOM_THUNDERSTORE = {m: "CastleStoryRework_" + m for m in MODS}
 
 # Extensions qui ne doivent jamais être dans le dépôt (binaires et assets du jeu).
@@ -192,6 +194,84 @@ def verifier_paquets():
             erreur(f"{mod} : icon.png en {taille_png(icone)}, attendu 256x256")
 
 
+# ---------------------------------------------------------------- 2 bis. Complete Pack
+def verifier_pack():
+    """mods/Pack : manifest sans DLL dont les dépendances suivent les Plugin.Version des mods publiés de
+    composition.json ; version du manifest = première entrée de son CHANGELOG.md ; README à jour."""
+    print("== Complete Pack")
+    dossier = RACINE / "mods" / "Pack"
+    pub = dossier / "publication"
+    if not dossier.is_dir():
+        return
+    try:
+        compo = json.loads(lire(dossier / "composition.json"))
+        man = json.loads(lire(pub / "manifest.json"))
+    except Exception as e:
+        erreur(f"Pack : composition.json ou manifest.json illisible ({e})")
+        return
+    version = man.get("version_number") or ""
+    print(f"  Pack {version}")
+    if not re.fullmatch(r"\d+\.\d+\.\d+", version):
+        erreur(f"Pack : version « {version} » pas au format X.Y.Z")
+    if man.get("name") != compo.get("paquet"):
+        erreur(f"Pack : name « {man.get('name')} », attendu « {compo.get('paquet')} » (composition.json)")
+    desc = man.get("description") or ""
+    if not desc or len(desc) > 250:
+        erreur(f"Pack : description de {len(desc)} caractères (1 à 250)")
+    if not str(man.get("website_url", "")).startswith("https://"):
+        erreur("Pack : website_url absent ou pas en https")
+    deps = man.get("dependencies") if isinstance(man.get("dependencies"), list) else []
+    equipe = compo.get("equipe", "KiwiSavage")
+    attendues = [compo.get("bepinex")]
+    absents = []
+    for m in compo.get("mods", []):
+        if m.get("dossier") in compo.get("exclus", {}):
+            erreur(f"Pack : {m.get('dossier')} est à la fois dans mods et dans exclus (composition.json)")
+        if m.get("dossier") not in MODS:
+            erreur(f"Pack : mod inconnu « {m.get('dossier')} » dans composition.json")
+            continue
+        v, _ = version_plugin(m["dossier"])
+        if m.get("publie"):
+            attendues.append(f"{equipe}-{m['paquet']}-{v}")
+        else:
+            absents.append(m["paquet"])
+    manquants = [d for d in attendues if d not in deps]
+    en_trop = [d for d in deps if d not in attendues]
+    for d in manquants:
+        erreur(f"Pack : dépendance « {d} » absente du manifest (versions des Plugin.cs des mods publiés)")
+    for d in en_trop:
+        erreur(f"Pack : dépendance « {d} » inattendue (version périmée, mod non publié ou hors composition.json)")
+    if absents:
+        print(f"  non publiés, hors du pack jusqu'à leur publication : {', '.join(absents)}")
+    for m in MODS:
+        if m not in {x.get("dossier") for x in compo.get("mods", [])} and m not in compo.get("exclus", {}):
+            erreur(f"Pack : {m} n'est ni dans mods ni dans exclus de composition.json")
+    try:
+        titres = re.findall(r"^##\s+(\S+)", lire(pub / "CHANGELOG.md"), re.M)
+        if not titres or titres[0] != version:
+            erreur(f"Pack : la première entrée du CHANGELOG.md est « {titres[0] if titres else '?'} », attendu {version}")
+    except FileNotFoundError:
+        erreur("Pack : publication/CHANGELOG.md absent")
+    try:
+        readme = lire(pub / "README.md")
+        for m in compo.get("mods", []):
+            if m.get("publie") and m.get("dossier") in MODS:
+                v, _ = version_plugin(m["dossier"])
+                if not re.search(rf"\|\s*{re.escape(m['paquet'])}\s*\|\s*{re.escape(v)}\s*\|", readme):
+                    erreur(f"Pack : le tableau du README.md n'indique pas « {m['paquet']} | {v} »")
+        # ConfigManager modifié (LGPL-3.0) : lien vers sa source exacte, au tag de cette version du pack.
+        lien = f"tree/pack-v{version}/mods/ConfigManager"
+        if readme.count(lien) < 2:
+            erreur(f"Pack : le README.md doit donner, en anglais et en français, le lien …/{lien}")
+    except FileNotFoundError:
+        erreur("Pack : publication/README.md absent")
+    icone = pub / "icon.png"
+    if not icone.is_file():
+        erreur("Pack : publication/icon.png absent")
+    elif taille_png(icone) != (256, 256):
+        erreur(f"Pack : icon.png en {taille_png(icone)}, attendu 256x256")
+
+
 # ---------------------------------------------------------------- 3. superpositions
 def verifier_superpositions():
     print("== Superpositions")
@@ -308,6 +388,25 @@ def verifier_versions_base(base):
         if not any(re.search(rf"^##\s.*\b{re.escape(n)}\s+{re.escape(apres)}\b", journal, re.M) for n in noms):
             erreur(f"{mod} : pas d'entrée « ## {mod} {apres} — … » dans docs/CHANGELOG.md")
 
+    # Complete Pack : sa version (manifest.json) augmente dès que mods/Pack/ change, donc dès qu'un mod publié change
+    # de version (ses dépendances suivent les Plugin.Version, voir verifier_pack).
+    from versions_mods import PACK
+    avant, apres = version_au_commit(PACK, base), version_au_commit(PACK, "HEAD")
+    if apres:
+        propre = any(f.startswith("mods/Pack/") for f in changes)
+        if avant and version_tuple(apres) < version_tuple(avant):
+            erreur(f"Pack : la version baisse ({avant} à {base}, {apres} ici)")
+        elif propre and avant == apres:
+            erreur(f"Pack : mods/Pack/ modifié depuis {base} mais version inchangée ({apres}) : l'incrémenter, "
+                   f"avec une entrée dans mods/Pack/publication/CHANGELOG.md")
+        elif avant != apres:
+            print(f"  Pack : {avant or '(nouveau)'} -> {apres}")
+            if tag(PACK, apres) in tags:
+                erreur(f"Pack : le tag {tag(PACK, apres)} existe déjà : cette version est déjà dans main, l'incrémenter")
+            noms = {PACK, NOM_AFFICHE[PACK]}
+            if not any(re.search(rf"^##\s.*\b{re.escape(n)}\s+{re.escape(apres)}\b", journal, re.M) for n in noms):
+                erreur(f"Pack : pas d'entrée « ## Pack {apres} — … » dans docs/CHANGELOG.md")
+
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -317,6 +416,7 @@ def main():
     suivis = fichiers_suivis()
     verifier_fichiers(suivis)
     verifier_paquets()
+    verifier_pack()
     verifier_superpositions()
     verifier_syntaxe(suivis)
     verifier_page_versions()

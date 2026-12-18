@@ -4,7 +4,7 @@
 - `Info/Lua/gameplayTest.lua` : budgets de recherche de chemin ×4 (100→400, 40→160 ; corruptrons inchangés).
   Le budget = nombre d'étapes A* par tick d'IA (30 ticks/s), confirmé dans le code.
 - Sauvegarde : `notes/backup/gameplayTest.lua.orig` (identique à original/).
-- Résultat (Ben) : « c'est mieux j'ai l'impression ».
+- Résultat (KiwiSavage) : « c'est mieux j'ai l'impression ».
 
 ## 28/11/2026 – Patch IA n°2 (DLL, 1 octet)
 - `Castle Story_Data/Managed/Assembly-CSharp-firstpass.dll`, offset 0xAC180 :

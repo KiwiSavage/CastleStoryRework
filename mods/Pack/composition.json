@@ -1,0 +1,25 @@
+{
+  "_commentaire": "Composition du Complete Pack : seul endroit à modifier quand un mod est publié (publie -> true) ou renommé (paquet, dll). Lu par outils/Verifier-Depot.py et outils/Construire-Paquets.ps1 ; les dépendances de publication/manifest.json doivent suivre (équipe-paquet-Plugin.Version des mods publiés).",
+  "paquet": "CastleStoryRework_CompletePack",
+  "nom_affiche": "Castle Story Rework – Complete Pack",
+  "equipe": "KiwiSavage",
+  "bepinex": "BepInEx-BepInExPack-5.4.2305",
+  "mods": [
+    { "dossier": "AI",          "paquet": "CastleStoryRework_AI",          "dll": "CastleStoryRework.AI.dll",          "publie": true },
+    { "dossier": "Logistique",  "paquet": "CastleStoryRework_Logistique",  "dll": "CastleStoryRework.Logistique.dll",  "publie": true },
+    { "dossier": "Magique",     "paquet": "CastleStoryRework_Magique",     "dll": "CastleStoryRework.Magique.dll",     "publie": true },
+    { "dossier": "Perf",        "paquet": "CastleStoryRework_Perf",        "dll": "CastleStoryRework.Perf.dll",        "publie": true },
+    { "dossier": "Meteo",       "paquet": "CastleStoryRework_Meteo",       "dll": "CastleStoryRework.Meteo.dll",       "publie": false },
+    { "dossier": "Agriculture", "paquet": "CastleStoryRework_Agriculture", "dll": "CastleStoryRework.Agriculture.dll", "publie": false },
+    { "dossier": "Ennemis",     "paquet": "CastleStoryRework_Ennemis",     "dll": "CastleStoryRework.Ennemis.dll",     "publie": false },
+    { "dossier": "Rival",       "paquet": "CastleStoryRework_Rival",       "dll": "CastleStoryRework.Rival.dll",       "publie": false },
+    { "dossier": "Garderobe",   "paquet": "CastleStoryRework_Garderobe",   "dll": "CastleStoryRework.Garderobe.dll",   "publie": false }
+  ],
+  "exclus": { "Diag": "outil de dépannage, à n'installer que sur demande (décision du 18/12/2026)" },
+  "configmanager": {
+    "dll": "mods/ConfigManager/src/bin/BepInEx5/ConfigurationManager.dll",
+    "projet": "mods/ConfigManager/src/ConfigurationManager/ConfigurationManager.csproj",
+    "traductions": "mods/ConfigManager/src/Translations",
+    "thunderstore": null
+  }
+}

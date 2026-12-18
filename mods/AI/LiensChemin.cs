@@ -34,8 +34,9 @@ namespace CastleStoryRework.AI
         /// <summary>0.41.1 : ajoute les paires de cases reliées (de[i] → vers[i]) ; sert à réunir les régions connexes de
         /// Knowledge (LiensRegions), sans quoi l'IA ne choisit pas de tâche de l'autre côté d'un lien.</summary>
         public virtual void Paires(List<XYZ> de, List<XYZ> vers) { }
-        /// <summary>0.41.2 : vrai si ce Bricktron est déplacé par la source en ce moment (montée d'échelle) : le dégagement
-        /// des Bricktrons coincés (Arrets) le laisse alors tranquille.</summary>
+        /// <summary>0.41.2 : vrai si ce Bricktron est déplacé ou retenu par la source en ce moment (montée d'échelle, attente
+        /// de son tour, départ imminent) : le dégagement des Bricktrons coincés et le diagnostic des arrêts (Arrets) le
+        /// laissent alors tranquille. Appelé à chaque « chemin bloqué » : doit rester bon marché.</summary>
         public virtual bool Pilote(Locomotion4 l) { return false; }
     }
 
@@ -52,7 +53,8 @@ namespace CastleStoryRework.AI
         {
             for (int i = 0; i < _sources.Count; i++)
             {
-                try { if (_sources[i].Occupe && _sources[i].Pilote(l)) return true; } catch { }
+                // relecture 0.41.2 : aussi quand la source a des liens sans mouvement en cours (Bricktron qui va prendre l'échelle)
+                try { SourceLiens s = _sources[i]; if ((s.Occupe || !s.Vide) && s.Pilote(l)) return true; } catch { }
             }
             return false;
         }

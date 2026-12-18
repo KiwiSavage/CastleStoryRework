@@ -68,6 +68,28 @@ namespace CastleStoryRework.AI
             foreach (FactoryImprint fi in imps) fi.AssetKey = key;
         }
 
+        // Un clone dont l'Apparence n'a pas de ressource principale casse LuaExtenders.ToDynValue (affichage des
+        // recettes) : on relance Apparence.Initialize, puis, faute de mieux, on recopie la principale du modèle.
+        public static void AssurerApparence(GameObject go, GameObject modele)
+        {
+            try
+            {
+                if (go == null || Apparence.PrincipaleOf(go) != null) return;
+                var fP = typeof(Apparence).GetField("_principale", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public);
+                var mI = typeof(Apparence).GetMethod("Initialize", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public, null, Type.EmptyTypes, null);
+                Component[] apps = go.GetComponentsInChildren(typeof(Apparence), true);
+                foreach (Component c in apps)
+                    if (mI != null && fP != null && fP.GetValue(c) == null) mI.Invoke(c, null);
+                if (Apparence.PrincipaleOf(go) != null) { Plugin.Log.LogInfo("[Fabrique] " + go.name + " : apparence réinitialisée."); return; }
+                object p = modele != null ? (object)Apparence.PrincipaleOf(modele) : null;
+                if (p != null && fP != null)
+                    foreach (Component c in apps) if (fP.GetValue(c) == null) fP.SetValue(c, p);
+                if (Apparence.PrincipaleOf(go) != null) Plugin.Log.LogInfo("[Fabrique] " + go.name + " : ressource principale reprise du modèle.");
+                else Plugin.Log.LogWarning("[Fabrique] " + go.name + " : toujours sans ressource principale (" + apps.Length + " Apparence).");
+            }
+            catch (Exception e) { Plugin.Log.LogWarning("[Fabrique] apparence de " + (go != null ? go.name : "?") + " : " + e.Message); }
+        }
+
         // Si les réserves d'objets sont déjà créées, on ajoute celle du nouveau modèle (sinon elles l'incluront).
         public static void EnsurePool(Factory.AssetKey key)
         {
@@ -383,5 +405,137 @@ namespace CastleStoryRework.AI
         // Appelé chaque image par le plugin IA : reprise du bois des planches dès qu'elles sont chargées (rien à faire tant
         // qu'aucun bois n'a été fabriqué).
         internal static void Tick() { if (BoisGenere && !_plank) TryPlank(); }
+
+        // ---- Recettes à identifiant stable ----
+        // RecipeMaker.Make() prend CookBook.GetNextID() : l'identifiant d'une recette ajoutée dépend de l'ordre de création
+        // (plugins installés, recréations), alors qu'il est sérialisé (file de l'atelier, ordres réseau). Les plugins de
+        // contenu passent par RecetteStable avec un identifiant fixe tiré de leur numéro de recette Lua.
+        static FieldInfo _fRecettes, _fProchain, _fId;
+        static readonly Dictionary<int, RecipeInfo> _stables = new Dictionary<int, RecipeInfo>();
+
+        // Identifiant fixe, compté depuis le haut de l'octet : 255 - (numéro de recette Lua - 100) × 5 - pièce (0-4).
+        // La file d'un atelier est synchronisée et sauvegardée dans un seul long (CraftingState.ToLong / FromLong :
+        // ids[i] << 8i, relu par (v >> 8i) & 255) : un identifiant doit tenir dans un octet (1-255), sinon il déborde
+        // sur les cases voisines (0.41.2 avant correction : 10000 + numLua × 10 + pièce, 11010 relu comme la recette 2,
+        // d'où un casque, un bouclier et un arc à la place du kit de mage). Les recettes du jeu prennent les numéros
+        // bas (CookBook.cctor, une trentaine) : 100 → 255, 101 → 250-254, 102 → 245, 103 → 240… jusqu'à 140 environ.
+        public static int IdRecetteStable(int numLua, int piece) { return 255 - (numLua - 100) * 5 - piece; }
+
+        // Fabrique la recette avec rm.Make() puis la réenregistre sous l'identifiant demandé. Une recette déjà créée sous
+        // cet identifiant par cet appel est renvoyée telle quelle (pas de Make, compteur inchangé). Si l'identifiant est
+        // pris par une recette étrangère, la recette garde son identifiant ordinaire et l'erreur est journalisée.
+        public static RecipeInfo RecetteStable(RecipeMaker rm, int id, string libelle)
+        {
+            if (rm == null) return null;
+            RecipeInfo deja;
+            if (_stables.TryGetValue(id, out deja)) return deja;
+            if (id < 1 || id > 255)
+            {
+                Plugin.Log.LogError("[Fabrique] recette « " + libelle + " » : identifiant " + id + " hors de 1-255 (la file d'atelier ne garde qu'un octet par recette), identifiant ordinaire gardé.");
+                return rm.Make();
+            }
+            RecipeInfo r = rm.Make();
+            if (r == null) return null;
+            try
+            {
+                if (_fRecettes == null) _fRecettes = AccessTools.Field(typeof(CookBook), "RecipesById");
+                if (_fProchain == null) _fProchain = AccessTools.Field(typeof(CookBook), "nextId");
+                var dict = _fRecettes == null ? null : _fRecettes.GetValue(null) as Dictionary<int, RecipeInfo>;
+                if (dict == null) { Plugin.Log.LogWarning("[Fabrique] recette « " + libelle + " » : CookBook.RecipesById introuvable, identifiant " + r.id + " gardé."); return r; }
+                if (dict.ContainsKey(id))
+                {
+                    Plugin.Log.LogError("[Fabrique] recette « " + libelle + " » : l'identifiant " + id + " est déjà pris par une autre recette, identifiant " + r.id + " gardé (non stable).");
+                    return r;
+                }
+                // champ cherché avant de toucher au dictionnaire : sans lui, la recette garde son numéro ordinaire
+                if (_fId == null) _fId = AccessTools.Field(typeof(RecipeInfo), "id");
+                if (_fId == null) { Plugin.Log.LogWarning("[Fabrique] recette « " + libelle + " » : champ RecipeInfo.id introuvable, identifiant " + r.id + " gardé."); return r; }
+                int ancien = r.id;
+                dict.Remove(ancien);
+                // Rend le numéro consommé par Make si personne n'en a pris d'autre entre-temps.
+                if (_fProchain != null && (int)_fProchain.GetValue(null) == ancien + 1) _fProchain.SetValue(null, ancien);
+                // RecipeInfo.id est en lecture seule (readonly) : écrit par réflexion, une fois par recette
+                try { _fId.SetValue(r, id); }
+                catch { dict[ancien] = r; throw; } // la recette reste joignable sous son ancien numéro
+                dict[id] = r;
+                _stables[id] = r;
+                Plugin.Log.LogInfo("[Fabrique] recette « " + libelle + " » enregistrée sous l'identifiant stable " + id + ".");
+            }
+            catch (Exception e) { Plugin.Log.LogWarning("[Fabrique] recette « " + libelle + " » : " + e.Message); }
+            return r;
+        }
+
+        // ---- File d'atelier sauvegardée avec une recette inconnue ----
+        // CraftingState.ArrayToRecipe(int[] source, List<RecipeInfo> result) relit les 8 cases de la file synchronisée :
+        // result.Clear() puis, pour chaque numéro non nul, result.Add(CookBook.GetById(n)). Une sauvegarde faite avant les
+        // identifiants stables (ou avec un plugin de contenu retiré) contient un numéro absent de CookBook.RecipesById :
+        // KeyNotFoundException à chaque rafraîchissement de l'atelier, qui ne fabrique plus rien. Même boucle, en sautant
+        // les numéros inconnus (journalisés une fois chacun) ; la case disparaît à la prochaine modification de la file.
+        static readonly HashSet<int> _inconnues = new HashSet<int>();
+
+        public static bool ArrayToRecipePrefix(int[] source, List<RecipeInfo> result)
+        {
+            Dictionary<int, RecipeInfo> dict;
+            try
+            {
+                if (_fRecettes == null) _fRecettes = AccessTools.Field(typeof(CookBook), "RecipesById");
+                dict = _fRecettes == null ? null : _fRecettes.GetValue(null) as Dictionary<int, RecipeInfo>;
+            }
+            catch { dict = null; }
+            if (dict == null || source == null || result == null) return true; // comportement d'origine
+            result.Clear();
+            for (int i = 0; i < source.Length && i < 8; i++)
+            {
+                int n = source[i];
+                if (n == 0) continue;
+                RecipeInfo r;
+                if (dict.TryGetValue(n, out r)) { result.Add(r); continue; }
+                if (_inconnues.Add(n))
+                    Plugin.Log.LogWarning("[Fabrique] file d'atelier : recette n° " + n + " inconnue (sauvegarde ancienne ou plugin retiré), ignorée.");
+            }
+            return false;
+        }
+        // ---------------------------------------------------------------- recettes passées au Lua
+        // LuaExtenders.ToDynValue(List<RecipeInfo>, Script) (appelé par Crafting.GetRecipeInfo, Data_Recipe.lua) lit sur
+        // chaque recette Ingredients(), heat et Apparence.PrincipaleOf(Factory.Peek(Creates)).GetKey() sans aucun contrôle :
+        // une recette nulle, un produit absent de sa fabrique ou sans ressource principale lève une NullReferenceException,
+        // et si c'est au chargement d'une partie le jeu affiche « Erreur » et retourne au menu. On retire ces recettes de
+        // la liste transmise (copie, la liste du jeu n'est pas touchée) et on dit laquelle, une fois chacune.
+        static readonly HashSet<string> _recettesLuaSignalees = new HashSet<string>();
+
+        public static void ToDynValuePrefix(ref List<RecipeInfo> recipes)
+        {
+            try
+            {
+                if (recipes == null) { recipes = new List<RecipeInfo>(); Signaler("liste", "liste de recettes nulle, remplacée par une liste vide."); return; }
+                List<RecipeInfo> propre = null;
+                for (int i = 0; i < recipes.Count; i++)
+                {
+                    string motif = MotifRecetteInvalide(recipes[i]);
+                    if (motif == null) { if (propre != null) propre.Add(recipes[i]); continue; }
+                    if (propre == null) { propre = new List<RecipeInfo>(recipes.Count); for (int j = 0; j < i; j++) propre.Add(recipes[j]); }
+                    string id = recipes[i] == null ? "nulle" : recipes[i].id.ToString();
+                    Signaler(id, "recette " + id + " retirée de l'affichage Lua : " + motif + ".");
+                }
+                if (propre != null) recipes = propre;
+            }
+            catch (Exception e) { Signaler("exception", "contrôle des recettes Lua : " + e.Message); }
+        }
+
+        static string MotifRecetteInvalide(RecipeInfo r)
+        {
+            if (r == null) return "recette nulle";
+            if (r.Ingredients() == null) return "ingrédients nuls";
+            if (r.Creates == null) return "aucun produit";
+            GameObject go = Factory.Exist(r.Creates) ? Factory.Peek(r.Creates) : null;
+            if (go == null) return "produit " + r.Creates + " absent de sa fabrique";
+            if (Apparence.PrincipaleOf(go) == null) return "produit " + r.Creates + " sans ressource principale (Apparence)";
+            return null;
+        }
+
+        static void Signaler(string cle, string texte)
+        {
+            if (_recettesLuaSignalees.Add(cle)) Plugin.Log.LogError("[Fabrique] " + texte);
+        }
     }
 }

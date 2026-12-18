@@ -1,0 +1,43 @@
+Castle Story Rework - Complete Pack {VERSION_PACK} : third-party components / composants tiers
+==============================================================================
+
+The all-in-one zip of the Complete Pack contains, besides the Castle Story Rework plugins, the components below.
+BepInEx, Unity Doorstop, HarmonyX, MonoMod and Mono.Cecil are copied unmodified from an official BepInEx 5.4.23.6
+installation. BepInEx.ConfigurationManager is a MODIFIED copy (see below). Licence texts are in this folder.
+
+Le zip tout-en-un du Complete Pack contient, en plus des plugins Castle Story Rework, les composants ci-dessous.
+BepInEx, Unity Doorstop, HarmonyX, MonoMod et Mono.Cecil sont copiés sans modification depuis une installation
+officielle de BepInEx 5.4.23.6. BepInEx.ConfigurationManager est une copie MODIFIÉE (voir plus bas). Les textes des
+licences sont dans ce dossier.
+
+Unmodified / sans modification
+------------------------------
+- BepInEx 5.4.23.6, commit 4865251 (BepInEx/core/BepInEx*.dll) : LGPL-2.1, BepInEx-LGPL-2.1.txt
+  Source : https://github.com/BepInEx/BepInEx/tree/4865251c5251293dbd7040c1d8796d277857e47f
+  Release : https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.6
+- Unity Doorstop 4.6.0 (winhttp.dll, doorstop_config.ini) : LGPL-2.1, UnityDoorstop-LGPL-2.1.txt
+  Source : https://github.com/NeighTools/UnityDoorstop/tree/v4.6.0
+  Release : https://github.com/NeighTools/UnityDoorstop/releases/tag/v4.6.0
+- HarmonyX (BepInEx/core/0Harmony*.dll, HarmonyXInterop.dll, BepInEx.Harmony.dll), as shipped with BepInEx 5.4.23.6 :
+  MIT, HarmonyX-MIT.txt. Source : https://github.com/BepInEx/HarmonyX
+- MonoMod (BepInEx/core/MonoMod.*.dll), as shipped with BepInEx 5.4.23.6 : MIT, MonoMod-MIT.txt.
+  Source : https://github.com/MonoMod/MonoMod
+- Mono.Cecil (BepInEx/core/Mono.Cecil*.dll), as shipped with BepInEx 5.4.23.6 : MIT, Mono.Cecil-MIT.txt.
+  Source : https://github.com/jbevain/cecil
+
+Modified / modifié
+------------------
+- BepInEx.ConfigurationManager (BepInEx/plugins/ConfigurationManager, F1 settings menu) : LGPL-3.0,
+  ConfigurationManager-LGPL-3.0.txt, which supplements the GNU GPL 3.0 (GPL-3.0.txt).
+  Based on upstream commit 8a7f282 : https://github.com/BepInEx/BepInEx.ConfigurationManager
+  Modified by the Castle Story Rework project in December 2026 (12-13/12/2026) : French names for the sections and
+  settings of the Castle Story Rework plugins (NomsFrancais.cs, ConfigSettingEntry.cs) and a French translation file
+  (BepInEx/Translation/fr).
+  Modifiée par le projet Castle Story Rework en décembre 2026 (12-13/12/2026) : noms français des sections et
+  réglages des plugins Castle Story Rework (NomsFrancais.cs, ConfigSettingEntry.cs) et fichier de traduction
+  française (BepInEx/Translation/fr).
+  Exact source of this build / source exacte de cette version :
+  https://github.com/KiwiSavage/CastleStoryRework/tree/pack-v{VERSION_PACK}/mods/ConfigManager
+
+Castle Story belongs to Sauropod Studio. This pack contains no game files.
+Castle Story appartient à Sauropod Studio. Ce pack ne contient aucun fichier du jeu.

@@ -602,7 +602,16 @@ namespace CastleStoryRework.Logistique
         // Le long d'une échelle, l'escalade (animation à déplacement intégré) est jouée 2× plus vite.
         static Locomotion4[] _locos = new Locomotion4[0];
         static float _locosAt = -100f;
+        /// <summary>Personnages recensés (FindObjectsOfType au plus toutes les 2 s), partagés avec les outils améliorés.</summary>
+        internal static Locomotion4[] Personnages(bool forcer)
+        {
+            float now = Time.realtimeSinceStartup;
+            if (forcer || now - _locosAt > 2f) { _locos = UnityEngine.Object.FindObjectsOfType<Locomotion4>(); _locosAt = now; }
+            return _locos;
+        }
         static readonly HashSet<Animator> _boosted = new HashSet<Animator>();
+        /// <summary>Vrai si cet Animator grimpe le long d'une échelle (vitesse écrite par l'échelle : les outils améliorés n'y touchent pas).</summary>
+        internal static bool Boost(Animator a) { return a != null && _boosted.Contains(a); }
         static AccessTools.FieldRef<Locomotion4, Animator> _anim;
         // 0.1.1 : IsClimbing appelé par un délégué (avant : Traverse.Create à chaque image pour chaque Bricktron près d'une
         // échelle, soit plusieurs objets alloués par image pendant une construction en colonne).
@@ -635,7 +644,7 @@ namespace CastleStoryRework.Logistique
             {
                 if (_anim == null) _anim = AccessTools.FieldRefAccess<Locomotion4, Animator>("animator");
                 bool recense = Time.realtimeSinceStartup - _locosAt > 2f;
-                if (recense) { _locos = UnityEngine.Object.FindObjectsOfType<Locomotion4>(); _locosAt = Time.realtimeSinceStartup; }
+                if (recense) Personnages(true);
                 for (int i = 0; i < _locos.Length; i++)
                 {
                     Locomotion4 l = _locos[i];

@@ -28,6 +28,13 @@ Until AI 0.40.1, this content was inside the AI plugin. Without this plugin, the
 - The old looks (blue furnace, wooden arch) can be brought back in the settings (section *Apparence magique*).
 - Hover the Portal or Magic furnace button in the build menu to see what it does and what it costs.
 - **Glowing pallets** that hold blue or purified crystals.
+- **Builder mage**: a *Builder mage kit* (wand, cape, pointed hat; 2 purified crystals, 1 plank, 1 fabric by default)
+  made at the magic workshop. The Bricktron who puts it on at the rack stays a worker and makes building materials fly
+  from a storage up to 20 cells away; within 11 cells of the block he builds without walking (farther, he walks only
+  until in range). He carries up to 3 loads by magic, orbiting around him. Storage too far: he walks. By default he only builds: no tidying up, litter, transforming or repairing (setting *Specialise*); even with
+  *Specialise* off he never digs, mines, levels, chops, harvests, carves stairs or demolishes. An archer, crossbowman,
+  alchemist or artificer wearing a mage piece keeps his job. Section *Mage bâtisseur*. The flight effects are shown on
+  the host; the orbiting loads are seen by every player who has the plugin.
 
 ## Installation
 - **Mod manager** (r2modman, Gale, Thunderstore Mod Manager): install *CastleStoryRework_Magique*; the AI plugin and BepInEx are installed with it.
@@ -48,7 +55,7 @@ applies to this plugin.
   above the arch can no longer be built on). The *PortailArche* setting also decides this volume: use the same value for
   every player (changes take effect at the next game start).
   Clicking a portal to go through works for the host only; the wheel's *Cross the Portal* button works for everyone.
-- **Saves**: a save that contains blue or purified crystals, a magic furnace or portals needs this plugin. Back up `Castle Story\Info\Saves` before uninstalling.
+- **Saves**: a save that contains blue or purified crystals, a magic furnace, portals or builder mage kits needs this plugin. Back up `Castle Story\Info\Saves` before uninstalling.
 
 ## Reporting a bug
 In game, press **Ctrl+F12** right after the problem, compress the folder that opens (`BepInEx\rapports\<date>`) and open
@@ -88,6 +95,15 @@ récent). Jusqu'à l'IA 0.40.1, ce contenu était dans le plugin IA. Sans ce plu
 - Les anciennes apparences (fournaise bleue, arche en bois) se remettent dans les réglages (section *Apparence magique*).
 - Survolez le bouton Portail ou Fournaise magique du menu de construction pour voir son rôle et son coût.
 - **Palettes lumineuses** quand elles contiennent du cristal bleu ou purifié.
+- **Mage bâtisseur** : un *Kit de mage bâtisseur* (baguette, cape, chapeau pointu ; 2 cristaux purifiés, 1 planche,
+  1 tissu par défaut) fabriqué à l'atelier de magie. Le Bricktron qui l'enfile au râtelier reste un ouvrier et fait
+  voler les matériaux d'un stockage jusqu'à 20 cases ; à 11 cases du bloc au plus, il construit sans marcher (plus loin,
+  il ne marche que jusqu'à portée). Il porte jusqu'à 3 charges par magie, en orbite autour de lui. Stockage trop loin :
+  il marche. Par défaut il ne fait que construire : ni rangement, ni détritus, ni transformation, ni
+  réparation (réglage *Specialise*) ; même avec *Specialise* désactivé, il ne creuse, ne mine, n'aplanit, n'abat, ne
+  récolte, ne taille d'escaliers ni ne démolit jamais. Un archer, arbalétrier, alchimiste ou artificier qui porte une
+  pièce du mage garde son métier. Section *Mage bâtisseur*. Les
+  effets de vol sont affichés chez l'hôte ; les charges en orbite sont vues par tous les joueurs qui ont le plugin.
 
 ### Installation
 - **Gestionnaire de mods** (r2modman, Gale, Thunderstore Mod Manager) : installer *CastleStoryRework_Magique* ; le plugin IA et BepInEx s'installent avec.
@@ -107,7 +123,7 @@ Le réglage de l'IA *Fichiers du jeu (en memoire) / Actives* s'applique aussi à
   désormais 3 cases de haut (la case au-dessus de l'arche ne peut plus être construite). Le réglage *PortailArche*
   décide aussi de ce volume : même valeur pour tous les joueurs (le changement prend effet au prochain lancement du jeu).
   Le clic sur un portail pour le traverser ne marche que pour l'hôte ; le bouton *Traverser le portail* de la roue marche pour tous.
-- **Sauvegardes** : une partie qui contient du cristal bleu ou purifié, une fournaise magique ou des portails a besoin de ce plugin. Sauvegardez `Castle Story\Info\Saves` avant de désinstaller.
+- **Sauvegardes** : une partie qui contient du cristal bleu ou purifié, une fournaise magique, des portails ou des kits de mage bâtisseur a besoin de ce plugin. Sauvegardez `Castle Story\Info\Saves` avant de désinstaller.
 
 ### Signaler un bug
 En jeu, appuyer sur **Ctrl+F12** juste après le problème, compresser le dossier qui s'ouvre (`BepInEx\rapports\<date>`)

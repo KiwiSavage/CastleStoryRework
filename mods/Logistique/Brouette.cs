@@ -56,13 +56,16 @@ namespace CastleStoryRework.Logistique
             _prise = 0;
             _presenceCourante = null;   // relecture 0.1.1 : si SearchPathRequest.Work a levé, le postfix n'a pas été appelé
             if (_refusRetirer) RetirerPatchRefus();
+            BrouetteTraces.Tick();
             BrouetteNet.Tick();
             SelectionDiag();
             CleanGraphs();
             try { Deplacer.Tick(); } catch (Exception e) { if (_errs++ < 5) Plugin.Log.LogWarning("[Brouette] déplacement : " + e); }
             try { BrouetteOrdres.Tick(); } catch (Exception e) { if (_errs++ < 5) Plugin.Log.LogWarning("[Brouette] ordres de roue : " + e); }   // invité compris (message)
             if (IsGuest) return;
-            try { SpawnMissing(); RemoveOrphans(); TickBarrows(); SampleWalkers(); SpeedLog(); } catch (Exception e) { if (_errs++ < 5) Plugin.Log.LogWarning("[Brouette] suivi : " + e.Message); }
+            try { SpawnMissing(); RemoveOrphans(); TickBarrows(); } catch (Exception e) { if (_errs++ < 5) Plugin.Log.LogWarning("[Brouette] suivi : " + e.Message); }
+            // relecture : la mesure des marcheurs (journal seulement) ne doit pas interrompre le suivi des brouettes
+            try { SampleWalkers(); SpeedLog(); } catch (Exception e) { if (_errs++ < 5) Plugin.Log.LogWarning("[Brouette] mesure des marcheurs : " + e.Message); }
         }
 
         // ---------------------------------------------------------------- structure
@@ -229,7 +232,7 @@ namespace CastleStoryRework.Logistique
         }
 
         static readonly List<KeyValuePair<Mesh, List<Vector3>>> _meshes = new List<KeyValuePair<Mesh, List<Vector3>>>();
-        static Mesh Build(string name, List<Vector3> v, List<Vector3> n, List<Vector3> unit, List<int> t)
+        internal static Mesh Build(string name, List<Vector3> v, List<Vector3> n, List<Vector3> unit, List<int> t)
         {
             var m = new Mesh { name = name };
             m.SetVertices(v); m.SetNormals(n);
@@ -281,7 +284,7 @@ namespace CastleStoryRework.Logistique
             AddBox(v, n, u, t, at, q, new Vector3(-0.06f, -0.03f, -0.03f) * scale, new Vector3(0.06f, 0.03f, 0.03f) * scale);
         }
 
-        static void AddBox(List<Vector3> v, List<Vector3> n, List<Vector3> u, List<int> t, Vector3 at, Quaternion q, Vector3 min, Vector3 max)
+        internal static void AddBox(List<Vector3> v, List<Vector3> n, List<Vector3> u, List<int> t, Vector3 at, Quaternion q, Vector3 min, Vector3 max)
         {
             Vector3[] dirs = { Vector3.right, Vector3.left, Vector3.up, Vector3.down, Vector3.forward, Vector3.back };
             Vector3 size = max - min;
@@ -371,7 +374,8 @@ namespace CastleStoryRework.Logistique
             try
             {
                 h.Patch(AccessTools.Method(typeof(Blueprint), "OnReceivedNewItem"), postfix: new HarmonyMethod(typeof(Brouette).GetMethod("PlanRecuPostfix")));
-                h.Patch(AccessTools.Method(typeof(Blueprint), "MorphToObject"), postfix: new HarmonyMethod(typeof(Brouette).GetMethod("MorphPostfix")),
+                h.Patch(AccessTools.Method(typeof(Blueprint), "MorphToObject"), prefix: new HarmonyMethod(typeof(Brouette).GetMethod("MorphPrefix")),
+                    postfix: new HarmonyMethod(typeof(Brouette).GetMethod("MorphPostfix")),
                     finalizer: new HarmonyMethod(typeof(Brouette).GetMethod("MorphFinalizer")));
                 Plugin.Log.LogInfo("Patch OK : brouette, fin du chantier suivie (Blueprint.OnReceivedNewItem, MorphToObject)");
             }
@@ -397,6 +401,8 @@ namespace CastleStoryRework.Logistique
                 Plugin.Log.LogInfo("Patch OK : brouette, dépôts refusés sur un chantier journalisés (Recepteur.HasRoomFor)");
             }
             catch (Exception e) { Plugin.Log.LogWarning("[Brouette] journal des dépôts refusés : " + e.Message); }
+            // rapport du 18/12 : vie des brouettes, objets posés au sol, contenants vidés (journal seulement)
+            BrouetteTraces.Init(h);
             // 0.1.1 : les pousseurs de brouette ne passent pas par les escaliers et rampes
             try
             {
@@ -516,6 +522,7 @@ namespace CastleStoryRework.Logistique
                     if (mf != null && mf != target && mf.sharedMesh != null) mf.sharedMesh = new Mesh();
                 }
             }
+            BoucherMaillages(bp);
             try
             {
                 var rec = bp.GetComponent<Recepteur>();
@@ -537,6 +544,35 @@ namespace CastleStoryRework.Logistique
             FactoryRegistrator.RegisterFactory(bpFactory);
             Plugin.Log.LogInfo("[Brouette] brouette à construire : plan " + bpKey + " → " + _barrowKey + ".");
             return true;
+        }
+
+        // rapport du 18/12 : « Combine mesh instance 1 is null » (x12 dans output_log) après chaque pose de chantier de
+        // brouette et après des dépôts. Le contour de survol (Highlight.CombinedMeshFromChildren) réserve une case par
+        // MeshFilter des enfants mais ne remplit que celles dont le sharedMesh existe ; Mesh.CombineMeshes signale alors
+        // chaque case vide. Le plan copié de la palette garde des MeshFilter sans maillage : on leur donne un maillage
+        // vide partagé (un triangle dégénéré, invisible), sur le modèle et sur chaque chantier posé. Hypothèse tirée de
+        // l'IL du jeu, non vérifiée en jeu : si la ligne reste, la cause est ailleurs (rien n'est cassé pour autant).
+        static Mesh _maillageVide;
+        static Mesh MaillageVide()
+        {
+            if (_maillageVide == null)
+            {
+                _maillageVide = new Mesh();
+                _maillageVide.name = "CsrMaillageVide";
+                _maillageVide.vertices = new Vector3[3];
+                _maillageVide.triangles = new[] { 0, 1, 2 };
+                _maillageVide.hideFlags = HideFlags.DontUnloadUnusedAsset;
+            }
+            return _maillageVide;
+        }
+        static int BoucherMaillages(GameObject go)
+        {
+            int n = 0;
+            if (go == null) return 0;
+            foreach (MeshFilter mf in go.GetComponentsInChildren<MeshFilter>(true))
+                if (mf != null && mf.sharedMesh == null) { mf.sharedMesh = MaillageVide(); n++; }
+            if (n > 0 && Jrn("maillages-vides", 3)) Plugin.Log.LogInfo("[Brouette] chantier de brouette : " + n + " MeshFilter sans maillage rempli(s) d'un maillage vide (contour de survol).");
+            return n;
         }
 
         // ---------------------------------------------------------------- 0.1.1 : fin du chantier de la brouette
@@ -561,6 +597,7 @@ namespace CastleStoryRework.Logistique
                     rec.ResetDescriptions();
                     if (Jrn("plan-melange", 10)) Plugin.Log.LogInfo("[Brouette] plan de brouette posé avec l'ancien modèle : il accepte maintenant planches et rondin ensemble.");
                 }
+                BoucherMaillages(__instance.gameObject);
                 int n = rec.StoredItems.Count;
                 bool plein = rec.IsFull();
                 if (Jrn("plan-recu", 30)) Plugin.Log.LogInfo("[Brouette] chantier de brouette : " + n + "/" + CoutBrouette + " matériau(x) (" + rec.ContentDescription.GetPrintableDescription().Replace("\n", ", ").Replace("Brix.Game.AI.", "") + ")" + (plein ? ", complet" : "") + ".");
@@ -622,6 +659,8 @@ namespace CastleStoryRework.Logistique
         static PropertyInfo _dicoProp, _preProp; static bool _dicoCherche, _preCherche;
 
         static readonly HashSet<int> _plansBrouette = new HashSet<int>();   // Recepteur des chantiers de brouette (refus)
+        static readonly Dictionary<int, PlacementFlags> _etatsPlans = new Dictionary<int, PlacementFlags>();   // dernier état journalisé
+        static readonly List<Blueprint> _plansPoses = new List<Blueprint>();   // chantiers de brouette posés (double création)
         static int _refus;
 
         public static void PlanDemandePostfix(Blueprint __instance)
@@ -649,8 +688,30 @@ namespace CastleStoryRework.Logistique
                 Recepteur rec = __instance.GetComponent<Recepteur>();
                 if (rec == null) return;
                 if (!_plansBrouette.Contains(rec.GetInstanceID())) { CoutPlanBrouette(rec); rec.ResetDescriptions(); _plansBrouette.Add(rec.GetInstanceID()); }
+                BoucherMaillages(__instance.gameObject);
                 Vector3 p = __instance.transform.position;
-                if (Jrn("plan-pose", 30)) Plugin.Log.LogInfo("[Brouette] chantier de brouette posé à (" + p.x.ToString("0") + ", " + p.y.ToString("0") + ", " + p.z.ToString("0") + ") : coût " + Desc(rec.BaseCapacity) + " ; reste " + Desc(rec.CurrentCapacity) + " ; plusieurs ressources " + (rec.AcceptMultipleResourceType ? "oui" : "NON") + " ; " + rec.StoredItems.Count + " matériau(x) déjà là.");
+                // rapport du 18/12 : cinq lignes « chantier posé » au même endroit. StateChange est rappelé à chaque
+                // changement d'état du même plan (le reste passe de 3 à 0 sans matériau stocké : c'est un seul chantier) ;
+                // la ligne porte maintenant l'identifiant du plan et son état, et n'est écrite que si cet état change. Un
+                // second plan de brouette (autre identifiant) à moins d'1 m est signalé : ce serait une vraie double création.
+                int id = __instance.GetInstanceID();
+                PlacementFlags etat = __instance.State;
+                PlacementFlags avant;
+                if (_etatsPlans.TryGetValue(id, out avant) && avant == etat) return;
+                if (_etatsPlans.Count > 64) _etatsPlans.Clear();
+                _etatsPlans[id] = etat;
+                string autre = null;
+                for (int i = _plansPoses.Count - 1; i >= 0; i--)
+                {
+                    Blueprint b = _plansPoses[i];
+                    if (b == null || !b.gameObject.activeInHierarchy) { _plansPoses.RemoveAt(i); continue; }
+                    if (b != __instance && (b.transform.position - p).sqrMagnitude < 1f) autre = b.GetInstanceID().ToString();
+                }
+                if (!_plansPoses.Contains(__instance)) { if (_plansPoses.Count >= 32) _plansPoses.RemoveAt(0); _plansPoses.Add(__instance); }
+                string ligne = "[Brouette] chantier de brouette " + id + " posé à " + Pos(p) + " (état " + etat + ") : coût " + Desc(rec.BaseCapacity) + " ; reste " + Desc(rec.CurrentCapacity) + " ; plusieurs ressources " + (rec.AcceptMultipleResourceType ? "oui" : "NON") + " ; " + rec.StoredItems.Count + " matériau(x) déjà là"
+                    + (autre != null ? " ; DOUBLE : le chantier de brouette " + autre + " est déjà au même endroit." : ".");
+                if (autre != null) Plugin.Log.LogWarning(ligne);
+                else if (Jrn("plan-pose", 30)) Plugin.Log.LogInfo(ligne);
             }
             catch (Exception e) { if (Jrn("plan-pose-err", 5)) Plugin.Log.LogWarning("[Brouette] pose du chantier de brouette : " + (e.InnerException ?? e).Message); }
         }
@@ -663,7 +724,8 @@ namespace CastleStoryRework.Logistique
             try
             {
                 _refus++;
-                Plugin.Log.LogInfo("[Brouette] chantier de brouette : dépôt refusé (" + _refus + "/5) de « " + (o == null ? "?" : o.name) + " » ; reste " + Desc(__instance.CurrentCapacity) + " ; contenu " + Desc(__instance.ContentDescription) + " ; plusieurs ressources " + (__instance.AcceptMultipleResourceType ? "oui" : "NON") + ".");
+                Plugin.Log.LogInfo("[Brouette] chantier de brouette : dépôt refusé (" + _refus + "/5) de « " + (o == null ? "?" : o.name) + " » ; reste " + Desc(__instance.CurrentCapacity) + " ; contenu " + Desc(__instance.ContentDescription) + " ; plusieurs ressources " + (__instance.AcceptMultipleResourceType ? "oui" : "NON") + " (où finit l'objet : ligne dans 5 s et 30 s).");
+                BrouetteTraces.SuivreRefus(o, __instance.transform.position);
             }
             catch { }
             if (_refus >= 5) _refusRetirer = true;   // relecture 0.1.2 : patch retiré par Tick (pas depuis le postfix lui-même)
@@ -685,18 +747,36 @@ namespace CastleStoryRework.Logistique
             catch (Exception e) { _hasRoomFor = null; Plugin.Log.LogWarning("[Brouette] retrait du patch Recepteur.HasRoomFor : " + e.Message); }
         }
 
-        public static void MorphPostfix(Blueprint __instance, GameObject __result)
+        // rapport du 18/12 : « brouette construite à (0, 0, 0) », et des ouvriers qui livrent encore au chantier sans y
+        // voir de brouette. MorphToObject détruit le plan (SafeNetworkDestroy, retour à la réserve) avant la fin : sa
+        // position n'est plus lisible dans le postfix. Le préfixe la relève ; le postfix journalise le chantier, la brouette
+        // créée et son identifiant, et fixe la place de la brouette au chantier (une copie sortie de la réserve peut garder
+        // la place d'une vie antérieure, champs non sérialisés).
+        public static void MorphPrefix(Blueprint __instance, out Vector3 __state)
+        {
+            __state = Vector3.zero;
+            try { if (__instance != null) __state = __instance.transform.position; } catch { }
+        }
+
+        static string Pos(Vector3 p) { return "(" + p.x.ToString("0") + ", " + p.y.ToString("0") + ", " + p.z.ToString("0") + ")"; }
+
+        public static void MorphPostfix(Blueprint __instance, GameObject __result, Vector3 __state)
         {
             try
             {
                 if (!EstPlanBrouette(__instance)) return;
                 _morphes.Remove(__instance.GetInstanceID());
-                Vector3 p = __instance.transform.position;
-                string ou = "(" + p.x.ToString("0") + ", " + p.y.ToString("0") + ", " + p.z.ToString("0") + ")";
-                if (__result != null) Plugin.Log.LogInfo("[Brouette] brouette construite à " + ou + ".");
-                else Plugin.Log.LogWarning("[Brouette] chantier de brouette terminé à " + ou + " mais aucun objet créé.");
+                if (__result == null) { Plugin.Log.LogWarning("[Brouette] chantier de brouette terminé à " + Pos(__state) + " mais aucun objet créé."); return; }
+                Transform t = __result.transform;
+                float ecart = Vector3.Distance(t.position, __state);
+                BrouetteObjet b = __result.GetComponent<BrouetteObjet>();
+                if (b != null) { b.home = null; b.hasHomePos = true; b.homePos = __state; b.homeRot = t.rotation; }
+                string ligne = "[Brouette] Brouette " + (b != null ? b.GetInstanceID() : __result.GetInstanceID()) + " construite : chantier à " + Pos(__state)
+                    + ", objet créé à " + Pos(t.position) + " (écart " + ecart.ToString("0.0") + " m)"
+                    + (b != null ? ", sa place est le chantier." : ", SANS composant de brouette.");
+                if (ecart > 2f || b == null) Plugin.Log.LogWarning(ligne); else Plugin.Log.LogInfo(ligne);
             }
-            catch { }
+            catch (Exception e) { if (Jrn("morph-err", 5)) Plugin.Log.LogWarning("[Brouette] journal de construction : " + e.Message); }
         }
 
         public static void MorphFinalizer(Blueprint __instance, Exception __exception)
@@ -906,7 +986,7 @@ namespace CastleStoryRework.Logistique
             catch { return null; }
         }
 
-        static void CopyFaction(GameObject from, GameObject to)
+        internal static void CopyFaction(GameObject from, GameObject to)
         {
             try
             {
@@ -945,7 +1025,14 @@ namespace CastleStoryRework.Logistique
         {
             Recepteur r = Rec(b);
             if (r == null) return false;
-            try { if (_hasRoom != null) return (bool)_hasRoom.Invoke(r, new object[] { l.gameObject }); } catch { }
+            try { return r.HasRoomForSomeOf(l.gameObject); } catch { }   // relecture : méthode publique, appel direct sans tableau d'arguments
+            return !r.IsFull();
+        }
+        // 0.1.2 : place pour une partie de ce que porte l'ouvrier (Recepteur.HasRoomForSomeOf), aussi lu par les wagons
+        internal static bool PlacePour(Recepteur r, Labor l)
+        {
+            if (r == null || l == null) return false;
+            try { return r.HasRoomForSomeOf(l.gameObject); } catch { }   // relecture : méthode publique, appel direct sans tableau d'arguments
             return !r.IsFull();
         }
         static bool IsFull(BrouetteObjet b) { Recepteur r = Rec(b); return r == null || r.IsFull(); }
@@ -968,7 +1055,7 @@ namespace CastleStoryRework.Logistique
             return false;
         }
 
-        static BrouetteObjet OwnedBy(Labor l) { foreach (BrouetteObjet b in Barrows) if (b != null && b.owner == l) return b; return null; }
+        internal static BrouetteObjet OwnedBy(Labor l) { foreach (BrouetteObjet b in Barrows) if (b != null && b.owner == l) return b; return null; }
 
         // ---------------------------------------------------------------- où ranger : la brouette quand c'est utile
         public static void BestPostfix(Labor __instance, ref GameObject __result)
@@ -976,7 +1063,7 @@ namespace CastleStoryRework.Logistique
             try
             {
                 Labor l = __instance;
-                if (l == null || l.Profession == null || !l.Profession.IsWorker() || !Carrying(l)) return;
+                if (l == null || l.Profession == null || !l.Profession.IsWorker() || !Carrying(l) || Ouvriers.EstExclu(l)) return;
                 BrouetteObjet b = OwnedBy(l);
                 float now = Time.realtimeSinceStartup;
                 // 0.1.1 : le jeu appelle aussi cette méthode pour ÉVALUER des goals (CleanUpGoal, StorableGoal, ateliers…),
@@ -1088,13 +1175,15 @@ namespace CastleStoryRework.Logistique
             at.y = t.position.y;
             Quaternion rot = Quaternion.LookRotation(-t.right, Vector3.up);
             bool surMarche = StairUnder(t.position);
-            if (surMarche || !PlaceLibre(at))
+            if (surMarche || !PlaceLibre(at) || Etroite(Case(at)))
             {
                 Vector3 autre = t.position - t.right * 0.9f + t.forward * 0.3f;
                 autre.y = t.position.y;
                 Vector3 plat = b.flatPos; plat.y = b.flatY;
                 string ou = null;
-                if (!surMarche && PlaceLibre(autre)) { at = autre; rot = Quaternion.LookRotation(t.right, Vector3.up); ou = "de l'autre côté"; }
+                Vector3 voisine; Quaternion rotV;
+                if (!surMarche && PlaceLibre(autre) && !Etroite(Case(autre))) { at = autre; rot = Quaternion.LookRotation(t.right, Vector3.up); ou = "de l'autre côté"; }
+                else if (CaseVoisine(b, l, out voisine, out rotV)) { at = voisine; rot = rotV; ou = "sur une case plate voisine, hors de son chemin"; }
                 else if (b.hasFlat && PlaceLibre(plat))
                 {
                     at = plat;
@@ -1118,6 +1207,88 @@ namespace CastleStoryRework.Logistique
                 if (Jrn("pose-escalier", 20)) Plugin.Log.LogInfo("[Brouette] " + l.name + (surMarche ? " est sur une marche" : " n'a pas de place libre à côté de lui") + " : brouette posée " + (ou ?? "à côté de lui (aucun point plat connu)") + ".");
             }
             Place(b.gameObject, at, rot);
+        }
+
+        // rapport du 18/12 (« pas de place libre à côté de lui : … aucun point plat connu », fréquent) : avant le palier et
+        // le chemin mémorisé, on cherche une case voisine (à 1 puis 2 cases, même hauteur, puis une marche plus bas ou plus
+        // haut) qui soit libre (PlaceLibre), pas un passage d'une case de large (Etroite), pas sur son chemin (prochaine
+        // case, derniers points mémorisés) ; on garde la plus dégagée (le plus de voisines libres), puis la plus proche.
+        // Au plus 24 cases x 3 hauteurs testées, seulement quand la place à côté de lui ne va pas.
+        static bool CaseVoisine(BrouetteObjet b, Labor l, out Vector3 at, out Quaternion rot)
+        {
+            at = Vector3.zero; rot = Quaternion.identity;
+            try
+            {
+                Vector3 p = l.transform.position;
+                XYZ c0 = Case(p);
+                XYZ suivante = c0; bool aSuivante = false;
+                try { Locomotion4 loco = l.GetComponent<Locomotion4>(); if (loco != null) { suivante = loco.PositionNext; aSuivante = true; } } catch { }
+                int meilleur = -1; float md = float.MaxValue; XYZ choix = c0;
+                for (int r = 1; r <= 2 && meilleur < 0; r++)
+                    for (int dy = 0; dy <= 2; dy++)
+                    {
+                        int y = c0.y + (dy == 0 ? 0 : dy == 1 ? -1 : 1);
+                        for (int dx = -r; dx <= r; dx++)
+                            for (int dz = -r; dz <= r; dz++)
+                            {
+                                if (Math.Max(Math.Abs(dx), Math.Abs(dz)) != r) continue;   // seulement l'anneau r
+                                XYZ c = new XYZ(c0.x + dx, y, c0.z + dz);
+                                if (aSuivante && c.x == suivante.x && c.z == suivante.z && Math.Abs(c.y - suivante.y) <= 1) continue;
+                                Vector3 centre = new Vector3(c.x + 0.5f, c.y, c.z + 0.5f);
+                                if (!PlaceLibre(centre) || Etroite(c) || SurChemin(b, centre)) continue;
+                                int libres = VoisinesLibres(c);
+                                float d = dx * dx + dz * dz + (dy == 0 ? 0f : 0.5f);
+                                if (libres > meilleur || (libres == meilleur && d < md)) { meilleur = libres; md = d; choix = c; }
+                            }
+                        if (meilleur >= 0) break;   // même hauteur d'abord, puis une marche plus bas, puis plus haut
+                    }
+                if (meilleur < 0) return false;
+                at = new Vector3(choix.x + 0.5f, choix.y, choix.z + 0.5f);
+                Vector3 dir = at - p; dir.y = 0f;
+                if (dir.sqrMagnitude < 1e-4f) dir = l.transform.forward;
+                rot = Quaternion.LookRotation(dir.normalized, Vector3.up);
+                return true;
+            }
+            catch { return false; }
+        }
+
+        // case marchable au sens de la brouette : vide, sol plein dessous (plus léger que PlaceLibre, pour les voisines)
+        static bool Marchable(int x, int y, int z)
+        {
+            return !Brix.Engine.Voxel.IsFull(new XYZ(x, y, z)) && Brix.Engine.Voxel.IsFull(new XYZ(x, y - 1, z));
+        }
+
+        // passage d'une case de large : murs (ou vide) des deux côtés, en x ou en z
+        static bool Etroite(XYZ c)
+        {
+            try
+            {
+                bool x = !Marchable(c.x - 1, c.y, c.z) && !Marchable(c.x + 1, c.y, c.z);
+                bool z = !Marchable(c.x, c.y, c.z - 1) && !Marchable(c.x, c.y, c.z + 1);
+                return x || z;
+            }
+            catch { return false; }
+        }
+
+        static int VoisinesLibres(XYZ c)
+        {
+            int n = 0;
+            for (int dx = -1; dx <= 1; dx++)
+                for (int dz = -1; dz <= 1; dz++)
+                    if ((dx != 0 || dz != 0) && Marchable(c.x + dx, c.y, c.z + dz)) n++;
+            return n;
+        }
+
+        // à moins de 0,8 m d'un des 8 derniers points mémorisés de son chemin
+        static bool SurChemin(BrouetteObjet b, Vector3 centre)
+        {
+            int fin = b.trail.Count, debut = Math.Max(0, fin - 8);
+            for (int i = debut; i < fin; i++)
+            {
+                Vector3 d = b.trail[i] - centre;
+                if (Math.Abs(d.y) < 1.2f && d.x * d.x + d.z * d.z < 0.64f) return true;
+            }
+            return false;
         }
 
         // relecture 0.1.1 : place où garer une brouette : case libre (pas dans un mur), sol plein dessous (pas dans le
@@ -1202,10 +1373,11 @@ namespace CastleStoryRework.Logistique
 
         // ouvrier au sens du jeu (outils d'ouvrier : Profession.IsWorker) ET métier courant « Builder » (champ simple,
         // passe à Archer… dès que l'arme est prise)
-        static bool EstOuvrier(Labor l)
+        internal static bool EstOuvrier(Labor l)
         {
             Profession pr = l.Profession;
             if (pr == null || !pr.IsWorker()) return false;
+            if (Ouvriers.EstExclu(l)) return false;   // 0.1.2 : ouvrier écarté par un autre plugin (point d'extension de l'IA)
             Occupation oc = l.Occupation;
             return oc == null || oc.CurrentJob == Occupation.Job.Builder;
         }
@@ -1248,7 +1420,7 @@ namespace CastleStoryRework.Logistique
         }
 
         // un ordre du joueur est en cours (tâche courante ou en attente) ; l'entrée est oubliée quand il est terminé
-        static bool OrdreJoueur(Labor l)
+        internal static bool OrdreJoueur(Labor l)
         {
             if (_tachesJoueur.Count == 0) return false;
             Brix.Game.AI.Task t;
@@ -1336,7 +1508,7 @@ namespace CastleStoryRework.Logistique
             Vector3 toShed = bay - bp; toShed.y = 0f; toShed.Normalize();
             foreach (Labor w in _workers)
             {
-                if (w == null || w.Profession == null || !w.Profession.IsWorker() || OwnedBy(w) != null || Carrying(w)) continue;
+                if (w == null || w.Profession == null || !w.Profession.IsWorker() || OwnedBy(w) != null || Carrying(w) || Ouvriers.EstExclu(w)) continue;
                 Vector3 wp = w.transform.position, q;
                 if (Vector3.Distance(wp, bp) > 2.5f || !_walkPrev.TryGetValue(w, out q)) continue;
                 Vector3 v = wp - q; v.y = 0f;
@@ -1542,7 +1714,8 @@ namespace CastleStoryRework.Logistique
                 g = gc == null ? null : gc.GameObject;
             }
             catch (Exception e) { if (Jrn("stockage-err", 3)) Plugin.Log.LogWarning("[Brouette] recherche du stockage : " + e.Message); }
-            if (g != null && g.GetComponent<BrouetteObjet>() == null && !Inaccessible(g)) return g;
+            // rapport du 18/12 : ni brouette ni chantier (plan copié d'une palette, avec un Recepteur) comme cible de vidage
+            if (g != null && g.GetComponent<BrouetteObjet>() == null && g.GetComponent<Blueprint>() == null && g.GetComponent<WagonCsr>() == null && g.GetComponent<RailCsr>() == null && !Inaccessible(g)) return g;
             return StockageScan(b, w, item.GameObject);   // le jeu propose une brouette (copie de palette) ou rien : on cherche nous-mêmes
         }
 
@@ -1557,7 +1730,7 @@ namespace CastleStoryRework.Logistique
             {
                 try
                 {
-                    if (r == null || !r.isActiveAndEnabled || r.Fonction != FonctionDeContenant.entrepot || r.GetComponent<BrouetteObjet>() != null) continue;
+                    if (r == null || !r.isActiveAndEnabled || r.Fonction != FonctionDeContenant.entrepot || r.GetComponent<BrouetteObjet>() != null || r.GetComponent<Blueprint>() != null || r.GetComponent<WagonCsr>() != null || r.GetComponent<RailCsr>() != null) continue;
                     if (r.faction != w.faction || item == null || Inaccessible(r.gameObject) || !r.HasRoomFor(item)) continue;
                     float d = Vector3.Distance(r.transform.position, bp);
                     if (d < bd) { bd = d; best = r.gameObject; }
@@ -1834,7 +2007,7 @@ namespace CastleStoryRework.Logistique
         }
 
         static MethodInfo _dropInto; static bool _dropLooked;
-        static void DeposerDans(Labor l, GameObject sto)
+        internal static void DeposerDans(Labor l, GameObject sto)
         {
             try
             {
@@ -1935,7 +2108,7 @@ namespace CastleStoryRework.Logistique
 
         static readonly HashSet<string> RawKinds = new HashSet<string> { "Stones", "RawIron", "OrangeCrystal", "BlueCrystal", "PurifiedBlueCrystal", "WoodBlock", "Plant", "Clay", "Stick" };
         static readonly HashSet<string> NotKinds = new HashSet<string> { "Encombrement", "Granulaire", "Libre", "StoredGeneric", "Solide", "Outil" };
-        static bool CarriesRawOnly(Labor l)
+        internal static bool CarriesRawOnly(Labor l)
         {
             try
             {
@@ -1958,7 +2131,7 @@ namespace CastleStoryRework.Logistique
             catch { return false; }
         }
 
-        static bool Carrying(Labor l) { Recepteur r = l.GetComponent<Recepteur>(); return r != null && !r.IsEmpty(); }
+        internal static bool Carrying(Labor l) { Recepteur r = l.GetComponent<Recepteur>(); return r != null && !r.IsEmpty(); }
 
         // action en cours d'après l'animation jouée (null : il marche, court, tourne ou attend)
         static readonly string[] Moves = { "walk", "run", "idle", "turnonspot", "climbup", "climbdown" };
@@ -2219,7 +2392,7 @@ namespace CastleStoryRework.Logistique
             return a;
         }
 
-        static string CurrentAction(Labor l)
+        internal static string CurrentAction(Labor l)
         {
             try
             {
@@ -2619,7 +2792,7 @@ namespace CastleStoryRework.Logistique
                 Labor best = null; float bd = float.MaxValue;
                 foreach (Labor w in _workers)
                 {
-                    if (w == null || !w.isActiveAndEnabled || w.Profession == null || !w.Profession.IsWorker() || OwnedBy(w) != null) continue;
+                    if (w == null || !w.isActiveAndEnabled || w.Profession == null || !w.Profession.IsWorker() || OwnedBy(w) != null || Ouvriers.EstExclu(w)) continue;
                     if (OrdreJoueur(w)) continue;   // relecture 0.1.2 : pas un ouvrier qui exécute un ordre du joueur
                     object pr = null; try { pr = _project?.GetValue(w, null); } catch { }
                     // sans travail d'abord, puis les mains vides, puis le plus proche
@@ -2893,7 +3066,15 @@ namespace CastleStoryRework.Logistique
         // 0.1.1 : plafond par type de message (avant : un seul compteur _logs pour tous, vite épuisé par les messages
         // fréquents, si bien que les lignes utiles au diagnostic — vidage, déplacement — n'apparaissaient plus)
         static readonly Dictionary<string, int> _jrn = new Dictionary<string, int>();
-        static bool Jrn(string cle, int max)
+        // plafond déjà atteint ? (sans le consommer : pour sortir avant de préparer la ligne)
+        internal static bool JrnEpuise(string cle, int max)
+        {
+            int n;
+            _jrn.TryGetValue(cle, out n);
+            return n >= max;
+        }
+
+        internal static bool Jrn(string cle, int max)
         {
             int n;
             _jrn.TryGetValue(cle, out n);
@@ -2906,7 +3087,7 @@ namespace CastleStoryRework.Logistique
         // roulement : « Catapult_Move » (roues de bois de la catapulte) tant que la brouette avance, « Catapult_Stop » à
         // l'arrêt ; prise : « Bricktron_PickUp_TwoHanded » ; dépôt et pose : « Bricktron_Drop ».
         static MethodInfo _post; static Type _akObj; static bool _akLooked, _akErr;
-        static void Sound(GameObject go, string ev)
+        internal static void Sound(GameObject go, string ev)
         {
             try
             {
@@ -2942,6 +3123,7 @@ namespace CastleStoryRework.Logistique
         // vitesse mesurée (journal toutes les 2 min)
         static float _rawDist, _slowDist, _pushTime, _nextSpeedLog, _walkDist, _walkTime, _nextWorkers;
         static Labor[] _workers = new Labor[0];
+        internal static Labor[] Travailleurs { get { return _workers; } }   // 0.1.2 : aussi lu par les wagons (Wagons.Pousseur)
         static readonly Dictionary<Labor, Vector3> _walkPrev = new Dictionary<Labor, Vector3>();
         // comparaison : pas des ouvriers qui marchent SANS brouette (même mesure, image par image)
         static void SampleWalkers()
@@ -3067,7 +3249,7 @@ namespace CastleStoryRework.Logistique
         }
         static int _swapLogs;
 
-        static void Speed(Labor l, bool pushing)
+        internal static void Speed(Labor l, bool pushing)
         {
             try
             {
@@ -3146,12 +3328,15 @@ namespace CastleStoryRework.Logistique
         void OnEnable()
         {
             Brouette.Barrows.Add(this);
+            BrouetteTraces.Vie(this, true);   // rapport du 18/12 : journal de diagnostic
             lastUse = Time.realtimeSinceStartup;
             if (!modeInit) { modeInit = true; attendrePleine = Plugin.AttendrePleineDefaut != null && Plugin.AttendrePleineDefaut.Value; }
             try { Recepteur r = GetComponent<Recepteur>(); if (r != null) Traverse.Create(r).Property("AcceptMultipleResourceType").SetValue(true); } catch { }
         }
         // relecture 0.1.2 : objet du pool réutilisé : mode remis au réglage par défaut au prochain OnEnable
-        void OnDisable() { Brouette.Barrows.Remove(this); modeInit = false; viderForce = false; }
+        // relecture du 18/12 : place, propriétaire, stockage et état remis à zéro aussi (une brouette ressortie de la réserve
+        // gardait l'ancienne place et l'ancien pousseur)
+        void OnDisable() { BrouetteTraces.Vie(this, false); Brouette.Barrows.Remove(this); modeInit = false; viderForce = false; hasHomePos = false; home = null; owner = null; storage = null; state = Etat.Libre; }
         // ---------------------------------------------------------------- contenu montré dans la caisse
         // v0.35.3 (capture du 6/12 : tas énorme posé sur la brouette) : l'affichage de la palette (RecepteurDisplay, tas
         // prévus pour un plateau d'une case) et les cristaux de PaletteCristaux sont coupés ; on pose à la place, DANS la

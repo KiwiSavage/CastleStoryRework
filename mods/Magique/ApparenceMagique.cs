@@ -223,6 +223,59 @@ namespace CastleStoryRework.Magique
             return any;
         }
 
+        // Repère sous un transform quelconque (rendu d'origine) : suit ce rendu là où le jeu l'affiche, échelle compensée
+        internal static Transform Repere(Transform parent, string nom, Vector3 positionLocale)
+        {
+            var g = new GameObject(nom);
+            g.transform.SetParent(parent, false);
+            g.transform.localPosition = positionLocale;
+            g.transform.localRotation = Quaternion.identity;
+            Vector3 s = parent.lossyScale;
+            g.transform.localScale = new Vector3(1f / Mathf.Max(0.001f, Mathf.Abs(s.x)), 1f / Mathf.Max(0.001f, Mathf.Abs(s.y)), 1f / Mathf.Max(0.001f, Mathf.Abs(s.z)));
+            return g.transform;
+        }
+
+        // Rendu principal (plus gros maillage) et bornes de son maillage, dans le repère de son transform ; avant masquage
+        internal static Renderer RenduPrincipal(GameObject go, out Bounds bornes)
+        {
+            Renderer best = null; bornes = new Bounds(); float vol = -1f;
+            foreach (Renderer r in go.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r is ParticleSystemRenderer || SousCsr(r.transform, go.transform)) continue;
+                MeshFilter mf = r.GetComponent<MeshFilter>();
+                Mesh m = mf != null ? mf.sharedMesh : (r is SkinnedMeshRenderer ? ((SkinnedMeshRenderer)r).sharedMesh : null);
+                if (m == null || m == _vide) continue;
+                Vector3 t = m.bounds.size;
+                float v = t.x * t.y * t.z + t.sqrMagnitude * 0.001f;
+                if (v > vol) { vol = v; best = r; bornes = m.bounds; }
+            }
+            return best;
+        }
+
+        // vrai si t (hors racine) est sous un enfant ajouté par nous (nom « Csr… »)
+        internal static bool SousCsr(Transform t, Transform racine)
+        {
+            for (; t != null && t != racine; t = t.parent)
+                if (t.name.StartsWith("Csr", StringComparison.Ordinal)) return true;
+            return false;
+        }
+
+        // Remasque les rendus d'origine que le jeu aurait rétablis (nos enfants « Csr… » exceptés) ; rend le nombre corrigé
+        internal static int Remasquer(GameObject go)
+        {
+            int n = 0;
+            foreach (Renderer r in go.GetComponentsInChildren<Renderer>(true))
+            {
+                if (SousCsr(r.transform, go.transform)) continue;
+                MeshFilter mf = r.GetComponent<MeshFilter>();
+                var smr = r as SkinnedMeshRenderer;
+                if (mf != null) { if (mf.sharedMesh != Vide) { mf.sharedMesh = Vide; n++; } }
+                else if (smr != null) { if (smr.sharedMesh != Vide) { smr.sharedMesh = Vide; n++; } }
+                else if (r.enabled) { r.enabled = false; n++; }
+            }
+            return n;
+        }
+
         // Masque tous les rendus actuels de l'objet ; rend la première matière trouvée (matière fantôme d'un plan)
         internal static int MasquerOrigine(GameObject go, out Material premiere)
         {
@@ -245,6 +298,34 @@ namespace CastleStoryRework.Magique
                 n++;
             }
             return n;
+        }
+
+        // Plan : inscrit les rendus construits sous « racine » dans la liste _renderers du StateRenderer du plan. Le jeu
+        // n'applique la matière fantôme du placement (StateRenderer.UpdateRenderersMaterial, à chaque changement d'état
+        // du plan) qu'aux rendus de cette liste ; elle est sérialisée ([SerializeField]) et remplie dans l'éditeur
+        // (Setup est un [ContextMenu]), donc Instantiate la recopie avec des références vers les enfants du clone.
+        // Sans cela, nos rendus gardaient la première matière du modèle (« BlueprintPrePass », passe de profondeur
+        // invisible seule) : retour en jeu (Magique 0.2.0) « la fabrication de l'autel n'affiche pas le plan avant de le poser ».
+        static System.Reflection.FieldInfo _champRendus;
+        internal static int AjouterAuPlan(GameObject go, Transform racine)
+        {
+            if (go == null || racine == null) return -1;
+            try
+            {
+                if (_champRendus == null)
+                    _champRendus = typeof(Brix.Game.Components.StateRenderer).GetField("_renderers",
+                        System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public);
+                if (_champRendus == null) { Plugin.Log.LogWarning("[Apparence] StateRenderer._renderers introuvable : plan sans fantôme."); return -1; }
+                var sr = go.GetComponentInChildren<Brix.Game.Components.StateRenderer>(true);
+                if (sr == null) { Plugin.Log.LogWarning("[Apparence] « " + go.name + " » : aucun StateRenderer, plan sans fantôme."); return -1; }
+                var liste = _champRendus.GetValue(sr) as List<MeshRenderer>;
+                if (liste == null) { liste = new List<MeshRenderer>(); _champRendus.SetValue(sr, liste); }
+                int n = 0;
+                foreach (MeshRenderer r in racine.GetComponentsInChildren<MeshRenderer>(true))
+                    if (!liste.Contains(r)) { liste.Add(r); n++; }
+                return n;
+            }
+            catch (Exception e) { Plugin.Log.LogError("[Apparence] fantôme du plan « " + go.name + " » : " + e.Message); return -1; }
         }
 
         // ---------------------------------------------------------------- matières
@@ -531,9 +612,9 @@ namespace CastleStoryRework.Magique
         static readonly HashSet<string> _releves = new HashSet<string>();
         // etiquette avec son article contracté : « du portail (objet) », « de la fournaise magique (plan) ».
         // Relecture : seulement si [Diagnostic] JournalDetaille est activé (environ 90 lignes au démarrage).
-        internal static void Releve(string etiquette, GameObject go)
+        internal static void Releve(string etiquette, GameObject go, bool forcer = false)
         {
-            if (go == null || !Plugin.JournalDetaille.Value || !_releves.Add(etiquette)) return;
+            if (go == null || (!forcer && !Plugin.JournalDetaille.Value) || !_releves.Add(etiquette)) return;
             try
             {
                 var sb = new StringBuilder("[Apparence magique] hiérarchie " + etiquette + " (« " + go.name + " ») :");
@@ -543,11 +624,14 @@ namespace CastleStoryRework.Magique
             catch (Exception e) { Plugin.Log.LogWarning("[Apparence magique] relevé " + etiquette + " : " + e.Message); }
         }
 
+        internal static string V(Vector3 v) { return "(" + v.x.ToString("0.##") + ", " + v.y.ToString("0.##") + ", " + v.z.ToString("0.##") + ")"; }
+
         static void Releve(StringBuilder sb, Transform t, string chemin, int prof)
         {
             if (prof > 8) return;
             string c = chemin.Length == 0 ? t.name : chemin + "/" + t.name;
-            sb.Append("\n    ").Append(c).Append(t.gameObject.activeSelf ? "" : " (inactif)").Append(" :");
+            sb.Append("\n    ").Append(c).Append(t.gameObject.activeSelf ? "" : " (inactif)")
+              .Append(" pos ").Append(V(t.localPosition)).Append(" éch ").Append(V(t.localScale)).Append(" :");
             foreach (Component k in t.GetComponents<Component>())
             {
                 if (k == null) { sb.Append(" ?"); continue; }

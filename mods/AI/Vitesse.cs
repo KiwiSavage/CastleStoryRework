@@ -7,6 +7,7 @@ using System;
 using System.Collections;
 using System.Reflection;
 using HarmonyLib;
+using CastleStoryRework.Commun;
 using UnityEngine;
 
 namespace CastleStoryRework.AI
@@ -70,16 +71,29 @@ namespace CastleStoryRework.AI
             }
         }
 
-        // Pour l'étiquette du bouton (Lua) : « x1 », « x2 »…
+        // Pour l'étiquette du bouton (Lua, CsrSpeedLabel) : « Vitesse x2 » / « Speed x2 » selon la langue du jeu
+        // (0.41.2 ; avant, « x2 » seul et « Vitesse » écrit en dur dans GameMenu.lua). Texte gardé tant que le
+        // multiplicateur et la langue ne changent pas : le bouton est redessiné souvent.
+        static string _label;
+        static float _labelMult = -1f;
+        static int _labelLangue = -1;
+
         internal static string Label()
         {
+            float mult = 1f;
             try
             {
                 if (_unpaused != null && Convert.ToInt32(_unpaused.GetValue(null)) == 2)
-                    return "x" + Mathf.Round(Convert.ToSingle(((IDictionary)_map.GetValue(null))[Speed(2)]));
+                    mult = Mathf.Round(Convert.ToSingle(((IDictionary)_map.GetValue(null))[Speed(2)]));
             }
             catch { }
-            return "x1";
+            int langue = Langue.Version;
+            if (_label == null || mult != _labelMult || langue != _labelLangue)
+            {
+                _labelMult = mult; _labelLangue = langue;
+                _label = Langue.T("Vitesse x", "Speed x") + mult;
+            }
+            return _label;
         }
     }
 }

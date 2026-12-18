@@ -33,12 +33,19 @@ namespace CastleStoryRework.AI
         // 0.41.1 : réflexion préparée une fois (avant : Traverse à chaque chemin bloqué) ; appel depuis CheckSnapToFloor
         // repéré par un compteur posé autour de cette méthode (avant : StackTrace à chaque chemin bloqué)
         static Func<Locomotion4, bool> _isClimbing;
-        static Func<Locomotion4, Vector3> _positionNext;
+        // 0.41.2 : PositionNext renvoie une case (XYZ) : le délégué en Vector3 n'était jamais créé, « dy » manquait au journal
+        static Func<Locomotion4, XYZ> _positionNext;
         [ThreadStatic] static int _snapDepth;
         // 0.41.1 : PopOutOfGround (appelé seulement par CheckSnapToFloor) appelle aussi PathBlockedAt : compteur à part pour
         // que le diagnostic nomme le bon appelant (le dégagement, lui, dépend toujours du seul _snapDepth).
         [ThreadStatic] static int _popDepth;
         static float _nextTrace;
+        // 0.41.2 (rapport du 18/12 : 1030 blocages sur 1812 « origine non relevée ») : la pile d'appels est relevée au moins
+        // une fois par endroit (case) ; les blocages suivants au même endroit, quand le relevé est rationné, reprennent
+        // cette origine. Au plus MaxOrigines endroits par période de 2 min (un relevé chacun).
+        static readonly Dictionary<XYZ, string> _origineIci = new Dictionary<XYZ, string>();
+        const int MaxOrigines = 64;
+        static int _attribuees, _ignoresEchelle;
 
         internal static void Init(Harmony h)
         {
@@ -46,7 +53,7 @@ namespace CastleStoryRework.AI
             _iter = AccessTools.Field(typeof(Locomotion4), "PathIterator");
             _isClimbing = Delegue<Func<Locomotion4, bool>>(AccessTools.Method(typeof(Locomotion4), "IsClimbing"));
             PropertyInfo next = AccessTools.Property(typeof(Locomotion4), "PositionNext");
-            _positionNext = next == null ? null : Delegue<Func<Locomotion4, Vector3>>(next.GetGetMethod(true));
+            _positionNext = next == null ? null : Delegue<Func<Locomotion4, XYZ>>(next.GetGetMethod(true));
             MethodInfo snap = AccessTools.Method(typeof(Locomotion4), "CheckSnapToFloor");
             if (snap != null)
                 h.Patch(snap, prefix: new HarmonyMethod(typeof(Arrets).GetMethod("SnapPrefix")),
@@ -112,7 +119,9 @@ namespace CastleStoryRework.AI
             try { if (_isClimbing != null && _isClimbing(l)) s.climbing++; } catch { }
             if (Crowded(l, p)) s.crowd++;
             if (Trajets.NearCut(XYZ.FromVector3(p))) s.diag++;
-            XYZ k = new XYZ(Mathf.FloorToInt(p.x), Mathf.FloorToInt(p.y), Mathf.FloorToInt(p.z));
+            // 0.41.2 : case arrondie comme XYZ.FromVector3 (avant : FloorToInt, les pieds à y = 136,67 tombaient dans la case
+            // 136, sous la case réelle 137 : endroits du rapport décalés d'une case vers le bas et en x/z)
+            XYZ k = XYZ.FromVector3(p);
             int cnt; _spots.TryGetValue(k, out cnt); _spots[k] = cnt + 1;
         }
 
@@ -124,38 +133,56 @@ namespace CastleStoryRework.AI
             if (!diag && !(snap && Plugin.Unstick.Value)) return;
             try
             {
+                // 0.41.2 (rapport du 18/12 : 1812 « chemins bloqués » en 2 min aux deux bouts d'une échelle) : Harmony appelle
+                // ce postfix même quand le plugin Logistique a sauté PathBlockedAt (Bricktron sur l'échelle, qui attend son
+                // tour au bout ou qui va la prendre) : ce ne sont pas des blocages, on les compte à part
+                if (LiensChemin.Pilote(__instance)) { if (diag) _ignoresEchelle++; return; }
                 Labor lab = LaborOf(__instance);
                 if (lab == null || lab.faction == null || lab.faction.isAI) return;
                 if (snap) Unstick(__instance);
                 if (!diag) return;
-                Count(_blocked, __instance, lab, __instance.transform.position, 0f);
+                Vector3 pos = __instance.transform.position;
+                Count(_blocked, __instance, lab, pos, 0f);
+                XYZ ici = XYZ.FromVector3(pos);
                 string caller;
                 if (snap) caller = _popDepth > 0 ? "Locomotion4.CheckSnapToFloor > PopOutOfGround" : "Locomotion4.CheckSnapToFloor";
-                else if (Time.realtimeSinceStartup >= _nextTrace)
+                else
                 {
-                    // pile d'appels relevée au plus 5 fois par seconde (coûteuse sous Mono)
-                    _nextTrace = Time.realtimeSinceStartup + 0.2f;
-                    caller = "?";
-                    var st = new System.Diagnostics.StackTrace(1, false);
-                    for (int i = 0; i < Math.Min(8, st.FrameCount); i++)
+                    string connue;
+                    bool deja = _origineIci.TryGetValue(ici, out connue);
+                    // pile d'appels relevée au plus 5 fois par seconde (coûteuse sous Mono), et une fois au moins par endroit
+                    if (Time.realtimeSinceStartup >= _nextTrace || (!deja && _origineIci.Count < MaxOrigines))
                     {
-                        MethodBase m = st.GetFrame(i).GetMethod();
-                        if (m == null || m.Name.Contains("PathBlockedAt") || m.DeclaringType == typeof(Arrets)) continue;
-                        caller = (m.DeclaringType == null ? "" : m.DeclaringType.Name + ".") + m.Name; break;
+                        _nextTrace = Time.realtimeSinceStartup + 0.2f;
+                        caller = Origine();
+                        if (deja || _origineIci.Count < MaxOrigines) _origineIci[ici] = caller;
                     }
+                    else if (deja) { caller = connue; _attribuees++; }
+                    else caller = "(origine non relevée)";
                 }
-                else caller = "(origine non relevée)";
                 string dy = "";
                 try
                 {
                     if (_positionNext != null)
-                        dy = " dy" + Mathf.RoundToInt(_positionNext(__instance).y - __instance.transform.position.y);
+                        dy = " dy" + (_positionNext(__instance).y - ici.y);
                 }
                 catch { }
                 string key = caller + dy + (Loaded(lab) ? " chargé" : "");
                 int c0; _why.TryGetValue(key, out c0); _why[key] = c0 + 1;
             }
             catch { }
+        }
+
+        static string Origine()
+        {
+            var st = new System.Diagnostics.StackTrace(2, false);
+            for (int i = 0; i < Math.Min(8, st.FrameCount); i++)
+            {
+                MethodBase m = st.GetFrame(i).GetMethod();
+                if (m == null || m.Name.Contains("PathBlockedAt") || m.DeclaringType == typeof(Arrets)) continue;
+                return (m.DeclaringType == null ? "" : m.DeclaringType.Name + ".") + m.Name;
+            }
+            return "?";
         }
 
         // Dégagement : « SnapToFloor » échoue à chaque image (le pas suivant tombe sur une case sans sol praticable,
@@ -233,6 +260,8 @@ namespace CastleStoryRework.AI
                 if (!_tracks.TryGetValue(l, out t)) { t = new Track { pos = l.transform.position, since = now }; _tracks[l] = t; continue; }
                 Vector3 p = l.transform.position;
                 bool following = Following(l);
+                // 0.41.2 : sur une échelle ou en attente de son tour au bout : ni arrêt en marche, ni dégagement
+                if (LiensChemin.Pilote(l)) { t.stalled = false; t.pos = p; t.since = now; continue; }
                 if ((p - t.pos).sqrMagnitude > 0.15f * 0.15f || !following)
                 {
                     if (t.stalled) Count(_stall, l, lab, t.pos, now - t.stallStart);
@@ -288,6 +317,41 @@ namespace CastleStoryRework.AI
             if (premiere != null) Plugin.Log.LogWarning("[Arrêts] relevé partiel (cases « ? ») : " + premiere.GetType().Name + " : " + premiere.Message);
         }
 
+        // 0.41.2, suite (rapport du 18/12 : endroits bloqués près d'une brouette posée ?) : une brouette (composant
+        // « BrouetteObjet » du plugin Logistique, cherché par son nom : l'IA ne référence jamais Logistique) à 1 m ou
+        // moins d'un endroit du rapport ? Recherche faite une fois par rapport (toutes les 2 minutes), pas à chaque image.
+        static Type _typeBrouette;
+        static bool _typeBrouetteCherche;
+        static UnityEngine.Object[] Brouettes()
+        {
+            try
+            {
+                if (!_typeBrouetteCherche)
+                {
+                    _typeBrouetteCherche = true;
+                    _typeBrouette = AccessTools.TypeByName("CastleStoryRework.Logistique.BrouetteObjet");
+                }
+                return _typeBrouette == null ? null : UnityEngine.Object.FindObjectsOfType(_typeBrouette);
+            }
+            catch { return null; }
+        }
+
+        // distance de la brouette la plus proche (à 1 m ou moins) du centre de la case, -1 sinon
+        static float BrouettePres(UnityEngine.Object[] brouettes, XYZ c)
+        {
+            if (brouettes == null) return -1f;
+            Vector3 centre = c.ToVector3();
+            float best = -1f;
+            for (int i = 0; i < brouettes.Length; i++)
+            {
+                Component b = brouettes[i] as Component;
+                if (b == null) continue;
+                float d = Vector3.Distance(b.transform.position, centre);
+                if (d <= 1f && (best < 0f || d < best)) best = d;
+            }
+            return best;
+        }
+
         static string Pct(int a, int n) { return (100 * a / Math.Max(1, n)) + " %"; }
 
         static void Report(float now)
@@ -295,11 +359,18 @@ namespace CastleStoryRework.AI
             if (now < _nextReport) return;
             bool first = _nextReport == 0f;
             _nextReport = now + 120f;
-            if (first || _stall.n + _blocked.n == 0) return;
+            if (first || _stall.n + _blocked.n + _ignoresEchelle == 0) return;
             var top = new List<KeyValuePair<XYZ, int>>(_spots);
             top.Sort((a, b) => b.Value.CompareTo(a.Value));
             var sb = new System.Text.StringBuilder();
-            for (int i = 0; i < Math.Min(3, top.Count); i++) sb.Append(top[i].Key).Append(" x").Append(top[i].Value).Append("  ");
+            UnityEngine.Object[] brouettes = Brouettes();
+            for (int i = 0; i < Math.Min(3, top.Count); i++)
+            {
+                sb.Append(top[i].Key).Append(" x").Append(top[i].Value);
+                float d = BrouettePres(brouettes, top[i].Key);
+                if (d >= 0f) sb.Append(" [brouette à ").Append(d.ToString("F1")).Append(" m]");
+                sb.Append("  ");
+            }
             Plugin.Log.LogInfo("[Arrêts] 2 dernières minutes : arrêts en marche " + Describe(_stall, true) + " | chemins bloqués " +
                                Describe(_blocked, false) + " | endroits : " + sb);
             if (_why.Count > 0)
@@ -308,8 +379,11 @@ namespace CastleStoryRework.AI
                 w.Sort((a, b) => b.Value.CompareTo(a.Value));
                 var sw = new System.Text.StringBuilder();
                 for (int i = 0; i < Math.Min(5, w.Count); i++) sw.Append(w[i].Key).Append(" x").Append(w[i].Value).Append(" ; ");
-                Plugin.Log.LogInfo("[Arrêts] origine des blocages : " + sw);
+                Plugin.Log.LogInfo("[Arrêts] origine des blocages : " + sw + (_attribuees > 0 ? "(dont " + _attribuees + " attribué(s) d'après l'origine relevée au même endroit)" : ""));
             }
+            if (_ignoresEchelle > 0)
+                Plugin.Log.LogInfo("[Arrêts] " + _ignoresEchelle + " « chemin bloqué » ignoré(s) : Bricktron sur une échelle, en attente de son tour ou au départ (le jeu ne le déplace pas à ce moment-là).");
+            _attribuees = 0; _ignoresEchelle = 0; _origineIci.Clear();
             if (top.Count > 0 && top[0].Value >= 5) DumpSpot(top[0].Key);
             if (_unstuck > 0) Plugin.Log.LogInfo("[Arrêts] " + _unstuck + " Bricktron(s) dégagé(s) (replacés sur la case libre la plus proche).");
             _unstuck = 0;

@@ -19,7 +19,9 @@ Lis `CLAUDE.md` à la racine pour le contexte technique. Tu écris en français.
 3. **Point d'étape** : après un verdict du `game-tester` ou un retour de l'utilisateur, mets la feuille de route à jour et
    propose la suite.
 4. **Sortie** : avant chaque publication, tu déroules la checklist de `docs/PUBLICATION.md` et tu dis ce qui manque
-   (test en jeu, changelog des joueurs, version, chaîne BepInExPack, accord de l'utilisateur pour la mise en ligne).
+   (test en jeu, changelog des joueurs, version, chaîne BepInExPack, accord de l'utilisateur pour la mise en ligne),
+   dont le **profil Nexus** : si `docs/nexus-profil.md` diffère du profil en ligne, sa mise à jour fait partie de la
+   publication (même accord de l'utilisateur, pas de demande séparée) et l'agent principal la fait dans la foulée.
 5. **Fusion** : quand le `game-tester` a rendu un verdict favorable et que l'utilisateur valide la version en jeu,
    prépare la pull request `development → main` : titre `IA 0.41.1 / Magique 0.1.1`, corps = entrées des CHANGELOG de
    publication des mods concernés, et ce qui a été testé. L'agent principal l'ouvre et ne la fusionne qu'avec l'accord de

@@ -3,6 +3,17 @@
 Player-facing summary. Full technical log: `docs/CHANGELOG.md` in the GitHub repository.
 Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans le dépôt GitHub.
 
+## 0.9.2
+### Changed / Modifié
+- Shared code update (game language detection used by the other Castle Story Rework plugins).
+  Mise à jour du code commun (détection de la langue du jeu utilisée par les autres plugins Castle Story Rework).
+### Fixed / Corrigé
+- The free-memory margin now grows in small steps, at least 5 s after a save: the garbage collection it can cause no longer lands right on top of the save.
+  La marge de mémoire libre grandit maintenant par petits pas, au moins 5 s après une sauvegarde : le passage du ramasse-miettes qu'elle peut provoquer ne tombe plus juste sur la sauvegarde.
+- The free-memory margin is filled in short slices starting 10 s after loading, instead of long pauses right at start.
+  La marge de mémoire libre se remplit par tranches courtes à partir de 10 s après le chargement, au lieu de longues
+  pauses dès le début.
+
 ## 0.9.1
 ### Fixed / Corrigé
 - The Lua memory reserve is also watched for array allocations, and a failure is now logged instead of silently

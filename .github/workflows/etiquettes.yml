@@ -1,4 +1,4 @@
-# Pose les étiquettes « mod: IA / Logistique / Magique / Perf / Diag / Météo » d'après la réponse « Mod » des modèles de ticket
+# Pose les étiquettes « mod: IA / Logistique / Magique / Perf / Diag / Météo / Agriculture / Ennemis / Rival / Garderobe » d'après la réponse « Mod » des modèles de ticket
 # (un formulaire de ticket ne peut pas le faire seul).
 name: Étiquettes des tickets
 
@@ -28,6 +28,10 @@ jobs:
           grep -q 'CastleStoryRework\.Perf' <<<"$MOD" && AJOUTS+=(--add-label "mod: Perf")
           grep -q 'CastleStoryRework\.Diag' <<<"$MOD" && AJOUTS+=(--add-label "mod: Diag")
           grep -q 'CastleStoryRework\.Meteo' <<<"$MOD" && AJOUTS+=(--add-label "mod: Météo")
+          grep -q 'CastleStoryRework\.Agriculture' <<<"$MOD" && AJOUTS+=(--add-label "mod: Agriculture")
+          grep -q 'CastleStoryRework\.Ennemis' <<<"$MOD" && AJOUTS+=(--add-label "mod: Ennemis")
+          grep -q 'CastleStoryRework\.Rival' <<<"$MOD" && AJOUTS+=(--add-label "mod: Rival")
+          grep -q 'CastleStoryRework\.Garderobe' <<<"$MOD" && AJOUTS+=(--add-label "mod: Garderobe")
           if [ ${#AJOUTS[@]} -gt 0 ]; then
             gh issue edit "$NUMERO" --repo "$GITHUB_REPOSITORY" "${AJOUTS[@]}"
           fi

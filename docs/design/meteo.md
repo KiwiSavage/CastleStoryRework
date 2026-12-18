@@ -206,6 +206,13 @@ tout varie en proportion de l'intensité courante.
 - Un phénomène désactivé dans F1 a un poids nul. Si tous les poids sont nuls, il fait toujours clair.
 - `SelonBiome = false` : poids identiques partout (pluie 35, orage 15, neige 20, brouillard 30), pour avoir de la neige
   sur les cartes vertes.
+- **Carte froide** (demande du 18/12, réglage `PluieDevientNeigeSurNeige`, vrai par défaut, hôte) : biome hiver, ou sol
+  enneigé vu dans le niveau (sonde de l'hôte au point visé, une fois par seconde à moins de 60 blocs, indépendante des
+  réglages d'affichage), même si le biome se dit vert ; sans effet si la neige est désactivée. Poids de
+  l'hiver ; au tirage, la pluie devient de la neige et l'orage une neige forte (même intensité, pas d'éclairs sur la
+  neige). Une pluie en cours au moment de la détection ne bascule pas : elle descend normalement (pas d'enchaînement
+  vers l'orage) et l'épisode suivant est tiré froid. Forçages (F1, touche) et orages demandés par un autre mod non
+  convertis. Une ligne `[Météo] carte froide : pluie → neige (raison : biome | sol enneigé)` par niveau.
 - **Nuit permanente** (« Lights out », `pauseTimeOfDay` + soleil sous l'horizon) : la météo reste possible, mais
   l'assombrissement est **plafonné à -15 %** pour garder le jeu jouable dans le noir. Les éclairs restent visibles.
 
@@ -271,6 +278,37 @@ tout varie en proportion de l'intensité courante.
 Petit bandeau en haut de l'écran pendant 5 s, dans le style du bandeau des Bricktrons bloqués (`mods/AI/Bloques.cs`).
 Il s'affiche au **début de la montée** et à la **fin de la descente**. Un seul à la fois. Désactivable (`Annonces`).
 
+### 7 bis. Icône de météo (demande du 18/12)
+Demande de l'utilisateur : « quand la météo altère le comportement des Bricktrons, il faudrait avoir une icône en haut à
+droite de l'écran pour qu'au survol on puisse avoir la description du temps de la météo » (`MeteoIcone.cs`).
+- **Quand** : tant qu'un effet de jeu est actif, c'est-à-dire un ralentissement (`MeteoEffets.Facteur < 1`, calculé chez
+  un invité à partir du ralentissement reçu de l'hôte) ou des lanternes allumées sous l'orage. Brume et brouillard sont
+  purement visuels et n'affichent pas d'icône. Apparition et disparition en fondu de 0,6 s.
+- **Image** : 36 px dessinés par le code (aucun fichier), fond sombre arrondi au bord jaune du bandeau ; nuage et
+  gouttes (pluie), nuage sombre et éclair (orage), flocon (neige), bancs horizontaux (brouillard).
+- **Position** : à 12 px du bord droit et 76 px du haut, sous le bouton d'accueil (65 × 64) du menu du coin supérieur
+  droit du jeu (`GS_TopMenu.lua`, `GS_TopCorner`, placé par un prefab : position exacte à confirmer en jeu) ;
+  `IconeDecalageX` / `IconeDecalageY` dans F1 (section Interface).
+- **Info-bulle au survol**, dans la langue du jeu : phénomène et intensité (faible < 0,4, modérée < 0,75, forte),
+  « Les Bricktrons avancent X % moins vite. », « Les lanternes alliées s'allument comme la nuit. », puis « Fin dans
+  environ N min. » (fin du plateau + descente). Chez un invité, la durée n'apparaît que pendant le plateau et la descente
+  (l'hôte diffuse la fin du plateau, pas sa durée pendant la montée) ; météo forcée sur l'hôte : « pas de fin prévue ».
+  Rien que des dessins (`GUI.DrawTexture`, `GUI.Box`) : aucun bouton, les clics passent au jeu.
+- **Performance** : état relu 4 fois par seconde, texte refait seulement quand le phénomène, la classe d'intensité, le
+  pourcentage, les lanternes, la minute restante ou la langue changent ; textures créées une fois.
+- `IconeMeteo` (vrai ; jeu d'origine : aucune), réglage local.
+
+Critères d'acceptation (icône) :
+- I1. Sous la neige ou l'orage (ralentissement > 0), l'icône apparaît en fondu en haut à droite sans recouvrir le menu
+  du jeu ; elle disparaît en fondu à la fin de l'épisode. Pluie avec `RalentissementPluie = 0` : pas d'icône.
+- I2. Au survol : « Neige (forte) / Les Bricktrons avancent 15 % moins vite. / Fin dans environ N min. » (en anglais si
+  le jeu est en anglais) ; sous l'orage fort, la ligne des lanternes s'ajoute.
+- I3. Un clic sur la zone de l'icône agit sur le jeu comme si elle n'était pas là.
+- I4. Ctrl+F7 (météo forcée) : « pas de fin prévue » ; invité : même icône et même pourcentage que l'hôte, durée absente
+  pendant la montée.
+- I5. `IconeMeteo` coupé : rien ; `IconeDecalageX = -100` : l'icône se décale de 100 px vers la gauche.
+- I6. Aucune pointe de mémoire ni ligne d'erreur « [Météo] … icône » dans le journal.
+
 ### 8. Cas limites
 - **Vitesse x4** : transitions et éclairs suivent le temps de jeu. Au plus 3 éclairs par seconde réelle (les suivants
   sont sautés) pour ne pas clignoter.
@@ -297,6 +335,7 @@ Clés et sections sans accents, comme les autres plugins (`Deplacements`, `Porta
 | `Meteo` | `DelaiInitialMinutes` | `5` | sans objet | 0 à 30 | H |
 | `Meteo` | `TransitionSecondes` | `60` | sans objet | 10 à 180 | H |
 | `Meteo` | `SelonBiome` | `true` | sans objet | bool | H |
+| `Meteo` | `PluieDevientNeigeSurNeige` | `true` | sans objet (pas de météo) | bool | H |
 | `Phenomenes` | `Pluie` / `Orage` / `Neige` / `Brouillard` | `true` | `false` | bool | H |
 | `Phenomenes` | `IntensiteMax` | `1.0` | sans objet | 0.2 à 1 | H |
 | `EffetsDeJeu` | `RalentissementNeige` | `15` | `0` | 0 à 50 (%) | H |
@@ -425,6 +464,12 @@ avant les deux-points.
     0,3 ms par image ajoutée).
 19. Aucune ligne `Exception` liée à `[Météo]`, et aucun conflit avec les plugins IA, Logistique ou Magique (lueurs
     bleues, portail et brouette inchangés sous la pluie).
+19 bis. Carte froide (18/12) : sur une carte d'hiver, ou sur une carte enneigée en biome vert après que la caméra s'est
+    approchée d'un sol enneigé, une ligne `[Météo] carte froide : pluie → neige (raison : biome | sol enneigé)` ; en
+    `Auto`, plus aucun épisode de pluie ni d'orage ne commence (les lignes `épisode : Neige (pluie convertie…)` ou
+    `Neige forte (orage converti…)` remplacent la pluie et l'orage), jamais d'éclair sur la neige. Une pluie déjà en
+    cours se termine normalement, sans basculer d'un coup. `ForcerMeteo = Pluie` ou Ctrl+F7 donnent toujours la pluie.
+    `PluieDevientNeigeSurNeige = false` : comportement précédent.
 
 ## Idées pour plus tard (hors V1)
 - **Brouillard qui réduit la vue** : portée de vigilance (`Labor.GetClosestEnemies(vigilanceRadius)`, `types/Labor.cs:792`)

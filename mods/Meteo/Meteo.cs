@@ -23,8 +23,12 @@ namespace CastleStoryRework.Meteo
         internal static bool EnJeu;               // niveau prêt et mode compatible
         internal static bool Nuit, NuitPermanente;
         internal static float Heure = 12f;
+        internal static bool JourneeFigee;        // cycle jour/nuit arrêté (réglage de la partie)
 
         static float _plateauDuree;
+        internal static float PlateauDuree { get { return _plateauDuree; } }   // durée du plateau à venir (icône)
+        internal static bool Forcee { get { return _force; } }                  // forçage F1 ou touche en cours (icône)
+
         static bool _force;                       // forçage F1 ou touche en cours
         static Phenomene _forceVal;
         static bool _attente;                     // phénomène forcé à lancer après la descente
@@ -37,17 +41,37 @@ namespace CastleStoryRework.Meteo
         static string _mode = "";
         static bool _modeInterdit;
         static readonly System.Random _rnd = new System.Random();
-        static int _erreurs;
+        static int _erreurs;              // depuis le chargement du plugin : les 5 premières sont écrites en entier
+        static int _erreursNonDites;      // depuis le dernier bilan d'erreurs (fin d'épisode, arrêt, changement de scène)
         static float _prochainEtat;
+        static bool _demandeOrage;                // orage demandé par un autre mod, lancé après la descente en cours
+        static float _demandeSecondes;
 
         static readonly Phenomene[] _ordreTouche = { Phenomene.Clair, Phenomene.Pluie, Phenomene.Orage, Phenomene.Neige, Phenomene.Brouillard };
 
         internal static void Erreur(string ou, Exception e)
         {
-            if (_erreurs++ < 5) Plugin.Log.LogWarning("[Météo] erreur (" + ou + ") : " + e);
+            _erreurs++;
+            _erreursNonDites++;
+            if (_erreurs <= 5) Plugin.Log.LogWarning("[Météo] erreur (" + ou + ") : " + e);
+            if (_erreurs == 5)
+                Plugin.Log.LogWarning("[Météo] erreurs : limite de 5 atteinte, les suivantes ne sont plus détaillées " +
+                    "(leur nombre est écrit à la fin de l'épisode, à l'arrêt et au changement de scène).");
+        }
+
+        /// <summary>Nombre d'erreurs survenues depuis le dernier bilan, s'il y en a (rien sinon).</summary>
+        static void BilanErreurs(string quand)
+        {
+            if (_erreursNonDites == 0) return;
+            Plugin.Log.LogWarning(string.Format("[Météo] erreurs : {0} depuis le dernier bilan ({1} en tout), {2}.",
+                _erreursNonDites, _erreurs, quand));
+            _erreursNonDites = 0;
         }
 
         internal static bool EstInvite { get { return MeteoNet.EstInvite; } }
+        internal static BiomeType Biome { get { return _biome; } }
+        // Réglage général et mode de jeu : la brume basse suit les mêmes interdits que la météo.
+        internal static bool MeteoPermise { get { return Plugin.MeteoActive.Value && ModeActif(); } }
 
         // ------------------------------------------------------------------ boucle
         internal static void Tick()
@@ -68,9 +92,15 @@ namespace CastleStoryRework.Meteo
             if (EstInvite) AvancerInvite(dt);
             else AvancerHote(Time.time, dt);
 
+            MeteoSocle.Tick();
+            MeteoRafales.Tick();
+            MeteoCiel.Tick();
+            MeteoBrume.Tick();
             MeteoEffets.Tick();
             MeteoRendu.Tick();
             MeteoSon.Tick();
+            MeteoDiagnostic.Tick();
+
         }
 
         // Niveau prêt = signal LevelReady reçu (vidé à chaque scène) et cycle jour/nuit présent.
@@ -103,6 +133,7 @@ namespace CastleStoryRework.Meteo
                 bool nuit = j.SunOrbit != null && j.SunOrbit.BiasedElevation < 0.5f;
                 Nuit = nuit;
                 NuitPermanente = nuit && j.IsPaused;
+                JourneeFigee = j.IsPaused;
                 if (Journee.PausedByWorldEditor && EnJeu) Arreter("éditeur de cartes");
             }
             catch (Exception e) { Erreur("Journee", e); }
@@ -142,9 +173,16 @@ namespace CastleStoryRework.Meteo
                 _biome, NomMode(), Plugin.MeteoActive.Value && ModeActif() ? "active" : "inactive", delai,
                 Plugin.EtatVitesse, Plugin.EtatLanternes));
             MeteoRendu.DiagnosticNiveau();
+            MeteoSocle.Demarrer();
+            MeteoDiagnostic.Demarrer();
             MeteoNet.Demarrer();
+            MeteoBrume.Demarrer();
+            MeteoCiel.Demarrer();
+            MeteoRafales.Demarrer();
             if (Plugin.ForcerMeteo.Value != ForcageMeteo.Auto && !EstInvite) ForcageChange();
         }
+
+        internal static string NomModeJeu { get { return NomMode(); } }
 
         static string NomMode()
         {
@@ -158,11 +196,18 @@ namespace CastleStoryRework.Meteo
             EnJeu = false;
             _journee = null;   // le prochain sondage redémarre la météo (sortie de l'éditeur, nouveau niveau)
             Reinitialiser();
+            MeteoRafales.Arreter();
+            MeteoCiel.Arreter();
+            MeteoSocle.Arreter();
             MeteoRendu.Restaurer();
+            MeteoBrume.Arreter();
+            MeteoTraces.Lacher();
             MeteoSon.Couper();
             MeteoEffets.Arreter();
             MeteoBandeau.Effacer();
-            if (etait) Plugin.Log.LogInfo("[Météo] arrêt (" + raison + ") : lumière, brouillard et vitesses rendus au jeu.");
+            MeteoIcone.Arreter();
+            if (etait) Plugin.Log.LogInfo("[Météo] arrêt (" + raison + ") : lumière, brouillard, nuages, fumées et vitesses rendus au jeu.");
+            BilanErreurs("à l'arrêt");
         }
 
         // Changement de scène : la lumière et le brouillard de l'ancienne scène n'existent plus. On lâche les pilotes
@@ -174,19 +219,26 @@ namespace CastleStoryRework.Meteo
             _journee = null;
             _refusEditeur = false;
             Reinitialiser();
+            MeteoRafales.Lacher();
+            MeteoCiel.Lacher();
+            MeteoSocle.Arreter();
             MeteoRendu.Lacher();
             MeteoSon.Couper();
             MeteoEffets.Arreter();
             MeteoBandeau.Effacer();
+            MeteoIcone.Arreter();
             if (etait || Plugin.JournalDetaille.Value)
                 Plugin.Log.LogInfo("[Météo] changement de scène (« " + scene + " ») : météo lâchée sans rien écrire.");
+            BilanErreurs("au changement de scène");
         }
 
         static void Reinitialiser()
         {
+            _froideDite = null;
             Actuel = Phenomene.Clair; PhaseActuelle = Phase.Clair;
             Intensite = 0f; Cible = 0f; Vitesse = 0f;
             _force = false; _attente = false; _arretRapide = false;
+            _demandeOrage = false;
         }
 
         static bool ModeActif()
@@ -202,6 +254,15 @@ namespace CastleStoryRework.Meteo
         static void AvancerHote(float now, float dt)
         {
             bool actif = Plugin.MeteoActive.Value && ModeActif();
+            if (actif && _froideDite == null)
+            {
+                string r = RaisonFroide();   // chaînes constantes : aucune allocation
+                if (r != null && Autorise(Phenomene.Neige))
+                {
+                    _froideDite = r;
+                    Plugin.Log.LogInfo("[Météo] carte froide : pluie → neige (raison : " + r + ").");
+                }
+            }
             if (!actif)
             {
                 if (PhaseActuelle != Phase.Clair && !_arretRapide)
@@ -252,9 +313,34 @@ namespace CastleStoryRework.Meteo
             }
             float cible = Mathf.Lerp(0.6f, 1f, (float)_rnd.NextDouble()) * Plugin.IntensiteMax.Value;
             float plateau = Mathf.Lerp(0.5f, 1.5f, (float)_rnd.NextDouble()) * Plugin.DureeMoyenneMinutes.Value * 60f;
+            Phenomene tire = p;
+            p = Refroidir(p);
             DebutEpisode(p, cible, Plugin.TransitionSecondes.Value, plateau);
-            Plugin.Log.LogInfo(string.Format("[Météo] épisode : {0}, intensité {1:0.00}, plateau {2:0} s (heure du jeu {3:0.0}).",
-                p, cible, plateau, Heure));
+            Plugin.Log.LogInfo(string.Format("[Météo] épisode : {0}{4}, intensité {1:0.00}, plateau {2:0} s (heure du jeu {3:0.0}).",
+                p, cible, plateau, Heure, tire != p ? (tire == Phenomene.Orage ? " forte (orage converti, carte froide)" : " (pluie convertie, carte froide)") : ""));
+        }
+
+        // ------------------------------------------------------------------ carte froide
+        // Précipitations « froides » si le biome est l'hiver, ou si la sonde des traces de pas (MeteoTraces) a vu un sol
+        // enneigé dans ce niveau. Décidé chez l'hôte, au tirage seulement : le phénomène choisi est diffusé comme le reste.
+        static string _froideDite;   // raison déjà écrite dans le journal pour ce niveau (null = pas encore)
+
+        static string RaisonFroide()
+        {
+            if (!Plugin.PluieDevientNeigeSurNeige.Value) return null;
+            if (_biome == BiomeType.Winter) return "biome";
+            if (MeteoTraces.SolEnneigeVu) return "sol enneigé";
+            return null;
+        }
+
+        // carte froide effective : seulement si la neige est autorisée (sinon pluie et orage restent possibles)
+        static bool CarteFroide { get { return RaisonFroide() != null && Autorise(Phenomene.Neige); } }
+
+        /// <summary>Pluie → neige, orage → neige (même intensité) sur carte froide, si la neige est autorisée.</summary>
+        static Phenomene Refroidir(Phenomene p)
+        {
+            if ((p == Phenomene.Pluie || p == Phenomene.Orage) && CarteFroide) return Phenomene.Neige;
+            return p;
         }
 
         static float IntervalleClair()
@@ -267,7 +353,7 @@ namespace CastleStoryRework.Meteo
             float w;
             if (!Plugin.SelonBiome.Value)
                 w = p == Phenomene.Pluie ? 35 : p == Phenomene.Orage ? 15 : p == Phenomene.Neige ? 20 : 30;
-            else if (_biome == BiomeType.Winter)
+            else if (_biome == BiomeType.Winter || CarteFroide)   // sol enneigé vu : chances de l'hiver, même en biome vert
                 w = p == Phenomene.Pluie ? 5 : p == Phenomene.Orage ? 0 : p == Phenomene.Neige ? 65 : 30;
             else if (_biome == BiomeType.Desert)
                 w = p == Phenomene.Pluie ? 15 : p == Phenomene.Orage ? 25 : 0;
@@ -321,8 +407,9 @@ namespace CastleStoryRework.Meteo
 
         static void FinPlateau(float now)
         {
-            // pluie et orage peuvent se suivre sans ciel clair
-            if (Actuel == Phenomene.Pluie && Autorise(Phenomene.Orage))
+            // pluie et orage peuvent se suivre sans ciel clair (pas sur carte froide : la pluie en cours descend, et
+            // l'épisode suivant sera tiré en neige)
+            if (Actuel == Phenomene.Pluie && Autorise(Phenomene.Orage) && !CarteFroide)
             {
                 float wP = Poids(Phenomene.Pluie), wO = Poids(Phenomene.Orage);
                 if (wO > 0f && _rnd.NextDouble() < 0.5 * wO / (wO + wP))
@@ -348,6 +435,13 @@ namespace CastleStoryRework.Meteo
             Phenomene ancien = Actuel;
             Intensite = 0f;
             Actuel = Phenomene.Clair;
+            if (_demandeOrage && !_force && !_attente && !_arretRapide)
+            {
+                _demandeOrage = false;
+                LancerOrageDemande(_demandeSecondes, "après la descente");
+                return;
+            }
+            _demandeOrage = false;
             if (_attente)
             {
                 _attente = false;
@@ -361,6 +455,7 @@ namespace CastleStoryRework.Meteo
             else Plugin.Log.LogInfo(string.Format("[Météo] phase : descente → Clair (prochain épisode dans {0:0} s).", FinPhase - now));
             if (_arretRapide) FinPhase = now + IntervalleClair();
             if (ancien != Phenomene.Clair) MeteoBandeau.Fin();
+            BilanErreurs("à la fin de l'épisode");
             MeteoNet.Envoyer();
         }
 
@@ -468,6 +563,72 @@ namespace CastleStoryRework.Meteo
             _attente = true; _attenteVal = p;
             Vitesse = Mathf.Max(0.01f, Intensite) / 5f;
             ChangerPhase(Phase.Descente, null);
+        }
+
+        // ------------------------------------------------------------------ demande d'orage (EtatPublic)
+        // Hôte ou solo seulement. L'orage arrive par la transition normale et dure au moins la durée demandée (2 à 15 min) ;
+        // une demande pendant un orage le prolonge ; pendant la neige ou le brouillard, descente de 5 s puis orage.
+        static string _dernierRefus;             // raison du dernier refus journalisé (chaînes littérales : comparaison par référence)
+        static float _prochainJournalRefus;
+
+        internal static bool DemanderOrage(float minutes)
+        {
+            float m = Mathf.Clamp(float.IsNaN(minutes) ? 2f : minutes, 2f, 15f);
+            string refus = null;
+            if (!EnJeu) refus = "pas de partie en cours ou mode sans météo";
+            else if (EstInvite) refus = "invité : seul l'hôte décide de la météo";
+            else if (!Plugin.MeteoActive.Value) refus = "météo désactivée";
+            else if (!ModeActif()) refus = "météo coupée dans ce mode de jeu";
+            else if (!Plugin.Orage.Value) refus = "orage désactivé";
+            else if (!Plugin.AccepterDemandesOrage.Value) refus = "réglage AccepterDemandesOrage désactivé";
+            else if (_force || _attente) refus = "météo forcée (F1 ou touche)";
+            if (refus != null)
+            {
+                // journal seulement quand la raison change, ou au plus une fois par minute (un mod peut redemander souvent)
+                float t = Time.realtimeSinceStartup;
+                if (!ReferenceEquals(refus, _dernierRefus) || t >= _prochainJournalRefus)
+                {
+                    _dernierRefus = refus; _prochainJournalRefus = t + 60f;
+                    Plugin.Log.LogInfo(string.Format("[Météo] orage demandé par un autre mod : {0:0.#} min, refusé ({1}).", m, refus));
+                }
+                return false;
+            }
+            _dernierRefus = null;
+
+            float now = Time.time, duree = m * 60f;
+            string comment;
+            if (Actuel == Phenomene.Orage && (PhaseActuelle == Phase.Montee || PhaseActuelle == Phase.Plateau))
+            {
+                if (PhaseActuelle == Phase.Montee) _plateauDuree = Mathf.Max(_plateauDuree, duree);
+                else FinPhase = Mathf.Max(FinPhase, now + duree);
+                comment = "orage en cours prolongé";
+            }
+            else if (PhaseActuelle == Phase.Clair || Actuel == Phenomene.Pluie || Actuel == Phenomene.Orage)
+            {
+                LancerOrageDemande(duree, PhaseActuelle == Phase.Clair ? "ciel clair" : "après la pluie");
+                comment = "orage lancé";
+            }
+            else
+            {
+                _demandeOrage = true; _demandeSecondes = duree;
+                if (PhaseActuelle != Phase.Descente)
+                {
+                    Vitesse = Mathf.Max(0.01f, Intensite) / 5f;
+                    ChangerPhase(Phase.Descente, "orage demandé par un autre mod");
+                }
+                comment = "orage après la descente de " + Actuel;
+            }
+            Plugin.Log.LogInfo(string.Format("[Météo] orage demandé par un autre mod : {0:0.#} min, accepté ({1}).", m, comment));
+            return true;
+        }
+
+        static void LancerOrageDemande(float duree, string contexte)
+        {
+            float cible = Mathf.Lerp(0.7f, 1f, (float)_rnd.NextDouble()) * Plugin.IntensiteMax.Value;
+            float transition = PhaseActuelle == Phase.Clair || Intensite <= 0f ? Plugin.TransitionSecondes.Value : Plugin.TransitionSecondes.Value * 0.5f;
+            Plugin.Log.LogInfo(string.Format("[Météo] épisode : Orage (demandé par un autre mod, {0}), intensité {1:0.00}, plateau {2:0} s (heure du jeu {3:0.0}).",
+                contexte, cible, duree, Heure));
+            DebutEpisode(Phenomene.Orage, cible, transition, duree);
         }
 
         // ------------------------------------------------------------------ invité

@@ -1,7 +1,9 @@
 // Multijoueur : l'hôte décide de la météo et l'envoie aux invités (message UNet n° 9432, à côté du 9431 des brouettes).
 // Poignée de main : un invité qui a Météo s'annonce à l'hôte (message n° 9436) ; l'hôte n'envoie l'état qu'aux
 // connexions annoncées (conn.Send), jamais à un invité sans le plugin (qui journaliserait « Unknown message ID »).
-// Envoi à chaque changement de phase, toutes les 30 s, et tout de suite à un invité qui s'annonce.
+// Envoi à chaque changement de phase (météo ou brume basse), toutes les 30 s, et tout de suite à un invité qui s'annonce.
+// Les champs de la brume basse sont à la fin du message : lecture tolérante dans les deux sens (voir Deserialize).
+// Bloc « suite » (fiche meteo-suite.md, 6) après la brume : humidité, cible et force du vent (13 octets), même règle.
 // L'annonce part seule dans son paquet (FlushChannels avant et après) : chez un hôte sans Météo, l'identifiant inconnu
 // fait jeter le reste du paquet par NetworkConnection.HandleReader, il ne doit donc rien emporter d'autre.
 // Un invité dont l'hôte n'a pas le plugin n'a aucune météo ; un invité sans le plugin ne voit rien.
@@ -17,17 +19,40 @@ namespace CastleStoryRework.Meteo
         public byte phenomene, phase;
         public float intensite, cible, vitesse, restant, ralenti;
         public int graine;
+        public byte versionBrume = 1;            // 0 : message d'un hôte sans brume basse
+        public float brume, brumeCible, brumeVitesse;
+        public short ventDegres;
+        public byte versionSuite = 1;            // 0 : message d'un hôte sans le bloc « suite » (Météo d'avant le lot A)
+        public float humidite, humiditeCible, ventForce;   // ventForce -1 : réglage Vent coupé chez l'hôte
 
         public override void Serialize(NetworkWriter w)
         {
             w.Write(phenomene); w.Write(phase); w.Write(intensite); w.Write(cible);
             w.Write(vitesse); w.Write(restant); w.Write(ralenti); w.Write(graine);
+            // brume basse (fiche meteo-brume.md) : champs ajoutés à la fin, lus seulement s'ils sont présents
+            w.Write(versionBrume); w.Write(brume); w.Write(brumeCible); w.Write(brumeVitesse); w.Write(ventDegres);
+            // suite (humidité et vent) : après la brume, lue seulement si elle est présente
+            w.Write(versionSuite); w.Write(humidite); w.Write(humiditeCible); w.Write(ventForce);
         }
 
         public override void Deserialize(NetworkReader r)
         {
             phenomene = r.ReadByte(); phase = r.ReadByte(); intensite = r.ReadSingle(); cible = r.ReadSingle();
             vitesse = r.ReadSingle(); restant = r.ReadSingle(); ralenti = r.ReadSingle(); graine = r.ReadInt32();
+            // Lecture tolérante : un hôte plus ancien n'envoie pas la brume. UNet donne à chaque message un lecteur borné
+            // à sa taille (NetworkConnection.HandleReader : ReadBytes puis new NetworkReader(byte[])), donc un invité plus
+            // ancien ignore ces octets de fin sans erreur.
+            if ((int)r.Position + 15 <= r.Length)
+            {
+                versionBrume = r.ReadByte(); brume = r.ReadSingle(); brumeCible = r.ReadSingle(); brumeVitesse = r.ReadSingle();
+                ventDegres = r.ReadInt16();
+            }
+            else { versionBrume = 0; brume = brumeCible = brumeVitesse = 0f; ventDegres = 0; }
+            if (versionBrume > 0 && (int)r.Position + 13 <= r.Length)
+            {
+                versionSuite = r.ReadByte(); humidite = r.ReadSingle(); humiditeCible = r.ReadSingle(); ventForce = r.ReadSingle();
+            }
+            else { versionSuite = 0; humidite = humiditeCible = ventForce = 0f; }
         }
     }
 
@@ -212,6 +237,9 @@ namespace CastleStoryRework.Meteo
                 _msg.restant = Mathf.Clamp(Meteo.FinPhase - Time.time, 0f, 86400f);
                 _msg.ralenti = MeteoEffets.RalentissementActuel();
                 _msg.graine = Meteo.GraineEclairs;
+                _msg.versionBrume = 1;
+                MeteoBrume.RemplirMessage(_msg);
+                MeteoSocle.RemplirMessage(_msg);
                 for (int n = 0; n < _annoncees.Count; n++)
                 {
                     NetworkConnection c = _annoncees[n];
@@ -234,6 +262,10 @@ namespace CastleStoryRework.Meteo
                 MeteoEffets.RalentiHote = msg.ralenti;
                 Meteo.RecevoirEtat((Phenomene)msg.phenomene, (Phase)msg.phase, msg.intensite, msg.cible, msg.vitesse, msg.restant, msg.graine);
                 EtatRecu = true;
+                MeteoBrume.RecevoirEtat(msg.versionBrume > 0, msg.brume, msg.brumeCible, msg.brumeVitesse, msg.ventDegres);
+                MeteoSocle.RecevoirEtat(msg.versionSuite > 0, msg.humidite, msg.humiditeCible, msg.ventForce, msg.ventDegres,
+                    msg.versionBrume > 0);
+
                 if (premier || Plugin.JournalDetaille.Value)
                     Plugin.Log.LogInfo(string.Format("[Météo] réseau : météo reçue de l'hôte ({0}, {1}, intensité {2:0.00})",
                         (Phenomene)msg.phenomene, Meteo.Nom((Phase)msg.phase), msg.intensite));

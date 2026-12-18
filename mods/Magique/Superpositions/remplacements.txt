@@ -7,6 +7,7 @@
 # Ordre d'application : IA, puis Logistique, puis Magique ; chaque plugin tout ou rien par fichier.
 @FICHIER Info/Lua/LUI/Menus/GameMenu.lua
 @BLOC 1
+@DEJA --tunnel.options.KeepBlueCrystal [CastleStoryRework]
 <_m.mh.tunnelKeepBrimstone = h
 >_m.mh.tunnelKeepBrimstone = h
 >end
@@ -32,6 +33,7 @@
 >_m.mh.tunnelKeepBlueCrystal = h
 @FIN
 @BLOC 2
+@DEJA --quarry.options.KeepBlueCrystal [CastleStoryRework]
 <end
 <
 <-----
@@ -74,6 +76,13 @@
 >h.OnAction = ||h.Visible() and Data.Operable:AddToQueue(GetRecipeAtSlotIndex(i))
 >h.hasHotkey = i <= 5 -- [CastleStoryRework] 6e recette (kit de mage) sans raccourci clavier
 @FIN
+# Bloc 5 (0.2.0) : libellé traduit selon la langue du jeu, aussi sur les copies déjà patchées.
+@BLOC 5
+@TOUS
+@DEJA ##gamemenu_csr_keepbluecrystal"
+<h.Label = ||"Garder le cristal bleu"
+>h.Label = ||GetLocalized("##gamemenu_csr_keepbluecrystal") -- [CastleStoryRework]
+@FIN
 @FICHIER Info/Lua/LUI/Menus/Game/SidebarFloatingMenu.lua
 @BLOC 1
 @TOUS
@@ -91,6 +100,7 @@
 @FIN
 @FICHIER Info/Lua/LUI/Meta/Meta_Operable.lua
 @BLOC 1
+@DEJA _t:Add("CsrMagicFurnace"
 <
 <return _t
 >
@@ -109,6 +119,13 @@
 @DEJA CsrRecipeKitMage
 <	Recipes = { Recipe.ArtificerKit, Recipe.SentinelWard, Recipe.HealingWard, Recipe.CaptureWard, Recipe.PylonWard },
 >	Recipes = { Recipe.ArtificerKit, Recipe.SentinelWard, Recipe.HealingWard, Recipe.CaptureWard, Recipe.PylonWard, CsrRecipeKitMage }, -- [CastleStoryRework] kit de mage batisseur
+@FIN
+@BLOC 3
+@DEJA ##operable_csr_magicfurnace"
+<	Name = ||"Fournaise magique",
+<	Info = ||"Raffine le cristal bleu en cristal purifie. Se chauffe au soufre comme la fournaise.",
+>	Name = ||GetLocalized("##operable_csr_magicfurnace"), -- [CastleStoryRework]
+>	Info = ||GetLocalized("##operable_csr_magicfurnace_info"),
 @FIN
 @FICHIER Info/Lua/LUI/Meta/Meta_Recipe.lua
 @BLOC 1
@@ -141,11 +158,13 @@
 @FIN
 @FICHIER Info/Lua/LUI/Meta/Meta_Structure.lua
 @BLOC 1
+@DEJA "Blueprints", "CsrPortail"
 <_t.Add(AssetKey.New("Blueprints", "CaptureWard"),			{ Name = ||GetLocalized("##gamemenu_constructionwheel_captureward"),			Icon = ||IconKeys._Capture_Stone:Get64(),		Hotkey = "project_Capture",	groupId = 5 })
 >_t.Add(AssetKey.New("Blueprints", "CaptureWard"),			{ Name = ||GetLocalized("##gamemenu_constructionwheel_captureward"),			Icon = ||IconKeys._Capture_Stone:Get64(),		Hotkey = "project_Capture",	groupId = 5 })
 >_t.Add(AssetKey.New("Blueprints", "CsrPortail"),			{ Name = ||"Portail",										Icon = ||(CsrIcon and CsrIcon("portail")) or IconKeys._Crystal_Blue:Get64(),				Hotkey = "",	groupId = 5 }) -- [CastleStoryRework] portail
 @FIN
 @BLOC 2
+@DEJA "Blueprints", "CsrFournaiseMagique"
 <_t.Add(AssetKey.New("Blueprints", "Furnace"),				{ Name = ||GetLocalized("##gamemenu_constructionwheel_furnace"),				Icon = ||IconKeys._Furnace:Get64(),				Hotkey = "project_Furnace",	groupId = 2 })
 >_t.Add(AssetKey.New("Blueprints", "Furnace"),				{ Name = ||GetLocalized("##gamemenu_constructionwheel_furnace"),				Icon = ||IconKeys._Furnace:Get64(),				Hotkey = "project_Furnace",	groupId = 2 })
 >_t.Add(AssetKey.New("Blueprints", "CsrFournaiseMagique"),	{ Name = ||"Fournaise magique",								Icon = ||(CsrIcon and CsrIcon("fournaise")) or IconKeys._Furnace:Get64(),				Hotkey = "",	groupId = 2 }) -- [CastleStoryRework] fournaise magique
@@ -161,6 +180,17 @@
 <_t.Add(AssetKey.New("Blueprints", "CsrFournaiseMagique"),	{ Name = ||"Fournaise magique",								Icon = ||(CsrIcon and CsrIcon("fournaise")) or IconKeys._Furnace:Get64(),				Hotkey = "",	groupId = 2 }) -- [CastleStoryRework] fournaise magique
 >_t.Add(AssetKey.New("Blueprints", "CsrFournaiseMagique"),	{ Name = ||"Fournaise magique",								Icon = ||(CsrIcon and CsrIcon("fournaise")) or IconKeys._Furnace:Get64(),				Hotkey = "",	groupId = 2 }) -- [CastleStoryRework] fournaise magique
 >if _t[_t[#_t]] then _t[_t[#_t]].CsrTooltip = {"Structure", "CsrFournaiseMagique"} end -- [CastleStoryRework] infobulle du menu de construction
+@FIN
+# Blocs 5 et 6 (0.2.0) : noms traduits selon la langue du jeu, aussi sur les copies déjà patchées.
+@BLOC 5
+@DEJA ##gamemenu_constructionwheel_csr_portail"
+<_t.Add(AssetKey.New("Blueprints", "CsrPortail"),			{ Name = ||"Portail",										Icon = ||(CsrIcon and CsrIcon("portail")) or IconKeys._Crystal_Blue:Get64(),				Hotkey = "",	groupId = 5 }) -- [CastleStoryRework] portail
+>_t.Add(AssetKey.New("Blueprints", "CsrPortail"),			{ Name = ||GetLocalized("##gamemenu_constructionwheel_csr_portail"),										Icon = ||(CsrIcon and CsrIcon("portail")) or IconKeys._Crystal_Blue:Get64(),				Hotkey = "",	groupId = 5 }) -- [CastleStoryRework] portail
+@FIN
+@BLOC 6
+@DEJA ##gamemenu_constructionwheel_csr_fournaisemagique"
+<_t.Add(AssetKey.New("Blueprints", "CsrFournaiseMagique"),	{ Name = ||"Fournaise magique",								Icon = ||(CsrIcon and CsrIcon("fournaise")) or IconKeys._Furnace:Get64(),				Hotkey = "",	groupId = 2 }) -- [CastleStoryRework] fournaise magique
+>_t.Add(AssetKey.New("Blueprints", "CsrFournaiseMagique"),	{ Name = ||GetLocalized("##gamemenu_constructionwheel_csr_fournaisemagique"),								Icon = ||(CsrIcon and CsrIcon("fournaise")) or IconKeys._Furnace:Get64(),				Hotkey = "",	groupId = 2 }) -- [CastleStoryRework] fournaise magique
 @FIN
 @FICHIER Info/Livre/PieMenu_Buttons.txt
 @BLOC 1
@@ -453,6 +483,22 @@
 >##recipe_csr_magekit,Builder Mage Kit,
 >##recipe_csr_magekit_info,"Wand, cape and hat. The Bricktron who equips them at the rack makes materials fly to nearby building sites.",
 @FIN
+@BLOC 7
+@DEJA ##gamemenu_csr_keepbluecrystal,
+<##gamemenu_actionwheel_turntowards,Turn Towards,
+>##gamemenu_actionwheel_turntowards,Turn Towards,
+>##gamemenu_csr_keepbluecrystal,Keep Blue Crystal,
+>##gamemenu_constructionwheel_csr_portail,Portal,
+>##gamemenu_constructionwheel_csr_fournaisemagique,Magic Furnace,
+>##operable_csr_magicfurnace,Magic Furnace,
+>##operable_csr_magicfurnace_info,Refines blue crystal into purified crystal. Heated with brimstone like the furnace.,
+>##tooltip_csr_portail_info,Links the built portals: a Bricktron who walks into one comes out of another.\n\nPurified crystal is refined in the magic furnace (blue crystal ×4 + brimstone heat → 1 purified crystal).,
+>##tooltip_csr_fournaisemagique_info,"Refines blue crystal into purified crystal, used to build portals. Heated with brimstone like the furnace.",
+>##tooltip_csr_cout,Cost:,
+>##tooltip_csr_cout_portail,"Purified crystal ×2, stone block ×2",
+>##tooltip_csr_cout_fournaise,Same as the furnace,
+>##tooltip_csr_recette,Recipe:,
+@FIN
 @FICHIER Info/Languages/French/language.csv
 @BLOC 1
 @DEJA ##resource_purifiedbluecrystal,
@@ -506,4 +552,20 @@
 >##recipe_artificerkit_info,Les artificiers peuvent soit lancer des projectiles ou guérir leur alliés,
 >##recipe_csr_magekit,Kit de mage bâtisseur,
 >##recipe_csr_magekit_info,"Baguette, cape et chapeau. Le Bricktron qui s'en équipe au râtelier fait voler les matériaux jusqu'aux chantiers proches.",
+@FIN
+@BLOC 7
+@DEJA ##gamemenu_csr_keepbluecrystal,
+<##gamemenu_actionwheel_turntowards,Se Tourner Vers,
+>##gamemenu_actionwheel_turntowards,Se Tourner Vers,
+>##gamemenu_csr_keepbluecrystal,Garder le cristal bleu,
+>##gamemenu_constructionwheel_csr_portail,Portail,
+>##gamemenu_constructionwheel_csr_fournaisemagique,Fournaise magique,
+>##operable_csr_magicfurnace,Fournaise magique,
+>##operable_csr_magicfurnace_info,Raffine le cristal bleu en cristal purifié. Se chauffe au soufre comme la fournaise.,
+>##tooltip_csr_portail_info,Relie les portails construits : un Bricktron qui entre dans l'un ressort par un autre.\n\nLe cristal purifié se raffine dans la fournaise magique (cristal bleu ×4 + chaleur au soufre → 1 cristal purifié).,
+>##tooltip_csr_fournaisemagique_info,"Raffine le cristal bleu en cristal purifié, qui sert à construire les portails. Se chauffe au soufre comme la fournaise.",
+>##tooltip_csr_cout,Coût :,
+>##tooltip_csr_cout_portail,"Cristal purifié ×2, bloc de pierre ×2",
+>##tooltip_csr_cout_fournaise,Comme la fournaise,
+>##tooltip_csr_recette,Recette :,
 @FIN

@@ -7,15 +7,64 @@
 # Ordre d'application : IA, puis Logistique, puis Magique ; chaque plugin tout ou rien par fichier.
 @FICHIER Info/Lua/LUI/Meta/Meta_Structure.lua
 @BLOC 1
+@DEJA "Blueprints", "CsrEchelle"
 <_t.Add(AssetKey.New("Blueprints", "PaintingTall"),			{ Name = ||GetLocalized("##gamemenu_constructionwheel_paintingtall"),			Icon = ||IconKeys._Painting_Tall:Get64(),		Hotkey = "",	groupId = 6 })
 >_t.Add(AssetKey.New("Blueprints", "PaintingTall"),			{ Name = ||GetLocalized("##gamemenu_constructionwheel_paintingtall"),			Icon = ||IconKeys._Painting_Tall:Get64(),		Hotkey = "",	groupId = 6 })
 >_t.Add(AssetKey.New("Blueprints", "CsrEchelle"),			{ Name = ||"Echelle",										Icon = ||(CsrLadderIcon and CsrLadderIcon()) or IconKeys._Painting_Tall:Get64(),				Hotkey = "",	groupId = 6 }) -- [CastleStoryRework] echelle
 >_t.Add(AssetKey.New("Blueprints", "CsrDemiEchelle"),		{ Name = ||"Demi-echelle",									Icon = ||(CsrIcon and CsrIcon("demiechelle")) or (CsrLadderIcon and CsrLadderIcon()) or IconKeys._Painting_Small:Get64(),				Hotkey = "",	groupId = 6 }) -- [CastleStoryRework] demi-echelle
 @FIN
 @BLOC 2
+@DEJA "Blueprints", "CsrBrouette"
 <_t.Add(AssetKey.New("Blueprints", "Toolrack"),				{ Name = ||GetLocalized("##gamemenu_constructionwheel_toolrack"),				Icon = ||IconKeys._Tool_Rack:Get64(),			Hotkey = "project_WeaponRack",	groupId = 1 })
 >_t.Add(AssetKey.New("Blueprints", "Toolrack"),				{ Name = ||GetLocalized("##gamemenu_constructionwheel_toolrack"),				Icon = ||IconKeys._Tool_Rack:Get64(),			Hotkey = "project_WeaponRack",	groupId = 1 })
 >_t.Add(AssetKey.New("Blueprints", "CsrBrouette"),	{ Name = ||"Brouette",									Icon = ||(CsrIcon and CsrIcon("brouette")) or IconKeys._Tool_Rack:Get64(),				Hotkey = "",	groupId = 1 }) -- [CastleStoryRework] brouette
+@FIN
+# Blocs 3 et 4 (0.1.2) : noms traduits selon la langue du jeu (clés de language.csv), aussi sur les copies déjà
+# patchées avec les noms écrits en dur.
+@BLOC 3
+@DEJA ##gamemenu_constructionwheel_csr_echelle"
+<_t.Add(AssetKey.New("Blueprints", "CsrEchelle"),			{ Name = ||"Echelle",										Icon = ||(CsrLadderIcon and CsrLadderIcon()) or IconKeys._Painting_Tall:Get64(),				Hotkey = "",	groupId = 6 }) -- [CastleStoryRework] echelle
+<_t.Add(AssetKey.New("Blueprints", "CsrDemiEchelle"),		{ Name = ||"Demi-echelle",									Icon = ||(CsrIcon and CsrIcon("demiechelle")) or (CsrLadderIcon and CsrLadderIcon()) or IconKeys._Painting_Small:Get64(),				Hotkey = "",	groupId = 6 }) -- [CastleStoryRework] demi-echelle
+>_t.Add(AssetKey.New("Blueprints", "CsrEchelle"),			{ Name = ||GetLocalized("##gamemenu_constructionwheel_csr_echelle"),										Icon = ||(CsrLadderIcon and CsrLadderIcon()) or IconKeys._Painting_Tall:Get64(),				Hotkey = "",	groupId = 6 }) -- [CastleStoryRework] echelle
+>_t.Add(AssetKey.New("Blueprints", "CsrDemiEchelle"),		{ Name = ||GetLocalized("##gamemenu_constructionwheel_csr_demiechelle"),									Icon = ||(CsrIcon and CsrIcon("demiechelle")) or (CsrLadderIcon and CsrLadderIcon()) or IconKeys._Painting_Small:Get64(),				Hotkey = "",	groupId = 6 }) -- [CastleStoryRework] demi-echelle
+@FIN
+@BLOC 4
+@DEJA ##gamemenu_constructionwheel_csr_brouette"
+<_t.Add(AssetKey.New("Blueprints", "CsrBrouette"),	{ Name = ||"Brouette",									Icon = ||(CsrIcon and CsrIcon("brouette")) or IconKeys._Tool_Rack:Get64(),				Hotkey = "",	groupId = 1 }) -- [CastleStoryRework] brouette
+>_t.Add(AssetKey.New("Blueprints", "CsrBrouette"),	{ Name = ||GetLocalized("##gamemenu_constructionwheel_csr_brouette"),									Icon = ||(CsrIcon and CsrIcon("brouette")) or IconKeys._Tool_Rack:Get64(),				Hotkey = "",	groupId = 1 }) -- [CastleStoryRework] brouette
+@FIN
+# Bloc 5 (0.1.2) : pont-levis et herse, à côté de la porte lourde ; absents si le réglage Activer est faux
+# (globale CsrPassagesInactifs posée par le plugin).
+@BLOC 5
+@DEJA "Blueprints", "CsrPontLevis"
+<_t.Add(AssetKey.New("Blueprints", "HeavyDoor"),				{ Name = ||GetLocalized("##gamemenu_constructionwheel_heavydoor"),				Icon = ||IconKeys._Heavy_Door:Get64(),			Hotkey = "",		groupId = 4 })
+>_t.Add(AssetKey.New("Blueprints", "HeavyDoor"),				{ Name = ||GetLocalized("##gamemenu_constructionwheel_heavydoor"),				Icon = ||IconKeys._Heavy_Door:Get64(),			Hotkey = "",		groupId = 4 })
+>if CsrPassagesInactifs ~= true then _t.Add(AssetKey.New("Blueprints", "CsrPontLevis"),	{ Name = ||GetLocalized("##gamemenu_constructionwheel_csr_pontlevis"),	Icon = ||IconKeys._Heavy_Door:Get64(),	Hotkey = "",	groupId = 4 }) end -- [CastleStoryRework] pont-levis
+>if CsrPassagesInactifs ~= true then _t.Add(AssetKey.New("Blueprints", "CsrHerse"),	{ Name = ||GetLocalized("##gamemenu_constructionwheel_csr_herse"),	Icon = ||IconKeys._Heavy_Door:Get64(),	Hotkey = "",	groupId = 4 }) end -- [CastleStoryRework] herse
+@FIN
+# Bloc 6 (0.1.2) : rails et wagon, après la brouette ; absents si le réglage Activer est faux
+# (globale CsrRailsInactifs posée par le plugin).
+@BLOC 6
+@DEJA "Blueprints", "CsrRail"
+<_t.Add(AssetKey.New("Blueprints", "CsrBrouette"),	{ Name = ||GetLocalized("##gamemenu_constructionwheel_csr_brouette"),									Icon = ||(CsrIcon and CsrIcon("brouette")) or IconKeys._Tool_Rack:Get64(),				Hotkey = "",	groupId = 1 }) -- [CastleStoryRework] brouette
+>_t.Add(AssetKey.New("Blueprints", "CsrBrouette"),	{ Name = ||GetLocalized("##gamemenu_constructionwheel_csr_brouette"),									Icon = ||(CsrIcon and CsrIcon("brouette")) or IconKeys._Tool_Rack:Get64(),				Hotkey = "",	groupId = 1 }) -- [CastleStoryRework] brouette
+>if CsrRailsInactifs ~= true then _t.Add(AssetKey.New("Blueprints", "CsrRail"),	{ Name = ||GetLocalized("##gamemenu_constructionwheel_csr_rail"),	Icon = ||IconKeys._Stockpiled_Iron:Get64(),	Hotkey = "",	groupId = 1 }) end -- [CastleStoryRework] rail
+>if CsrRailsInactifs ~= true then _t.Add(AssetKey.New("Blueprints", "CsrRailPente"),	{ Name = ||GetLocalized("##gamemenu_constructionwheel_csr_railpente"),	Icon = ||IconKeys._Stockpiled_Plank:Get64(),	Hotkey = "",	groupId = 1 }) end -- [CastleStoryRework] rail en pente
+>if CsrRailsInactifs ~= true then _t.Add(AssetKey.New("Blueprints", "CsrWagon"),	{ Name = ||GetLocalized("##gamemenu_constructionwheel_csr_wagon"),	Icon = ||IconKeys._Stockpile_Empty:Get64(),	Hotkey = "",	groupId = 1 }) end -- [CastleStoryRework] wagon
+@FIN
+@FICHIER Info/Lua/LUI/Meta/Meta_Operable.lua
+@BLOC 1
+@DEJA CsrRecipeTrousseFer
+<	Recipes = { Recipe.KnightKit, Recipe.Cog },
+>	Recipes = { Recipe.KnightKit, Recipe.Cog, CsrRecipeTrousseFer, CsrRecipeTrousseRenforcee }, -- [CastleStoryRework] outils ameliores
+@FIN
+@FICHIER Info/Lua/LUI/Meta/Meta_Recipe.lua
+@BLOC 1
+@DEJA CsrRecipeTrousseFer
+<_t:Add(Recipe.AlchemistKit,		{Name = ||GetLocalized("##recipe_alchemistkit"),	Info = ||GetLocalized("##recipe_alchemistkit_info"),	Icon = ||IconKeys._Alchemist_Kit:Get64()})
+>_t:Add(Recipe.AlchemistKit,		{Name = ||GetLocalized("##recipe_alchemistkit"),	Info = ||GetLocalized("##recipe_alchemistkit_info"),	Icon = ||IconKeys._Alchemist_Kit:Get64()})
+>if CsrRecipeTrousseFer then _t:Add(CsrRecipeTrousseFer, {Name = ||GetLocalized("##recipe_csr_trousse_fer"), Info = ||(CsrTexteTrousse and CsrTexteTrousse(GetLocalized("##recipe_csr_trousse_fer_info"), 1)) or GetLocalized("##recipe_csr_trousse_fer_info"), Icon = ||(CsrIcon and CsrIcon("trousseFer")) or IconKeys._Satchel:Get64()}) end -- [CastleStoryRework] outils ameliores
+>if CsrRecipeTrousseRenforcee then _t:Add(CsrRecipeTrousseRenforcee, {Name = ||GetLocalized("##recipe_csr_trousse_renforcee"), Info = ||(CsrTexteTrousse and CsrTexteTrousse(GetLocalized("##recipe_csr_trousse_renforcee_info"), 2)) or GetLocalized("##recipe_csr_trousse_renforcee_info"), Icon = ||(CsrIcon and CsrIcon("trousseRenforcee")) or IconKeys._Satchel:Get64()}) end -- [CastleStoryRework] outils ameliores
 @FIN
 @FICHIER Info/Livre/PieMenu_Buttons.txt
 @BLOC 1
@@ -58,6 +107,66 @@
 >	Tooltip : ##gamemenu_brouette_vider_text
 >	
 >	BUTTON BrouetteDeplacer
+@FIN
+# Bloc 3 (0.1.2) : boutons du pont-levis et de la herse (commandes enregistrées par PassagesRoue).
+@BLOC 3
+@DEJA BUTTON CsrPontLever
+<-- Projects
+>BUTTON CsrPontLever
+>Name : ##gamemenu_pont_lever
+>Effect : Event_CsrPont_Lever
+>Icon : Lock
+>Tooltip : ##gamemenu_pont_lever_text
+>
+>BUTTON CsrPontAbaisser
+>Name : ##gamemenu_pont_abaisser
+>Effect : Event_CsrPont_Abaisser
+>Icon : Unlock
+>Tooltip : ##gamemenu_pont_abaisser_text
+>
+>BUTTON CsrHerseLever
+>Name : ##gamemenu_herse_lever
+>Effect : Event_CsrHerse_Lever
+>Icon : Unlock
+>Tooltip : ##gamemenu_herse_lever_text
+>
+>BUTTON CsrHerseBaisser
+>Name : ##gamemenu_herse_baisser
+>Effect : Event_CsrHerse_Baisser
+>Icon : Lock
+>Tooltip : ##gamemenu_herse_baisser_text
+>
+>-- Projects
+@FIN
+# Bloc 4 (0.1.2) : boutons du wagon (commandes enregistrées par WagonOrdres).
+@BLOC 4
+@DEJA BUTTON CsrWagonPartir
+<-- Projects
+>BUTTON CsrWagonPartir
+>Name : ##gamemenu_wagon_partir
+>Effect : Event_CsrWagon_Partir
+>Icon : _Bricktron_MoveTo
+>Tooltip : ##gamemenu_wagon_partir_text
+>
+>BUTTON CsrWagonAttendre
+>Name : ##gamemenu_wagon_attendre
+>Effect : Event_CsrWagon_Attendre
+>Icon : _Stockpile
+>Tooltip : ##gamemenu_wagon_attendre_text
+>
+>BUTTON CsrWagonNormal
+>Name : ##gamemenu_wagon_normal
+>Effect : Event_CsrWagon_Normal
+>Icon : _Drop_There
+>Tooltip : ##gamemenu_wagon_normal_text
+>
+>BUTTON CsrWagonVider
+>Name : ##gamemenu_wagon_vider
+>Effect : Event_CsrWagon_Vider
+>Icon : _Stockpile_Empty
+>Tooltip : ##gamemenu_wagon_vider_text
+>
+>-- Projects
 @FIN
 @FICHIER Info/Livre/PieMenu_Menus.txt
 @BLOC 1
@@ -168,6 +277,115 @@
 >
 >MENU Project	
 @FIN
+# Blocs 6 à 9 (0.1.2) : roue du pont-levis et de la herse (étiquette CsrPassage), un bouton qui suit l'état ;
+# les Bricktrons sélectionnés réagissent comme devant une porte.
+@BLOC 6
+@DEJA Else: CsrPassage
+<			Else: Door
+<				If: Condition_TargetIsMine
+<					Menu: Door
+>			Else: CsrPassage
+>				If: Condition_TargetIsMine
+>					Menu: CsrPassage
+>				End
+>				
+>			Else: Door
+>				If: Condition_TargetIsMine
+>					Menu: Door
+@FIN
+@BLOC 7
+@DEJA MENU CsrPassage
+<MENU Furnace
+>MENU CsrPassage
+>	If: Condition_CsrEstPont
+>		If: Condition_CsrPassage_Ferme
+>			Button: CsrPontAbaisser
+>		Else
+>			Button: CsrPontLever
+>		End
+>	Else
+>		If: Condition_CsrPassage_Ferme
+>			Button: CsrHerseLever
+>		Else
+>			Button: CsrHerseBaisser
+>		End
+>	End
+>	Hole
+>	Hole
+>	Hole
+>	Hole
+>	Hole
+>	Hole
+>
+>MENU Furnace
+@FIN
+@BLOC 8
+@TOUS
+<	Hover: Door
+<		Menu: KnightDynamicObject
+>	Hover: Door
+>		Menu: KnightDynamicObject
+>	Else: CsrPassage
+>		Menu: KnightDynamicObject
+@FIN
+@BLOC 9
+<	Else: Door
+<		Menu: ArcherMain
+>	Else: Door
+>		Menu: ArcherMain
+>	Else: CsrPassage
+>		Menu: ArcherMain
+@FIN
+# Blocs 10 à 12 (0.1.2) : roue du wagon (étiquette CsrWagon), après la branche Palette (les blocs 2 et 3,
+# sans @DEJA, doivent garder leur sortie d'un seul tenant).
+@BLOC 10
+@DEJA Else: CsrWagon
+<			Menu: PaletteAnywhere
+<		End				
+<	Else: Furnace
+>			Menu: PaletteAnywhere
+>		End				
+>	Else: CsrWagon
+>		If: Condition_ActorIsMine
+>			Menu: CsrWagon
+>		End
+>	Else: Furnace
+@FIN
+@BLOC 11
+@DEJA 			Else: CsrWagon
+<					Menu: PaletteAnywhere
+<				End
+<
+<			Else: Workbench
+>					Menu: PaletteAnywhere
+>				End
+>
+>			Else: CsrWagon
+>				If: Condition_TargetIsMine
+>					Menu: CsrWagon
+>				End
+>
+>			Else: Workbench
+@FIN
+@BLOC 12
+@DEJA MENU CsrWagon
+<MENU Furnace
+>MENU CsrWagon
+>	Button: CsrWagonPartir
+>	If: Condition_CsrWagon_AttendrePlein
+>		Button: CsrWagonNormal
+>	Else
+>		Button: CsrWagonAttendre
+>	End
+>	Button: CsrWagonVider
+>	Hole
+>	Hole
+>	Hole
+>	Hole
+>	Hole
+>
+>MENU Furnace
+@FIN
 @FICHIER Info/Languages/English/language.csv
 @BLOC 1
 @DEJA ##gamemenu_brouette_deplacer,
@@ -189,6 +407,59 @@
 >##gamemenu_brouette_vider,Empty,
 >##gamemenu_brouette_vider_text,A worker takes the wheelbarrow to storage right away.,
 @FIN
+@BLOC 3
+@DEJA ##recipe_csr_trousse_fer,
+<##recipe_cog_info,Used to make the machine shop and crossbows.,
+>##recipe_cog_info,Used to make the machine shop and crossbows.,
+>##recipe_csr_trousse_fer,Iron toolkit,
+>##recipe_csr_trousse_fer_info,"A worker carrying it chops, digs, mines and landscapes {k} times faster. Store it in a weapon rack.",
+>##recipe_csr_trousse_renforcee,Reinforced toolkit,
+>##recipe_csr_trousse_renforcee_info,"A worker carrying it chops, digs, mines and landscapes {k} times faster. Store it in a weapon rack.",
+@FIN
+@BLOC 4
+@DEJA ##gamemenu_constructionwheel_csr_echelle,
+<##recipe_cog_info,Used to make the machine shop and crossbows.,
+>##recipe_cog_info,Used to make the machine shop and crossbows.,
+>##gamemenu_constructionwheel_csr_echelle,Ladder,
+>##gamemenu_constructionwheel_csr_demiechelle,Half Ladder,
+>##gamemenu_constructionwheel_csr_brouette,Wheelbarrow,
+@FIN
+@BLOC 5
+@DEJA ##gamemenu_constructionwheel_csr_pontlevis,
+<##gamemenu_doorwheel_unlock_text,Unlock this door to your Bricktrons through.,
+>##gamemenu_doorwheel_unlock_text,Unlock this door to your Bricktrons through.,
+>##gamemenu_constructionwheel_csr_pontlevis,Drawbridge,
+>##gamemenu_constructionwheel_csr_pontlevis_text,Spans a moat. Raise it from its wheel to cut off access.,
+>##gamemenu_constructionwheel_csr_herse,Portcullis,
+>##gamemenu_constructionwheel_csr_herse_text,Iron gate: once lowered no one passes.,
+>##gamemenu_pont_lever,Raise the drawbridge,
+>##gamemenu_pont_lever_text,Your Bricktrons get off first.,
+>##gamemenu_pont_abaisser,Lower the drawbridge,
+>##gamemenu_pont_abaisser_text,The way across opens once it is down.,
+>##gamemenu_herse_lever,Raise the portcullis,
+>##gamemenu_herse_lever_text,Lets everyone through again.,
+>##gamemenu_herse_baisser,Lower the portcullis,
+>##gamemenu_herse_baisser_text,No one passes: not even your Bricktrons.,
+@FIN
+@BLOC 6
+@DEJA ##gamemenu_constructionwheel_csr_rail,
+<##gamemenu_herse_baisser_text,No one passes: not even your Bricktrons.,
+>##gamemenu_herse_baisser_text,No one passes: not even your Bricktrons.,
+>##gamemenu_constructionwheel_csr_rail,Rail,
+>##gamemenu_constructionwheel_csr_rail_text,Track for carts. Connects to nearby rails.,
+>##gamemenu_constructionwheel_csr_railpente,Sloped rail,
+>##gamemenu_constructionwheel_csr_railpente_text,Rail that links two levels. Place it on the step between them.,
+>##gamemenu_constructionwheel_csr_wagon,Mine cart,
+>##gamemenu_constructionwheel_csr_wagon_text,"Loaded at one end, pushed by a worker, emptied at the other end.",
+>##gamemenu_wagon_partir,Leave now,
+>##gamemenu_wagon_partir_text,A worker pushes the cart to the other end right away.,
+>##gamemenu_wagon_attendre,Wait until full,
+>##gamemenu_wagon_attendre_text,The cart only leaves once full.,
+>##gamemenu_wagon_normal,Leave when idle,
+>##gamemenu_wagon_normal_text,The cart leaves at the set load or after a delay without a new load.,
+>##gamemenu_wagon_vider,Empty,
+>##gamemenu_wagon_vider_text,Workers empty the cart into the nearest storage.,
+@FIN
 @FICHIER Info/Languages/French/language.csv
 @BLOC 1
 @DEJA ##gamemenu_brouette_deplacer,
@@ -209,4 +480,57 @@
 >##gamemenu_brouette_laisser_text,La brouette reste à cet endroit et y revient après chaque trajet.,
 >##gamemenu_brouette_vider,Vider,
 >##gamemenu_brouette_vider_text,Un ouvrier emmène tout de suite la brouette au stockage.,
+@FIN
+@BLOC 3
+@DEJA ##recipe_csr_trousse_fer,
+<##recipe_cog_info,Sert à fabriquer la manufacture et des arbalètes.,
+>##recipe_cog_info,Sert à fabriquer la manufacture et des arbalètes.,
+>##recipe_csr_trousse_fer,Trousse d'outils de fer,
+>##recipe_csr_trousse_fer_info,"Un ouvrier qui la porte abat, creuse, mine et terrasse {k,} fois plus vite. À ranger au râtelier.",
+>##recipe_csr_trousse_renforcee,Trousse d'outils renforcés,
+>##recipe_csr_trousse_renforcee_info,"Un ouvrier qui la porte abat, creuse, mine et terrasse {k,} fois plus vite. À ranger au râtelier.",
+@FIN
+@BLOC 4
+@DEJA ##gamemenu_constructionwheel_csr_echelle,
+<##recipe_cog_info,Sert à fabriquer la manufacture et des arbalètes.,
+>##recipe_cog_info,Sert à fabriquer la manufacture et des arbalètes.,
+>##gamemenu_constructionwheel_csr_echelle,Échelle,
+>##gamemenu_constructionwheel_csr_demiechelle,Demi-échelle,
+>##gamemenu_constructionwheel_csr_brouette,Brouette,
+@FIN
+@BLOC 5
+@DEJA ##gamemenu_constructionwheel_csr_pontlevis,
+<##gamemenu_doorwheel_unlock_text,Débarre cette porte pour laisser passer vos Bricktrons.,
+>##gamemenu_doorwheel_unlock_text,Débarre cette porte pour laisser passer vos Bricktrons.,
+>##gamemenu_constructionwheel_csr_pontlevis,Pont-levis,
+>##gamemenu_constructionwheel_csr_pontlevis_text,Franchit un fossé. Se lève depuis sa roue pour couper l'accès.,
+>##gamemenu_constructionwheel_csr_herse,Herse,
+>##gamemenu_constructionwheel_csr_herse_text,Grille de fer : une fois baissée personne ne passe.,
+>##gamemenu_pont_lever,Lever le pont,
+>##gamemenu_pont_lever_text,Vos Bricktrons descendent d'abord.,
+>##gamemenu_pont_abaisser,Abaisser le pont,
+>##gamemenu_pont_abaisser_text,Le passage rouvre une fois le pont baissé.,
+>##gamemenu_herse_lever,Lever la herse,
+>##gamemenu_herse_lever_text,Tout le monde peut de nouveau passer.,
+>##gamemenu_herse_baisser,Baisser la herse,
+>##gamemenu_herse_baisser_text,Personne ne passe : pas même vos Bricktrons.,
+@FIN
+@BLOC 6
+@DEJA ##gamemenu_constructionwheel_csr_rail,
+<##gamemenu_herse_baisser_text,Personne ne passe : pas même vos Bricktrons.,
+>##gamemenu_herse_baisser_text,Personne ne passe : pas même vos Bricktrons.,
+>##gamemenu_constructionwheel_csr_rail,Rail,
+>##gamemenu_constructionwheel_csr_rail_text,Voie pour les wagons. Se relie aux rails voisins.,
+>##gamemenu_constructionwheel_csr_railpente,Rail en pente,
+>##gamemenu_constructionwheel_csr_railpente_text,Rail qui relie deux niveaux. À poser sur la marche entre les deux.,
+>##gamemenu_constructionwheel_csr_wagon,Wagon,
+>##gamemenu_constructionwheel_csr_wagon_text,"Chargé à un bout de la voie, poussé par un ouvrier, vidé à l'autre bout.",
+>##gamemenu_wagon_partir,Partir maintenant,
+>##gamemenu_wagon_partir_text,Un ouvrier pousse tout de suite le wagon à l'autre bout.,
+>##gamemenu_wagon_attendre,Attendre qu'il soit plein,
+>##gamemenu_wagon_attendre_text,Le wagon ne part que lorsqu'il est plein.,
+>##gamemenu_wagon_normal,Partir dès que possible,
+>##gamemenu_wagon_normal_text,Le wagon part au seuil réglé ou après un délai sans nouveau chargement.,
+>##gamemenu_wagon_vider,Vider,
+>##gamemenu_wagon_vider_text,Les ouvriers vident le wagon dans le stockage le plus proche.,
 @FIN

@@ -14,6 +14,10 @@ body:
         - Perf (CastleStoryRework.Perf)
         - Diag (CastleStoryRework.Diag)
         - Météo (CastleStoryRework.Meteo)
+        - Agriculture (CastleStoryRework.Agriculture)
+        - Ennemis (CastleStoryRework.Ennemis)
+        - Rival (CastleStoryRework.Rival)
+        - Garderobe (CastleStoryRework.Garderobe)
         - Nouveau / New
     validations:
       required: true

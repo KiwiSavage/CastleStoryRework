@@ -14,16 +14,17 @@ import re
 import sys
 from urllib.parse import quote
 
-from versions_mods import (DEPENDENT_DE_L_IA, DEPOT_GITHUB, MODS, NOM_AFFICHE, RACINE, entrees_changelog, tag,
+from versions_mods import (DEPENDENT_DE_L_IA, DEPOT_GITHUB, MODS, NOM_AFFICHE, PACK, RACINE, entrees_changelog, tag,
                            version_actuelle)
 
-COULEUR = {"AI": "2f6fb3", "Logistique": "a0703c", "Magique": "7b3fb3", "Perf": "2e8b57", "Diag": "6c757d", "Meteo": "4a90b8"}
+COULEUR = {"AI": "2f6fb3", "Logistique": "a0703c", "Magique": "7b3fb3", "Perf": "2e8b57", "Diag": "6c757d", "Meteo": "4a90b8",
+           "Agriculture": "6b8e23", "Ennemis": "8b2e2e", "Rival": "c0392b", "Garderobe": "b5527f"}
 DEBUT_BADGES, FIN_BADGES = "<!-- versions:debut -->", "<!-- versions:fin -->"
 
 
 # Noms par lesquels docs/CHANGELOG.md désigne un mod dans ses titres
 ALIAS = {"AI": "AI", "IA": "AI", "Logistique": "Logistique", "Magique": "Magique", "Perf": "Perf", "Diag": "Diag",
-         "Météo": "Meteo", "Meteo": "Meteo"}
+         "Météo": "Meteo", "Meteo": "Meteo", "Agriculture": "Agriculture", "Ennemis": "Ennemis", "Rival": "Rival", "Garderobe": "Garderobe"}
 RE_MOD_VERSION = re.compile(r"\b(" + "|".join(ALIAS) + r")\s+(\d+\.\d+(?:\.\d+)?)\b")
 
 
@@ -68,7 +69,7 @@ def journal_du_mod(mod):
 
 
 def ancre(mod):
-    return NOM_AFFICHE[mod].lower()
+    return NOM_AFFICHE[mod].lower().replace(" ", "-")
 
 
 def titres_journal():
@@ -112,7 +113,12 @@ def versions_md():
         dep = f"IA {v_ia} ou plus récente" if mod in DEPENDENT_DE_L_IA else "—"
         l.append(f"| [{NOM_AFFICHE[mod]}](#{ancre(mod)}) | [{v}]({DEPOT_GITHUB}/tree/{tag(mod, v)}) | {dep} "
                  f"| [joueurs](mods/{mod}/publication/CHANGELOG.md) · [détaillé]({fichier_journal(mod)}) | [README](mods/{mod}/publication/README.md) |")
-    for mod in MODS:
+    # Complete Pack : version de son manifest.json, tag pack-v<version>, pas de journal détaillé ni de badge.
+    v = version_actuelle(PACK)
+    l.append(f"| [{NOM_AFFICHE[PACK]}](#{ancre(PACK)}) | [{v}]({DEPOT_GITHUB}/tree/{tag(PACK, v)}) | mods publiés "
+             f"([composition](mods/{PACK}/composition.json)) | [joueurs](mods/{PACK}/publication/CHANGELOG.md) "
+             f"| [README](mods/{PACK}/publication/README.md) |")
+    for mod in MODS + [PACK]:
         entrees = entrees_changelog(mod)
         l += ["", f"## {NOM_AFFICHE[mod]}", "", "| Version | Contenu | Dans le dépôt |", "|---|---|---|"]
         for i, (v, sous_titre, corps) in enumerate(entrees):

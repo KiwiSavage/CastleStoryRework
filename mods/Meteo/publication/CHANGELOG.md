@@ -14,3 +14,45 @@ Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans 
   personnages ; les lanternes s'allument sous l'orage. Tout se désactive dans F1 ; **Ctrl+F7** fait défiler la météo pour tester. Les
   sauvegardes gardent des vitesses normales ; en multijoueur, il faut le plugin pour voir la météo et l'hôte est prévenu
   si un joueur ne l'a pas.
+- Rain and snow stop on roofs, terrain and trees (dry under a roof or an island), with small splashes where drops land
+  and at the feet of walking characters, close up. Visual only, can be turned off in F1.
+  La pluie et la neige s'arrêtent sur les toits, le terrain et les arbres (au sec sous un toit ou une île), avec de
+  petites éclaboussures là où tombent les gouttes et aux pieds des personnages qui marchent, de près. Purement visuel,
+  désactivable dans F1.
+- Low mist on some mornings and after rain: it lies in hollows and below the islands, drifts with the wind and clears
+  up by 10 am. It never reveals what the fog of war hides. Can be tuned or turned off in F1.
+  Brume basse certains matins et après la pluie : elle reste dans les creux et sous les îles, glisse avec le vent et se
+  dissipe avant 10 h. Elle ne révèle rien de ce que cache le brouillard de guerre. Réglable ou désactivable dans F1.
+- Wet footprints behind characters walking in the rain (longer-lasting and lighter in the snow), which fade after a few
+  seconds; they replace the footstep splashes. Can be turned off in F1.
+  Traces de pas mouillées derrière les personnages qui marchent sous la pluie (plus durables et plus claires dans la
+  neige), qui s'effacent en quelques secondes ; elles remplacent les éclaboussures des pas. Désactivables dans F1.
+- Pressed-in footprints on snowy ground in any weather, even without falling snow. Can be turned off in F1.
+  Empreintes enfoncées sur un sol enneigé par tous les temps, même sans neige qui tombe. Désactivables dans F1.
+- A shared wind tilts rain and snow and pushes the mist in the same direction, stronger in storms. Can be turned off
+  in F1.
+  Un vent commun incline la pluie et la neige et pousse la brume dans la même direction, plus fort sous l'orage.
+  Désactivable dans F1.
+- Clouds darken under rain and storms and drift with the wind; storms bring gusts (leaves or dust, a gust of wind) and
+  bend the smoke of fires and chimneys. Each can be turned off in F1.
+  Les nuages foncent sous la pluie et l'orage et défilent avec le vent ; l'orage apporte des rafales (feuilles ou
+  poussière, souffle du vent) et couche la fumée des feux et des cheminées. Chaque effet se désactive dans F1.
+- More spectacular storms: branching lightning, flashes that light up only the clouds with a muffled rumble, and some
+  close strikes with an immediate crack (visual only, nothing is hit). Each can be tuned in F1.
+  Orages plus spectaculaires : éclairs ramifiés, éclairs qui n'illuminent que les nuages avec un tonnerre sourd, et
+  quelques impacts proches avec un claquement immédiat (purement visuel, rien n'est touché). Chaque effet se règle
+  dans F1.
+- A weather icon in the top-right corner while the weather slows Bricktrons; hover it for the details and the time
+  left. Can be turned off in F1.
+  Une icône de météo dans le coin supérieur droit tant que la météo ralentit les Bricktrons ; au survol, le détail et
+  le temps restant. Désactivable dans F1.
+- The weather icon now sits left of the game's right-hand icon bar instead of overlapping it.
+  L'icône de la météo est maintenant à gauche de la barre d'icônes du bord droit du jeu, au lieu de la recouvrir.
+
+### Fixed / Corrigé
+- No more rain or thunderstorms on snowy maps (winter biome, or snowy ground seen near the camera): they turn into
+  snow. Can be turned off in F1.
+  Plus de pluie ni d'orage sur les cartes enneigées (biome d'hiver, ou sol enneigé vu près de la caméra) : ils se
+  changent en neige. Désactivable dans F1.
+- Weather announcements follow the game language (they were in English for French players).
+  Les annonces de météo suivent la langue du jeu (elles étaient en anglais chez les joueurs en français).

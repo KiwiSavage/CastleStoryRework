@@ -8,6 +8,8 @@
 // (conn.Send), jamais à un invité sans le plugin (qui journaliserait « Unknown message ID »). Un invité qui ne s'annonce
 // pas en 60 s est signalé (journal et bandeau). Tous les joueurs doivent quand même avoir le plugin : l'objet réseau de
 // la brouette est inconnu d'un invité sans lui.
+// 0.1.2 (rails et wagons) : la position des wagons (WagonCsr) passe par le même message n° 9431 ; l'invité reconnaît
+// l'objet à son composant (brouette ou wagon). Aucun nouveau numéro de message.
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -35,6 +37,7 @@ namespace CastleStoryRework.Logistique
         static float _nextSend;
         static readonly HashSet<NetworkClient> _registered = new HashSet<NetworkClient>();
         static readonly Dictionary<BrouetteObjet, Vector3> _sent = new Dictionary<BrouetteObjet, Vector3>();
+        static readonly Dictionary<WagonCsr, Vector3> _sentW = new Dictionary<WagonCsr, Vector3>();   // 0.1.2 : wagons
         static readonly BrouetteNetMsg _msg = new BrouetteNetMsg();   // réutilisé : pas d'allocation par brouette envoyée
         static readonly UnityEngine.Networking.NetworkSystem.EmptyMessage _annonce = new UnityEngine.Networking.NetworkSystem.EmptyMessage();
         static bool _logged, _errLogged;
@@ -60,7 +63,7 @@ namespace CastleStoryRework.Logistique
             {
                 if (Brouette.IsGuest) { Register(); TickInvite(); }
                 else if (NetworkServer.active) { TickHote(); Send(); }
-                else if (_annoncees.Count > 0 || _vues.Count > 0 || _sent.Count > 0) { _annoncees.Clear(); _vues.Clear(); _signalees.Clear(); _sent.Clear(); }
+                else if (_annoncees.Count > 0 || _vues.Count > 0 || _sent.Count > 0 || _sentW.Count > 0) { _annoncees.Clear(); _vues.Clear(); _signalees.Clear(); _sent.Clear(); _sentW.Clear(); }
             }
             catch (Exception e) { if (!_errLogged) { _errLogged = true; Plugin.Log.LogWarning("[Brouette] réseau : " + e.Message); } }
         }
@@ -120,7 +123,7 @@ namespace CastleStoryRework.Logistique
                 if (!deja) _annoncees.Add(c);
                 _vues.Remove(c.connectionId);
                 bool signalee = _signalees.Remove(c.connectionId);
-                _sent.Clear();   // toutes les positions repartent tout de suite (au prochain Send)
+                _sent.Clear(); _sentW.Clear();   // toutes les positions repartent tout de suite (au prochain Send)
                 // accusé de réception (même n°) : l'invité arrête ses annonces ; paquet isolé, comme l'annonce
                 c.FlushChannels();
                 c.Send(MsgAnnonce, _annonce);
@@ -147,6 +150,25 @@ namespace CastleStoryRework.Logistique
                 if (ni == null || ni.netId.IsEmpty()) continue;
                 _sent[b] = p;
                 _msg.id = ni.netId; _msg.pos = p; _msg.rot = b.transform.rotation; _msg.wheel = b.wheelAngle;
+                for (int n = 0; n < _annoncees.Count; n++)
+                {
+                    NetworkConnection c = _annoncees[n];
+                    if (c != null && c.isConnected) c.Send(MsgId, _msg);
+                }
+            }
+            // 0.1.2 : wagons (même message, roue à 0) ; relecture : un wagon désactivé (pool, chargement) quitte Tous,
+            // sa position mémorisée est oubliée (tout repart une fois, sans allocation)
+            if (_sentW.Count > WagonCsr.Tous.Count) _sentW.Clear();
+            foreach (WagonCsr w in WagonCsr.Tous)
+            {
+                if (w == null) continue;
+                Vector3 last;
+                Vector3 p = w.transform.position;
+                if (_sentW.TryGetValue(w, out last) && (last - p).sqrMagnitude < 0.0004f) continue;
+                NetworkIdentity ni = w.GetComponent<NetworkIdentity>();
+                if (ni == null || ni.netId.IsEmpty()) continue;
+                _sentW[w] = p;
+                _msg.id = ni.netId; _msg.pos = p; _msg.rot = w.transform.rotation; _msg.wheel = 0f;
                 for (int n = 0; n < _annoncees.Count; n++)
                 {
                     NetworkConnection c = _annoncees[n];
@@ -246,7 +268,15 @@ namespace CastleStoryRework.Logistique
                 GameObject go = ClientScene.FindLocalObject(msg.id);
                 if (go == null) return;
                 BrouetteObjet b = go.GetComponent<BrouetteObjet>();
-                if (b == null) return;
+                if (b == null)
+                {
+                    // 0.1.2 : wagon (rails et wagons), même message
+                    WagonCsr w = go.GetComponent<WagonCsr>();
+                    if (w == null) return;
+                    if (w.netTime <= 0f || (w.transform.position - msg.pos).sqrMagnitude > 25f) { go.transform.position = msg.pos; go.transform.rotation = msg.rot; }
+                    w.netPos = msg.pos; w.netRot = msg.rot; w.netTime = Time.realtimeSinceStartup;
+                    return;
+                }
                 if (b.netTime <= 0f || (b.transform.position - msg.pos).sqrMagnitude > 25f) { go.transform.position = msg.pos; go.transform.rotation = msg.rot; }
                 b.netPos = msg.pos; b.netRot = msg.rot; b.netWheel = msg.wheel; b.netTime = Time.realtimeSinceStartup;
             }

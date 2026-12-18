@@ -225,25 +225,15 @@ namespace CastleStoryRework.Logistique
     }
 
     // Message court en haut de l'écran (« La brouette est vide. »…), 4 s, en français ou en anglais selon la langue du
-    // jeu (modèle : MeteoBandeau.Francais). À y = 88 : sous le bandeau de Météo et celui du portail. OnGUI ne dessine
+    // jeu (Commun/Langue, choisie au dessin). À y = 88 : sous le bandeau de Météo et celui du portail. OnGUI ne dessine
     // rien sans message.
     public class BrouetteBandeau : MonoBehaviour
     {
-        static string _texte;
+        static string _fr, _en;
         static float _jusque;
         static GUIStyle _style;
 
-        internal static bool Francais()
-        {
-            try
-            {
-                string l = I2.Loc.LocalizationManager.CurrentLanguage;
-                return string.IsNullOrEmpty(l) || l.StartsWith("Fr", StringComparison.OrdinalIgnoreCase);
-            }
-            catch { return true; }
-        }
-
-        internal static void Message(string fr, string en) { _texte = Francais() ? fr : en; _jusque = Time.realtimeSinceStartup + 4f; }
+        internal static void Message(string fr, string en) { _fr = fr; _en = en; _jusque = Time.realtimeSinceStartup + 4f; }
 
         // affiché 8 s (avertissement de l'hôte, rare)
         internal static void Long(string fr, string en) { Message(fr, en); _jusque = Time.realtimeSinceStartup + 8f; }
@@ -252,7 +242,7 @@ namespace CastleStoryRework.Logistique
 
         void OnGUI()
         {
-            if (_texte == null || Time.realtimeSinceStartup >= _jusque) return;
+            if (_fr == null || Time.realtimeSinceStartup >= _jusque) return;
             try
             {
                 if (_style == null)
@@ -260,11 +250,11 @@ namespace CastleStoryRework.Logistique
                     _style = new GUIStyle(GUI.skin.box) { fontSize = 17, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
                     _style.normal.textColor = new Color(1f, 0.85f, 0.3f);
                 }
-                GUI.Box(new Rect((Screen.width - 640f) / 2f, 88f, 640f, 36f), _texte, _style);
+                GUI.Box(new Rect((Screen.width - 640f) / 2f, 88f, 640f, 36f), CastleStoryRework.Commun.Langue.T(_fr, _en), _style);
             }
-            catch (Exception e) { _texte = null; Plugin.Log.LogWarning("[Brouette] bandeau de messages : " + e.Message); }
+            catch (Exception e) { _fr = null; Plugin.Log.LogWarning("[Brouette] bandeau de messages : " + e.Message); }
         }
 
-        void OnDisable() { _texte = null; }
+        void OnDisable() { _fr = null; }
     }
 }

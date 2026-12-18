@@ -160,8 +160,45 @@ namespace CastleStoryRework.Magique
             bool changed = false;
             if (orange > 0 && Qty(d, "BlueCrystal") <= 0 && Fabrique.DescSet(cap, _blue, orange)) changed = true;
             if (brim > 0 && _pure != null && Qty(d, "PurifiedBlueCrystal") <= 0 && Fabrique.DescSet(cap, _pure, brim)) changed = true;
+            // Magique 0.2.0 (retour joueur : « le mage n'est jamais fabriqué ») : le kit de mage se fabrique à l'autel
+            // (fy_Altar), dont le récepteur accepte le soufre (kit d'artificier) mais pas le soufre purifié : la règle
+            // ci-dessus ne lui donnait donc jamais de place pour le cristal purifié. Les ouvriers ne livrent un ingrédient
+            // que si le récepteur l'accepte : la baguette restait en file, sans livraison ni travail. Même cause que la
+            // fournaise magique en 0.36.9 (FournaiseMagique.AllowProduct).
+            if (_pure != null && Qty(d, "PurifiedBlueCrystal") <= 0 && EstAutel(r) && Fabrique.DescSet(cap, _pure, CristauxAutel))
+            {
+                changed = true;
+                if (!_autelSignale || r.gameObject.scene.IsValid())
+                {
+                    _autelSignale = true;
+                    Plugin.Log.LogInfo("[Capacités] autel « " + r.gameObject.name + " » : accepte maintenant le cristal purifié (" + CristauxAutel +
+                                       ") pour le kit de mage.");
+                }
+            }
             if (changed) Regenerer(r);
             return changed;
+        }
+
+        // le kit de mage demande au plus 9 cristaux purifiés pour une pièce (réglage MageKitCristaux, 10 au plus, 1 sur la baguette)
+        const int CristauxAutel = 10;
+        static bool _autelSignale;
+
+        // récepteur d'une structure de la fabrique fy_Altar (parcours à la main : GetComponentInParent ignore les
+        // modèles inactifs des fabriques)
+        static bool EstAutel(Recepteur r)
+        {
+            for (Transform t = r.transform; t != null; t = t.parent)
+            {
+                FactoryImprint fi = t.GetComponent<FactoryImprint>();
+                if (fi == null) continue;
+                if (fi.AssetKey == null) return false;
+                // 14/12 : « fy_Altar » est le nom de la variable Lua, pas celui de la fabrique : aucun autel n'était reconnu
+                // (pas de ligne « autel … accepte maintenant le cristal purifié »), le kit de mage n'était jamais livré.
+                string fab = fi.AssetKey.Factory ?? "", nom = fi.AssetKey.Name ?? "";
+                return fab == "fy_Altar" || fab.IndexOf("Altar", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                       nom.IndexOf("Altar", StringComparison.OrdinalIgnoreCase) >= 0;
+            }
+            return false;
         }
 
         static void Regenerer(Recepteur r)

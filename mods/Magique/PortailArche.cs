@@ -132,10 +132,11 @@ namespace CastleStoryRework.Magique
             foreach (Renderer r in cf.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
             int cases = AjouterCaseHaute(go, plan);
+            int fantomes = plan ? ApparenceMagique.AjouterAuPlan(go, arche) : 0;   // plan : silhouette visible au placement
             if (!plan) go.AddComponent<PortailAnim>();
             Plugin.Log.LogInfo("[Portail] arche de pierre construite sur « " + go.name + " » (" + (plan ? "plan" : "objet") + ", " + masques +
                 " rendu(s) d'origine masqué(s), boîte " + taille.x.ToString("F1") + " × " + taille.y.ToString("F1") + " × " + taille.z.ToString("F1") +
-                " d'après " + source + ", axe " + (selonX ? "X" : "Z") + ", case (0,2,0) : " + (cases > 0 ? "ajoutée" : cases == 0 ? "déjà présente" : "non ajoutée") + ").");
+                " d'après " + source + ", axe " + (selonX ? "X" : "Z") + (plan ? ", " + fantomes + " rendu(s) ajouté(s) au fantôme du plan" : "") + ", case (0,2,0) : " + (cases > 0 ? "ajoutée" : cases == 0 ? "déjà présente" : "non ajoutée") + ").");
         }
 
         // Volume : case (0,2,0) ajoutée au-dessus de l'arche (3 cases de haut).

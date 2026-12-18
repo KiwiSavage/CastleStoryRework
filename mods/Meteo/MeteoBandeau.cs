@@ -1,38 +1,30 @@
 // Annonces de 5 s en haut de l'écran, dans le style du bandeau des Bricktrons bloqués (mods/AI/Bloques.cs),
-// placées juste en dessous pour ne pas le recouvrir. Anglais si le jeu n'est pas en français.
-using System;
+// placées juste en dessous pour ne pas le recouvrir. Anglais si le jeu n'est pas en français (Commun/Langue).
+using CastleStoryRework.Commun;
 using UnityEngine;
 
 namespace CastleStoryRework.Meteo
 {
     internal static class MeteoBandeau
     {
-        static string _texte;
+        // Les deux textes sont gardés et la langue est choisie au dessin (Commun/Langue) : un changement de langue
+        // pendant les 5 s d'affichage est suivi, et aucun texte traduit n'est gardé ailleurs.
+        static string _fr, _en;
         static GUIContent _contenu;
+        static int _versionLangue = -1;
         static float _largeur = -1f;
         static float _jusqua;
         static GUIStyle _style;
 
-        static bool Francais()
-        {
-            try
-            {
-                string l = I2.Loc.LocalizationManager.CurrentLanguage;
-                return string.IsNullOrEmpty(l) || l.StartsWith("Fr", StringComparison.OrdinalIgnoreCase);
-            }
-            catch { return true; }
-        }
-
         static void Afficher(string fr, string en, bool toujours)
         {
             if (!toujours && !Plugin.Annonces.Value) return;
-            _texte = Francais() ? fr : en;
-            _contenu = new GUIContent(_texte);
-            _largeur = -1f;
+            _fr = fr; _en = en;
+            _versionLangue = -1;
             _jusqua = Time.realtimeSinceStartup + 5f;
         }
 
-        internal static void Effacer() { _texte = null; }
+        internal static void Effacer() { _fr = _en = null; }
 
         internal static void Debut(Phenomene p)
         {
@@ -77,6 +69,9 @@ namespace CastleStoryRework.Meteo
             Afficher("Météo forcée : " + NomFr(p) + ".", "Weather forced: " + NomEn(p) + ".", true);
         }
 
+        // brume basse : pas de bandeau pour la brume naturelle (décision du 18/12), seulement pour le forçage F1
+        internal static void BrumeForcee() { Afficher("Brume forcée.", "Mist forced.", true); }
+
         static string NomFr(Phenomene p)
         {
             switch (p)
@@ -104,8 +99,16 @@ namespace CastleStoryRework.Meteo
         // Appelé depuis Plugin.OnGUI : sortie immédiate sans bandeau
         internal static void Dessiner()
         {
-            if (_texte == null) return;
-            if (Time.realtimeSinceStartup > _jusqua) { _texte = null; return; }
+            if (_fr == null) return;
+            if (Time.realtimeSinceStartup > _jusqua) { _fr = _en = null; return; }
+            int v = Langue.Version;
+            if (_versionLangue != v || _contenu == null)
+            {
+                _versionLangue = v;
+                if (_contenu == null) _contenu = new GUIContent();
+                _contenu.text = Langue.T(_fr, _en);
+                _largeur = -1f;
+            }
             if (_style == null)
             {
                 _style = new GUIStyle(GUI.skin.button) { fontSize = 16, fontStyle = FontStyle.Bold };
