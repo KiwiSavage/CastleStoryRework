@@ -8,6 +8,10 @@ Ladders, wheelbarrows, rails and mine carts, improved tools for **Castle Story v
 modifying the game files. Part of Castle Story Rework: **requires the *CastleStoryRework_AI* plugin** (0.41.2 or later).
 Until AI 0.40.1, this content was inside the AI plugin.
 
+![Stacked ladders up a quarry wall / Échelles empilées contre la paroi d'une carrière](https://raw.githubusercontent.com/KiwiSavage/CastleStoryRework/main/docs/captures/logistics-echelle.jpg)
+
+![Two wheelbarrows parked by the tool racks / Deux brouettes garées près des râteliers](https://raw.githubusercontent.com/KiwiSavage/CastleStoryRework/main/docs/captures/logistics-brouettes.jpg)
+
 ## Features
 - **Ladders** and half-ladders (Structures menu, against a wall): Bricktrons climb them, even while carrying materials,
   faster than a wall; ladders stack and are used by path finding. One Bricktron at a time per ladder column, the others

@@ -155,6 +155,23 @@ Au journal :
 - un autre ouvrier peut ensuite la prendre (clic droit sur le même râtelier) ;
 - s'il porte des ressources, il les range d'abord : recliquer ensuite.
 
+5. **Sauvegarde bloquée (Micro, archer avec trousse)** : jeu fermé, installer la nouvelle DLL de Logistique, charger la
+   partie. Micro range son kit d'archer tout seul ou par un clic droit sur un râtelier (de préférence vide).
+
+À voir :
+- il se déséquipe une seule fois et redevient ouvrier ; plus de va-et-vient au râtelier ;
+- sa trousse est rangée avec le kit si le râtelier a la place ; sinon il la garde : clic droit sur un râtelier vide
+  pour la reposer (étape 4).
+
+6. Porteur de trousse qui prend un kit d'archer : mettre un ouvrier avec trousse en archer sur un râtelier qui contient
+   un kit d'archer complet et encore une place, puis le déséquiper (clic droit sur un râtelier, ou le remettre ouvrier).
+   Refaire avec un râtelier plein (la trousse doit alors aller dans un autre râtelier libre de la colonie).
+
+À voir :
+- en prenant le kit, la trousse quitte son corps et apparaît dans le râtelier (le même, ou un autre râtelier libre) ;
+- il a bien arc, carquois et chapeau ;
+- au déséquipement, il range son kit une fois et redevient ouvrier ; aucune trousse au sol.
+
 Au journal :
 - `[Outils] clones créés : 2 trousses, 6 outils … ; recettes C# n° 245 et 240.`, avec les mêmes numéros à chaque
   partie ;
@@ -163,7 +180,11 @@ Au journal :
 - `[Outils] forge « … » : accepte maintenant les ingrédients des trousses` ;
 - `début de fabrication`, puis `fin de fabrication …, rangée dans la forge`, puis `… rangée dans le râtelier « … »` ;
 - `[Outils] coups accélérés : N (palier 1), M (palier 2)` ;
-- `[Outils] … a reposé sa trousse (palier n) dans le râtelier « … »` (sinon `… ne peut pas reposer sa trousse sur « … » : raison`).
+- `[Outils] … a reposé sa trousse (palier n) dans le râtelier « … »` (sinon `… ne peut pas reposer sa trousse sur « … » : raison`) ;
+- étape 6 : `[Outils] … a pris un kit de soldat au râtelier « … » : trousse … « … »` (ou `… et garde sa trousse : …`) ;
+- étapes 5 et 6 : `… a reposé sa trousse … avec le reste de son équipement` ou `… reste dans son sac, le râtelier n'a
+  pas de place pour elle` ; **aucune** répétition de `n'a pas pu reposer sa trousse` ; au pire un avertissement
+  `ordre annulé, il garde sa trousse` puis au plus une ligne de bilan par minute.
 
 Si rien ne se fabrique, la ligne `ne peut pas démarrer depuis … s (…)` dit ce qui manque. Dans `output_log.txt` :
 aucune `KeyNotFoundException`.

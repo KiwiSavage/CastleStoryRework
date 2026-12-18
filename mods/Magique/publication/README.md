@@ -14,6 +14,8 @@ Until AI 0.40.1, this content was inside the AI plugin. Without this plugin, the
 
 ![Builder mage next to the altar / Mage bâtisseur près de l'autel](https://raw.githubusercontent.com/KiwiSavage/CastleStoryRework/main/docs/captures/arcane-mage-batisseur.jpg)
 
+![Builder mage in the rain, wand and crystal orb / Mage bâtisseur sous la pluie, baguette et orbe de cristal](https://raw.githubusercontent.com/KiwiSavage/CastleStoryRework/main/docs/captures/arcane-mage-pluie.jpg)
+
 ## Features
 - **Blue crystal veins** deep underground (planned by the studio, disabled in the game), also dropped by the stronger
   (purple) enemies.

@@ -32,6 +32,11 @@ namespace CastleStoryRework.Meteo
         static int _masque = (1 << CoucheBlocs) | (1 << CoucheNature);
 
         static ParticleSystem _gerbe, _anneau;
+        static ParticleSystem _vuGerbe, _vuAnneau;
+        static Renderer _rGerbe, _rAnneau;
+        // masqués pendant le rendu du reflet des flaques (MeteoFlaquesReflet)
+        internal static Renderer RenduGerbe { get { return MeteoRendu.RenduDe(_gerbe, ref _vuGerbe, ref _rGerbe); } }
+        internal static Renderer RenduAnneau { get { return MeteoRendu.RenduDe(_anneau, ref _vuAnneau, ref _rAnneau); } }
         static Material _matAnneau;
         static bool _anneauxPossibles = true;
         static int _burstGerbe = -1, _burstAnneau = -1;
@@ -51,6 +56,7 @@ namespace CastleStoryRework.Meteo
         static float _prochainPas, _prochainBalayage;
         static ParticleSystem.EmitParams _ep;
         static Color _couleurGerbe = new Color(0.7f, 0.76f, 0.85f, 0.6f);
+        static Color _couleurAnneau = new Color(0.7f, 0.76f, 0.85f, 0.5f);
 
         internal static int Masque { get { return _masque; } }
 
@@ -207,7 +213,8 @@ namespace CastleStoryRework.Meteo
                 {
                     var m = _anneau.main;
                     m.maxParticles = Mathf.Max(1, maxAnneau);
-                    m.startColor = new Color(couleurGoutte.r, couleurGoutte.g, couleurGoutte.b, 0.5f);
+                    _couleurAnneau = new Color(couleurGoutte.r, couleurGoutte.g, couleurGoutte.b, 0.5f);
+                    m.startColor = _couleurAnneau;
                     Rafale(_anneau, ref _burstAnneau, eclabousse && maxAnneau > 0 ? 1 : 0);
                 }
 
@@ -488,6 +495,19 @@ namespace CastleStoryRework.Meteo
                 _abriJusqua[i] = reel + 2f;
             }
             return _abri[i];
+        }
+
+        /// <summary>Anneau d'éclaboussure posé dans une flaque (MeteoFlaques), si les anneaux et les éclaboussures le permettent.</summary>
+        internal static void AnneauFlaque(Vector3 pos)
+        {
+            if (_anneau == null || !CollisionActive || Eclaboussures <= 0f) return;
+            if (_anneau.particleCount >= _anneau.main.maxParticles) return;
+            _ep.position = pos;
+            _ep.velocity = Vector3.zero;
+            _ep.startSize = UnityEngine.Random.Range(0.35f, 0.5f);
+            _ep.startLifetime = 0.3f;
+            _ep.startColor = _couleurAnneau;
+            _anneau.Emit(_ep, 1);
         }
 
         /// <summary>Gerbe d'un pas posé (1 à 2 gouttelettes, 2 à 3 sous l'orage), si les éclaboussures le permettent.</summary>

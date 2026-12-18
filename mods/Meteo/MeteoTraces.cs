@@ -78,6 +78,10 @@ namespace CastleStoryRework.Meteo
         static float _neigeVueJusqua, _prochaineSonde;
 
         static ParticleSystem _ps;
+        static ParticleSystem _vuPs;
+        static Renderer _rPs;
+        // masqué pendant le rendu du reflet des flaques (MeteoFlaquesReflet)
+        internal static Renderer Rendu { get { return MeteoRendu.RenduDe(_ps, ref _vuPs, ref _rPs); } }
         static Material _mat;
         static bool _creationRatee;
         static int _plafond = -1;

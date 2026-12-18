@@ -89,7 +89,32 @@ namespace CastleStoryRework.Meteo
         internal static Material MateriauParticules { get { return _matParticules; } }
         // Point visé par la caméra (sol), recalé par Tick.
         internal static Vector3 Point { get { return _point; } }
+        // Distance et position de la caméra (recalées avec le point visé), couleur des gouttes de pluie (Piloter) :
+        // lues par les flaques et les gouttes des bords de toit (MeteoFlaques).
+        internal static float DistanceCamera { get { return _distCam; } }
+        internal static Vector3 PositionCamera { get { return _posCam; } }
+        internal static Color CouleurPluie { get { return _couleurPluie; } }
+        static Vector3 _posCam;
+        static Color _couleurPluie = new Color(0.70f, 0.76f, 0.85f, 0.55f);
         internal static string ShaderParticules { get { return _shaderParticules; } }
+        // Lus par le reflet des flaques (MeteoFlaquesReflet) : caméra du jeu suivie, et rendus de la pluie et de la neige,
+        // masqués pendant le rendu du reflet (pas de gouttes dans l'eau).
+        internal static Camera CameraJeu { get { return _camera; } }
+        internal static Renderer RenduPluie { get { return RenduDe(_pluie, ref _vuPluie, ref _rPluie); } }
+        internal static Renderer RenduNeige { get { return RenduDe(_neige, ref _vuNeige, ref _rNeige); } }
+        static ParticleSystem _vuPluie, _vuNeige;
+        static Renderer _rPluie, _rNeige;
+
+        /// <summary>Rendu d'un système de particules, gardé en cache tant que le système ne change pas (pas de GetComponent à chaque rendu du reflet).</summary>
+        internal static Renderer RenduDe(ParticleSystem ps, ref ParticleSystem vu, ref Renderer r)
+        {
+            if (!ReferenceEquals(ps, vu))
+            {
+                vu = ps;
+                r = ps != null ? ps.GetComponent<Renderer>() : null;
+            }
+            return r;
+        }
         // Qualité du terrain Low/Medium : budgets de particules divisés par deux.
         internal static bool QualiteBasse
         {
@@ -236,6 +261,7 @@ namespace CastleStoryRework.Meteo
                 _touche = null;
             }
             _distCam = Vector3.Distance(t.position, _point);
+            _posCam = t.position;
         }
 
         static void MettreAJourParticules()
@@ -309,6 +335,7 @@ namespace CastleStoryRework.Meteo
             Color couleur = pluie ? new Color(0.70f * lum, 0.76f * lum, 0.85f * lum, 0.55f)
                                   : new Color(0.95f * lum, 0.97f * lum, 1f * lum, 0.9f);
             main.startColor = couleur;
+            if (pluie) _couleurPluie = couleur;
             var emission = ps.emission;
             emission.rateOverTime = new ParticleSystem.MinMaxCurve(nombre / vie);
             MeteoGouttes.Piloter(ps, pluie, orage, couleur, plafondQualite, _distCam, _touche);

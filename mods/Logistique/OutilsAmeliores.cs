@@ -104,7 +104,7 @@ namespace CastleStoryRework.Logistique
         static Labor _rangeur;                                                // ToolNode.StoreToolsIn d'un porteur de trousse
         static int _cadreRangeur;                                             // image de ce rangement (garde si le postfix ne passe pas)
         static readonly Dictionary<int, int> _refusRangement = new Dictionary<int, int>();   // une ligne par ouvrier/râtelier/raison
-        static List<GameObject> _outilsTest;
+        static bool _kitTrousseSeule;                                         // GetKit remplacé par la trousse seule (EquipRackContent en cours)
         // listes statiques privées de ToolRack (lues une fois)
         static List<Ressource> _armes, _accessoires, _chapeaux;
         static List<List<Ressource>> _classes;
@@ -152,10 +152,10 @@ namespace CastleStoryRework.Logistique
             Patch(h, AccessTools.Method(typeof(ToolRack), "GetContextualActionFor"), null, "ActionRatelierPostfix", "râtelier : prendre une trousse");
             Patch(h, AccessTools.Method(typeof(ToolRack), "GetContextualActionFor"), null, "RangerTroussePostfix", "râtelier : reposer sa trousse (clic droit)");
             Patch(h, AccessTools.Method(typeof(Recepteur), "HasRoomForAllOf", new[] { typeof(Toolbag) }), "PlaceTroussePrefix", null, "râtelier : seule la trousse compte pour la place");
-            Patch(h, AccessTools.Method(typeof(ToolNode), "StoreToolsIn"), "RangementPrefix", "RangementPostfix", "râtelier : rangement de la trousse seule");
+            Patch(h, AccessTools.Method(typeof(ToolNode), "StoreToolsIn"), "RangementPrefix", "RangementPostfix", "râtelier : rangement de la trousse (trousse seule pour un ouvrier)");
             Patch(h, AccessTools.Method(typeof(ToolRack), "StoreFromToolBag", new[] { typeof(GameObject) }), "DepotOutilPrefix", null, "râtelier : outils d'ouvrier gardés au rangement de la trousse");
             Patch(h, AccessTools.Method(typeof(ToolNode), "CanEquipRackContent"), null, "PeutPrendreTroussePostfix", "râtelier : trousse accessible à un ouvrier");
-            Patch(h, AccessTools.Method(typeof(ToolNode), "EquipRackContent"), "PriseRatelierPrefix", "PriseRatelierPostfix", "râtelier : prise de la trousse");
+            Patch(h, AccessTools.Method(typeof(ToolNode), "EquipRackContent"), "PriseRatelierPrefix", "PriseRatelierPostfix", "râtelier : prise de la trousse, trousse reposée à la prise d'un kit de soldat");
             Patch(h, AccessTools.Method(typeof(ToolRack), "GetKit"), "GetKitPrefix", "GetKitPostfix", "râtelier : trousse hors des kits de soldat, trousse seule");
             Patch(h, AccessTools.Method(typeof(ToolRack), "HasFullKit"), null, "KitCompletPostfix", "râtelier : trousse hors des kits de soldat (HasFullKit)");
             Patch(h, AccessTools.Method(typeof(Brix.Game.AI.KnowledgeSpace.Knowledge), "_ClosestToolFrom_Test"), "RechercheAutoPrefix", "RechercheAutoPostfix", "râtelier : trousse réservée au clic du joueur");
@@ -1154,33 +1154,85 @@ namespace CastleStoryRework.Logistique
             catch { }
         }
 
-        // Recepteur.HasRoomForAllOf(sac) : pour un râtelier et le sac d'un porteur de trousse, seules les trousses comptent
-        // (la hache et la pioche de l'ouvrier, outils « magiques », ne vont jamais au râtelier et restent dans le sac).
+        // 0.1.2 (retour du 18/12 : « un porteur de kit, qui a équipé un archer, ne peut plus se déséquiper » ; journal :
+        // 836 fois « Micro n'a pas pu reposer sa trousse … rangement accepté, palier après : 1 »). Cause : Toolbag.Tools()
+        // omet par défaut les outils esthétiques (includeAesthetic = false) ; la trousse l'est, donc ni HasRoomForAllOf ni
+        // ToolNode.StoreToolsIn ne la voient jamais. Notre filtre « trousse seule » s'appliquait pourtant à tout porteur :
+        // l'archer ne déposait ni son arc ni le reste, la trousse n'était pas déposée non plus, StoreToolsIn répondait vrai
+        // et la boucle du jeu (ToolNode.GoStoreTools, jusqu'à redevenir ouvrier) recommençait sans fin.
+        // Correctif : le filtre ne vaut que pour un ouvrier (métier Builder) ; la trousse est déposée par nous, après le
+        // rangement du jeu, si le râtelier a sa place ; un autre métier range tout son équipement comme à l'origine.
+
+        static bool EstOuvrier(Labor l)
+        {
+            return l != null && l.Occupation != null && l.Occupation.CurrentOccupation == Occupation.Type.Builder;
+        }
+
+        // trousse portée (la meilleure), lue emplacement par emplacement : Toolbag.Tools() l'omet par défaut
+        static GameObject TrousseObjet(Toolbag tb)
+        {
+            GameObject best = null; int bp = 0;
+            for (int i = 0; i < 8; i++)
+            {
+                Toolbag.ToolLimbPair lp = Paire(tb, i);
+                int p = TrousseDe(lp);
+                if (p > bp) { bp = p; best = lp.Tool; }
+            }
+            return best;
+        }
+
+        static Toolbag.ToolLimbPair Paire(Toolbag tb, int i)
+        {
+            switch (i)
+            {
+                case 0: return tb.Head;
+                case 1: return tb.RightHand;
+                case 2: return tb.LeftHand;
+                case 3: return tb.Back;
+                case 4: return tb.RightFoot;
+                case 5: return tb.LeftFoot;
+                case 6: return tb.Neck;
+                default: return tb.Front;
+            }
+        }
+
+        // équipement de soldat : outil ni esthétique (trousse, chapeau décoratif) ni magique (outils d'ouvrier créés au geste)
+        static bool PorteEquipementSoldat(Toolbag tb)
+        {
+            for (int i = 0; i < 8; i++)
+            {
+                Toolbag.ToolLimbPair lp = Paire(tb, i);
+                if (lp == null || lp.Tool == null) continue;
+                Tool t = lp.Tool.GetComponent<Tool>();
+                if (t != null && !t.Aesthetic && !t.Magical) return true;
+            }
+            return false;
+        }
+
+        // Recepteur.HasRoomForAllOf(sac) : pour un râtelier et le sac d'un OUVRIER porteur de trousse, seule la trousse
+        // compte (sa hache et sa pioche, outils « magiques », ne vont jamais au râtelier et restent dans le sac). Autre
+        // métier : calcul du jeu, qui ignore déjà la trousse (esthétique), donc elle ne bloque jamais son rangement.
         public static bool PlaceTroussePrefix(Recepteur __instance, Toolbag __0, ref bool __result)
         {
             if (!_faits || __instance == null || __0 == null) return true;
             try
             {
                 if (TrousseDe(__0) == 0 || __instance.GetComponent<ToolRack>() == null) return true;
-                if (_outilsTest == null) _outilsTest = new List<GameObject>();
-                _outilsTest.Clear();
-                __0.Tools(ref _outilsTest);
-                int n = 0;
-                bool ok = true;
-                for (int i = 0; i < _outilsTest.Count && ok; i++)
-                {
-                    GameObject go = _outilsTest[i];
-                    if (go == null || go.GetComponent<CsrMarqueTrousse>() == null) continue;
-                    n++;
-                    ok = __instance.HasRoomFor(go);
-                }
-                _outilsTest.Clear();
-                if (n == 0) return true;
-                __result = ok;
+                if (!EstOuvrier(__0.GetComponent<Labor>())) return true;
+                GameObject t = TrousseObjet(__0);
+                if (t == null) return true;
+                __result = __instance.HasRoomFor(t);
                 return false;
             }
             catch { return true; }
         }
+
+        // garde-fou : échecs répétés d'un même ouvrier au même râtelier (une ligne, puis un bilan par minute au plus)
+        struct Echec { public int Fois; public int Palier; public int Tus; public float Bilan; }
+        static readonly Dictionary<int, Echec> _echecsRangement = new Dictionary<int, Echec>();
+        const float BilanEchecs = 60f;
+
+        static int Cle(Labor l, GameObject rack) { return l.GetInstanceID() ^ (rack.GetInstanceID() * 397); }
 
         public static void RangementPrefix(Labor __0, GameObject __1, out int __state)
         {
@@ -1190,30 +1242,88 @@ namespace CastleStoryRework.Logistique
             try
             {
                 __state = TrousseDe(__0.toolbag);
-                if (__state > 0) { _rangeur = __0; _cadreRangeur = Time.frameCount; }
+                // soldat, archer… : rangement du jeu d'origine (tout l'équipement), trousse traitée au postfix
+                // ouvrier codé dans le signe de __state (négatif) : le postfix ne relit pas l'état statique, qui peut être périmé
+                if (__state > 0 && EstOuvrier(__0)) { _rangeur = __0; _cadreRangeur = Time.frameCount; __state = -__state; }
             }
             catch { }
         }
 
-        public static void RangementPostfix(Labor __0, GameObject __1, bool __result, int __state)
+        public static void RangementPostfix(Labor __0, GameObject __1, ref bool __result, int __state)
         {
             if (__state == 0) return;
+            bool ouvrier = __state < 0;
+            if (ouvrier) __state = -__state;
             _rangeur = null;
             try
             {
-                int apres = __0 != null && __0.toolbag != null ? TrousseDe(__0.toolbag) : -1;
-                string rat = __1 != null ? __1.name : "?";
+                Toolbag tb = __0 != null ? __0.toolbag : null;
+                if (tb == null || __1 == null) return;
+                ToolRack r = __1.GetComponent<ToolRack>();
+                GameObject t = TrousseObjet(tb);
+                // rangement accepté (place vérifiée par le jeu) : la trousse, absente de la liste du jeu, est déposée ici,
+                // après le reste (un râtelier devient exclusif à la classe de son premier objet)
+                if (__result && t != null && r != null && r.recepteur != null && r.recepteur.HasRoomFor(t))
+                {
+                    r.StoreFromToolBag(t);
+                    tb.CompileToolStatistics();
+                }
+                int apres = TrousseDe(tb);
+                string rat = __1.name;
+                int cle = Cle(__0, __1);
                 if (apres == 0)
+                {
+                    _echecsRangement.Remove(cle);
                     Plugin.Log.LogInfo("[Outils] " + __0.gameObject.name + " a reposé sa trousse (palier " + __state + ") dans le râtelier « " + rat +
-                                       " » : outils d'origine au prochain geste.");
-                else
-                    Plugin.Log.LogWarning("[Outils] " + (__0 != null ? __0.gameObject.name : "?") + " n'a pas pu reposer sa trousse dans « " + rat +
-                                          " » (rangement " + (__result ? "accepté" : "refusé") + ", palier après : " + apres + ").");
+                                       " »" + (ouvrier ? " : outils d'origine au prochain geste." : ", avec le reste de son équipement."));
+                    return;
+                }
+                if (!ouvrier)
+                {
+                    // soldat : son équipement est rangé par le jeu, la trousse reste dans son sac (rien de bloqué)
+                    if (!__result) return;
+                    int avant;
+                    if (_refusRangement.TryGetValue(cle, out avant) && avant == 3) return;
+                    if (_refusRangement.Count > 200) _refusRangement.Clear();
+                    _refusRangement[cle] = 3;
+                    Plugin.Log.LogInfo("[Outils] " + __0.gameObject.name + " a rangé son équipement dans « " + rat + " » ; sa trousse (palier " + apres +
+                                       ") reste dans son sac, le râtelier n'a pas de place pour elle.");
+                    return;
+                }
+                // ouvrier dont la trousse n'est pas entrée : l'ordre échoue (le jeu ne recommence pas en boucle)
+                __result = false;
+                NoterEchec(__0, cle, rat, apres);
             }
-            catch { }
+            catch (Exception e) { Plugin.Log.LogWarning("[Outils] rangement de la trousse : " + e.Message); }
         }
 
-        // pendant le rangement d'un porteur de trousse, le râtelier ne prend que la trousse
+        static void NoterEchec(Labor l, int cle, string rat, int palier)
+        {
+            float now = Time.realtimeSinceStartup;
+            Echec e;
+            if (!_echecsRangement.TryGetValue(cle, out e) || e.Palier != palier)
+            {
+                e = new Echec { Palier = palier, Bilan = now + BilanEchecs };
+                Plugin.Log.LogWarning("[Outils] " + l.gameObject.name + " n'a pas pu reposer sa trousse (palier " + palier + ") dans « " + rat +
+                                      " » : ordre annulé, il garde sa trousse (essais suivants résumés une fois par minute).");
+            }
+            else
+            {
+                e.Tus++;
+                if (now >= e.Bilan)
+                {
+                    Plugin.Log.LogWarning("[Outils] " + l.gameObject.name + " : " + e.Tus + " nouvel(s) échec(s) en 1 min pour reposer sa trousse dans « " + rat +
+                                          " » (" + (e.Fois + 1) + " en tout).");
+                    e.Tus = 0;
+                    e.Bilan = now + BilanEchecs;
+                }
+            }
+            e.Fois++;
+            if (_echecsRangement.Count > 200) _echecsRangement.Clear();
+            _echecsRangement[cle] = e;
+        }
+
+        // pendant le rangement d'un OUVRIER porteur de trousse, le râtelier ne prend que la trousse (hache et pioche gardées)
         public static bool DepotOutilPrefix(GameObject __0, ref bool __result)
         {
             if (_rangeur == null || __0 == null) return true;
@@ -1240,8 +1350,65 @@ namespace CastleStoryRework.Logistique
         public static void RechercheAutoPrefix() { _rechercheAuto++; }
         public static void RechercheAutoPostfix() { if (_rechercheAuto > 0) _rechercheAuto--; }
 
-        public static void PriseRatelierPrefix(Labor __0) { _laborEnCours = __0; _cadreEnCours = Time.frameCount; }
-        public static void PriseRatelierPostfix() { _laborEnCours = null; }
+        public static void PriseRatelierPrefix(Labor __0) { _laborEnCours = __0; _cadreEnCours = Time.frameCount; _kitTrousseSeule = false; }
+
+        // Un porteur de trousse qui prend un kit de soldat (EquipRackContent) la gardait : DropUnrelatedTools passe par
+        // Toolbag.Tools(), qui omet les outils esthétiques. Elle est reposée dès la prise du kit : dans ce râtelier s'il a
+        // la place (il vient d'être vidé du kit), sinon dans le râtelier de la colonie le plus proche qui en a, sinon elle
+        // reste dans le sac (sans gêne depuis la correction du rangement). Jamais posée au sol : une sacoche au sol n'a pas
+        // de rendu et aucun ouvrier ne la ramasse (voir la forge), elle serait perdue.
+        public static void PriseRatelierPostfix(Labor __0, GameObject __1)
+        {
+            bool seule = _kitTrousseSeule;
+            _kitTrousseSeule = false;
+            _laborEnCours = null;
+            if (seule || !_faits || __0 == null || __0.toolbag == null || __1 == null || !NetworkServer.active) return;
+            try
+            {
+                Toolbag tb = __0.toolbag;
+                GameObject t = TrousseObjet(tb);
+                if (t == null || !PorteEquipementSoldat(tb)) return;
+                ToolRack r = __1.GetComponent<ToolRack>();
+                IDescriptor d = t.GetComponent<IDescriptor>();
+                ToolRack dest = null; float dist = 0f; int vus = 0;
+                if (r != null && r.recepteur != null && d != null && r.recepteur.HasRoomFor(d)) dest = r;
+                else if (d != null) dest = RatelierLibre(d, Brouette.FactionDe(__0.gameObject), __0.transform.position, out dist, out vus);
+                if (dest == null)
+                {
+                    Plugin.Log.LogInfo("[Outils] " + __0.gameObject.name + " a pris un kit de soldat au râtelier « " + __1.name + " » et garde sa trousse : " +
+                                       (vus == 0 ? "aucun autre râtelier dans la colonie" : "aucun râtelier à moins de 15 m n'a de place") + " (elle sera rangée avec son équipement).");
+                    return;
+                }
+                dest.StoreFromToolBag(t);
+                tb.CompileToolStatistics();
+                Plugin.Log.LogInfo("[Outils] " + __0.gameObject.name + " a pris un kit de soldat au râtelier « " + __1.name + " » : trousse " +
+                                   (TrousseDe(tb) == 0 ? "reposée dans « " + dest.gameObject.name + " »" + (ReferenceEquals(dest, r) ? "" : " (" + Mathf.RoundToInt(dist) + " m)") : "non reposée, gardée dans son sac") + ".");
+            }
+            catch (Exception e) { Plugin.Log.LogWarning("[Outils] prise d'un kit par un porteur de trousse : " + e.Message); }
+        }
+
+        const float DistanceRatelierVoisin = 15f;
+
+        // râtelier actif de la colonie à moins de 15 m, le plus proche, qui a de la place pour l'objet (null si aucun ; vus = râteliers de la colonie)
+        static ToolRack RatelierLibre(IDescriptor d, object fac, Vector3 pos, out float dist, out int vus)
+        {
+            ToolRack best = null; float bd = float.MaxValue; vus = 0;
+            dist = 0f;
+            if (fac == null) return null;   // colonie inconnue : aucun râtelier d'une autre faction (ou sans faction)
+            foreach (ToolRack tr in UnityEngine.Object.FindObjectsOfType<ToolRack>())
+            {
+                if (tr == null || !tr.isActiveAndEnabled || tr.recepteur == null) continue;
+                if (!Equals(Brouette.FactionDe(tr.gameObject), fac)) continue;
+                vus++;
+                if (!tr.recepteur.HasRoomFor(d)) continue;
+                float dd = (tr.transform.position - pos).sqrMagnitude;
+                // dépôt sans transport (la trousse change de conteneur sur place) : seulement un râtelier voisin
+                if (dd > DistanceRatelierVoisin * DistanceRatelierVoisin) continue;
+                if (dd < bd) { bd = dd; best = tr; }
+            }
+            dist = best != null ? Mathf.Sqrt(bd) : 0f;
+            return best;
+        }
 
         public static void GetKitPrefix(ref List<GameObject> __0, out int __state) { __state = __0 != null ? __0.Count : 0; }
 
@@ -1267,6 +1434,7 @@ namespace CastleStoryRework.Logistique
                 __0.Clear();
                 __0.Add(t);
                 __result = true;
+                _kitTrousseSeule = true;
             }
             catch { }
         }

@@ -98,6 +98,8 @@ namespace CastleStoryRework.Meteo
             MeteoBrume.Tick();
             MeteoEffets.Tick();
             MeteoRendu.Tick();
+            MeteoSurfaces.Tick();
+            MeteoFlaques.Tick();
             MeteoSon.Tick();
             MeteoDiagnostic.Tick();
 
@@ -179,6 +181,8 @@ namespace CastleStoryRework.Meteo
             MeteoBrume.Demarrer();
             MeteoCiel.Demarrer();
             MeteoRafales.Demarrer();
+            MeteoSurfaces.Demarrer();
+            MeteoFlaques.Demarrer();
             if (Plugin.ForcerMeteo.Value != ForcageMeteo.Auto && !EstInvite) ForcageChange();
         }
 
@@ -200,13 +204,15 @@ namespace CastleStoryRework.Meteo
             MeteoCiel.Arreter();
             MeteoSocle.Arreter();
             MeteoRendu.Restaurer();
+            MeteoSurfaces.Arreter();
+            MeteoFlaques.Lacher();
             MeteoBrume.Arreter();
             MeteoTraces.Lacher();
             MeteoSon.Couper();
             MeteoEffets.Arreter();
             MeteoBandeau.Effacer();
             MeteoIcone.Arreter();
-            if (etait) Plugin.Log.LogInfo("[Météo] arrêt (" + raison + ") : lumière, brouillard, nuages, fumées et vitesses rendus au jeu.");
+            if (etait) Plugin.Log.LogInfo("[Météo] arrêt (" + raison + ") : lumière, brouillard, nuages, fumées, vitesses et couleurs du sol rendus au jeu.");
             BilanErreurs("à l'arrêt");
         }
 
@@ -223,6 +229,8 @@ namespace CastleStoryRework.Meteo
             MeteoCiel.Lacher();
             MeteoSocle.Arreter();
             MeteoRendu.Lacher();
+            MeteoSurfaces.Arreter();
+            MeteoFlaques.Lacher();
             MeteoSon.Couper();
             MeteoEffets.Arreter();
             MeteoBandeau.Effacer();

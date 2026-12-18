@@ -328,6 +328,22 @@ ouvertes du § 10 suivent toutes la recommandation de la fiche.
    râtelier de sa faction qui a de la place la repose (postfixe `RangerTroussePostfix`). Pour ce rangement, seule la
    trousse compte pour la place (`Recepteur.HasRoomForAllOf`) et seule elle passe au râtelier (`StoreFromToolBag`) : la
    hache et la pioche restent dans le sac. S'il porte des ressources, il les range d'abord (ordre du jeu).
+   **Porteur de trousse qui change de métier** (retour du 18/12 : un archer porteur de trousse ne pouvait plus se
+   déséquiper, l'ordre « ranger l'équipement » se répétait sans fin). `Toolbag.Tools()` omet les outils esthétiques, donc
+   la trousse : le jeu ne la voit ni pour la place, ni au rangement, ni dans `DropUnrelatedTools`. Règles depuis :
+   - le rangement « trousse seule » ne vaut que pour un **ouvrier** (`Occupation` = Builder) ; s'il échoue, l'ordre
+     échoue proprement (pas de boucle) et il garde sa trousse ;
+   - un **soldat, archer ou autre métier** range son équipement comme dans le jeu ; la trousse est rangée en plus,
+     explicitement, si le râtelier a encore de la place, sinon elle reste dans son sac sans rien bloquer ;
+   - un porteur de trousse qui **prend un kit de soldat** au râtelier repose sa trousse dans ce râtelier s'il a la place,
+     sinon dans le râtelier libre le plus proche de sa colonie à moins de 15 m (dépôt sans transport), sinon la garde dans son sac (chez l'hôte) ; jamais au
+     sol, où une trousse est invisible et perdue ;
+   - limite : si une pièce du kit demande l'emplacement occupé par la trousse gardée (cou), le jeu ne l'équipe pas
+     (sans perte, la pièce reste au râtelier).
+   Journal : « a pris un kit de soldat au râtelier « … » : trousse reposée dans « … » » (ou « … et garde sa trousse »),
+   « a reposé sa trousse … avec le reste de son équipement », « … reste dans son sac, le râtelier n'a pas de place pour
+   elle », et pour un ouvrier « ordre annulé, il garde sa trousse (essais suivants résumés une fois par minute) » puis au
+   plus un bilan par minute.
 5. **Cadence** : vitesse de l'`Animator` relue toutes les 0,25 s d'après le paramètre `WorkState` (hache 4, pioche 5 ;
    marteau 3 et engin de siège 2 seulement si `AccelererConstruction`). Les coups étant des événements d'animation, le délai
    anti-doublon `AnimationEvent.SleepDelay` est divisé par k (postfixe `AnimationEventBoard.NewEvent`). Pas de repli

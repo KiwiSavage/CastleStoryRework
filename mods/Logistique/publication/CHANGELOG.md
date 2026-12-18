@@ -44,6 +44,9 @@ Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans 
   Un ouvrier qui porte une trousse montre de nouveau le sac de minerai (la trousse occupait la place du sac).
 - A worker can put their toolkit back: right-click them on a tool rack that has room for it.
   Un ouvrier peut reposer sa trousse : clic droit sur un râtelier qui a de la place.
+- A toolkit carrier who took a soldier kit can unequip again; the toolkit goes back to a rack when the kit is taken.
+  Un porteur de trousse qui a pris un kit de soldat peut de nouveau se déséquiper ; la trousse retourne au râtelier
+  quand il prend le kit.
 - Hovering a wheelbarrow or a mine cart shows all its contents, one line per type with its quantity. / Le survol
   d'une brouette ou d'un wagon affiche tout son contenu, une ligne par sorte avec sa quantité.
 - Only free workers push wheelbarrows; a player order makes the Bricktron drop it. / Seuls les ouvriers libres poussent

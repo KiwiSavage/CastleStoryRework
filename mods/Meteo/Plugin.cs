@@ -16,9 +16,13 @@
 // - MeteoSocle   : humidité du sol et vent commun (direction, force) décidés par l'hôte (fiche docs/design/meteo-suite.md,
 //                  lot A) ; EtatPublic : état en lecture seule et demande d'orage pour les autres mods.
 // - MeteoDiagnostic : une ligne par partie sur les shaders du sol, des blocs et des nuages (choix du lot D).
+// - MeteoSurfaces : sol et blocs assombris selon l'humidité (lot D, cas B), couleurs d'origine remises à la sauvegarde,
+//                  au changement de scène et à l'arrêt (purement local).
+// - MeteoFlaques : flaques sur les surfaces planes et gouttes des bords de toit (lot E, purement local) ;
+//                  MeteoFlaquesReflet : reflet planaire réel des flaques (seconde caméra, maillage dynamique).
 // - MeteoIcone   : icône en haut à droite tant que la météo change le comportement des personnages, info-bulle au survol.
 // La météo n'est pas sauvegardée (une partie rechargée repart au soleil) ; les vitesses d'origine sont remises pendant l'écriture.
-// Réglages : BepInEx\config\fr.ben.castlestoryrework.meteo.cfg
+// Réglages : BepInEx\config\fr.kiwisavage.castlestoryrework.meteo.cfg
 using System;
 using BepInEx;
 using BepInEx.Configuration;
@@ -32,7 +36,7 @@ namespace CastleStoryRework.Meteo
     [BepInPlugin(Guid, "Castle Story Rework - Meteo", Version)]
     public class Plugin : BaseUnityPlugin
     {
-        public const string Guid = "fr.ben.castlestoryrework.meteo";
+        public const string Guid = "fr.kiwisavage.castlestoryrework.meteo";
         public const string Version = "0.1.0";
 
         internal static BepInEx.Logging.ManualLogSource Log;
@@ -48,7 +52,8 @@ namespace CastleStoryRework.Meteo
         internal static ConfigEntry<bool> Vent, Rafales, NuagesSelonMeteo, FumeesDansLeVent;
         internal static ConfigEntry<float> ForceVentMax;
         // SolMouille
-        internal static ConfigEntry<float> DureeSechageMinutes;
+        internal static ConfigEntry<float> DureeSechageMinutes, ForceSurfacesMouillees, OpaciteFlaques;
+        internal static ConfigEntry<bool> SurfacesMouillees, Flaques, GouttesBordsDeToit, RefletsReels;
         // EffetsDeJeu
         internal static ConfigEntry<int> RalentissementNeige, RalentissementOrage, RalentissementPluie;
         internal static ConfigEntry<bool> LanternesSousOrage;
@@ -249,8 +254,28 @@ namespace CastleStoryRework.Meteo
 
             DureeSechageMinutes = Config.Bind("SolMouille", "DureeSechageMinutes", 3f, new ConfigDescription(
                 "Temps, en minutes, pour que le sol sèche complètement après une forte pluie (deux fois plus la nuit, " +
-                "de 20 h à 6 h). Sert aux effets de sol mouillé à venir. Jeu d'origine : pas de sol mouillé." + H,
+                "de 20 h à 6 h). Règle la durée du sol foncé et des flaques. Jeu d'origine : pas de sol mouillé." + H,
                 new AcceptableValueRange<float>(1f, 15f)));
+            SurfacesMouillees = Config.Bind("SolMouille", "SurfacesMouillees", true,
+                "Le sol et les blocs foncent sous la pluie, puis sèchent (les shaders du jeu n'ont pas de brillance : " +
+                "assombrissement seul). Jeu d'origine : jamais. Réglage local.");
+            ForceSurfacesMouillees = Config.Bind("SolMouille", "ForceSurfacesMouillees", 1f, new ConfigDescription(
+                "Intensité de l'effet de sol mouillé (1 = sol trempé 15 % plus sombre). Jeu d'origine : 0. 0 = désactivé. " +
+                "Réglage local.", new AcceptableValueRange<float>(0f, 1.5f)));
+            Flaques = Config.Bind("SolMouille", "Flaques", true,
+                "Des flaques se forment sur les surfaces planes après une longue pluie, puis sèchent. " +
+                "Jeu d'origine : aucune. Réglage local.");
+            OpaciteFlaques = Config.Bind("SolMouille", "OpaciteFlaques", 1f, new ConfigDescription(
+                "Intensité des flaques : à quel point elles assombrissent le sol, et leur petit reflet de ciel (1 = normal, " +
+                "sol mouillé 25 à 40 % plus sombre ; 1,5 = plus marquées). Jeu d'origine : pas de flaques. " +
+                "0 = flaques désactivées. Réglage local.", new AcceptableValueRange<float>(0f, 1.5f)));
+            RefletsReels = Config.Bind("SolMouille", "RefletsReels", true,
+                "Les flaques reflètent vraiment la scène (ciel, murs, arbres, lanternes la nuit) grâce à une seconde caméra " +
+                "en basse résolution, rendue une image sur deux (coût attendu : 1 à 3 ms par rendu). Faux = flaques sombres " +
+                "avec une petite tache de ciel, plus légères. Le rendu léger reprend aussi tout seul en qualité basse ou si le " +
+                "reflet coûte trop cher. Jeu d'origine : pas de flaques. Réglage local.");
+            GouttesBordsDeToit = Config.Bind("SolMouille", "GouttesBordsDeToit", true,
+                "L'eau goutte des bords de toit pendant et juste après la pluie. Jeu d'origine : aucune. Réglage local.");
 
             ForcerMeteo = Config.Bind("Test", "ForcerMeteo", ForcageMeteo.Auto,
                 "Pour tester : impose un temps (transition de 5 s). Auto = météo normale. Hôte seulement.");
@@ -262,8 +287,8 @@ namespace CastleStoryRework.Meteo
                 "Journalise chaque éclair, chaque message réseau et le bilan d'éclaboussures de chaque épisode. Réglage local.");
             ForcerBrume = Config.Bind("Test", "ForcerBrume", false,
                 "Pour tester : brume au niveau maximal tout de suite (montée de 5 s), à toute heure. Hôte seulement.");
-            // DiagnosticSurfaces : vrai pour le test du lot A ; à passer à faux avant publication (docs/ROADMAP.md).
-            DiagnosticSurfaces = Config.Bind("Test", "DiagnosticSurfaces", true,
+            // DiagnosticSurfaces : faux depuis la sortie de Météo (vrai pendant le test du lot A).
+            DiagnosticSurfaces = Config.Bind("Test", "DiagnosticSurfaces", false,
                 "Écrit dans le journal, une fois par partie, les shaders du sol, des blocs et des nuages (aide au " +
                 "développement, rien n'est modifié). Jeu d'origine : sans objet. Réglage local.");
             ForcerHumidite = Config.Bind("Test", "ForcerHumidite", -1f, new ConfigDescription(
@@ -286,7 +311,7 @@ namespace CastleStoryRework.Meteo
                 h.Patch(AccessTools.Method(ser, "GetJsonGameState"),
                     prefix: new HarmonyMethod(typeof(MeteoEffets).GetMethod("SauvegardePrefix")), finalizer: fin);
                 protections++;
-                Log.LogInfo("Patch OK : GameObjectSerializer.GetJsonGameState (vitesses d'origine pendant la sauvegarde)");
+                Log.LogInfo("Patch OK : GameObjectSerializer.GetJsonGameState (vitesses et couleurs du sol d'origine pendant la sauvegarde)");
             }
             catch (Exception e) { Log.LogError("Patch GameObjectSerializer.GetJsonGameState : " + e); }
             var recalcul = new HarmonyMethod(typeof(MeteoEffets).GetMethod("RecalculPrefix"));
@@ -372,6 +397,7 @@ namespace CastleStoryRework.Meteo
             try { UnityEngine.SceneManagement.SceneManager.activeSceneChanged -= ChangementScene; } catch { }
             try { Meteo.Arreter("plugin détruit"); } catch { }
             try { MeteoIcone.Detruire(); } catch { }
+            try { MeteoFlaquesReflet.Detruire("plugin détruit"); } catch { }
         }
     }
 }

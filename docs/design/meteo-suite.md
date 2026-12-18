@@ -160,9 +160,77 @@ par nom de shader.
   de `MeteoGouttes` dont la normale est verticale à 0,9 près), comptés sur une grille de cases de 2 blocs autour du
   point visé ; une case devient flaque quand elle a reçu assez d'impacts ; jamais sous un toit (la pluie n'y arrive pas),
   jamais sur le vide ;
-- rendu : disque plat sombre et légèrement bleuté posé à 0,02 bloc au-dessus de la surface, particule alignée sur le
-  monde (même technique que les traces de pas), rayon 0,6 à 1,5 bloc, opacité 0,35 × h ; pendant la pluie, la moitié
-  des anneaux d'éclaboussure existants est concentrée dans les flaques (l'eau « bouge ») ;
+- **place** (retour du 18/12 : bandes grises à bords droits dans un champ) : une case dont une voisine est plus basse
+  de plus de 0,05 n'a pas de flaque ; à la création, 12 directions × 5 sondes (0,5 à 2,5 blocs) mesurent la place :
+  chaque direction s'arrête au premier point plus haut ou plus bas de 0,05, pas plat ou portant une plante du jeu
+  (rangs d'un champ semé, herbes : `PlantRegistry`) ; la flaque et son bord fondu restent dans cette place, rien sous
+  0,6 bloc ;
+- **répartition naturelle** (retour du 18/12 à 22 h 58, de nuit sur de l'herbe : « c'est trop visible et pas assez
+  naturel », une tache gris clair par case, toutes de même taille, en quadrillage) : une case ne peut porter de flaque
+  que selon un hasard fixe par case, 30 % à découvert, 45 % contre un bord plus haut, 60 % dans un creux (au moins 2
+  voisines plus hautes) ; écart minimal tiré par flaque entre 3 et 6 blocs (moyenne des deux écarts) ; taille × 0,4 à
+  × 1,3, tirée au carré (les petites plus fréquentes) ; centre décalé de ± 0,6 bloc dans sa case. Le plafond reste un
+  maximum, pas une cible. Une mesure (61 rayons au plus) toutes les 0,3 s de temps
+  réel au plus, soit environ 200 rayons/s. Les champs ne sont pas reconnus par le nom de l'objet touché : le rayon touche le maillage commun du
+  terrain, ce sont les plantes et le relief des rangs qui écartent les flaques ;
+- **rendu réel** (demande de l'utilisateur après la version « discrète » : des flaques réalistes qui reflètent vraiment
+  la scène ; réglage local `RefletsReels`, vrai par défaut ; `MeteoFlaquesReflet.cs`). Les shaders du terrain n'ont pas
+  de brillance (cas B du lot A) et aucun shader ne peut être compilé : le reflet est calculé par une seconde caméra,
+  avec les shaders intégrés à Unity :
+  - **plan** : la hauteur de la flaque visible la plus proche du point visé, gardée tant qu'une de ses flaques reste à
+    moins de 1,5 × cette distance + 4 blocs ; les flaques à plus de 0,1 de ce plan prennent le rendu de repli ;
+  - **caméra de reflet** désactivée, rendue à la main juste avant la caméra du jeu (`Camera.onPreCull`), miroir de
+    celle-ci par rapport au plan, projection oblique (rien sous l'eau), culling inversé ; texture sans alpha (RGB565)
+    au quart de l'écran, 512 de large au plus ; Forward, sans HDR, anticrénelage, post-traitement, ombres ni composant
+    de la caméra du jeu, une seule lumière par pixel, LOD plus grossiers ; couches de la caméra du jeu moins l'interface
+    et les couches UnitPhysics / UnitsPicking (les Bricktrons restent reflétés, voulu) ; pluie, neige, éclaboussures, anneaux, traces de pas et flaques masquées ; fond : la skybox du
+    jeu, sinon la couleur du ciel ; UV = position du sommet à l'écran de la caméra du jeu au moment du rendu (miroir
+    exactement au plan, seul le plan de coupe est un peu plus bas) ;
+  - **brouillard de guerre** (toujours présent en mode invasion) : la caméra de reflet n'a pas l'effet d'image du
+    brouillard (`CameraCustomImageEffect` ajouté à `Camera.main`) et révélerait les zones cachées ; le reflet est donc
+    **limité à R = 20 blocs** autour de chaque flaque reflétée, et une flaque n'entre dans le reflet que si **toute sa
+    zone de portée est vue** : `MeteoVision.Vu` sur le centre, 8 points à mi-portée et 8 points sur le cercle de rayon
+    R + bord de la flaque (taille maximale, halo compris) + 2 blocs, à la hauteur de la flaque ; résultat gardé par
+    flaque, revu pour 8 flaques par passage (10 par seconde), soit toutes en 0,5 s au plus ; faux pour une flaque
+    nouvelle et quand le brouillard revient (rendu de repli jusqu'à la vérification) ; les flaques au bord de la vision
+    prennent le rendu de repli. Limite : `farClipPlane` ne marche pas (avec la projection oblique, le plan lointain est
+    lié au plan de coupe : le long de l'eau, plus aucune limite) ; à la place, une **sphère cache** de la couleur du
+    fond, centrée sur la caméra miroir, de rayon d + R (d : plus petite distance caméra → bord d'une flaque reflétée,
+    moins 2 blocs), allumée le temps du rendu seulement et dessinée en dernier (file 4000, test de profondeur) ; un
+    rayon reflété par une flaque à la distance d' ≥ d s'arrête donc à D − d' ≤ R blocs après l'eau ; les flaques plus
+    lointaines ne montrent que la couleur du fond. Sans brouillard de guerre : aucun changement. Journal :
+    `brouillard de guerre : reflet limité à 20 blocs, flaques au bord de la vision en repli.` ; le bilan des 5 min donne
+    le nombre moyen de flaques en reflet et en repli. Risque accepté : une flaque vue il y a moins de 0,5 s ;
+  - **cadence** : une image sur deux (trois si le rendu dépasse 3 ms ou si le jeu est sous 30 images/s, quatre au-delà
+    de 5 ms), seulement quand une flaque est dans le champ (sinon maillage caché) ; le chronomètre ne mesure que le
+    temps processeur : au-delà de 8 ms en moyenne pendant 10 s, ou jeu sous 25 images/s pendant 10 s reflet affiché,
+    repli jusqu'au prochain niveau ; bilan du coût dans le journal toutes les 5 min ;
+  - **maillage** dynamique unique (`Sprites/Default`) : par flaque un polygone irrégulier de 28 côtés (rayon bruité
+    fixe par flaque, × 0,86 à 1), étiré et tourné comme la silhouette de repli, avec un anneau intérieur (eau pleine
+    jusqu'à 0,6 du rayon), un bord fondu et un halo transparent à 1,2 ; UV = position du sommet à l'écran de la caméra
+    de reflet, avec une petite ondulation animée (plus forte sous la pluie) ;
+  - **couleur par sommet** : Fresnel de 0,2 en vue plongeante à 0,85 en vue rasante (× 0,7 sous une pluie forte) ;
+    l'eau garde 70 % de la teinte du sol hors reflet, teinte à peine bleutée ; × `OpaciteFlaques` × 0,65 à 1 selon `h` ;
+    le bord de l'eau assombrit seulement (sol mouillé). La nuit, le reflet montre de lui-même le ciel sombre et les
+    lanternes ;
+- **rendu de repli** (`RefletsReels` faux, qualité basse, zone de portée pas entièrement vue sous le brouillard de
+  guerre, création impossible, budget dépassé,
+  flaques hors du plan, flaques du plan tant que le reflet n'est pas affiché : avant le premier rendu, caméra sous le plan) :
+  particule à plat alignée sur le monde, à 0,04 bloc au-dessus de la surface, rayon d'eau 0,6 à 1,5 bloc × la taille
+  tirée, borné par la place :
+  - silhouette : atlas 256 × 256 de 4 formes (3 disques fondus), tournée et étirée (0,8 à 1,25) par flaque ; bord
+    déformé par un bruit à 3 fréquences, réduit au 1/7 à l'intérieur (pas de marbrure) ; alpha de 0 à 1 sur une large
+    bande autour du bord (rien au-delà de 1,2 × le rayon) ; centre un peu plus sombre (0,85) ;
+  - eau : mélange alpha d'un bleu-noir, opacité 0,21 à 0,3 × `OpaciteFlaques` (`Particles/Multiply` n'existe pas dans
+    le jeu, journal du 18/12 : le chemin multiplicatif a été retiré) ;
+  - tache de ciel additive (`Particles/Additive` ; sautée s'il manque) du côté opposé à la caméra, qui ondule
+    lentement ; force 0,12 × h × `OpaciteFlaques` × lumière³ (nulle la nuit), moitié moins sous une pluie forte ;
+- pendant la pluie, des anneaux
+  d'éclaboussure **supplémentaires** tombent dans les flaques (environ 4 par seconde et par flaque à pleine intensité,
+  pris dans le plafond des anneaux de `MeteoGouttes`) : les anneaux existants ne sont pas déplacés (écart accepté à la
+  relecture du lot E, le 18/12 ; la fiche disait « la moitié des anneaux existants ») ;
+- sous la neige, aucune flaque ne naît et celles qui restent sèchent vite ; météo coupée (`MeteoActive`), flaques et
+  gouttes disparaissent tout de suite ;
 - contrôle toutes les 2 s par un rayon vers le bas : la flaque disparaît si la surface a été retirée (bloc démoli,
   minage) ou si un bloc a été posé dessus ;
 - **plafond** : 40 flaques (20 en qualité basse), seulement à moins de 80 blocs de la caméra ; rien au-delà de 120 blocs.
@@ -262,6 +330,8 @@ statiques). La tempête de sable du désert (`meteo.md`, idées) reste une idée
 | SolMouille | `SurfacesMouillees` | selon diagnostic (vrai si cas A ou B) | faux | oui/non | L | D |
 | SolMouille | `ForceSurfacesMouillees` | 1 | 0 | 0-1,5 | L | D |
 | SolMouille | `Flaques` | vrai | faux | oui/non | L | E |
+| SolMouille | `OpaciteFlaques` | 1 | (pas de flaques) | 0-1,5 | L | E |
+| SolMouille | `RefletsReels` | vrai | (pas de flaques) | oui/non | L | E |
 | SolMouille | `GouttesBordsDeToit` | vrai | faux | oui/non | L | E |
 | Rendu | `EclairsRamifies` | vrai | faux | oui/non | L | C |
 | Rendu | `EclairsDansLesNuages` | vrai | faux | oui/non | L | C |
@@ -281,6 +351,7 @@ Descriptions F1 (français, avec la valeur « jeu d'origine ») :
 - `SurfacesMouillees` : « Le sol et les blocs foncent et brillent sous la pluie, puis sèchent. Jeu d'origine : jamais. »
 - `ForceSurfacesMouillees` : « Intensité de l'effet de sol mouillé. Jeu d'origine : 0. »
 - `Flaques` : « Des flaques se forment sur les surfaces planes après une longue pluie. Jeu d'origine : aucune. »
+- `OpaciteFlaques` : « Intensité des flaques : à quel point elles assombrissent le sol, et leur petit reflet de ciel (1 = normal, sol mouillé 25 à 40 % plus sombre ; 1,5 = plus marquées). Jeu d'origine : pas de flaques. 0 = flaques désactivées. »
 - `GouttesBordsDeToit` : « L'eau goutte des bords de toit pendant et juste après la pluie. Jeu d'origine : aucune. »
 - `EclairsRamifies` : « Éclairs avec des branches. Jeu d'origine : pas d'éclairs. »
 - `EclairsDansLesNuages` : « Certains éclairs illuminent seulement les nuages. Jeu d'origine : pas d'éclairs. »
@@ -344,7 +415,8 @@ Nouveau bloc **ajouté après le bloc brume**, avec son propre octet de version 
 |---|---|---|
 | Humidité, vent | quelques calculs 4 fois/s | — |
 | Surfaces mouillées | écriture de ~60-150 matériaux, 2 fois/s au plus, seulement si `h` change | liste fermée |
-| Flaques | 1 système de particules, grille de 2 blocs, rayon de contrôle toutes les 2 s | 40 flaques, < 80 blocs |
+| Flaques | 2 systèmes de particules (eau, reflets), grille de 2 blocs, rayon de contrôle toutes les 2 s, mesure de place à la création (~200 rayons/s au plus) | 40 flaques, < 80 blocs |
+| Reflet réel des flaques | 1 caméra rendue une image sur 2 à 4 dans une texture ≤ 512 de large, Forward sans ombres ni post-traitement, 1 lumière par pixel (attendu 1 à 3 ms par rendu) ; 1 maillage dynamique (3400 sommets au plus) mis à jour 10 fois/s, UV et couleurs à chaque rendu ; aucune allocation par image | coupé au-delà de 8 ms de temps processeur pendant 10 s ou sous 25 images/s pendant 10 s ; repli en qualité basse ; brouillard de guerre : reflet limité à 20 blocs (sphère cache, 17 tests de vision pour 8 flaques par passage) |
 | Gouttes de bord de toit | 1 système, détection sur la grille de rayons existante | 24 bords, 150 gouttes, < 60 blocs |
 | Rafales | 1 `WindZone`, ~30 particules par rafale | 1 rafale à la fois |
 | Nuages | 1 écriture de couleur par image | — |
@@ -402,8 +474,12 @@ seulement quand la météo est active.
 25. Avec `SurfacesMouillees` coupé en pleine pluie, l'aspect d'origine revient tout de suite.
 
 ### Lot E : flaques et bords de toit
-26. Après au moins 2 minutes de pluie forte, des flaques sombres apparaissent sur les sols plats dégagés, jamais sous un
-    toit ni au-dessus du vide ; les anneaux d'éclaboussure se concentrent dans les flaques.
+26. Après au moins 2 minutes de pluie forte, des flaques apparaissent sur les sols plats dégagés, jamais sous un
+    toit ni au-dessus du vide ; des anneaux d'éclaboussure tombent en plus dans les flaques. Elles ressemblent à de
+    l'eau : elles **assombrissent** le sol (jamais de tache plus claire que lui ni d'aplat gris), avec un petit reflet
+    de ciel le jour, et se voient à peine de nuit ; leur bord est doux et irrégulier, jamais droit ni coupé par le
+    relief voisin (rangs d'un champ, bord de bloc) ; pas de bande continue de flaques fondues ; clairsemées, de tailles
+    très variées, sans quadrillage.
 27. Une flaque disparaît dans les 2 s quand on démolit ou mine le bloc qui la porte, ou quand on pose un bloc dessus.
 28. Les flaques rétrécissent puis disparaissent en séchant ; jamais plus de 40 à la fois.
 29. Des grosses gouttes tombent des bords des toits pendant la pluie, et continuent un peu moins d'une minute après.

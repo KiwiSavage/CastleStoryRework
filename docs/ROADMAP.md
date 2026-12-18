@@ -19,6 +19,21 @@ de `docs/design/` avant d'être codée.
 - Conçu (« mage bâtisseur ») : `docs/design/mage-batisseur.md` et `docs/design/personnages/mage-batisseur.md`, décisions
   de l'utilisateur du 13/12/2026 consignées. **Développé dans ce cycle (Magique 0.2.0)**, relu et corrigé ; test en jeu
   en cours (`docs/tests/protocole-mage-batisseur.md`).
+- **À faire : fabrication pièce par pièce, comme les armes et armures du jeu** (retour du 18/12/2026 : « la baguette a
+  été perdu je crois », « est-ce que je peux reconstruire une baguette seule ? », puis décision de l'utilisateur : les
+  outils seront fabriqués de la même manière que le reste des armes et armures, pièce par pièce).
+  - Aujourd'hui : la commande du kit (recette Lua n° 101 : 2 cristaux purifiés, 1 planche, 1 tissu) met bien trois
+    recettes en file (baguette 250, cape 249, chapeau 248), mais la file de l'atelier les **regroupe** en une seule
+    ligne (`Grouper`, affichage « x1 » au lieu de « x3 ») : impossible d'en retirer une ; une baguette perdue oblige à
+    refaire cape et chapeau.
+  - Voulu : chaque pièce apparaît **séparément dans la file**, avec son coût, comme les pièces d'armure du jeu. On
+    lance la fabrication d'un mage bâtisseur, puis on **retire de la file les pièces qui n'intéressent pas** (garder
+    seulement la baguette, par exemple).
+  - À vérifier : coût réparti par pièce (une pièce sans ingrédient n'est pas fabricable), suivi du kit à l'autel
+    (`SuivreSiKit`, pièce suivante attendue), retrait d'une ligne (`RemoveRecipeAt`, déjà protégé), multijoueur (même
+    plugin chez tous), sauvegardes (identifiants 248 à 250 inchangés).
+  - Même principe pour les **outils améliorés** de Logistique (trousses à la forge) et les futurs outils `Csr…`.
+  - Lié : relevé des pièces égarées (`PiecesEgarees.cs`, Magique 0.2.0), qui doit dire comment la baguette s'est perdue.
 
 ### Nouveau mod : météo (demande de l'utilisateur, 13/12/2026)
 - Plugin **autonome** (`Meteo`, ne dépend pas de l'IA) : pluie, neige, brouillard, orages…
@@ -47,6 +62,9 @@ de `docs/design/` avant d'être codée.
   nuages, impacts proches), **D surfaces mouillées** (selon le diagnostic), **E flaques et gouttes des bords de toit**.
   Premier lot recommandé : A. 8 questions dans `docs/QUESTIONS.md`, « Suite de la Météo (18/12) ».
   Lot A codé le 18/12 (avec l'icône de météo), lot B (ciel, rafales, fumées) et lot C (éclairs ramifiés, dans les nuages, proches) codés le 18/12, avec la carte froide (neige au lieu de pluie sur sol enneigé) ; tous en attente du test en jeu.
+  Lots D (surfaces mouillées : assombrissement seul, cas B du diagnostic) et E (flaques, gouttes des bords de toit)
+  codés le 18/12, purement locaux ; en attente du test en jeu (`docs/tests/protocole-meteo.md`, partie E). Les cinq
+  lots de la fiche sont codés ; les 8 questions sont tranchées.
 - **À la sortie de Météo** : passer `[Test] DiagnosticSurfaces` à faux par défaut dans `mods/Meteo/Plugin.cs`
   (laissé à vrai pour le test du lot A).
 

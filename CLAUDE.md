@@ -77,7 +77,7 @@ diagnostics des plugins ; les réglages sont dans `work\Castle Story\BepInEx\con
     (`Factory.AddAsset<CloneTemplate>`, `FactoryRegistrator`), préfixés `Csr` (ex. `Blueprints.CsrEchelle`). Les
     identifiants réseau dérivent du nom : multijoueur possible si tous les joueurs ont les mêmes plugins ; certaines
     fonctions sont « hôte seulement ».
-- **Meteo** (`fr.ben.castlestoryrework.meteo`) : plugin **autonome** (ne dépend pas de l'IA). Pluie, orage, neige,
+- **Meteo** (`fr.kiwisavage.castlestoryrework.meteo`, premier mod publié sous ce préfixe) : plugin **autonome** (ne dépend pas de l'IA). Pluie, orage, neige,
   brouillard : machine à états (`Meteo`), rendu par « dernière valeur écrite » de la lumière et de la brume du jeu
   (`MeteoRendu`), sons générés (`MeteoSon`), ralentissement et lanternes (`MeteoEffets` : vitesses écrites dans
   `Movement.Walking/Running` de chaque personnage, valeurs d'origine remises pendant la sauvegarde

@@ -620,9 +620,11 @@ Fiche : `docs/design/meteo-suite.md`
      si c'est le cas, les surfaces mouillées passent juste après A) — **appliqué** (lot A codé, diagnostic
      `[Météo] surfaces : conclusion cas …` au chargement)
   2. Si les shaders n'ont pas de brillance, garder un simple assombrissement du sol mouillé ? (oui, s'il se voit sur
-     une capture avant/après ; sinon abandonner, les flaques suffisent)
+     une capture avant/après ; sinon abandonner, les flaques suffisent) — **appliqué** (lot D, cas B du diagnostic :
+     sol et blocs 15 % plus sombres à humidité 1, `SurfacesMouillees` et `ForceSurfacesMouillees` ; capture avant/après à
+     faire au test)
   3. Mouiller aussi les arbres et rochers plus tard, au prix d'un suivi des copies de matériaux du jeu ? (non pour
-     l'instant : sol et blocs d'abord)
+     l'instant : sol et blocs d'abord) — **appliqué** (arbres, rochers et plantes, couche 17, exclus du lot D)
   4. Le vent commun remplace la direction tirée au début de chaque brume ? (oui, quand le réglage `Vent` est actif)
      — **appliqué**
   5. Coucher les fumées des feux et cheminées dans le vent (objets du jeu modifiés en mémoire, remis à l'arrêt) ? (oui)
@@ -632,7 +634,7 @@ Fiche : `docs/design/meteo-suite.md`
   7. Laisser Ennemis demander un orage pour ses nuits d'orage (`AccepterDemandesOrage` actif par défaut, hôte seulement) ?
      (oui ; le côté Ennemis sera une tâche de sa fiche) — **appliqué** côté Météo (`EtatPublic.DemanderOrage`)
   8. Flaques et gouttes de bord de toit calculées par chaque joueur (positions un peu différentes en multijoueur) ?
-     (oui : décor seulement, aucun trafic réseau)
+     (oui : décor seulement, aucun trafic réseau) — **appliqué** (lot E, `MeteoFlaques`, rien sur le réseau)
 
 ## Icône de météo (18/12)
 

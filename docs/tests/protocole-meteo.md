@@ -1,6 +1,6 @@
 # Protocole de test en jeu : Météo 0.1.0
 
-Plugin `fr.ben.castlestoryrework.meteo` (mods/Meteo), jamais testé en jeu jusqu'ici.
+Plugin `fr.kiwisavage.castlestoryrework.meteo` (mods/Meteo), jamais testé en jeu jusqu'ici.
 Références : `docs/design/meteo.md` (critères M1 à M19, plus M13 bis et M13 ter ; la lettre renvoie à la fiche, le numéro à celui de la fiche), `docs/design/meteo-effets-pluie.md`
 (critères E1 à E17 pour les effets de pluie, E18 à E28 pour les traces de pas), `docs/design/meteo-brume.md` (critères B1 à B19),
 et l'entrée Météo 0.1.0 de `docs/CHANGELOG.md`.
@@ -9,7 +9,7 @@ Vérification avant la partie (18/12/2026) : la compilation Release passe (0 ave
 `work\Castle Story\BepInEx\plugins\CastleStoryRework.Meteo.dll` est identique à celle de `bin\Release`
 (même taille et même date) : rien à copier.
 
-Le test complet est long. On peut le faire en plusieurs séances, **une partie (A, B, C, D) par séance**.
+Le test complet est long. On peut le faire en plusieurs séances, **une partie (A, B, C, D, E) par séance**.
 Il faut alors me rendre le journal de **chaque** séance, car le jeu écrase `LogOutput.log` au lancement suivant
 (la séance précédente reste dans `LogOutput.log.1`, puis elle est perdue).
 
@@ -17,7 +17,7 @@ Il faut alors me rendre le journal de **chaque** séance, car le jeu écrase `Lo
 
 ## 0. Préparation
 
-1. Jeu fermé, copier `work\Castle Story\BepInEx\config\fr.ben.castlestoryrework.meteo.cfg` à côté sous le nom
+1. Jeu fermé, copier `work\Castle Story\BepInEx\config\fr.kiwisavage.castlestoryrework.meteo.cfg` à côté sous le nom
    `….cfg.sauve`. Ce fichier servira à revenir aux réglages d'origine à la fin.
 2. Lancer le jeu. Appuyer sur F1, page **Météo**, section **Test**, et mettre **JournalDetaille = true**.
    Ce réglage reste actif pour tout le test : sans lui, une partie des lignes de journal citées plus bas n'apparaît pas.
@@ -147,11 +147,40 @@ Carte verte, ForcerMeteo = **Pluie**, caméra à **moins de 60 blocs** d'un grou
 
 ---
 
+## Partie E : sol mouillé, flaques et gouttes des bords de toit (meteo-suite.md, lots D et E, critères 20 à 30)
+
+Carte verte, bac à sable, caméra à **30-50 blocs** du toit plat de 5×5 blocs de la préparation, avec un sol plat
+dégagé à côté (herbe ou dalles) et le bord d'une île visible. Le nombre de lignes `Patch OK` ne change pas (**5**) ;
+celle de `GameObjectSerializer.GetJsonGameState` se termine maintenant par « (vitesses et couleurs du sol d'origine
+pendant la sauvegarde) ». Pour aller plus vite : `[Test] ForcerHumidite = 1` (remettre **-1** à la fin).
+
+| N° | Action | Résultat attendu | Échec si | Critère |
+|---|---|---|---|---|
+| E1 | Capture **avant** (temps clair, sol sec), puis ForcerMeteo = **Orage** et attendre 90 s ; capture **après**, même cadrage. | Ligne `surfaces mouillées : n matériaux suivis, cas B (assombrissement seul, pas de brillance sur ces shaders).` (n de 1 à 16). Sol **et** blocs posés nettement plus foncés ; arbres, rochers et plantes inchangés ; plans transparents des constructions inchangés. | Ligne absente ou `0 matériaux` ; aucune différence visible entre les captures ; arbres foncés ; plans foncés ; scintillement du sol (alternance foncé/clair). | 20, 22 |
+| E2 | ForcerMeteo = **Clair** et ForcerHumidite = **-1**, attendre 3 à 6 min (ou ForcerHumidite = 0 pour aller plus vite). | Le sol éclaircit progressivement, puis `surfaces : valeurs d'origine remises (n).` et aspect identique à la capture « avant ». | Sol qui reste foncé ; teinte différente de l'origine. | 21 |
+| E3 | Sous la pluie (sol foncé), **sauvegarder**. | Ligne `surfaces : valeurs d'origine remises (n) pendant la sauvegarde.` ; le sol refonce en moins d'une seconde. | Pas de ligne ; sol resté clair après la sauvegarde ; aspect différent une fois rechargé et sec. | 24 |
+| E4 | Sous la pluie, **ForceSurfacesMouillees = 0**, puis 1,5, puis **SurfacesMouillees = false**. | 0 et false : aspect d'origine tout de suite, ligne `valeurs d'origine remises`. 1,5 : plus foncé qu'à 1. | Sol encore foncé avec 0 ou false. | 25 |
+| E5 | Sous la pluie, quitter vers le menu puis recharger la partie (ou charger une autre carte). | Ligne `arrêt (…)` ou `changement de scène`, sol d'origine dans le menu et la carte suivante (sec au chargement). | Carte suivante déjà foncée par temps clair. | 23 |
+| E6 | ForcerMeteo = **Pluie** (ou Orage), ForcerHumidite = 1, attendre **2 à 4 min** en regardant le sol plat. | `flaques : première flaque (humidité x, sol trempé depuis y min) ; plafond 40.` puis `flaques : rendu prêt, reflet réel L × H (format, Forward sans ombres ni post-traitement, … ; fond skybox du jeu | couleur du ciel) ; couches reflétées : … .` (**noter** le fond et la liste des couches ; cette ligne revient à chaque niveau et à chaque reprise de la météo, c'est normal ; au début d'un niveau, `rendu prêt, repli par particules (caméra du jeu pas encore trouvée).` peut la précéder) ; avec RefletsReels = false ou en qualité basse : `flaques : rendu prêt, repli par particules (raison).` ; avec le brouillard de guerre : `flaques : brouillard de guerre : reflet limité à 20 blocs, flaques au bord de la vision en repli.` puis (une fois par lancement du jeu ; la génération de l'atlas peut donner un petit à-coup unique) `flaques : rendu de repli prêt (particules, …).` ; toutes les 5 min : `flaques : reflet réel, N rendu(s) en 5 min, x ms de temps processeur en moyenne (y au plus), une image sur k, …` (**relever** x, y et k) ; flaques posées à plat, irrégulières, sur sol plat dégagé et sur le toit plat, **clairsemées** (une partie des cases seulement, plutôt dans les creux et contre les murs), de tailles très différentes (beaucoup de petites), jamais en quadrillage régulier ; des anneaux y tombent sous la pluie. Le nombre de flaques reste souvent bien sous 40. | Aucune flaque après 5 min ; flaques alignées une par case à intervalle régulier, toutes de même taille ; flaques qui flottent ou s'enfoncent ; flaques verticales ; flaques au bord du vide de l'île ou sous le toit (au sec). | 26, 27 |
+| E6b | Même pluie, avec **RefletsReels = false** (rendu de repli), regarder les flaques **de près** (vue de dessus puis rasante), d'abord sur un chemin ou une place dallée, puis dans un **champ** (rangs de terre et plantes, comme la capture du 18/12), de jour puis de nuit, et **de nuit sur de l'herbe sombre** (comme la capture du 18/12 à 22 h 58). Essayer **OpaciteFlaques** à 0,5 puis 1,5. | Du sol mouillé : la flaque **assombrit** le sol (herbe, terre, dalles un peu plus foncées, texture du sol toujours visible), centre un peu plus sombre, bord très progressif et irrégulier, sans liseré ni halo marqué, intérieur uni ; de jour, une petite tache de ciel discrète du côté opposé à la caméra, qui ondule doucement ; **de nuit, à peine visible** et aucun reflet. Formes et tailles variées. Dans le champ : pas de flaque entre les rangs ou seulement de petites flaques qui ne touchent ni les plantes ni le rang plus haut. OpaciteFlaques change l'intensité. | **Tache plus claire que le sol** (gris clair, « fumée », « peinture grise »), surtout de nuit ; **aplat gris ou bleu-gris opaque** (« béton ») ; bord net ou opaque ; intérieur marbré ; **bord droit** ou coupé net par le relief (rang de terre, bord de bloc) ; plusieurs flaques fondues en **bande** rectangulaire ; flaque qui flotte visiblement au-dessus du sol ; reflet qui clignote ou reste du même côté quand on tourne la caméra ; reflet éblouissant la nuit. | 26 |
+| E6c | Même pluie, **RefletsReels = true** (défaut), qualité graphique normale ou haute. Regarder une flaque sur sol plat dégagé (vue plongeante puis rasante), puis une flaque **au pied d'un mur ou d'un arbre**, puis **de nuit près d'une lanterne** ou d'un feu. Noter les images/s (F8 du plugin Diag ou compteur Steam) flaque dans le champ, puis avec **RefletsReels = false**, puis sans flaque dans le champ. Enfin, en mode **invasion** ou sur une carte **avec brouillard de guerre** (zones non explorées cachées), regarder une flaque **au centre de la base** (bien vue, à plus de 25 blocs du bord de la vision), puis une flaque **au bord de la vision**, près d'une zone cachée ; tourner la caméra en vue rasante vers la zone cachée. | La flaque **reflète la scène** : ciel (et nuages) à l'endroit voulu, **mur ou arbre à l'envers**, prolongeant l'objet sous sa base, qui bouge correctement quand on tourne la caméra ; reflet plus fort en vue rasante, plus faible en vue plongeante (on voit le sol) ; image qui ondule un peu, plus sous une pluie forte ; de nuit, ciel sombre et **lanterne reflétée** en point lumineux ; Bricktrons reflétés (voulu, décision du 19/12) ; ni goutte de pluie ni élément d'interface dans le reflet. Coût : écart de 1 à 3 ms par image au plus entre true et false (bilan x ≤ 3 ms de temps processeur : la carte graphique n'y est pas comptée, d'où la mesure des images/s), aucun écart sans flaque dans le champ. Brouillard de guerre : `brouillard de guerre : reflet limité à 20 blocs, flaques au bord de la vision en repli.` ; **reflet réel** pour la flaque du centre de la base (murs, arbres proches), le lointain remplacé par une couleur de ciel unie ; **rendu de repli** (tache sombre) pour la flaque au bord de la vision ; **rien de la zone cachée** (terrain, arbres, ennemis) dans l'eau, même en vue rasante ; bilan des 5 min : `en moyenne a flaque(s) en reflet et b en repli (brouillard de guerre : portée 20 blocs)` (**relever** a et b). | Reflet **à l'endroit** (non retourné), décalé ou qui glisse par rapport à l'objet ; image **noire**, blocs ou terrain **absents** du reflet (shaders du jeu non rendus) ; fond gris uni au lieu du ciel ; pluie ou interface dans le reflet ; objets **sous** le sol visibles ; scintillement, bord dur ; à-coups réguliers ; `reflet coupé` dans le journal ; écart de plus de 5 ms ; avec le brouillard de guerre, zone cachée visible dans une flaque, reflet réel sur une flaque au bord de la vision, aucun reflet réel au centre de la base (a = 0 au bilan), bord net de la couleur unie qui gêne ou qui scintille. | 26 |
+| E7 | Poser un bloc **sur** une flaque ; creuser sous une autre. | La flaque disparaît en 2 s environ. | Flaque qui reste dans le bloc ou en l'air. | 27 |
+| E8 | ForcerMeteo = Clair, ForcerHumidite = -1, attendre le séchage. | Les flaques rétrécissent puis disparaissent ; `flaques : toutes parties (sol sec) ; N au plus en même temps, M retirée(s) …` (N ≤ 40). | Flaques figées après le séchage. | 28 |
+| E9 | Sous la pluie, caméra à 20-40 blocs du **toit plat** (au moins 2 blocs au-dessus du sol). | `gouttes des bords de toit : N bord(s) actif(s) (plafond 24, gouttes vivantes 150 au plus).` ; grosses gouttes lentes qui tombent **du bord** du toit, éclaboussure au sol. Remarque : une falaise ou une colonne de terrain en escalier (marche de 2 blocs ou plus) peut aussi goutter comme un bord de toit ; c'est accepté, mais **notez-le** si ces bords naturels prennent les places (plafond 24) au point que le toit plat proche ne goutte plus. | Gouttes qui partent du milieu du toit, sous le sol, ou qui traversent le sol ; aucune goutte. | 29 |
+| E10 | Arrêter la pluie (ForcerMeteo = Clair) près du toit. | Les gouttes s'espacent puis cessent en une minute environ ; `gouttes des bords de toit : arrêt ; … rayons R/s au plus.` (R ≤ 650 : au plus 240 rayons de grille, 40 vérifications de flaques, 96 rayons pour 24 bords nouveaux et environ 250 rayons de mesure de place des flaques nouvelles dans la même seconde ; autour de 240 en temps normal). | Gouttes qui continuent plusieurs minutes ; R au-dessus de 650. | 29 |
+| E11 | **Flaques = false** et **GouttesBordsDeToit = false** sous la pluie. | Plus aucune flaque ni goutte de bord, le reste de la pluie inchangé (anneaux, gerbes, traces). | Flaques ou gouttes restantes. | 30 |
+| E12 | **Conquête** sous la pluie (brouillard de guerre). | Ni flaque ni goutte de bord dans les zones noires. | Flaques ou gouttes qui dessinent des bâtiments non explorés. | (fiche § 6) |
+| E13 | **FPS** sous l'orage près du toit avec des flaques, puis Flaques et GouttesBordsDeToit coupés. | Écart non mesurable à l'œil. | Chute nette ou à-coups réguliers (toutes les secondes). | (fiche § 6) |
+| E15 | Sous la pluie, sol foncé, flaques et gouttes de bord visibles : **MeteoActive = false**. | En quelques secondes : sol d'origine (`surfaces : valeurs d'origine remises (n).`), flaques effacées (`flaques : toutes parties (réglage) …`), gouttes de bord arrêtées. Remettre **true** ensuite. | Sol encore foncé, flaques ou gouttes restantes alors que la pluie a disparu. | 21, 28, 29 |
+| E14 | (Multijoueur, facultatif) invité sous la même pluie, puis **MeteoActive = false** chez l'invité seulement. | Sol foncé et flaques chez l'invité aussi (positions un peu différentes, c'est attendu) ; une fois la météo coupée chez lui, sol d'origine, ni flaque ni goutte de bord chez l'invité. | Sol sec chez l'invité ; erreurs réseau. | (Q8) |
+
+---
+
 ## Retour aux valeurs d'origine (dernière étape)
 
 1. F1 : **MeteoActive = false**. Résultat attendu : le jeu redevient celui d'origine (lumière, vitesses, aucune particule, aucune brume, aucune trace). Ligne `arrêt (…)`.
 2. MeteoActive = true, puis **BrumeBasse = false** et **TracesDePas = false** : la météo de base reste, sans brume ni empreinte, avec les éclaboussures périodiques des pas.
-3. Jeu fermé, remettre `fr.ben.castlestoryrework.meteo.cfg.sauve` à la place du `.cfg` (ou laisser JournalDetaille = true si un autre test suit).
+3. Jeu fermé, remettre `fr.kiwisavage.castlestoryrework.meteo.cfg.sauve` à la place du `.cfg` (ou laisser JournalDetaille = true si un autre test suit).
 
 ---
 
@@ -163,6 +192,7 @@ Carte verte, ForcerMeteo = **Pluie**, caméra à **moins de 60 blocs** d'un grou
 - Brume : `brume forcée`, `brume : matin`, `brume : après`, `montée`, `plateau`, `dissipation`, `dissipée`, `bilan`, `grille 81 cases … nappes a/b` (si **nappes 0/90** alors que la brume est forcée, `Emit` ne fonctionne pas), `brouillard de guerre : mode restreint`.
 - Effets : `éclaboussures : gouttes vivantes max, gerbes max, anneaux max, … empreintes max` (si **gerbes max 0** sous la pluie, ou **empreintes max 0** après de la marche, l'émission échoue).
 - Réseau : `réseau :`.
+- Sol mouillé (partie E) : `surfaces mouillées :`, `surfaces : valeurs d'origine remises`, `flaques : rendu prêt`, `flaques : première flaque`, `flaques : toutes parties`, `registre des plantes illisible`, `reflets impossibles`, `gouttes des bords de toit :`, `erreur (surfaces mouillées`, `erreur (flaques et bords de toit`, `création impossible`.
 - Problèmes : `[Météo] erreur (`, `Exception`, `NullReference`, `Unknown message ID`, `aucun MegaVoxelGeo`, `collision indisponible`.
   Attention : le plugin n'écrit que les **5 premières** erreurs `[Météo] erreur` d'une session. S'il y en a 5, il peut y en avoir d'autres.
 - Freezes : `CastleStoryRework_freezes.csv`, comparé avec une séance sans Météo si possible.
@@ -252,3 +282,12 @@ Carte verte, ForcerMeteo = **Pluie**, caméra à **moins de 60 blocs** d'un grou
 | B17 performances | B17 | | |
 | B18 sauvegarde et rechargement | B16 | | |
 | B19 aucune Exception | journal, B10 | | |
+| 20 sol et blocs foncés, nature intacte | E1 | | |
+| 21 séchage progressif | E2 | | |
+| 22 bloc posé mouillé, plans intacts | E1 | | |
+| 23 menu puis rechargement | E5 | | |
+| 24 sauvegarde | E3 | | |
+| 25 SurfacesMouillees coupé | E4 | | |
+| 26-28 flaques | E6, E6b, E6c, E7, E8 | | |
+| 29 gouttes des bords de toit | E9, E10 | | |
+| 30 réglages coupés | E11 | | |

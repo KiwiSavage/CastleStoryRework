@@ -48,6 +48,28 @@ Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans 
   le temps restant. Désactivable dans F1.
 - The weather icon now sits left of the game's right-hand icon bar instead of overlapping it.
   L'icône de la météo est maintenant à gauche de la barre d'icônes du bord droit du jeu, au lieu de la recouvrir.
+- The ground and blocks darken in the rain and dry afterwards; puddles form on flat ground after a long rain, and water
+  drips from roof edges during and just after the rain. Puddles dry up quickly when snow comes, and turning the weather
+  off brings the original ground back at once. Visual only, each can be turned off in F1.
+  Le sol et les blocs foncent sous la pluie puis sèchent ; des flaques se forment sur les sols plats après une longue
+  pluie, et l'eau goutte des bords de toit pendant et juste après la pluie. Les flaques sèchent vite quand la neige
+  arrive, et couper la météo rend tout de suite le sol d'origine. Purement visuel, chaque effet se désactive
+  dans F1.
+- Puddles are subtle and natural: they darken the wet ground (never lighter grey patches), with a soft irregular edge
+  and a faint sky reflection by day, almost invisible at night; scattered, of very different sizes, rather in hollows
+  and against walls, and they no longer spill over field rows or steps. New `OpaciteFlaques` setting (puddle strength) in F1.
+  Les flaques sont discrètes et naturelles : elles assombrissent le sol mouillé (plus de taches gris clair), avec un
+  bord doux et irrégulier et un léger reflet de ciel le jour, presque invisibles la nuit ; clairsemées, de tailles très
+  différentes, plutôt dans les creux et contre les murs, et elles ne débordent plus sur les rangs des champs ni sur les
+  marches. Nouveau réglage `OpaciteFlaques` (intensité des flaques) dans F1.
+- Puddles now truly reflect the scene: sky, nearby walls, trees and, at night, lanterns, more clearly when seen at a
+  low angle, rippling under the rain. New `RefletsReels` setting in F1 (off = lighter dark puddles; also used
+  automatically on low quality or if the reflection costs too much). With fog of war, the reflection only shows the
+  surroundings of puddles well inside the vision; puddles at the edge of the vision stay dark.
+  Les flaques reflètent vraiment la scène : ciel, murs proches, arbres et, la nuit, les lanternes, plus nettement vues
+  de biais, avec des rides sous la pluie. Nouveau réglage `RefletsReels` dans F1 (désactivé = flaques sombres plus
+  légères ; aussi utilisées d'office en qualité basse ou si le reflet coûte trop cher). Avec le brouillard de guerre,
+  le reflet ne montre que les abords des flaques bien dans la vision ; celles au bord de la vision restent sombres.
 
 ### Fixed / Corrigé
 - No more rain or thunderstorms on snowy maps (winter biome, or snowy ground seen near the camera): they turn into

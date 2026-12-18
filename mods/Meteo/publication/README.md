@@ -4,6 +4,8 @@
 
 Weather plugin for **Castle Story v1.8.8** (BepInEx 5). It works alone or with the other Castle Story Rework mods.
 
+![A Bricktron reflected in a puddle under the night rain / Un Bricktron reflété dans une flaque sous la pluie de nuit](https://raw.githubusercontent.com/KiwiSavage/CastleStoryRework/main/docs/captures/weather-flaques-reflet.jpg)
+
 ## Features
 - **Rain**: streaks of rain around the area you are looking at, darker and greyer light, rain sound. Rain stops on
   roofs, terrain, trees and rocks (dry under a roof, a bridge or a floating island) with small splashes where drops
@@ -20,6 +22,9 @@ Weather plugin for **Castle Story v1.8.8** (BepInEx 5). It works alone or with t
 - **Footprints**: characters walking in the rain leave wet footprints that fade after a few seconds (longer and
   lighter in the snow); only characters you can see leave them. On snowy ground, they leave pressed-in bluish
   footprints in any weather, even without falling snow.
+- **Wet ground**: the ground and blocks darken in the rain and dry within a few minutes; after a long rain, discreet
+  puddles form on some flat open ground (never over a drop) and reflect the sky, walls, trees and lanterns, with rings when drops fall in them, and water drips from roof edges
+  during and just after the rain. Trees and rocks are not affected. Visual only, each can be turned off.
 - **Wind**: a shared wind tilts rain and snow and pushes the mist and the smoke of fires and chimneys, more strongly
   in storms; its direction turns slowly. Can be turned off (vertical rain).
 - **Sky and gusts**: clouds darken under rain and storms and drift with the wind; storms bring gusts (rain tilts
@@ -44,7 +49,7 @@ Weather plugin for **Castle Story v1.8.8** (BepInEx 5). It works alone or with t
   run the game once, then extract the zip in the game folder.
 
 ## Settings
-`BepInEx\config\fr.ben.castlestoryrework.meteo.cfg`, or **F1** in game with
+`BepInEx\config\fr.kiwisavage.castlestoryrework.meteo.cfg`, or **F1** in game with
 [BepInEx.ConfigurationManager](https://github.com/BepInEx/BepInEx.ConfigurationManager). Setting names are in French:
 `MeteoActive` (on/off), one switch per game mode and per phenomenon, `Frequence`, `DureeMoyenneMinutes`,
 `RalentissementNeige` / `RalentissementOrage` / `RalentissementPluie` (%), `LanternesSousOrage`,
@@ -57,13 +62,15 @@ the `Brume` section for low mist (`BrumeBasse` on/off, `ChanceBrumeMatin` mornin
 chance after rain, `DureeBrumeApresPluieMinutes`, `HeureFinBrume` end hour, `DensiteBrume` density, `OpaciteBrume`
 opacity, `BrumeSousLesIles` mist below islands), `Vent` (wind on/off), `ForceVentMax` (wind strength), `Rafales`
 (gusts), `NuagesSelonMeteo` (clouds follow the weather) and `FumeesDansLeVent` (smoke in the wind),
+the `SolMouille` section for wet ground (`DureeSechageMinutes` drying time, `SurfacesMouillees` darker wet ground,
+`ForceSurfacesMouillees` its strength, `Flaques` puddles, `OpaciteFlaques` their strength, `RefletsReels` real reflections in puddles (off = lighter), `GouttesBordsDeToit` dripping roof edges),
 `AccepterDemandesOrage` (lets another mod ask for a storm), `IconeMeteo` (weather icon) with `IconeDecalageX` /
 `IconeDecalageY` (icon offset), and `ForcerMeteo` / `ForcerBrume` for testing.
 
 ## Compatibility
 - **Castle Story v1.8.8** (Steam), Windows, **BepInEx 5.4.x**.
 - **Multiplayer**: **every player needs the mod** to see the weather. The host decides the weather and the slowdown;
-  each player keeps his own display settings (particles, splashes, footprints, mist density, darkening, flashes, volume, banners). A player without the
+  each player keeps his own display settings (particles, splashes, footprints, mist density, darkening, wet ground, puddles, flashes, volume, banners). A player without the
   mod sees no weather, and the host gets a banner telling him so.
 - **Saves**: the weather itself is not saved and speeds are saved at their normal values; uninstalling is safe.
 
@@ -98,6 +105,10 @@ Plugin de météo pour **Castle Story v1.8.8** (BepInEx 5). Il s'utilise seul ou
 - **Traces de pas** : les personnages qui marchent sous la pluie laissent des traces mouillées qui s'effacent en
   quelques secondes (plus longues et plus claires dans la neige) ; seuls les personnages visibles en laissent. Sur un
   sol enneigé, ils laissent des empreintes enfoncées et bleutées par tous les temps, même sans neige qui tombe.
+- **Sol mouillé** : le sol et les blocs foncent sous la pluie et sèchent en quelques minutes ; après une longue pluie,
+  des flaques se forment par endroits sur les sols plats dégagés (jamais au bord d'un vide) et reflètent le ciel, les murs, les arbres et les lanternes, avec des anneaux quand les gouttes y
+  tombent, et l'eau goutte des bords de toit pendant et juste après la pluie. Arbres et rochers ne changent pas.
+  Purement visuel, chaque effet se désactive.
 - **Vent** : un vent commun incline la pluie et la neige et pousse la brume et la fumée des feux et des cheminées, plus
   fort sous l'orage ; sa direction tourne lentement. Désactivable (pluie verticale).
 - **Ciel et rafales** : les nuages foncent sous la pluie et l'orage et défilent avec le vent ; l'orage apporte des
@@ -124,7 +135,7 @@ Plugin de météo pour **Castle Story v1.8.8** (BepInEx 5). Il s'utilise seul ou
   `Castle Story.exe`, lancer le jeu une fois, puis extraire le zip dans le dossier du jeu.
 
 ### Réglages
-`BepInEx\config\fr.ben.castlestoryrework.meteo.cfg`, ou **F1** en jeu avec
+`BepInEx\config\fr.kiwisavage.castlestoryrework.meteo.cfg`, ou **F1** en jeu avec
 [BepInEx.ConfigurationManager](https://github.com/BepInEx/BepInEx.ConfigurationManager) : `MeteoActive`, un réglage
 par mode de jeu et par phénomène, `Frequence`, `DureeMoyenneMinutes`, `RalentissementNeige` / `RalentissementOrage` /
 `RalentissementPluie` (%), `LanternesSousOrage`, `DensiteParticules`, `PluieArreteeParToits` (pluie arrêtée par les
@@ -135,14 +146,16 @@ cas de photosensibilité), `EclairsRamifies` (éclairs ramifiés), `EclairsDansL
 `VolumeSons`, `Annonces`, la section `Brume` pour la brume basse (`BrumeBasse`, `ChanceBrumeMatin`, `ChanceBrumeApresPluie`,
 `DureeBrumeApresPluieMinutes`, `HeureFinBrume`, `DensiteBrume`, `OpaciteBrume`, `BrumeSousLesIles`), `Vent` (vent
 actif ou non), `ForceVentMax` (force du vent), `Rafales`, `NuagesSelonMeteo` (nuages selon la météo) et
-`FumeesDansLeVent` (fumées dans le vent), `AccepterDemandesOrage` (laisse un autre mod demander un orage), `IconeMeteo` (icône de météo) avec `IconeDecalageX` /
+`FumeesDansLeVent` (fumées dans le vent), la section `SolMouille` pour le sol mouillé (`DureeSechageMinutes` durée du
+séchage, `SurfacesMouillees` sol plus foncé, `ForceSurfacesMouillees` sa force, `Flaques`, `OpaciteFlaques` leur intensité, `RefletsReels` reflets réels des flaques (désactivé = plus léger), `GouttesBordsDeToit` gouttes
+des bords de toit), `AccepterDemandesOrage` (laisse un autre mod demander un orage), `IconeMeteo` (icône de météo) avec `IconeDecalageX` /
 `IconeDecalageY` (décalage de l'icône), et
 `ForcerMeteo` / `ForcerBrume` pour tester.
 
 ### Compatibilité
 - **Castle Story v1.8.8** (Steam), Windows, **BepInEx 5.4.x**.
 - **Multijoueur** : **tous les joueurs doivent avoir le mod** pour voir la météo. L'hôte décide de la météo et du
-  ralentissement ; chacun garde ses propres réglages d'affichage (particules, éclaboussures, traces, densité de la brume, assombrissement, flashs, volume,
+  ralentissement ; chacun garde ses propres réglages d'affichage (particules, éclaboussures, traces, densité de la brume, assombrissement, sol mouillé, flaques, flashs, volume,
   bandeaux). Un joueur sans le mod ne voit aucune météo et l'hôte en est
   prévenu par un bandeau.
 - **Sauvegardes** : la météo n'est pas enregistrée et les vitesses le sont à leur valeur normale ; on peut

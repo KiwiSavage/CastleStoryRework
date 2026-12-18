@@ -203,6 +203,9 @@ namespace CastleStoryRework.Meteo
         // GameObjectSerializer.GetJsonGameState : la sauvegarde lit les vitesses d'origine.
         public static void SauvegardePrefix()
         {
+            // couleurs du sol et des blocs d'origine pendant l'écriture (lot D) ; reprises au finaliseur
+            try { MeteoSurfaces.AvantSauvegarde(); }
+            catch (Exception e) { Meteo.Erreur("surfaces mouillées", e); }
             if (_profondeur++ > 0) return;
             int n = RemettreOrigines();
             if (n > 0 && _sauvegardesJournalisees < 10)
@@ -226,6 +229,8 @@ namespace CastleStoryRework.Meteo
             if (--_profondeur > 0) return;
             try { Reappliquer(); }
             catch (Exception e) { Meteo.Erreur("vitesse", e); }
+            try { MeteoSurfaces.ApresSauvegarde(); }
+            catch (Exception e) { Meteo.Erreur("surfaces mouillées", e); }
         }
 
         // ------------------------------------------------------------------ lanternes
