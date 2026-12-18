@@ -23,3 +23,10 @@ Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans 
   retried later, then a single scout goes first, instead of the whole army piling up at the foot of a cliff.
   Avant une attaque, le Rival vérifie que ses soldats peuvent atteindre votre colonie ; sinon l'attaque est annulée et
   retentée plus tard, puis un seul éclaireur part d'abord, au lieu de toute l'armée entassée au pied d'une falaise.
+- The Rival now checks the real walking path to your colony (one-way drops no longer count) and its soldiers follow it
+  step by step. If your colony cannot be reached on foot, they march to the closest reachable point, hold it for
+  3 minutes and go home (new `RepliSiInatteignable` setting). The castle always keeps a way out, even after repairs.
+  Le Rival vérifie maintenant le vrai chemin à pied jusqu'à votre colonie (les descentes à sens unique ne comptent
+  plus) et ses soldats le suivent étape par étape. Si votre colonie est inatteignable à pied, ils vont au point
+  atteignable le plus proche, le tiennent 3 minutes et rentrent (nouveau réglage `RepliSiInatteignable`). Le château
+  garde toujours une sortie, même après réparation.

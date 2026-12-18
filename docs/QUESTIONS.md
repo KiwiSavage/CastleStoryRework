@@ -420,6 +420,20 @@ Choix faits par le développeur après la partie du 18/12. Chacun peut être cha
    nouvelle partie Rival (mode `rival`), les anciennes sauvegardes Rival (méta `conquest`) tombent sous « Autres » ;
    dans une partie rechargée, le titre de la section dit « Conquête ». **Recommandation** : même solution que le
    point 2, en même temps.
+4. **Joueur inatteignable à pied** (retour du 18/12 : « le rival ne peut pas sortir de son château ») : une analyse
+   orientée du graphe de chemin remplace la vérification par régions (qui ne voit pas le sens des descentes). Quand
+   aucun chemin ne monte jusqu'au joueur, choix retenu : ralliement sur un Bricktron du joueur atteignable, sinon
+   **repli** (réglage `RepliSiInatteignable`, vrai par défaut) : les soldats vont au point atteignable le plus proche du
+   cristal du joueur, y restent 3 min, puis rentrent, et l'attaque suivante attend le délai doublé. Autres possibilités
+   écartées pour la V1 : annuler sans rien montrer (le joueur croit que le Rival ne fait rien, c'est le retour reçu) ;
+   casser des blocs pour monter (le jeu n'offre au chemin que `canBreakVoxels`, sans API simple de destruction côté
+   plugin, et ce serait injouable sur une falaise de 80 blocs). **Recommandation** : garder le repli en V1 ; en V2, des
+   ouvriers rivaux qui posent un escalier ou des échelles (Logistique) depuis le point de repli vers le joueur, ce qui
+   rendrait l'attaque réelle et visible.
+5. **Base fermée par la réparation** : la porte n'est jamais réparée, mais un mur rebouché pourrait fermer la seule
+   sortie si la porte est obstruée (terrain, objets). Avant chaque réparation, le plugin vérifie qu'une sortie reste
+   avec les blocs reposés ; sinon les blocs du chemin de sortie actuel sont laissés ouverts. **Recommandation** :
+   garder ; pas de brèche automatique dans une base fermée par le terrain (signalée seulement dans le journal).
 
 ## Logistique 0.1.2 : rails et wagons, choix faits pendant le codage (16/12)
 

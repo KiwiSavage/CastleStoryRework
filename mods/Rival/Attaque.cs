@@ -34,6 +34,21 @@
 // relances en boucle). Les soldats renvoyés chez eux visent chacun leur case, en couronne à 4 à 6 blocs du cristal
 // rival, au lieu de tous la même case (bouchon de Bricktrons vu en 480, 55, 357).
 //
+// Analyse à pied avant l'envoi (retour du 18/12 : « le rival ne peut pas sortir de son château pour m'attaquer ») :
+// les régions du jeu ne tiennent pas compte du sens des branches (une descente à sens unique du plateau du joueur vers
+// celui du Rival les réunit) ; elles disaient « atteignable » pour une colonie 82 blocs plus haut, sans chemin montant.
+// Avant chaque attaque, une recherche orientée (Chemins.cs : A* sur le graphe de chemin du jeu, mêmes règles de passage
+// que les soldats, découpée en tranches de 1 500 cases par image, 120 000 cases et 60 s au plus) part d'une case près du
+// cristal rival vers le cristal du joueur ; pendant ce temps, Assaut renvoie 5 s au Lua.
+//   - chemin trouvé : les soldats suivent des étapes posées toutes les 20 cases le long de ce chemin (le calcul de chemin
+//     du jeu, plafonné, n'a plus à trouver 300 blocs d'un coup), le progrès se mesure en longueur restante ;
+//   - recherche épuisée (aucun chemin) : la cause est écrite (« base fermée » si les soldats ne sortent pas de l'enceinte,
+//     sinon « joueur inatteignable à pied ») ; un Bricktron du joueur atteignable devient le point de ralliement ; à
+//     défaut, si RepliSiInatteignable est vrai, les soldats vont au point atteignable le plus proche du cristal du joueur,
+//     y restent 3 min et rentrent (délai doublé avant la suivante) ; sinon l'attaque est annulée ;
+//   - recherche interrompue (plafond ou durée) ou impossible : vérification par régions, comme avant.
+// Au chargement, l'attaque reprise refait l'analyse : soldats remis sur les étapes, ou rappelés si le joueur est inatteignable.
+//
 // Fonctions Lua (publiées par Cerveau) :
 //   CsrRivalAssaut(n, cx, cy, cz, fx, fy, fz) -> 0 si l'attaque part, sinon délai en secondes avant de la retenter :
 //     nouvelle attaque n° n, cible c (cristal du joueur), foyer f (cristal Rival).
@@ -75,6 +90,7 @@ namespace CastleStoryRework.Rival
             public int relances;
             public bool relais, relaisEssaye, arrive, sansChemin, mort;
             public Vector3 dest;
+            public int etape;           // étape suivante du chemin à pied (>= nombre d'étapes : cible directe)
         }
 
         enum Verdict { Atteignable, Ralliement, Inaccessible, Inconnu }
@@ -102,6 +118,23 @@ namespace CastleStoryRework.Rival
         static Vector3 _cibleAttente, _foyerAttente;
         static readonly List<Labor> _laborsAttente = new List<Labor>(32);
         static readonly List<bool> _siLoinAttente = new List<bool>(32);
+
+        // analyse à pied (Chemins.cs), avant l'envoi ou après une reprise
+        enum Usage { Aucune, Avant, Reprise }
+        enum Issue { Joueur, Ralliement, Repli, Aucune, Inconnue }
+        const int BudgetAnalyse = 1500, MaxCasesAnalyse = 120000, RayonButAnalyse = 10, PasEtapes = 20;
+        const float HauteurEtape = 4f;      // écart de hauteur au-delà duquel une étape n'est pas « proche » (lacets)
+        const float DureeAnalyseMax = 60f, FraicheurAnalyse = 120f, AttenteAnalyse = 5f, DureeRepli = 180f;
+        static readonly RechercheOrientee _rech = new RechercheOrientee();
+        static Usage _usage;
+        static int _analyseNumero = -1;
+        static float _analyseDebut, _analyseFin = -1f;
+        static Vector3 _analyseCible, _analyseFoyer;
+        static readonly List<XYZ> _chemin = new List<XYZ>(512);
+        static readonly List<Vector3> _etapes = new List<Vector3>(32);
+        static readonly List<int> _restes = new List<int>(32);     // cases restantes depuis chaque étape jusqu'au bout du chemin
+        static bool _repli;             // attaque partie vers le point atteignable le plus proche (joueur inatteignable)
+        static float _premiereArrivee;
 
         internal static void Init(Harmony h)
         {
@@ -155,9 +188,59 @@ namespace CastleStoryRework.Rival
                 return reste;
             }
             Faction rival = Cerveau.FactionRival;
+
+            // analyse à pied : lancée au premier appel, le Lua rappelle toutes les 5 s jusqu'à la fin
+            if (_rech.EnCours && _usage == Usage.Avant && _analyseNumero == numero) return AttenteAnalyse;
+            bool fraiche = _rech.Fini && _usage == Usage.Avant && _analyseNumero == numero && t - _analyseFin <= FraicheurAnalyse
+                           && (_analyseCible - cible).sqrMagnitude < 9f;
+            if (!fraiche && DemarrerAnalyse(numero, rival, cible, foyer, Usage.Avant))
+            {
+                Plugin.Log.LogInfo("Rival : attaque n° " + numero + ", analyse du chemin à pied depuis le cristal rival jusqu'au joueur "
+                                   + Texte(cible) + " (" + Distance(foyer, cible).ToString("0") + " blocs, dénivelé "
+                                   + (cible.y - foyer.y).ToString("0") + ")…");
+                return AttenteAnalyse;
+            }
+            string prefixe = "";
+            if (fraiche)
+            {
+                _usage = Usage.Aucune;      // résultat consommé
+                Vector3 dest;
+                string det;
+                Issue iss = Conclure(rival, cible, foyer, out dest, out det);
+                _rech.Compacter();          // résultat lu : mémoire rendue après une grosse recherche
+                if (iss == Issue.Joueur || iss == Issue.Ralliement || iss == Issue.Repli)
+                {
+                    _eclaireur = false;     // chemin vérifié case par case : toute l'attaque part
+                    if (iss == Issue.Repli)
+                    {
+                        float d = Echec();
+                        Plugin.Log.LogWarning("Rival : attaque n° " + numero + " : " + det + " ; repli : les soldats vont au point atteignable le plus proche "
+                                              + Texte(dest) + ", à " + Distance(dest, cible).ToString("0") + " blocs du cristal du joueur, y restent "
+                                              + DureeRepli.ToString("0") + " s puis rentrent (attaque suivante dans " + d.ToString("0") + " s au plus tôt).");
+                    }
+                    else
+                        Plugin.Log.LogInfo("Rival : attaque n° " + numero + ", vérification du chemin à pied : " + det + ".");
+                    Lancer(numero, rival, dest, foyer);
+                    _versRalliement = iss != Issue.Joueur;
+                    _repli = iss == Issue.Repli;
+                    return 0f;
+                }
+                if (iss == Issue.Aucune)
+                {
+                    _etapes.Clear(); _restes.Clear();
+                    float d = Echec();
+                    Plugin.Log.LogWarning("Rival : attaque n° " + numero + " annulée, ne peut pas sortir : " + det
+                                          + (Plugin.RepliInatteignable.Value ? "" : " (repli désactivé : RepliSiInatteignable = false)")
+                                          + " ; nouvel essai dans " + d.ToString("0") + " s (" + _suiteEchecs + " échec(s) de suite).");
+                    return d;
+                }
+                prefixe = det + " ; ";      // Inconnue : vérification par régions, comme avant
+            }
+            _etapes.Clear(); _restes.Clear();
             Vector3 retenue;
             string detail;
             Verdict v = Verifier(rival, cible, foyer, out retenue, out detail);
+            detail = prefixe + detail;
             if (v == Verdict.Inaccessible)
             {
                 float d = Echec();
@@ -170,6 +253,7 @@ namespace CastleStoryRework.Rival
                                + (_eclaireur ? " ; après " + _suiteEchecs + " échec(s), un seul soldat part en éclaireur." : "."));
             Lancer(numero, rival, v == Verdict.Ralliement ? retenue : cible, foyer);
             _versRalliement = v == Verdict.Ralliement;
+            _repli = false;
             return 0f;
         }
 
@@ -193,7 +277,8 @@ namespace CastleStoryRework.Rival
             _foyer = foyer;
             _retours = 0;
             _actif = true;
-            _arriveeNotee = _avertiChemin = false;
+            _arriveeNotee = _avertiChemin = _repli = false;
+            _premiereArrivee = 0f;
             _relaisPoses = _echecsTotal = _relancesTotal = 0;
             float t = Time.time;
             _debut = t;
@@ -236,7 +321,9 @@ namespace CastleStoryRework.Rival
             s.dernierProgres = t;
             s.relais = s.relaisEssaye = s.arrive = s.sansChemin = s.mort = false;
             s.echecs = s.echecsCumul = 0;
-            return Ordonner(s, _cible, t);
+            s.etape = siLoin ? EtapeProche(p, 0) : 0;      // au départ du foyer : première étape du chemin
+            s.meilleure = Reste(s, p);
+            return Ordonner(s, Destination(s), t);
         }
 
         static bool Ordonner(Soldat s, Vector3 dest, float t)
@@ -342,13 +429,229 @@ namespace CastleStoryRework.Rival
             return j == Occupation.Job.Knight || j == Occupation.Job.Archer;
         }
 
+        // ---------- analyse à pied ----------
+
+        static bool DemarrerAnalyse(int numero, Faction rival, Vector3 cible, Vector3 foyer, Usage usage)
+        {
+            try
+            {
+                XYZ dep;
+                if (!RechercheOrientee.CaseDepart(foyer, 3, 6, out dep)) return false;
+                bool grimpe;
+                _rech.Reference = SoldatReference(rival, foyer, out grimpe);
+                if (!_rech.DemarrerVersBut(dep, XYZ.FromVector3(cible), RayonButAnalyse, MaxCasesAnalyse, grimpe)) return false;
+                _usage = usage;
+                _analyseNumero = numero;
+                _analyseDebut = Time.time;
+                _analyseFin = -1f;
+                _analyseCible = cible;
+                _analyseFoyer = foyer;
+                return true;
+            }
+            catch (Exception e) { Cerveau.Avertir("analyse du chemin à pied", e); return false; }
+        }
+
+        // Bricktron rival de référence pour la recherche à pied : un soldat près de pres de préférence, sinon le Bricktron
+        // rival le plus proche ; null si aucun (obstacles alors ignorés). Les portes vues comme obstacles pour lui (celles
+        // du joueur) décident des cases traversables (SearchPathRequest.HasBlockerAt). grimpe : CanClimb du soldat trouvé
+        // (rien en main, ou métier qui grimpe chargé), sinon vrai (un soldat n'a rien en main).
+        internal static GameObject SoldatReference(Faction rival, Vector3 pres, out bool grimpe)
+        {
+            grimpe = true;
+            if (rival == null) return null;
+            Labor[] tous = UnityEngine.Object.FindObjectsOfType<Labor>();
+            Labor proche = null;
+            float dMin = float.MaxValue;
+            for (int i = 0; i < tous.Length; i++)
+            {
+                Labor l = tous[i];
+                if (l == null || l.faction != rival) continue;
+                GameObject go = l.gameObject;
+                if (go.IsNullOrReleased() || !go.activeInHierarchy) continue;
+                float d = Distance(l.transform.position, pres);
+                if (EstSoldat(l) && l.interaction != null && d <= RayonFoyerReprise)
+                {
+                    grimpe = l.interaction.CanClimb();
+                    return go;
+                }
+                if (d < dMin) { dMin = d; proche = l; }
+            }
+            return proche != null ? proche.gameObject : null;
+        }
+
+        // Tranche d'analyse par image ; fin : décision différée (Avant : au prochain appel du Lua) ou immédiate (Reprise).
+        static void AvancerAnalyse(float t)
+        {
+            if (!NetworkServer.active) { _rech.Vider(); _usage = Usage.Aucune; _analyseNumero = -1; return; }
+            if (t - _analyseDebut > DureeAnalyseMax) _rech.Interrompre();
+            else if (!_rech.Avancer(BudgetAnalyse)) return;
+            _analyseFin = t;
+            if (_usage == Usage.Reprise) { _usage = Usage.Aucune; FinReprise(); }
+        }
+
+        // Lecture du résultat de l'analyse : chemin et étapes (_chemin, _etapes), destination, ligne de journal.
+        static Issue Conclure(Faction rival, Vector3 cible, Vector3 foyer, out Vector3 dest, out string detail)
+        {
+            dest = cible;
+            _etapes.Clear(); _restes.Clear();
+            int vues = _rech.Visites;
+            if (_rech.Erreur || (!_rech.Atteint && _rech.Tronque))
+            {
+                detail = "analyse à pied " + (_rech.Erreur ? "en erreur" : "interrompue") + " après " + vues + " cases parcourues";
+                return Issue.Inconnue;
+            }
+            if (_rech.Atteint)
+            {
+                _rech.Chemin(_rech.CleFin, _chemin);
+                PoserEtapes();
+                detail = "chemin trouvé, " + _chemin.Count + " cases, " + _etapes.Count + " étape(s) (" + vues + " cases parcourues)";
+                return Issue.Joueur;
+            }
+            // recherche épuisée : aucun chemin à pied
+            // « fermée » d'après cette recherche seule, mesurée à l'instant (le contrôle de la base peut dater)
+            bool fermee = _rech.EloignementMax <= RivalBase.RayonBase + 3;
+            XYZ meilleur = RechercheOrientee.Position(_rech.CleMeilleur);
+            float auPlusPres = Distance(meilleur.ToVector3(), cible);
+            if (fermee)
+                detail = "base fermée : les soldats ne sortent pas de l'enceinte (" + vues + " cases parcourues, au plus loin à "
+                         + _rech.EloignementMax + " blocs du cristal rival)";
+            else
+                detail = "joueur inatteignable à pied : aucun chemin praticable jusqu'à sa colonie (dénivelé " + (cible.y - foyer.y).ToString("0")
+                         + ", " + vues + " cases parcourues, au plus près à " + auPlusPres.ToString("0") + " blocs, en " + Texte(meilleur.ToVector3()) + ")";
+            if (fermee) return Issue.Aucune;
+
+            // (a) Bricktron du joueur sur une case atteinte : vraie cible de ralliement (combat)
+            Labor[] tous = UnityEngine.Object.FindObjectsOfType<Labor>();
+            float dMin = float.MaxValue;
+            XYZ trouve = meilleur, c;
+            string nom = null;
+            for (int i = 0; i < tous.Length; i++)
+            {
+                Labor l = tous[i];
+                if (l == null || l.faction == null || l.faction == rival || l.faction.isAI) continue;
+                GameObject go = l.gameObject;
+                if (go.IsNullOrReleased() || !go.activeInHierarchy) continue;
+                Vector3 pos = l.transform.position;
+                float d = Distance(pos, cible);
+                if (d >= dMin) continue;
+                if (!_rech.VuPres(XYZ.FromVector3(pos), 3, out c)) continue;
+                dMin = d; trouve = c; nom = l.name;
+            }
+            if (nom != null)
+            {
+                _rech.Chemin(RechercheOrientee.Cle(trouve), _chemin);
+                PoserEtapes();
+                dest = trouve.ToVector3();
+                detail += " ; ralliement sur le Bricktron du joueur « " + nom + " » " + Texte(dest) + ", atteignable à pied ("
+                          + _chemin.Count + " cases, " + _etapes.Count + " étape(s))";
+                return Issue.Ralliement;
+            }
+            // (b) repli sur le point atteint le plus proche du cristal du joueur
+            if (!Plugin.RepliInatteignable.Value) return Issue.Aucune;
+            _rech.Chemin(_rech.CleMeilleur, _chemin);
+            if (_chemin.Count < PasEtapes) return Issue.Aucune;     // rien de mieux que le pied du château
+            PoserEtapes();
+            dest = meilleur.ToVector3();
+            return Issue.Repli;
+        }
+
+        // Étapes le long de _chemin : une toutes les PasEtapes cases, plus la dernière case.
+        static void PoserEtapes()
+        {
+            _etapes.Clear(); _restes.Clear();
+            int n = _chemin.Count;
+            if (n == 0) return;
+            for (int i = PasEtapes; i < n - 1; i += PasEtapes)
+            {
+                _etapes.Add(_chemin[i].ToVector3());
+                _restes.Add(n - 1 - i);
+            }
+            _etapes.Add(_chemin[n - 1].ToVector3());
+            _restes.Add(0);
+        }
+
+        // Étape à viser depuis p : parmi les étapes proches du soldat (à moins de PasEtapes blocs, presque à la même
+        // hauteur : sur une rampe en lacets, l'étape du lacet du dessus ne compte pas), la plus avancée (plus petit reste) ;
+        // aucune proche : on garde courante.
+        static int EtapeProche(Vector3 p, int courante)
+        {
+            int best = -1, min = int.MaxValue;
+            for (int i = 0; i < _etapes.Count; i++)
+            {
+                if (!EtapeVoisine(p, _etapes[i], PasEtapes)) continue;
+                if (_restes[i] < min) { min = _restes[i]; best = i; }
+            }
+            return best >= 0 ? best : courante;
+        }
+
+        static bool EtapeVoisine(Vector3 p, Vector3 e, float rayon)
+        {
+            return Mathf.Abs(p.y - e.y) <= HauteurEtape && Distance(p, e) <= rayon;
+        }
+
+        static Vector3 Destination(Soldat s)
+        {
+            if (s.relais) return s.dest;
+            return s.etape < _etapes.Count ? _etapes[s.etape] : _cible;
+        }
+
+        // Longueur restante estimée jusqu'à la cible (mesure du progrès).
+        static float Reste(Soldat s, Vector3 p)
+        {
+            if (s.etape < _etapes.Count) return Distance(p, _etapes[s.etape]) + _restes[s.etape];
+            return Distance(p, _cible);
+        }
+
+        // Fin de l'analyse d'une attaque reprise après chargement : étapes posées et ordres redonnés, ou rappel.
+        static void FinReprise()
+        {
+            if (!_actif || _numero != _analyseNumero) return;
+            Vector3 dest;
+            string det;
+            Issue iss = Conclure(_faction, _analyseCible, _analyseFoyer, out dest, out det);
+            _rech.Compacter();
+            if (iss == Issue.Inconnue) { Plugin.Log.LogInfo("Rival : attaque n° " + _numero + " reprise : " + det + ", soldats laissés en route."); return; }
+            if (iss == Issue.Aucune)
+            {
+                // échec compté ici ; _repli / _versRalliement : Bilan ne recompte pas et ne remet pas la suite à zéro
+                float d = Echec();
+                _repli = true;
+                _versRalliement = true;
+                Plugin.Log.LogWarning("Rival : attaque n° " + _numero + " reprise, ne peut pas aboutir : " + det + " ; attaque suivante dans "
+                                      + d.ToString("0") + " s au plus tôt (" + _suiteEchecs + " échec(s) de suite).");
+                Bilan("arrêtée (" + (det.StartsWith("base fermée") ? "base fermée" : "joueur inatteignable à pied") + "), soldats rappelés");
+                return;
+            }
+            _cible = iss == Issue.Joueur ? CaseMarchable(dest, 8) : dest;   // Joueur : dest = cristal (plein), case marchable voisine
+            _versRalliement = iss != Issue.Joueur;
+            _repli = iss == Issue.Repli;
+            if (_repli) Echec();
+            float t = Time.time;
+            int n = 0;
+            for (int i = 0; i < _soldats.Count; i++)
+            {
+                Soldat s = _soldats[i];
+                if (s.mort || s.sansChemin || Mort(s.labor)) continue;
+                Vector3 p = s.labor.transform.position;
+                s.relais = false;
+                s.etape = EtapeProche(p, 0);
+                s.meilleure = Reste(s, p);
+                s.dernierProgres = t;
+                s.echecs = 0;
+                if (Ordonner(s, Destination(s), t)) n++;
+            }
+            Plugin.Log.LogInfo("Rival : attaque n° " + _numero + " reprise, chemin à pied : " + det
+                               + (_repli ? " ; repli sur " + Texte(dest) : "") + " ; " + n + " soldat(s) remis en route.");
+        }
+
         // ---------- suivi ----------
 
         internal static void Tick()
         {
             if (_enAttente) Reprendre();
-            if (!_actif) return;
             float t = Time.time;
+            if (_rech.EnCours && _usage != Usage.Aucune) AvancerAnalyse(t);
+            if (!_actif) return;
             if (t < _prochainSuivi) return;
             _prochainSuivi = t + IntervalleSuivi;
             if (!NetworkServer.active) { Arreter(); return; }
@@ -364,6 +667,10 @@ namespace CastleStoryRework.Rival
             _suiteEchecs = 0;
             _prochainePermise = -1f;
             _eclaireur = false;
+            _rech.Vider();
+            _usage = Usage.Aucune;
+            _analyseNumero = -1;
+            _etapes.Clear(); _restes.Clear(); _chemin.Clear();
         }
 
         // fin de l'attaque suivie (la reprise en attente, elle, est gardée : Reprendre → Assaut → Bilan)
@@ -391,11 +698,14 @@ namespace CastleStoryRework.Rival
             _eclaireur = false;     // reprise : sans vérification ni éclaireur, les soldats en route repartent
             Lancer(_numeroAttente, Cerveau.FactionRival, _cibleAttente, _foyerAttente);
             _versRalliement = false;
+            _etapes.Clear(); _restes.Clear();
             int n = 0;
             for (int i = 0; i < _laborsAttente.Count; i++)
                 if (EnvoyerLabor(_laborsAttente[i], _siLoinAttente[i])) n++;
             ViderAttente();
-            Plugin.Log.LogInfo("Rival : attaque n° " + _numero + " reprise après chargement, " + n + " soldat(s) renvoyé(s).");
+            Plugin.Log.LogInfo("Rival : attaque n° " + _numero + " reprise après chargement, " + n + " soldat(s) renvoyé(s) ; analyse du chemin à pied en cours.");
+            // les soldats repartent tout de suite ; l'analyse (quelques secondes) leur donne ensuite des étapes, ou les rappelle
+            if (n > 0) DemarrerAnalyse(_numero, _faction, _cibleAttente, _foyerAttente, Usage.Reprise);
         }
 
         static void Suivre(float t)
@@ -417,6 +727,7 @@ namespace CastleStoryRework.Rival
                     if (!s.arrive)
                     {
                         s.arrive = true;
+                        if (_premiereArrivee <= 0f) _premiereArrivee = t;
                         if (!_versRalliement)
                         {
                             _suiteEchecs = 0;       // un chemin existe jusqu'au joueur : fin de la suite d'échecs
@@ -434,14 +745,28 @@ namespace CastleStoryRework.Rival
                     continue;
                 }
 
-                if (d < s.meilleure - ProgresMin) { s.meilleure = d; s.dernierProgres = t; s.echecs = 0; }
+                // étape presque atteinte (moins de PasEtapes/2 blocs) : étape suivante sans s'y arrêter (progrès remis à la
+                // nouvelle mesure)
+                if (s.etape < _etapes.Count && EtapeVoisine(p, _etapes[s.etape], PasEtapes / 2f))
+                {
+                    while (s.etape < _etapes.Count && EtapeVoisine(p, _etapes[s.etape], PasEtapes / 2f)) s.etape++;
+                    s.meilleure = Reste(s, p);
+                    s.dernierProgres = t;
+                    s.echecs = 0;
+                    if (!s.relais) { Ordonner(s, Destination(s), t); continue; }
+                }
 
-                // relais atteint : retour vers la cible
+                float reste = Reste(s, p);
+                if (reste < s.meilleure - ProgresMin) { s.meilleure = reste; s.dernierProgres = t; s.echecs = 0; }
+
+                // relais atteint : retour vers l'étape la plus utile, ou la cible
                 if (s.relais && Distance(p, s.dest) <= RayonRelais)
                 {
                     s.relais = false;
                     s.dernierProgres = t;
-                    Ordonner(s, _cible, t);
+                    s.etape = Mathf.Max(s.etape, EtapeProche(p, s.etape));   // jamais en arrière
+                    s.meilleure = Reste(s, p);
+                    Ordonner(s, Destination(s), t);
                     continue;
                 }
 
@@ -459,7 +784,7 @@ namespace CastleStoryRework.Rival
                     if (!s.relais)
                     {
                         Vector3 relais;
-                        if (Relais(p, out relais))
+                        if (Relais(p, Destination(s), out relais))
                         {
                             s.relais = s.relaisEssaye = true;
                             s.dernierProgres = t;
@@ -482,12 +807,14 @@ namespace CastleStoryRework.Rival
                 {
                     s.relances++;
                     _relancesTotal++;
-                    Ordonner(s, s.relais ? s.dest : _cible, t);
+                    Ordonner(s, Destination(s), t);
                 }
             }
 
             if (t >= _prochainJournal) { _prochainJournal = t + IntervalleJournal; Journal(t); }
             if (engages == 0) Bilan("terminée");
+            else if (_repli && _premiereArrivee > 0f && t - _premiereArrivee >= DureeRepli)
+                Bilan("repli tenu " + DureeRepli.ToString("0") + " s (joueur inatteignable à pied), soldats rappelés");
             else if (t - _debut >= DureeSuiviMax) Bilan("suivie 15 min, suivi arrêté");
         }
 
@@ -519,17 +846,17 @@ namespace CastleStoryRework.Rival
             return CaseMarchable(_foyer, 8);
         }
 
-        // Relais : PasRelais blocs vers la cible (horizontalement), à la hauteur du soldat ramenée vers celle de la cible,
+        // Relais : PasRelais blocs vers but (étape ou cible, horizontalement), à la hauteur du soldat ramenée vers celle de la cible,
         // puis case marchable la plus proche en hauteur (± 30). Faux si aucune case marchable.
-        static bool Relais(Vector3 p, out Vector3 relais)
+        static bool Relais(Vector3 p, Vector3 but, out Vector3 relais)
         {
-            Vector3 h = new Vector3(_cible.x - p.x, 0f, _cible.z - p.z);
+            Vector3 h = new Vector3(but.x - p.x, 0f, but.z - p.z);
             float n = h.magnitude;
             relais = p;
             if (n < 1f) return false;
             float pas = Mathf.Min(PasRelais, n);
             Vector3 q = p + h * (pas / n);
-            q.y = p.y + Mathf.Clamp(_cible.y - p.y, -20f, 20f) * (pas / n);
+            q.y = p.y + Mathf.Clamp(but.y - p.y, -20f, 20f) * (pas / n);
             XYZ c;
             if (!Marchable(XYZ.FromVector3(q), 30, out c)) return false;
             relais = c.ToVector3();
@@ -596,14 +923,14 @@ namespace CastleStoryRework.Rival
             Plugin.Log.LogInfo("Rival : attaque n° " + _numero + " " + etat + " après " + (Time.time - _debut).ToString("0") + " s : "
                                + _soldats.Count + " soldat(s) envoyé(s), " + arrives + " arrivé(s), " + morts + " mort(s), "
                                + sans + " sans chemin, " + rentres + " renvoyé(s) au cristal rival.");
-            if (arrives == 0 && sans > 0)
+            if (arrives == 0 && sans > 0 && !_repli)
             {
                 float d = Echec();
                 Plugin.Log.LogWarning("Rival : attaque n° " + _numero + " sans aucune arrivée (" + _suiteEchecs
                                       + " échec(s) de suite) : prochaine attaque dans " + d.ToString("0")
                                       + " s au plus tôt, avec un seul soldat en éclaireur.");
             }
-            else if (sans == 0 && _suiteEchecs > 0)
+            else if (sans == 0 && _suiteEchecs > 0 && !_versRalliement)
             {
                 // relecture : aucun soldat « sans chemin » (l'éclaireur a trouvé une route, même s'il est mort en chemin) :
                 // fin de la suite d'échecs, sinon toutes les attaques suivantes ne partiraient qu'avec un seul soldat

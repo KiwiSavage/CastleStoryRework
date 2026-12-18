@@ -119,6 +119,8 @@ Enchaînement par défaut d'une nouvelle fonctionnalité (c'est l'agent principa
 4. **game-tester** : protocole de test ; l'utilisateur joue ; le tester analyse ensuite les journaux BepInEx.
 
 Pour un petit correctif : developpeur puis code-reviewer.
+Pour une recherche de fichiers, la lecture d'un journal, un résumé de code ou une petite modification simple :
+**fast-helper** (modèle Haiku, rapide et peu coûteux).
 
 ## Branches et versions
 - `main` (branche par défaut, protégée) ne reçoit que des versions **validées en jeu**, par une pull request depuis

@@ -19,6 +19,13 @@
 // Réparation : toutes les 5 s, un bloc posé qui manque depuis 60 s est reposé si aucun Bricktron ennemi n'est à moins
 // de 20 blocs (au plus 10 par passage). Un bloc dont la place est prise par autre chose, ou obstruée 12 fois de suite,
 // est abandonné (plus de recherche d'ennemis pour lui). Arrêtée quand le cristal du Rival est détruit.
+// Sortie (retour du 18/12 : « le rival ne peut pas sortir de son château ») : 10 s après la pose, et au chargement une
+// fois le niveau prêt, une recherche orientée (Chemins.cs, mêmes règles de passage que les soldats) part d'une case
+// marchable près du cristal et cherche une case hors de l'enceinte ; une ligne de journal dit si la base a une sortie
+// praticable à pied, et par où elle passe le mur. Avant chaque passe de réparation, la même recherche est refaite en
+// comptant comme pleins les blocs à reposer : si la base resterait ouverte, tout est réparé ; sinon, les blocs posés sur
+// le chemin de sortie actuel (brèche) sont laissés ouverts, avec une ligne de journal. Le centre (cristal) est sauvé avec
+// la base ; une ancienne sauvegarde sans centre prend le milieu des blocs posés.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -67,6 +74,24 @@ namespace CastleStoryRework.Rival
         static readonly GameObject[] _diagObjets = new GameObject[3];
         static readonly XYZ[] Voisins = { new XYZ(1, 0, 0), new XYZ(-1, 0, 0), new XYZ(0, 1, 0), new XYZ(0, -1, 0), new XYZ(0, 0, 1), new XYZ(0, 0, -1) };
         static readonly Dictionary<Factory.AssetKey, Vector3> _decalages = new Dictionary<Factory.AssetKey, Vector3>();
+        // sortie de la base : centre (cristal), contrôle orienté, cases du chemin de sortie protégées de la réparation
+        const int MaxCasesSortie = 6000, HauteurBoiteSortie = 14;
+        static Vector3 _centre;
+        static bool _sortieControlee;
+        static float _verifSortie;
+        static int _etatSortie;     // 0 = pas contrôlée, 1 = ouverte, 2 = fermée, 3 = contrôle impossible
+        static readonly RechercheOrientee _rechSortie = new RechercheOrientee();
+        static readonly HashSet<long> _bouches = new HashSet<long>();      // blocs à reposer, comptés pleins (simulation)
+        static int _sigNombre = -1;                                         // signature des blocs dus au dernier contrôle
+        static long _sigSomme, _sigOu;
+        static float _sigDepuis;
+        static readonly HashSet<long> _protegees = new HashSet<long>();    // cases du chemin de sortie (et 2 au-dessus)
+        static readonly List<XYZ> _cheminSortie = new List<XYZ>(64);
+
+        // état de la sortie, lu par Attaque pour dire pourquoi une attaque ne part pas
+        internal static int EtatSortie { get { return _etatSortie; } }
+        internal static Vector3 Centre { get { return _centre; } }
+        internal const int RayonBase = Rayon;
 
         static Vector3 DecalageCentre(Factory.AssetKey cle)
         {
@@ -91,6 +116,7 @@ namespace CastleStoryRework.Rival
             if (f == null || !NetworkServer.active) { Plugin.Log.LogWarning("Rival : base non posée (faction illisible ou pas hôte)."); return; }
             _faction = f;
             _origine = cristal;
+            _centre = cristal;
             // plan calculé et posé quand le niveau est prêt (Tick) : le terrain et le moteur de blocs sont alors complets
             _cristalAttente = cristal;
             _joueurAttente = joueur;
@@ -133,10 +159,17 @@ namespace CastleStoryRework.Rival
             _aPoser.Clear(); _reessais.Clear(); _essais.Clear(); _poses.Clear(); _palettes.Clear(); _manquants.Clear();
             _echecsReparation.Clear(); _abandonnes.Clear();
             _prochaineVerif = _prochainReessai = _verifSante = 0f;
+            _sortieControlee = false;
+            _verifSortie = 0f;
+            _etatSortie = 0;
+            _bouches.Clear(); _protegees.Clear(); _cheminSortie.Clear();
+            _sigNombre = -1; _sigSomme = _sigOu = 0; _sigDepuis = 0f;
+            _rechSortie.Vider();
         }
 
         // Format : « 1;x,y,z|x,y,z…;x,y,z|…;s » = version ; blocs posés ; blocs restant à poser (palettes non suivies) ;
-        // contrôle de santé (0 = pas encore fait, 1 = fait, 2 = fait et réparation coupée ; absent = 0).
+        // contrôle de santé (0 = pas encore fait, 1 = fait, 2 = fait et réparation coupée ; absent = 0) ; centre de la base
+        // (cristal) « x,y,z » (absent dans les sauvegardes d'avant le 18/12 : milieu des blocs posés).
         internal static string Texte()
         {
             if (_faction == null) return "";
@@ -147,6 +180,9 @@ namespace CastleStoryRework.Rival
             Ecrire(sb, _aPoser, _iPoser);
             if (_reessais.Count > 0) { if (_iPoser < _aPoser.Count) sb.Append('|'); Ecrire(sb, _reessais, 0); }
             sb.Append(';').Append(_reparationCoupee ? '2' : (_sante ? '1' : '0'));
+            sb.Append(';').Append(Mathf.RoundToInt(_centre.x).ToString(CultureInfo.InvariantCulture)).Append(',')
+              .Append(Mathf.RoundToInt(_centre.y).ToString(CultureInfo.InvariantCulture)).Append(',')
+              .Append(Mathf.RoundToInt(_centre.z).ToString(CultureInfo.InvariantCulture));
             return sb.ToString();
         }
 
@@ -179,6 +215,33 @@ namespace CastleStoryRework.Rival
             _reparationCoupee = sante == "2";
             if (!_sante) _verifSante = Time.time + 10f;
             if (_poses.Count > 0) _origine = _poses[0].ToVector3();
+            List<XYZ> c = new List<XYZ>(1);
+            if (parts.Length > 4) Lire(parts[4], c);
+            if (c.Count == 1) _centre = c[0].ToVector3();
+            else _centre = MilieuDesBlocs();
+        }
+
+        // Ancienne sauvegarde sans centre : milieu des blocs posés en plan ; en hauteur, la plus basse couche presque
+        // complète (le pied des murs : les fondations ont moins de blocs, les créneaux aussi).
+        static Vector3 MilieuDesBlocs()
+        {
+            if (_poses.Count == 0) return _origine;
+            long sx = 0, sz = 0;
+            var parCouche = new Dictionary<int, int>();
+            int max = 0;
+            for (int i = 0; i < _poses.Count; i++)
+            {
+                XYZ p = _poses[i];
+                sx += p.x; sz += p.z;
+                int n;
+                parCouche.TryGetValue(p.y, out n);
+                parCouche[p.y] = ++n;
+                if (n > max) max = n;
+            }
+            int y = int.MaxValue;
+            foreach (KeyValuePair<int, int> kv in parCouche) if (kv.Value * 5 >= max * 4 && kv.Key < y) y = kv.Key;
+            if (y == int.MaxValue) y = _poses[0].y;
+            return new Vector3((float)sx / _poses.Count, y, (float)sz / _poses.Count);
         }
 
         static void Lire(string s, List<XYZ> l)
@@ -360,6 +423,13 @@ namespace CastleStoryRework.Rival
                 Plugin.Log.LogInfo("Rival : faction " + Cerveau.NomCouleur(_faction) + " (uid " + _faction.ID + "), base posée ("
                                    + _poses.Count + " blocs) en (" + Mathf.RoundToInt(_origine.x) + ", " + Mathf.RoundToInt(_origine.y)
                                    + ", " + Mathf.RoundToInt(_origine.z) + ").");
+                _verifSortie = t + 10f;     // graphe de chemin mis à jour après la pose
+            }
+            // contrôle de la sortie : 10 s après la pose, ou 10 s après le niveau prêt pour une partie chargée
+            if (!_sortieControlee && !_fini && _annonce && _reessais.Count == 0 && t >= _pretDepuis + 10f && t >= _verifSortie)
+            {
+                _sortieControlee = true;
+                ControlerSortie(false, true);
             }
             if (_fini || _reparationCoupee || !Plugin.Reparation.Value || t < _prochaineVerif) return;
             _prochaineVerif = t + IntervalleVerif;
@@ -540,6 +610,30 @@ namespace CastleStoryRework.Rival
             }
             if (!dus) return;
 
+            // sortie : si reposer tous les blocs dus fermerait la base, le chemin de sortie actuel est laissé ouvert.
+            // Recherche refaite seulement si l'ensemble des blocs dus change (signature : nombre, somme, ou exclusif des
+            // clés) ou toutes les 60 s ; sinon les cases protégées du dernier contrôle restent (pas de recherche toutes les
+            // 5 s pendant un siège).
+            _bouches.Clear();
+            long somme = 0, ou = 0;
+            for (int i = 0; i < _poses.Count; i++)
+            {
+                long k = Cle(_poses[i]);
+                float depuis;
+                if (_manquants.TryGetValue(k, out depuis) && t - depuis >= DelaiReparation && _bouches.Add(k)) { somme += k; ou ^= k; }
+            }
+            if (_bouches.Count != _sigNombre || somme != _sigSomme || ou != _sigOu || t - _sigDepuis >= 60f)
+            {
+                _sigNombre = _bouches.Count; _sigSomme = somme; _sigOu = ou; _sigDepuis = t;
+                _protegees.Clear();
+                if (!ControlerSortie(true, false))
+                {
+                    // fermée une fois réparée : chemin de sortie d'aujourd'hui (sans simulation), protégé
+                    if (ControlerSortie(false, false)) ProtegerChemin();
+                }
+            }
+            _bouches.Clear();
+
             // ennemis proches : une seule recherche par passage, seulement quand un bloc est à reposer
             _ennemis.Clear();
             Labor[] tous = UnityEngine.Object.FindObjectsOfType<Labor>();
@@ -561,6 +655,15 @@ namespace CastleStoryRework.Rival
                 float depuis;
                 if (!_manquants.TryGetValue(k, out depuis) || t - depuis < DelaiReparation) continue;
                 if (EnnemiProche(p.ToVector3())) continue;
+                if (_protegees.Count > 0 && _protegees.Contains(k))
+                {
+                    _manquants.Remove(k);
+                    _echecsReparation.Remove(k);
+                    if (_abandonnes.Add(k))
+                        Plugin.Log.LogInfo("Rival : bloc de base " + Texte(p) + " laissé ouvert : le reposer fermerait la dernière sortie à pied de la base ("
+                                           + _abandonnes.Count + " bloc(s) abandonné(s) en tout).");
+                    continue;
+                }
                 Resultat r = Poser(p, Blueprints.Stone_Brick);
                 if (r == Resultat.Pose) { repares++; _manquants.Remove(k); _echecsReparation.Remove(k); }
                 else if (r == Resultat.Occupe) Abandonner(k);              // autre chose à la place : rien à faire
@@ -589,6 +692,79 @@ namespace CastleStoryRework.Rival
             _echecsReparation.Remove(k);
             if (_abandonnes.Add(k))
                 Plugin.Log.LogInfo("Rival : bloc de base abandonné (place prise ou obstruée), " + _abandonnes.Count + " en tout.");
+        }
+
+        // ---------- sortie de la base ----------
+
+        // Recherche orientée depuis le cristal jusqu'à une case hors de l'enceinte (Rayon + 2, Chebyshev). simuler : les blocs
+        // à reposer (_bouches) comptent comme pleins. journal : ligne complète ; sinon une ligne seulement si l'état change
+        // (hors simulation). Vrai si une sortie existe (ou si le contrôle est impossible : rien n'est alors bloqué).
+        static bool ControlerSortie(bool simuler, bool journal)
+        {
+            XYZ dep;
+            if (!RechercheOrientee.CaseDepart(_centre, 3, 6, out dep))
+            {
+                if (!simuler && (journal || _etatSortie != 3))
+                    Plugin.Log.LogWarning("Rival : sortie de la base non contrôlée : aucune case marchable près du cristal ("
+                                          + Texte(XYZ.FromVector3(_centre)) + ").");
+                if (!simuler) _etatSortie = 3;
+                return true;
+            }
+            XYZ c = XYZ.FromVector3(_centre);
+            bool grimpe;     // non utilisé : la base se contrôle escalade comprise
+            _rechSortie.Reference = Attaque.SoldatReference(Cerveau.FactionRival, _centre, out grimpe);   // portes fermées
+            if (!_rechSortie.DemarrerSortie(dep, c, Rayon + 2, Rayon + 5, HauteurBoiteSortie, MaxCasesSortie, true, simuler ? _bouches : null))
+            {
+                if (!simuler) _etatSortie = 3;
+                return true;
+            }
+            _rechSortie.Avancer(int.MaxValue);
+            if (_rechSortie.Erreur) { if (!simuler) _etatSortie = 3; return true; }
+            if (_rechSortie.Tronque && !_rechSortie.Atteint)
+            {
+                // plafond de cases atteint sans conclure : contrôle impossible, rien n'est bloqué
+                if (!simuler && (journal || _etatSortie != 3))
+                    Plugin.Log.LogWarning("Rival : sortie de la base non contrôlée : recherche arrêtée au plafond de " + MaxCasesSortie + " cases.");
+                if (!simuler) _etatSortie = 3;
+                return true;
+            }
+            bool ouverte = _rechSortie.Atteint;
+            if (simuler) return ouverte;
+            int avant = _etatSortie;
+            _etatSortie = ouverte ? 1 : 2;
+            if (!journal && avant == _etatSortie) return ouverte;
+            if (ouverte)
+            {
+                _rechSortie.Chemin(_rechSortie.CleFin, _cheminSortie);
+                XYZ mur = _cheminSortie.Count > 0 ? _cheminSortie[_cheminSortie.Count - 1] : dep;
+                for (int i = 0; i < _cheminSortie.Count; i++)
+                {
+                    XYZ q = _cheminSortie[i];
+                    if (Math.Max(Math.Abs(q.x - c.x), Math.Abs(q.z - c.z)) >= Rayon) { mur = q; break; }
+                }
+                Plugin.Log.LogInfo("Rival : base, sortie praticable à pied : passage du mur en " + Texte(mur) + ", "
+                                   + _cheminSortie.Count + " cases du cristal " + Texte(c) + " jusqu'à l'extérieur ("
+                                   + _rechSortie.Visites + " cases parcourues).");
+            }
+            else
+                Plugin.Log.LogWarning("Rival : base fermée : aucune sortie praticable à pied depuis le cristal " + Texte(c) + " ("
+                                      + _rechSortie.Visites + " cases parcourues dans l'enceinte) ; les soldats ne pourront pas sortir attaquer.");
+            return ouverte;
+        }
+
+        // Cases du chemin de sortie trouvé (dans l'enceinte et la rangée de murs), et les deux au-dessus : la réparation n'y
+        // repose aucun bloc.
+        static void ProtegerChemin()
+        {
+            _protegees.Clear();
+            _rechSortie.Chemin(_rechSortie.CleFin, _cheminSortie);
+            XYZ c = XYZ.FromVector3(_centre);
+            for (int i = 0; i < _cheminSortie.Count; i++)
+            {
+                XYZ q = _cheminSortie[i];
+                if (Math.Max(Math.Abs(q.x - c.x), Math.Abs(q.z - c.z)) > Rayon + 1) continue;
+                for (int h = 0; h <= 2; h++) _protegees.Add(Cle(new XYZ(q.x, q.y + h, q.z)));
+            }
         }
 
         static bool EnnemiProche(Vector3 p)

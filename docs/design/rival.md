@@ -52,8 +52,15 @@ rendent autonome. Demande : `docs/ROADMAP.md`, « Prochaine mise à jour ».
    cristal du joueur. Taille : budget accumulé, plafonnée. Les soldats franchissent les murs comme les Corruptrons
    (les archers tirent, les chevaliers frappent la porte ou le mur le plus bas) ; artificiers à partir de la 3e attaque.
    Une alerte annonce l'attaque 30 s avant.
+   *Codé (0.1.0, retour du 18/12)* : ordre « attaquer en se déplaçant » à chaque soldat, précédé d'une analyse à pied
+   orientée (`Chemins.cs`) du cristal rival au cristal du joueur. Chemin trouvé : les soldats suivent des étapes toutes
+   les 20 cases. Aucun chemin : ralliement sur un Bricktron du joueur atteignable, sinon repli (`RepliSiInatteignable`)
+   sur le point atteignable le plus proche, tenu 3 min, sinon annulation ; la cause (« base fermée » ou « joueur
+   inatteignable à pied ») est écrite dans le journal. Les portes fermées du joueur comptent comme des obstacles
+   (référence : un Bricktron rival ; s'il n'y en a aucun, les obstacles sont ignorés).
 7. **Réparation** : un bloc de la base détruit est reposé (plan ordinaire de la faction Rival) par les ouvriers rivaux
-   après 60 s si aucun ennemi n'est à proximité.
+   après 60 s si aucun ennemi n'est à proximité. La base garde toujours une sortie à pied : un bloc dont la pose
+   fermerait la dernière sortie est laissé ouvert (contrôle orienté depuis le cristal, journal au chargement).
 8. **Fin** : le cristal rival explose → victoire du joueur (logique client existante) ; notre plugin nettoie les
    Bricktrons rivaux côté serveur (que `DoServersideCrystalBoomCheck` fait déjà pour une faction non `isAI`, à vérifier).
    Le cristal du joueur explose → défaite normale.
@@ -82,6 +89,7 @@ rendent autonome. Demande : `docs/ROADMAP.md`, « Prochaine mise à jour ».
 | Rival | `PartDefense` (%) | 40 | — | 0-100 | H |
 | Rival | `PlafondRival` (Bricktrons) | 25 | — | 5-60 | H |
 | Rival | `Reparation` | vrai | faux | vrai/faux | H |
+| Rival | `RepliSiInatteignable` | vrai | — (pas de Rival) | vrai/faux | H |
 
 ## Textes visibles
 
@@ -116,6 +124,9 @@ rendent autonome. Demande : `docs/ROADMAP.md`, « Prochaine mise à jour ».
 3. Une alerte précède chaque attaque ; la première arrive vers 15 minutes, les suivantes environ toutes les 9 minutes (Normal).
 4. Les soldats rivaux marchent jusqu'au cristal du joueur, attaquent les défenseurs, la porte et les murs.
 5. Une partie de la garnison reste et défend la base quand le joueur l'attaque.
+5 bis. Les soldats sortent toujours de l'enceinte ; si la colonie du joueur est inatteignable à pied, le journal le dit
+   (« joueur inatteignable à pied ») et les soldats tiennent le point atteignable le plus proche 3 min (réglage vrai),
+   ou l'attaque est annulée (réglage faux).
 6. Un bloc rival détruit est reposé quelque temps plus tard si aucun ennemi n'est proche.
 7. Détruire le cristal maison rival affiche la victoire ; perdre son cristal affiche la défaite habituelle.
 8. Facile et Difficile changent nettement la fréquence et la taille des attaques (journal).

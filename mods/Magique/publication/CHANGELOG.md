@@ -33,7 +33,15 @@ Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans 
   falls back at rest (setting *SouplesseCape*).
   Cape du mage bâtisseur : plus large, opaque de tous les côtés, et souple : elle flotte derrière lui quand il marche
   ou tourne et retombe au repos (réglage *SouplesseCape*).
+- Builder mage cape: shaped on the Bricktron's real body, it no longer goes through the back and covers him from the
+  neck to the thighs.
+  Cape du mage bâtisseur : taillée sur le vrai corps du Bricktron, elle ne traverse plus le dos et le couvre du cou
+  jusqu'aux cuisses.
 ### Fixed / Corrigé
+- Builder mage: the order to unequip on a tool rack works again; the three pieces go back to the rack and he becomes
+  a worker again.
+  Mage bâtisseur : l'ordre de déséquiper sur un râtelier fonctionne ; les trois pièces retournent au râtelier et il
+  redevient ouvrier.
 - Builder mage worn: the pointed hat sits on top of the head and the cape hangs close to the back, from the neck down;
   the wand is clearly visible and held tip up and forward; the original staff, satchel and hat never show up; the game's tools (axe, hammer, pick) are hidden while the wand is held, and come back when it is
   put away.

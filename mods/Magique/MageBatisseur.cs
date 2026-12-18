@@ -214,6 +214,20 @@ namespace CastleStoryRework.Magique
             Patch(h, TypeInventaireAtelier(), "ItemToPickup", null, "ProduitAEmporterPostfix", "pièce du kit finie emportée de l'autel");
             Patch(h, typeof(CraftingStation), "ProductionIs", null, "ProductionIsPostfix", "pièce du kit finie reconnue comme produit");
             Patch(h, typeof(ToolRack), "GetKit", null, "KitRatelierPostfix", "journal : kit de mage complet sur un râtelier", Priority.Low);
+            // retour joueur (18/12, 19:20) : déséquiper sur un râtelier sans effet (le porteur du kit passe pour un ouvrier)
+            // postfix bas : après OutilsAmeliores.ActionRatelierPostfix de Logistique
+            Patch(h, typeof(ToolRack), "GetContextualActionFor", null, "RatelierContextuelPostfix", "déséquiper : clic droit sur un râtelier", Priority.Low);
+            Patch(h, typeof(ToolNode), "GoStoreToolsInRack", "OrdreRatelierPrefix", null, "déséquiper : journal de l'ordre reçu");
+            Patch(h, typeof(ToolNode), "StoreToolsIn", "RangerKitPrefix", "RangerKitPostfix", "déséquiper : journal du rangement au râtelier");
+            try
+            {
+                var m = AccessTools.Method(typeof(ToolRack), "StoreFromToolBag", new Type[] { typeof(Tool) });
+                if (m == null) throw new Exception("ToolRack.StoreFromToolBag(Tool) introuvable");
+                h.Patch(m, prefix: new HarmonyMethod(typeof(MageBatisseur).GetMethod("RendrePiecePrefix")),
+                        postfix: new HarmonyMethod(typeof(MageBatisseur).GetMethod("RendrePiecePostfix")));
+                Plugin.Log.LogInfo("Patch OK : mage bâtisseur (déséquiper : journal de chaque pièce rendue)");
+            }
+            catch (Exception e) { Plugin.Log.LogError("Mage bâtisseur : patch « pièce rendue au râtelier » échoué : " + e.Message); }
             Patch(h, typeof(BuildGoal), "GetWorkNode", "GetWorkNodePrefix", null, "lévitation des matériaux");
             // refus de travaux (postfix bas : après Livraison de l'IA, avant Bloques qui est en dernier)
             Patch(h, typeof(BuildGoal), "IsMatchFor", null, "BuildIsMatchForPostfix", "pas de démolition de plan", Priority.Low);
@@ -729,6 +743,130 @@ namespace CastleStoryRework.Magique
             catch (Exception e) { Plugin.Log.LogWarning("[Mage] kit : journal du râtelier : " + e.Message); }
         }
 
+        // ---------------------------------------------------------------- déséquiper sur un râtelier
+        // Retour joueur (18/12, 19:20) : « il ne peut se déséquiper, je lui donne l'ordre sur un râtelier sans effet ».
+        // Cause : ToolRack.GetContextualActionFor ne propose GoStoreInRack (ranger l'équipement) qu'à un Bricktron dont
+        // le métier n'est pas ouvrier (OccupationType != Builder). Or OccupationPostfix fait passer le porteur du kit
+        // pour un ouvrier : le clic droit tombait sur GoPickUpFrom (prendre dans le râtelier vide), sans rien faire.
+        // Le porteur du kit reçoit donc GoStoreInRack comme l'artificier d'origine ; la roue (UnequipIntoRack) passait
+        // déjà par le même ordre.
+        static readonly Dictionary<int, int> _refusRatelier = new Dictionary<int, int>();   // couple Bricktron/râtelier -> code du refus déjà écrit
+
+        static string RefusRatelier(ToolRack rack, Labor labor)
+        {
+            if (rack == null || labor == null || labor.Profession == null || labor.Profession.toolbag == null) return "Bricktron ou râtelier absent";
+            if (!rack.recepteur.HasRoomForAllOf(labor.Profession.toolbag))
+                return "le râtelier n'a pas de place pour toutes les pièces portées (" + rack.recepteur.ContentDescription + ")";
+            if (!rack.HasRoomForKit()) return "râtelier plein ou réservé à un autre kit";
+            return null;
+        }
+
+        public static void RatelierContextuelPostfix(ToolRack __instance, Labor __0, ref OrderPackage<Labor> __result)
+        {
+            try
+            {
+                Labor labor = __0;
+                if (__instance == null || labor == null || labor.Profession == null || !EstPorteur(labor.Profession.toolbag)) return;
+                if (__result != null && (ReferenceEquals(__result.Instruction, Order.AboutTools.GoStoreInRack) ||
+                                         ReferenceEquals(__result.Instruction, Order.Transfer.GoStoreInto))) return;
+                // appelé aussi au survol, à chaque image : test du jeu d'abord, aucune chaîne construite sans ligne à écrire
+                if (__instance.HasRoomForEquipmentOf(labor))
+                {
+                    __result = Order.Package.OfGameObject(Order.AboutTools.GoStoreInRack, __instance.gameObject, Labor.DecisionSource.User);
+                    return;
+                }
+                // le jeu propose de s'équiper du kit complet du râtelier : pas un refus
+                if (__result != null && ReferenceEquals(__result.Instruction, Order.AboutTools.GoEquipRackContent)) return;
+                // une ligne par couple Bricktron/râtelier et par raison
+                int cle = labor.GetInstanceID() ^ (__instance.GetInstanceID() * 397);
+                int code = !__instance.recepteur.HasRoomForAllOf(labor.Profession.toolbag) ? 1 : 2;
+                int avant;
+                if (_refusRatelier.TryGetValue(cle, out avant) && avant == code) return;
+                if (_refusRatelier.Count > 200) _refusRatelier.Clear();
+                _refusRatelier[cle] = code;
+                string raison = RefusRatelier(__instance, labor) ?? "raison inconnue";
+                Plugin.Log.LogInfo("[Mage] déséquiper : " + Nom(labor) + " ne peut pas ranger son kit sur « " + __instance.name + " » : " + raison + ".");
+            }
+            catch (Exception e) { if (!_averti) { _averti = true; Plugin.Log.LogWarning("[Mage] déséquiper (clic droit) : " + e); } }
+        }
+
+        // ToolNode.GoStoreToolsInRack : construit au moment où l'ordre (clic droit ou roue) est exécuté
+        public static void OrdreRatelierPrefix(Labor __0, GameObject __1)
+        {
+            try
+            {
+                if (__0 == null || __0.Profession == null || !EstPorteur(__0.Profession.toolbag)) return;
+                Plugin.Log.LogInfo("[Mage] déséquiper : " + Nom(__0) + " a reçu l'ordre de ranger son kit sur « " +
+                                   (__1 != null ? __1.name : "?") + " ».");
+            }
+            catch { }
+        }
+
+        // ToolNode.StoreToolsIn (privée) : arrivée au râtelier, pièces rendues une à une
+        public static void RangerKitPrefix(Labor __0, GameObject __1, out bool __state)
+        {
+            __state = false;
+            try
+            {
+                if (__0 == null || __0.Profession == null || !EstPorteur(__0.Profession.toolbag)) return;
+                __state = true;
+                ToolRack rack = __1 != null ? __1.GetComponent<ToolRack>() : null;
+                string raison = rack == null ? "ce n'est plus un râtelier" : RefusRatelier(rack, __0);
+                if (raison != null)
+                    Plugin.Log.LogWarning("[Mage] déséquiper : " + Nom(__0) + " arrive au râtelier mais le jeu refuse : " + raison + ".");
+            }
+            catch { }
+        }
+
+        public static void RangerKitPostfix(Labor __0, bool __result, bool __state)
+        {
+            if (!__state) return;
+            try
+            {
+                Toolbag tb = __0.Profession != null ? __0.Profession.toolbag : null;
+                bool reste = EstPorteur(tb);
+                string metier = "?";
+                try
+                {
+                    Occupation.Type ty = __0.Profession.OccupationType;
+                    metier = ty.ToString() + (ty == Occupation.Type.Builder ? " (ouvrier)" : "");
+                }
+                catch { }
+                if (__result && !reste)
+                    Plugin.Log.LogInfo("[Mage] déséquiper : " + Nom(__0) + " a rangé son kit ; métier : " + metier + ".");
+                else
+                    Plugin.Log.LogWarning("[Mage] déséquiper : " + Nom(__0) + " n'a pas tout rangé (résultat " + __result +
+                                          ", porte encore une pièce : " + reste + ", métier : " + metier + ").");
+            }
+            catch { }
+        }
+
+        // ToolRack.StoreFromToolBag(Tool) : 0 = autre outil, 1 = pièce du kit et place libre (rendue), 2 = pas de place
+        public static void RendrePiecePrefix(ToolRack __instance, Tool __0, out int __state)
+        {
+            __state = 0;
+            try
+            {
+                if (__instance == null || __0 == null || __0.GetComponent<CsrApparenceMage>() == null) return;
+                __state = __instance.recepteur.HasRoomFor(__0.gameObject) ? 1 : 2;
+            }
+            catch { }
+        }
+
+        public static void RendrePiecePostfix(ToolRack __instance, Tool __0, int __state)
+        {
+            if (__state == 0) return;
+            try
+            {
+                if (__state == 1)
+                    Plugin.Log.LogInfo("[Mage] déséquiper : « " + __0.name + " » rendue au râtelier « " + __instance.name + " ».");
+                else
+                    Plugin.Log.LogWarning("[Mage] déséquiper : pas de place pour « " + __0.name + " » sur « " + __instance.name + " » (" +
+                                          __instance.recepteur.ContentDescription + ").");
+            }
+            catch { }
+        }
+
         // toutes les 20 s tant qu'une pièce du kit est en file à l'autel de la dernière commande, si l'état a changé
         static void DiagKit(float rt)
         {
@@ -1017,6 +1155,7 @@ namespace CastleStoryRework.Magique
 
         // cape : grille souple double face, bombée autour du dos et plus large que lui (CapeSouple.cs, retour du
         // 18/12 19:11 : l'ancienne plaque plate laissait voir le dos jaune), agrafe bleu clair au milieu du haut
+        // (replacée sur le tissu par CsrCapeSouple quand le profil du corps est mesuré)
         static void ApparenceCape(GameObject go)
         {
             Transform rep = AncreSurRendu(go, "CsrCape");
@@ -1290,8 +1429,6 @@ namespace CastleStoryRework.Magique
             return Vector3.Dot(b.center, d) + Mathf.Abs(e.x * d.x) + Mathf.Abs(e.y * d.y) + Mathf.Abs(e.z * d.z);
         }
 
-        internal const float CapeDerriere = 0.27f;   // derrière l'os Spine : surface du dos d'un Bricktron (≈ 0,25 à 0,3)
-
         static float Inverse(float v) { return Mathf.Abs(v) < 0.001f ? (v < 0f ? -1000f : 1000f) : 1f / v; }
 
         static Transform Chercher(Transform t, string nom)
@@ -1347,7 +1484,7 @@ namespace CastleStoryRework.Magique
             bool immobile = (p - app.DernierePos).sqrMagnitude < 0.0004f;
             app.DernierePos = p;
             if (!immobile && app.Verifs < 18) return;   // en fin de fenêtre, on accepte la posture du moment
-            if (Poser(app.Sac, app.gameObject, app))
+            if (Poser(app.Sac, app.gameObject, app, immobile))
             {
                 app.PoseCalee = true;
                 if (_relevesPose.Add(CleCale[Mathf.Clamp(app.Piece, 0, 2)]))
@@ -1355,8 +1492,9 @@ namespace CastleStoryRework.Magique
             }
         }
 
-        // renvoie vrai si la pose a pu s'appuyer sur le corps mesuré
-        static bool Poser(Toolbag tb, GameObject item, CsrApparenceMage app)
+        // renvoie vrai si la pose a pu s'appuyer sur le corps mesuré. calage : appelé par Recaler, porteur immobile
+        // (seule mesure de la cape gardée pour la session ; celle de l'équipement peut tomber en pose de liaison)
+        static bool Poser(Toolbag tb, GameObject item, CsrApparenceMage app, bool calage = false)
         {
             Transform socket = item.transform.parent;
             if (socket == null) return false;
@@ -1423,24 +1561,25 @@ namespace CastleStoryRework.Magique
                     Transform cou = Chercher(tb.transform, "Bricktron Neck");
                     Transform dos = Chercher(tb.transform, "Bricktron Spine");
                     Transform bassin = Chercher(tb.transform, "Bricktron Pelvis");
+                    // Capture du 18/12 19:20 (« la cape passe à travers ») : repère sur l'axe de l'os Spine, à hauteur
+                    // du cou (agrafe), échelle 1 ; la forme vient du corps mesuré (CsrCapeSouple.Mesurer).
                     Vector3 axe = dos != null ? dos.position : socket.position;
-                    float yHaut = cou != null ? cou.position.y : axe.y + 0.35f;
-                    float yBas = bassin != null ? bassin.position.y - 0.12f : yHaut - 0.65f;
-                    float longueur = Mathf.Clamp(yHaut - yBas, 0.35f, 1f);
-                    Vector3 p = axe - avant * CapeDerriere;
-                    p.y = yHaut + 0.02f - 0.1f * (longueur / 0.65f);   // haut du pan (+0,10 étiré) juste au-dessus du cou
-                    rep.position = p;
-                    // le pan fait 0,65 (de +0,10 à -0,55) : étiré en hauteur pour aller du cou au bas du bassin
-                    rep.localScale = new Vector3(rep.localScale.x, rep.localScale.y * (longueur / 0.65f), rep.localScale.z);
-                    detail = "haut au " + (cou != null ? "cou" : "dos + 0,35") + ", " + CapeDerriere.ToString("0.00") + " derrière l'os " + (dos != null ? dos.name : socket.name) + " (le long de -avant), longueur " + longueur.ToString("0.00");
+                    float yHaut = cou != null ? cou.position.y + 0.02f : axe.y + 0.37f;
+                    rep.position = new Vector3(axe.x, yHaut, axe.z);
                     rep.rotation = Quaternion.LookRotation(avant, Vector3.up);
+                    detail = "haut au " + (cou != null ? "cou" : "dos + 0,37") + ", sur l'axe de l'os " + (dos != null ? dos.name : socket.name);
                     // relecture du 18/12 : le repère suivait l'os de la sacoche (AncreSurRendu), la cape se décollait quand
                     // le buste se penche. Rattaché à l'os Spine en gardant la pose du monde : il suit la colonne.
                     // Remis sous la pièce par Restaurer (rangement, pièce lâchée, désactivation).
                     if (dos != null && rep.parent != dos) { rep.SetParent(dos, true); detail += ", rattachée à l'os"; }
                     var souple = rep.GetComponentInChildren<CsrCapeSouple>(true);
-                    if (souple != null) souple.Portee = true;   // simulation de la cape (CapeSouple.cs)
-                    detail += souple != null ? ", souple" : ", rigide (ancienne cape sans simulation)";
+                    if (souple != null)
+                    {
+                        // simulation de la cape (CapeSouple.cs) sur le profil mesuré du porteur
+                        detail += ", souple, " + souple.Mesurer(tb.transform, rep, cou, dos, bassin, calage);
+                        souple.Portee = true;
+                    }
+                    else detail += ", rigide (ancienne cape sans simulation)";
                 }
                 if (app.Piece == 2) rep.rotation = Quaternion.LookRotation(avant, Vector3.up);
             }
@@ -2582,7 +2721,7 @@ namespace CastleStoryRework.Magique
                 _chantiersLaisses.Clear(); _refusJournalises.Clear(); _minRaisons.Clear();
                 _lumieres.Clear(); _finSort.Clear(); _dernierSon.Clear();
                 _prochainRecensement = 0f;
-                _stationKit = null; _dernierDiagKit = null; _ratteliersSignales.Clear(); _recetteSuivie = -1; _pieceDansAutel = null;
+                _stationKit = null; _dernierDiagKit = null; _ratteliersSignales.Clear(); _refusRatelier.Clear(); _recetteSuivie = -1; _pieceDansAutel = null;
             }
             catch (Exception e) { Plugin.Log.LogWarning("[Mage] changement de scène : " + e.Message); }
         }

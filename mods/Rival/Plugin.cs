@@ -25,7 +25,7 @@ namespace CastleStoryRework.Rival
         public const string Guid = "fr.ben.castlestoryrework.rival";
         public const string Version = "0.1.0";
 
-        internal static ConfigEntry<bool> Actif, Reparation;
+        internal static ConfigEntry<bool> Actif, Reparation, RepliInatteignable;
         internal static ConfigEntry<int> RevenuRival, IntervalleAttaque, DelaiPremiereAttaque, PartDefense, PlafondRival;
         internal static BepInEx.Logging.ManualLogSource Log;
 
@@ -62,6 +62,11 @@ namespace CastleStoryRework.Rival
             Reparation = Config.Bind("Rival", "Reparation", true,
                 "Un bloc détruit de la base rivale est reposé 60 s plus tard si aucun ennemi n'est à moins de 20 blocs. " +
                 "Jeu d'origine : pas de Rival. false = la base n'est jamais réparée.");
+            RepliInatteignable = Config.Bind("Rival", "RepliSiInatteignable", true,
+                "Quand aucun chemin à pied ne mène des soldats rivaux à votre colonie (colonie en hauteur, sans pente ni " +
+                "escalier praticable), l'attaque part quand même vers le point le plus proche de votre cristal que les " +
+                "soldats peuvent atteindre, y reste 3 minutes puis rentre (délai doublé avant l'attaque suivante). " +
+                "Jeu d'origine : pas de Rival. false = l'attaque est annulée et retentée plus tard.");
 
             Demarre = true;
 

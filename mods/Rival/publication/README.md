@@ -24,7 +24,9 @@ on disk are not modified. Part of Castle Story Rework: **requires the *CastleSto
 - **Difficulty**, chosen with the mode's presets in the menu: Easy (less income, attacks every 12 min), Normal (every
   9 min), Hard (more income, every 6 min, the Rival sees the whole map). The first attack comes after 15 min.
 - Settings (section `[Rival]`): `Actif` (shows the Rival mode in the menu), `RevenuRival`, `IntervalleAttaque` (0 = never attacks),
-  `DelaiPremiereAttaque`, `PartDefense` (% of soldiers kept home), `PlafondRival` (max Rival Bricktrons), `Reparation`.
+  `DelaiPremiereAttaque`, `PartDefense` (% of soldiers kept home), `PlafondRival` (max Rival Bricktrons), `Reparation`,
+  `RepliSiInatteignable` (if your colony cannot be reached on foot, the soldiers hold the closest reachable point for
+  3 min instead of cancelling the attack).
 
 ## Limits of this first version
 - **Single player only**; the Rival mode accepts the same maps as Conquest, and a map with a single starting point has
@@ -32,6 +34,7 @@ on disk are not modified. Part of Castle Story Rework: **requires the *CastleSto
 - The Rival's workers do not harvest or build yet: its budget is virtual and its castle appears at once.
 - Only the difficulty is chosen in the menu; the finer settings are in F1.
 - Saves of a Rival game are listed as Conquest (so that they still load without this plugin).
+- The Rival only walks: it does not build stairs or ladders, nor break blocks, to reach a colony up a cliff.
 
 ## Installation
 - **Mod manager** (r2modman, Gale, Thunderstore Mod Manager): install *CastleStoryRework_Rival*; the AI plugin and BepInEx are installed with it.
@@ -91,7 +94,8 @@ jeu sur le disque ne sont pas modifiés. Fait partie de Castle Story Rework : **
   première attaque arrive après 15 min.
 - Réglages (section `[Rival]`) : `Actif` (affiche le mode Rival au menu), `RevenuRival`, `IntervalleAttaque` (0 = n'attaque jamais),
   `DelaiPremiereAttaque`, `PartDefense` (% des soldats gardés au château), `PlafondRival` (Bricktrons rivaux au plus),
-  `Reparation`.
+  `Reparation`, `RepliSiInatteignable` (si votre colonie est inatteignable à pied, les soldats tiennent 3 min le point
+  atteignable le plus proche au lieu d'annuler l'attaque).
 
 ### Limites de cette première version
 - **Solo uniquement** ; le mode Rival accepte les mêmes cartes que la Conquête, et une carte à un seul point de départ
@@ -99,6 +103,8 @@ jeu sur le disque ne sont pas modifiés. Fait partie de Castle Story Rework : **
 - Les ouvriers du Rival ne récoltent ni ne construisent encore : son budget est virtuel et son château apparaît d'un coup.
 - Seule la difficulté se choisit dans le menu ; les réglages fins sont dans F1.
 - Les sauvegardes d'une partie Rival sont listées comme des Conquêtes (pour se recharger aussi sans ce plugin).
+- Le Rival ne fait que marcher : il ne pose ni escalier ni échelle, et ne casse aucun bloc, pour atteindre une colonie
+  en haut d'une falaise.
 
 ### Installation
 - **Gestionnaire de mods** (r2modman, Gale, Thunderstore Mod Manager) : installer *CastleStoryRework_Rival* ; le plugin IA et BepInEx s'installent avec.
