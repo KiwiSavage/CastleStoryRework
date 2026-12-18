@@ -360,7 +360,14 @@ def verifier_versions_base(base):
         return
     tags = set((git("tag", "--list") or "").split())
     changes = set((git("diff", "--name-only", f"{base}...HEAD") or "").split("\n"))
-    commun = any(f.startswith("mods/Commun/") for f in changes)
+    # Un fichier ajouté à mods/Commun/ (classe interne nouvelle, que le code des autres mods à cette base n'appelle pas)
+    # ne change rien pour eux : avertissement seulement. Modifier ou retirer un fichier existant de Commun compte.
+    nouveaux = set((git("diff", "--name-only", "--diff-filter=A", f"{base}...HEAD", "--", "mods/Commun/") or "").split("\n"))
+    commun = any(f.startswith("mods/Commun/") and f not in nouveaux for f in changes)
+    ajoutes = sorted(f for f in nouveaux if f)
+    if ajoutes and not commun:
+        avertir(f"mods/Commun/ : seulement des fichiers ajoutés depuis {base} ({', '.join(ajoutes)}) : les mods qui ne "
+                f"s'en servent pas n'ont pas à changer de version")
     journal = (RACINE / "docs" / "CHANGELOG.md").read_text(encoding="utf-8-sig")
     for mod in MODS:
         avant, apres = version_au_commit(mod, base), version_au_commit(mod, "HEAD")

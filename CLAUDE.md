@@ -129,7 +129,7 @@ Pour une recherche de fichiers, la lecture d'un journal, un résumé de code ou 
 - **Une version par cycle** : la première modification d'un mod depuis `main` incrémente sa `Version` et ouvre une entrée
   en haut de `docs/CHANGELOG.md` (`## <Mod> <version> — titre`) et de `publication/CHANGELOG.md` ; les modifications
   suivantes du cycle complètent ces entrées sans changer le numéro (`git diff origin/main --stat -- mods/<Mod>` dit si le
-  mod a déjà changé). Toucher `mods/Commun/` compte pour les six mods, sauf Diag (facultatif).
+  mod a déjà changé). Modifier un fichier de `mods/Commun/` compte pour les six mods, sauf Diag (facultatif) ; en ajouter un nouveau ne donne qu'un avertissement.
 - À la fusion, `.github/workflows/tags.yml` pose le tag `<mod>-v<version>` (`ia-`, `logistique-`, `magique-`, `meteo-`, `perf-`,
   `diag-`) de chaque nouvelle version (`outils/Taguer-Versions.py`) ; une release se crée ensuite sur ce tag. Si le
   commit de fusion modifie `.github/workflows/`, GitHub refuse ce tag au jeton du workflow : le poser depuis le poste
