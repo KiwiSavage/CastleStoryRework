@@ -26,7 +26,7 @@ namespace CastleStoryRework.Logistique
     public static class EchelleMemoire
     {
         // étapes (bits) relevées dans l'image en cours
-        public const int Balayage = 1, Marquage = 2, Chemins = 4, Regions = 8, ChangementEchelle = 16, Ramasse = 32;
+        public const int Balayage = 1, Marquage = 2, Chemins = 4, Regions = 8, ChangementEchelle = 16, Ramasse = 32, Construction = 64;
         const long Mo = 1024L * 1024L;
         const float DureeFenetre = 20f, DureeAvant = 3f;
         const int MaxLignes = 40;
@@ -77,6 +77,49 @@ namespace CastleStoryRework.Logistique
                 }
                 catch (Exception e) { Plugin.Log.LogError("Patch mesure KnowledgeDisjointRegionsFinder." + etapes[k] + " : " + e.Message); }
             }
+            // 0.1.2 (partie du 18/12) : à chaque échelle terminée, freeze de 1,5 à 2 s et tas +0,6 à 1,5 Go, alors que toutes
+            // les étapes ci-dessus restent à +0 Mo. Le plan qui devient objet (Blueprint.MorphToObject) est mesuré à son tour.
+            try
+            {
+                MethodInfo m = AccessTools.Method(typeof(Brix.Game.Components.Blueprint), "MorphToObject");
+                if (m == null) Plugin.Log.LogWarning("[Échelle] mesure mémoire : Blueprint.MorphToObject introuvable.");
+                else
+                {
+                    h.Patch(m, prefix: new HarmonyMethod(typeof(EchelleMemoire).GetMethod("AvantConstruction")),
+                        postfix: new HarmonyMethod(typeof(EchelleMemoire).GetMethod("ApresConstruction")));
+                    Plugin.Log.LogInfo("Patch OK : Blueprint.MorphToObject (mesure mémoire des constructions terminées)");
+                }
+            }
+            catch (Exception e) { Plugin.Log.LogError("Patch mesure Blueprint.MorphToObject : " + e.Message); }
+        }
+
+        // ---------------------------------------------------------------- construction terminée (plan → objet)
+        static readonly System.Diagnostics.Stopwatch _chronoConstr = new System.Diagnostics.Stopwatch();
+        static int _gcConstr, _lignesConstr;
+        const int MaxLignesConstr = 30;
+
+        public static void AvantConstruction(out long __state)
+        {
+            __state = GC.GetTotalMemory(false);
+            _gcConstr = GC.CollectionCount(0);
+            _chronoConstr.Reset(); _chronoConstr.Start();
+        }
+
+        public static void ApresConstruction(Brix.Game.Components.Blueprint __instance, long __state)
+        {
+            _chronoConstr.Stop();
+            _etapesImage |= Construction;
+            long d = GC.GetTotalMemory(false) - __state;
+            int gc = GC.CollectionCount(0) - _gcConstr;
+            long ms = _chronoConstr.ElapsedMilliseconds;
+            bool remarquable = d >= 64 * Mo || ms >= 200;
+            if (_lignesConstr >= MaxLignesConstr && !remarquable) return;
+            _lignesConstr++;
+            string nom = "?";
+            try { if (__instance != null) nom = __instance.name + (__instance.IsAnti ? " (démolition)" : ""); } catch { }
+            string ligne = "[Échelle] mesure mémoire : construction terminée « " + nom + " » : " + (d >= 0 ? "+" : "") + (d / Mo) + " Mo en "
+                + ms + " ms" + (gc > 0 ? ", " + gc + " passage(s) du ramasse-miettes pendant" : "") + " (tas " + (GC.GetTotalMemory(false) / Mo) + " Mo).";
+            if (remarquable) Plugin.Log.LogWarning(ligne); else Plugin.Log.LogInfo(ligne);
         }
 
         // ---------------------------------------------------------------- étapes mesurées
@@ -216,6 +259,7 @@ namespace CastleStoryRework.Logistique
         {
             if (f == 0) return "aucune étape mesurée dans cette image : le jeu lui-même (construction, objets)";
             var sb = new System.Text.StringBuilder();
+            if ((f & Construction) != 0) sb.Append("construction terminée, ");
             if ((f & ChangementEchelle) != 0) sb.Append("changement d'échelle, ");
             if ((f & Balayage) != 0) sb.Append("balayage des colonnes, ");
             if ((f & Marquage) != 0) sb.Append("marquage des cases, ");

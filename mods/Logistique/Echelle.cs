@@ -764,18 +764,26 @@ namespace CastleStoryRework.Logistique
             _lastPos = t.position; _lastRot = t.rotation;
             Bounds b = new Bounds(t.position, Vector3.zero);
             bool any = false;
+            // 0.1.2 (partie du 18/12) : seuls les maillages non vides comptent. Les maillages vidés (« CsrVide », cadre et
+            // toile du tableau d'origine) ont une boîte de taille nulle placée à l'origine du monde : englobée, elle faisait
+            // une boîte de ~540 × 137 × 622 cases, soit des dizaines de millions de cases ajoutées à la liste (1 à 1,5 Go
+            // alloués et ~1 s de calcul à chaque échelle posée ou chargée), avant de n'en garder que 64.
             foreach (Renderer r in GetComponentsInChildren<Renderer>())
             {
                 if (!r.enabled) continue;
-                if (!any) { b = r.bounds; any = true; } else b.Encapsulate(r.bounds);
+                MeshFilter mf = r.GetComponent<MeshFilter>();
+                if (mf != null && (mf.sharedMesh == null || mf.sharedMesh.vertexCount == 0)) continue;
+                Bounds rb = r.bounds;
+                if (rb.size.sqrMagnitude < 1e-6f || (rb.center - t.position).sqrMagnitude > 64f) continue;
+                if (!any) { b = rb; any = true; } else b.Encapsulate(rb);
             }
-            var cells = new List<XYZ>();
+            var cells = new List<XYZ>(8);
             Vector3 mn = b.min + Vector3.one * 0.05f, mx = b.max - Vector3.one * 0.05f;
-            for (int x = Mathf.FloorToInt(mn.x); x <= Mathf.FloorToInt(mx.x); x++)
-                for (int y = Mathf.FloorToInt(mn.y); y <= Mathf.FloorToInt(mx.y); y++)
-                    for (int z = Mathf.FloorToInt(mn.z); z <= Mathf.FloorToInt(mx.z); z++)
+            // garde-fou : 64 cases au plus, sans jamais parcourir une boîte démesurée
+            for (int x = Mathf.FloorToInt(mn.x); x <= Mathf.FloorToInt(mx.x) && cells.Count < 64; x++)
+                for (int y = Mathf.FloorToInt(mn.y); y <= Mathf.FloorToInt(mx.y) && cells.Count < 64; y++)
+                    for (int z = Mathf.FloorToInt(mn.z); z <= Mathf.FloorToInt(mx.z) && cells.Count < 64; z++)
                         cells.Add(new XYZ(x, y, z));
-            if (cells.Count > 64) cells.RemoveRange(64, cells.Count - 64);
             Echelle.SetCells(this, cells);
         }
     }
