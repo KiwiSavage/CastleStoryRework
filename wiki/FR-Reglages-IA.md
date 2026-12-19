@@ -1,10 +1,10 @@
 [[English|Settings-AI]] · **Français**
 
-# Réglages — IA 0.41.4
+# Réglages — Smarter Bricktrons 0.42.0
 
-<!-- Page générée par outils/Generer-Wiki.py depuis mods/AI/Plugin.cs (AI 0.41.4) : ne pas modifier à la main. -->
+<!-- Page générée par outils/Generer-Wiki.py depuis mods/AI/Plugin.cs (AI 0.42.0) : ne pas modifier à la main. -->
 
-Mod : [[IA|FR-Mod-IA]]
+Mod : [[Smarter Bricktrons|FR-Mod-IA]]
 
 Ces réglages se changent en jeu avec **F1** (menu de configuration), ou dans le fichier `BepInEx/config/fr.kiwisavage.castlestoryrework.ai.cfg`. La plupart s'appliquent tout de suite. Les descriptions indiquent la valeur du jeu d'origine ; « 0 » ou « -1 » veut souvent dire « désactivé ».
 
@@ -57,7 +57,7 @@ Ces réglages se changent en jeu avec **F1** (menu de configuration), ou dans le
 
 | Clé | Type | Défaut | Plage | Description |
 |---|---|---|---|---|
-| `Actives` | booléen | `true` |  | Applique en mémoire, au chargement, les modifications des scripts Lua, du Livre et des langues (liste des tâches, nouveau chantier, vitesse x4, budgets de chemins…), pour ce plugin ET pour les plugins Logistique et Magique s'ils sont installés (échelle, brouette, cristal bleu…). Les fichiers du jeu sur le disque ne sont pas modifiés. Un fichier déjà patché par Appliquer-Patchs.ps1 est reconnu. false = fichiers du jeu d'origine, et rien n'est publié pour eux dans le Lua : ni noms de chantiers (Project.CsrSummary, CsrSpeedLabel, icônes), ni, avec Logistique et Magique, recette de la fournaise magique (CsrOperableType), commandes de menu (Déplacer la brouette, garder le cristal bleu/purifié) ou copie du plan de l'abri. Les structures de ces plugins restent créées (pour charger une sauvegarde qui en contient) mais n'apparaissent plus dans les menus. Nécessite de relancer le jeu. |
+| `Actives` | booléen | `true` |  | Applique en mémoire, au chargement, les modifications des scripts Lua, du Livre et des langues (liste des tâches, nouveau chantier, vitesse x4, budgets de chemins…), pour ce plugin ET pour les plugins Logistics et Arcane s'ils sont installés (échelle, brouette, cristal bleu…). Les fichiers du jeu sur le disque ne sont pas modifiés. Un fichier déjà patché par Appliquer-Patchs.ps1 est reconnu. false = fichiers du jeu d'origine, et rien n'est publié pour eux dans le Lua : ni noms de chantiers (Project.CsrSummary, CsrSpeedLabel, icônes), ni, avec Logistics et Arcane, recette de la fournaise magique (CsrOperableType), commandes de menu (Déplacer la brouette, garder le cristal bleu/purifié) ou copie du plan de l'abri. Les structures de ces plugins restent créées (pour charger une sauvegarde qui en contient) mais n'apparaissent plus dans les menus. Nécessite de relancer le jeu. |
 
 ## Rangement
 

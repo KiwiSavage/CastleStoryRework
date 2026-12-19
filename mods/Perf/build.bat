@@ -20,7 +20,9 @@ if errorlevel 1 (
 )
 
 if not exist "%GAME%\BepInEx\plugins" mkdir "%GAME%\BepInEx\plugins"
-copy /Y "bin\Release\CastleStoryRework.Perf.dll" "%GAME%\BepInEx\plugins\" >nul
+copy /Y "bin\Release\CastleStoryRework.Performance.dll" "%GAME%\BepInEx\plugins\" >nul
+rem Ancien nom de la DLL (avant le renommage anglais) : BepInEx l ecarte (meme GUID, version plus ancienne), on la retire.
+if exist "%GAME%\BepInEx\plugins\CastleStoryRework.Perf.dll" del "%GAME%\BepInEx\plugins\CastleStoryRework.Perf.dll"
 echo.
 echo OK : plugin installe dans work\Castle Story\BepInEx\plugins
 echo Lance work\Castle Story\Castle Story.exe, reglages : work\Castle Story\BepInEx\config\fr.kiwisavage.castlestoryrework.perf.cfg

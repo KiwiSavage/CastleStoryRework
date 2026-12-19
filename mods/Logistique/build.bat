@@ -29,7 +29,9 @@ if errorlevel 1 (
 )
 
 if not exist "%GAME%\BepInEx\plugins" mkdir "%GAME%\BepInEx\plugins"
-copy /Y "bin\Release\CastleStoryRework.Logistique.dll" "%GAME%\BepInEx\plugins\" >nul
+copy /Y "bin\Release\CastleStoryRework.Logistics.dll" "%GAME%\BepInEx\plugins\" >nul
+rem Ancien nom de la DLL (avant le renommage anglais) : BepInEx l ecarte (meme GUID, version plus ancienne), on la retire.
+if exist "%GAME%\BepInEx\plugins\CastleStoryRework.Logistique.dll" del "%GAME%\BepInEx\plugins\CastleStoryRework.Logistique.dll"
 echo.
 echo OK : plugin installe (installe aussi le plugin IA : mods\AI\build.bat) dans work\Castle Story\BepInEx\plugins
 echo Lance work\Castle Story\Castle Story.exe, reglages : work\Castle Story\BepInEx\config\fr.kiwisavage.castlestoryrework.logistique.cfg

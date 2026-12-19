@@ -9,8 +9,10 @@
     3. vérifie le dossier mods\<Mod>\publication : même version dans manifest.json et en tête du CHANGELOG.md,
        nom et description conformes à Thunderstore, icon.png en 256x256, aucun fichier inattendu ;
     4. produit dans dist\ :
-         CastleStoryRework_<Mod>-<v>-thunderstore.zip  (manifest, README, CHANGELOG, icon à la racine, DLL dans plugins\)
-         CastleStoryRework_<Mod>-<v>-manuel.zip        (BepInEx\plugins\CastleStoryRework.<Mod>\… à extraire dans le jeu)
+         CastleStoryRework_<Id>-<v>-thunderstore.zip  (manifest, README, CHANGELOG, icon à la racine, DLL dans plugins\)
+         CastleStoryRework_<Id>-<v>-manuel.zip        (BepInEx\plugins\CastleStoryRework.<Id>\… à extraire dans le jeu)
+       <Id> est le nom anglais du mod sans espaces (table $Ident, la même que IDENT de outils\versions_mods.py) :
+       le dossier mods\<Mod> et le paramètre -Mod gardent le nom français (AI, Logistique…).
          <Mod>\nexus-description.txt                   (README converti en BBCode pour la page Nexus)
          <Mod>\notes-de-version.md                     (entrée du CHANGELOG, pour la release GitHub)
          SHA256SUMS.txt                                (empreintes de tous les zips de dist\)
@@ -36,7 +38,7 @@
   construit dans la même commande (-Mod AI,Pack) bloque le pack.
 
   Logistique, Magique, Agriculture, Ennemis, Rival et Garderobe dépendent du plugin IA : leur compilation compile d'abord l'IA (référence à sa DLL), et leur
-  manifest doit dépendre de KiwiSavage-CastleStoryRework_AI-<version de l'IA dans Plugin.cs>.
+  manifest doit dépendre de KiwiSavage-CastleStoryRework_SmarterBricktrons-<version de l'IA dans Plugin.cs>.
 #>
 param(
     [ValidateSet('AI', 'Perf', 'Diag', 'Logistique', 'Magique', 'Meteo', 'Agriculture', 'Ennemis', 'Rival', 'Garderobe', 'Pack')]
@@ -114,7 +116,8 @@ $ImagesNexus = @{ Magique = 1 }
 # Pages Nexus des mods (castlestory/mods/<n>). Les README de publication lient les pages Thunderstore, pour que le
 # joueur Thunderstore reste sur Thunderstore ; la description Nexus remplace ces liens par la page Nexus du même mod
 # (décision de l'utilisateur du 19/12/2026). Un mod absent d'ici garde son lien Thunderstore (avertissement).
-$PagesNexus = @{ AI = 5; Logistique = 6; Magique = 7; Perf = 8; Diag = 9; Meteo = 10; CompletePack = 11 }
+# Clé : nom du paquet sans « CastleStoryRework_ » (nom anglais depuis le renommage).
+$PagesNexus = @{ SmarterBricktrons = 5; Logistics = 6; Arcane = 7; Performance = 8; Diagnostics = 9; Weather = 10; CompletePack = 11 }
 
 function Markdown-Vers-BBCode([string] $md, [int] $imagesMax = -1) {
     $sortie = New-Object System.Collections.Generic.List[string]
@@ -189,6 +192,13 @@ if (-not (Test-Path $Dist)) { New-Item -ItemType Directory -Path $Dist | Out-Nul
 
 # Mods qui dépendent du plugin IA (référence à sa DLL, dépendance Thunderstore) ; l'IA est traitée en premier.
 $DependantsIA = @('Logistique', 'Magique', 'Agriculture', 'Ennemis', 'Rival', 'Garderobe')
+
+# Dossier -> nom anglais sans espaces : paquet CastleStoryRework_<Id>, DLL CastleStoryRework.<Id>.dll (renommage de
+# décembre 2026). Doit rester égal à IDENT de outils\versions_mods.py (Verifier-Depot.py compare csproj et manifests).
+$Ident = @{ AI = 'SmarterBricktrons'; Logistique = 'Logistics'; Magique = 'Arcane'; Perf = 'Performance'; Diag = 'Diagnostics';
+    Meteo = 'Weather'; Agriculture = 'Farming'; Ennemis = 'Enemies'; Rival = 'Rival'; Garderobe = 'Wardrobe' }
+$DllIA = "CastleStoryRework.$($Ident['AI']).dll"
+$PaquetIA = "CastleStoryRework_$($Ident['AI'])"
 $Mod = @($Mod | Sort-Object { if ($_ -eq 'AI') { 0 } elseif ($_ -eq 'Pack') { 2 } else { 1 } })
 $VersionIA = $null
 if ((Lire-Texte (Join-Path $Racine 'mods\AI\Plugin.cs')) -match 'const\s+string\s+Version\s*=\s*"([^"]+)"') { $VersionIA = $Matches[1] }
@@ -227,13 +237,13 @@ foreach ($m in $ModsSeuls) {
     $dossierMod = Join-Path $Racine "mods\$m"
     $pub = Join-Path $dossierMod 'publication'
     $csproj = Join-Path $dossierMod "CastleStoryRework.$m.csproj"
-    $dll = Join-Path $dossierMod "bin\Release\CastleStoryRework.$m.dll"
+    $dll = Join-Path $dossierMod "bin\Release\CastleStoryRework.$($Ident[$m]).dll"
     $nbErreurs = $Erreurs.Count
 
     # 1. Compilation
     if (-not $SansCompiler) {
         $aCompiler = @($csproj)
-        # Logistique, Magique, Agriculture, Ennemis, Rival et Garderobe référencent mods\AI\bin\Release\CastleStoryRework.AI.dll : la compiler d'abord.
+        # Logistique, Magique, Agriculture, Ennemis, Rival et Garderobe référencent mods\AI\bin\Release\$DllIA : la compiler d'abord.
         if ($m -in $DependantsIA -and -not $IACompilee) { $aCompiler = @((Join-Path $Racine 'mods\AI\CastleStoryRework.AI.csproj'), $csproj) }
         $echec = $false
         foreach ($projet in $aCompiler) {
@@ -273,7 +283,7 @@ foreach ($m in $ModsSeuls) {
     $manifeste = (Lire-Texte (Join-Path $pub 'manifest.json')) | ConvertFrom-Json
     if ($manifeste.version_number -ne $version) { Ajouter-Erreur "$m : manifest.json a la version $($manifeste.version_number), Plugin.cs a $version" }
     # Le workflow de publication suppose ce nom (zips et paquet Thunderstore).
-    if ($manifeste.name -cne "CastleStoryRework_$m") { Ajouter-Erreur "$m : nom « $($manifeste.name) » dans le manifest, attendu CastleStoryRework_$m" }
+    if ($manifeste.name -cne "CastleStoryRework_$($Ident[$m])") { Ajouter-Erreur "$m : nom « $($manifeste.name) » dans le manifest, attendu CastleStoryRework_$($Ident[$m])" }
     if (-not $manifeste.description) { Ajouter-Erreur "$m : description vide" }
     elseif ($manifeste.description.Length -gt 250) { Ajouter-Erreur "$m : description de $($manifeste.description.Length) caractères (250 au plus)" }
     if (-not $manifeste.website_url) { Ajouter-Erreur "$m : website_url vide" }
@@ -282,9 +292,9 @@ foreach ($m in $ModsSeuls) {
         if ($dep -notmatch '^[A-Za-z0-9_]+-[A-Za-z0-9_]+-\d+\.\d+\.\d+$') { Ajouter-Erreur "$m : dépendance « $dep » mal formée (Auteur-Nom-X.Y.Z)" }
     }
     if ($m -in $DependantsIA) {
-        $depIA = @($manifeste.dependencies) | Where-Object { $_ -like '*-CastleStoryRework_AI-*' }
-        if (-not $depIA) { Ajouter-Erreur "$m : le manifest doit dépendre de CastleStoryRework_AI" }
-        elseif ($VersionIA -and ($depIA -notlike "*-CastleStoryRework_AI-$VersionIA")) {
+        $depIA = @($manifeste.dependencies) | Where-Object { $_ -like "*-$PaquetIA-*" }
+        if (-not $depIA) { Ajouter-Erreur "$m : le manifest doit dépendre de $PaquetIA" }
+        elseif ($VersionIA -and ($depIA -notlike "*-$PaquetIA-$VersionIA")) {
             Ajouter-Erreur "$m : dépendance « $depIA », alors que l'IA est en $VersionIA (Plugin.cs) : publier l'IA d'abord ou corriger le manifest"
         }
     }
@@ -315,7 +325,7 @@ foreach ($m in $ModsSeuls) {
         @{ Nom = 'icon.png'; Source = (Join-Path $pub 'icon.png') },
         @{ Nom = "plugins/$nomDll"; Source = $dll }
     )
-    $prefixe = "BepInEx/plugins/CastleStoryRework.$m"
+    $prefixe = "BepInEx/plugins/CastleStoryRework.$($Ident[$m])"
     Ecrire-Zip $zipManuel @(
         @{ Nom = "$prefixe/$nomDll"; Source = $dll },
         @{ Nom = "$prefixe/README.md"; Source = (Join-Path $pub 'README.md') },
@@ -403,7 +413,7 @@ if ($Mod -contains 'Pack') {
                 Ajouter-Erreur "Pack : $($mb.dll) est plus ancienne que $($recent.Name) : recompiler (sans -SansCompiler)"; continue
             }
             if (Est-VersionEssai $dllMod) { Ajouter-Erreur "Pack : $($mb.dll) est une version d'essai (compilée avec -p:Essai=true) : recompiler sans -SansCompiler"; continue }
-            $prefixe = "BepInEx/plugins/CastleStoryRework.$d"
+            $prefixe = "BepInEx/plugins/CastleStoryRework.$($Ident[$d])"
             $entreesMods.Add(@{ Nom = "$prefixe/$($mb.dll)"; Source = $dllMod })
             $entreesMods.Add(@{ Nom = "$prefixe/README.md"; Source = (Join-Path $dossierMod 'publication\README.md') })
             $entreesMods.Add(@{ Nom = "$prefixe/CHANGELOG.md"; Source = (Join-Path $dossierMod 'publication\CHANGELOG.md') })

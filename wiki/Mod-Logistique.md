@@ -1,11 +1,13 @@
 **English** · [[Français|FR-Mod-Logistique]]
 
-# Logistique — ladders, wheelbarrows, toolkits
+# Logistics — ladders, wheelbarrows, toolkits
 
-New content created at runtime from the game's own assets. **Requires the [[AI|Mod-AI]] mod** (0.41.3 or later):
+*Formerly **Logistique** (`CastleStoryRework.Logistique.dll`, package `CastleStoryRework_Logistique`), renamed on 19 December 2026. Settings and saves are kept.*
+
+New content created at runtime from the game's own assets. **Requires the [[Smarter Bricktrons|Mod-AI]] mod** (0.42.0 or later):
 without it, BepInEx does not load this mod.
 
-Downloads: [Thunderstore](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_Logistique/) ·
+Downloads: [Thunderstore](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_Logistics/) ·
 [Nexus Mods](https://www.nexusmods.com/castlestory/mods/6) ·
 [Releases](https://github.com/KiwiSavage/CastleStoryRework/releases) — [[All settings|Settings-Logistique]]
 

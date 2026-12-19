@@ -13,12 +13,12 @@ using CastleStoryRework.AI;
 
 namespace CastleStoryRework.Agriculture
 {
-    [BepInPlugin(Guid, "Castle Story Rework - Agriculture", Version)]
-    [BepInDependency(CastleStoryRework.AI.Plugin.Guid, "0.41.3")] // outils communs (Fabrique.TypeEntrePlugins, Icones.Enregistrer, Superpositions)
+    [BepInPlugin(Guid, "Castle Story Rework - Farming", Version)]
+    [BepInDependency(CastleStoryRework.AI.Plugin.Guid, "0.42.0")] // 0.42.0 : nouveau nom de DLL (CastleStoryRework.SmarterBricktrons), référencée par ce plugin ; outils communs (Fabrique.TypeEntrePlugins, Icones.Enregistrer, Superpositions)
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "fr.kiwisavage.castlestoryrework.agriculture";
-        public const string Version = "0.1.0";
+        public const string Version = "0.1.1";
 
         internal static ConfigEntry<bool> Actif, Resemer;
         internal static ConfigEntry<int> DureePousse, IntervallePousse, CoutGraine, RecolteChamp, MaxCasesSemees;
@@ -31,7 +31,7 @@ namespace CastleStoryRework.Agriculture
         void Awake()
         {
             Log = Logger;
-            Commun.Rapport.Initialiser(this, Logger, "Agriculture", Version);
+            Commun.Rapport.Initialiser(this, Logger, "Farming", Version);
             Actif = Config.Bind("Agriculture", "Actif", true,
                 "Ajoute le plan « Champ » (menu Structures, groupe des ateliers) : les bâtisseurs y sèment une fibre, la plante " +
                 "pousse puis se récolte avec la zone de récolte, et la case est resemée. Pris en compte au prochain démarrage du " +

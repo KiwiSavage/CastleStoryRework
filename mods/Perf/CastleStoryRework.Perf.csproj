@@ -4,7 +4,7 @@
     <!-- Unity 5.6 (Mono) = profil .NET 3.5 -->
     <TargetFramework>net35</TargetFramework>
     <LangVersion>latest</LangVersion>
-    <AssemblyName>CastleStoryRework.Perf</AssemblyName>
+    <AssemblyName>CastleStoryRework.Performance</AssemblyName>
     <RootNamespace>CastleStoryRework.Perf</RootNamespace>
     <Nullable>disable</Nullable>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>

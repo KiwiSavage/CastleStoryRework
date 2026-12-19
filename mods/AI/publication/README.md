@@ -1,12 +1,15 @@
-# Castle Story Rework — AI
+# Castle Story Rework — Smarter Bricktrons
 
 *English below · [Français plus bas](#français)*
+
+> **Renamed in 0.42.0:** formerly *CastleStoryRework_AI*. Settings and saves are kept. Mod manager: uninstall the old *CastleStoryRework_AI* package and install *CastleStoryRework_SmarterBricktrons*.
+> Manual install: delete the old `CastleStoryRework.AI.dll`.
 
 Unofficial rework of **Castle Story v1.8.8** (Sauropod Studio, abandoned since 2019).
 This BepInEx plugin fixes the Bricktrons' AI, **without modifying the game files**: every change is applied in memory
 when the game starts. It is also the base of the two content plugins:
-- *CastleStoryRework_Logistique*: ladders and wheelbarrows;
-- *CastleStoryRework_Magique*: blue magic crystals, magic furnace, teleport portals.
+- *CastleStoryRework_Logistics*: ladders and wheelbarrows;
+- *CastleStoryRework_Arcane*: blue magic crystals, magic furnace, teleport portals.
 
 On its own, this plugin adds no new building or item: the game content stays the original one.
 
@@ -26,12 +29,12 @@ On its own, this plugin adds no new building or item: the game content stays the
 
 - 20 saved blueprints instead of 16.
 
-Ladders, wheelbarrows, crystals, the magic furnace and portals moved to the Logistique and Magique plugins in 0.41.0.
+Ladders, wheelbarrows, crystals, the magic furnace and portals moved to the Logistics and Arcane plugins in 0.41.0.
 Their settings are copied once from this plugin's old settings file when they are first started.
 
 ## Installation
 - **Want every mod at once?** The [Complete Pack](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_CompletePack/) installs all the published Castle Story Rework mods, with BepInEx, in one go.
-- **Mod manager** (r2modman, Gale, Thunderstore Mod Manager): install *CastleStoryRework_AI*, BepInEx is installed with it.
+- **Mod manager** (r2modman, Gale, Thunderstore Mod Manager): install *CastleStoryRework_SmarterBricktrons*, BepInEx is installed with it.
 - **Manual**: install [BepInEx 5.4.x x64](https://github.com/BepInEx/BepInEx/releases) next to `Castle Story.exe`,
   run the game once, then extract the zip in the game folder (the DLL goes to `BepInEx\plugins\`). Remove any older `CastleStoryRework.*.dll` copied directly into `BepInEx\plugins\`.
 - `steam_appid.txt` is not needed in the Steam game folder: start the game from Steam (or from your mod manager).
@@ -50,10 +53,10 @@ and `[Cristaux]` sections stay in `fr.kiwisavage.castlestoryrework.ai.cfg` but n
 ## Compatibility
 - **Castle Story v1.8.8** (Steam), Windows, **BepInEx 5.4.x**. The plugin warns in the log if the version differs.
 - **Multiplayer**: every player must have the same version of the mod. Some features only run on the host.
-- **Saves**: saves that contain ladders, wheelbarrows, crystals, the magic furnace or portals need the Logistique
-  or Magique plugin (since 0.41.0). Back up your saves (`Castle Story\Info\Saves`) before uninstalling.
-  If this plugin is updated alone, the log warns: without Logistique, the ladders and wheelbarrows of your saves
-  will not be loaded; without Magique, the crystals, magic furnace and portals will not be loaded. Install them too.
+- **Saves**: saves that contain ladders, wheelbarrows, crystals, the magic furnace or portals need the Logistics
+  or Arcane plugin (since 0.41.0). Back up your saves (`Castle Story\Info\Saves`) before uninstalling.
+  If this plugin is updated alone, the log warns: without Logistics, the ladders and wheelbarrows of your saves
+  will not be loaded; without Arcane, the crystals, magic furnace and portals will not be loaded. Install them too.
 - **Known conflicts**: other mods that change the same game Lua files (task list, build menu, speed buttons) — the
   log says `Patch Lua ÉCHEC` for each file it could not change. Do not keep an older copy of the game patched with
   `Appliquer-Patchs.ps1` *and* a different version of this mod.
@@ -62,7 +65,7 @@ and `[Cristaux]` sections stay in `fr.kiwisavage.castlestoryrework.ai.cfg` but n
 1. In game, right after the problem, press **Ctrl+F12** (left or right Ctrl): a folder `BepInEx\rapports\<date>` opens with the logs and settings.
 2. Compress it (right click > Compress) and open an issue: https://github.com/KiwiSavage/CastleStoryRework/issues
    (one place for all platforms). Describe what you did, what you expected and what happened.
-3. For freezes or slowdowns, you may be asked to install the troubleshooting tool *CastleStoryRework_Diag* for one
+3. For freezes or slowdowns, you may be asked to install the troubleshooting tool *CastleStoryRework_Diagnostics* for one
    game, then to send a new report. You do not need it otherwise.
 
 ## License
@@ -73,11 +76,14 @@ this package contains none of them.
 
 ## Français
 
+> **Renommé en 0.42.0 :** anciennement *CastleStoryRework_AI*. Réglages et sauvegardes sont gardés. Gestionnaire de mods : désinstallez l'ancien
+> paquet *CastleStoryRework_AI* et installez *CastleStoryRework_SmarterBricktrons*. Installation à la main : supprimez l'ancienne `CastleStoryRework.AI.dll`.
+
 Reprise non officielle de **Castle Story v1.8.8** (Sauropod Studio, abandonné depuis 2019).
 Ce plugin BepInEx corrige l'IA des Bricktrons, **sans modifier les fichiers du jeu** : toutes les modifications sont
 appliquées en mémoire au lancement. C'est aussi la base des deux plugins de contenu :
-- *CastleStoryRework_Logistique* : échelles et brouettes ;
-- *CastleStoryRework_Magique* : cristaux magiques bleus, fournaise magique, portails de téléportation.
+- *CastleStoryRework_Logistics* : échelles et brouettes ;
+- *CastleStoryRework_Arcane* : cristaux magiques bleus, fournaise magique, portails de téléportation.
 
 Seul, ce plugin n'ajoute ni construction ni objet : le contenu du jeu reste celui d'origine.
 
@@ -98,12 +104,12 @@ Seul, ce plugin n'ajoute ni construction ni objet : le contenu du jeu reste celu
 
 - 20 plans sauvegardés au lieu de 16.
 
-Les échelles, brouettes, cristaux, la fournaise magique et les portails sont passés dans les plugins Logistique et
-Magique en 0.41.0. Leurs réglages sont repris une fois de l'ancien fichier de réglages de ce plugin à leur premier lancement.
+Les échelles, brouettes, cristaux, la fournaise magique et les portails sont passés dans les plugins Logistics et
+Arcane en 0.41.0. Leurs réglages sont repris une fois de l'ancien fichier de réglages de ce plugin à leur premier lancement.
 
 ### Installation
 - **Tous les mods d'un coup ?** Le [Complete Pack](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_CompletePack/) installe en une fois tous les mods Castle Story Rework publiés, avec BepInEx.
-- **Gestionnaire de mods** (r2modman, Gale, Thunderstore Mod Manager) : installer *CastleStoryRework_AI*, BepInEx s'installe avec.
+- **Gestionnaire de mods** (r2modman, Gale, Thunderstore Mod Manager) : installer *CastleStoryRework_SmarterBricktrons*, BepInEx s'installe avec.
 - **À la main** : installer [BepInEx 5.4.x x64](https://github.com/BepInEx/BepInEx/releases) à côté de
   `Castle Story.exe`, lancer le jeu une fois, puis extraire le zip dans le dossier du jeu (la DLL va dans `BepInEx\plugins\`). Supprimer une ancienne `CastleStoryRework.*.dll` copiée directement dans `BepInEx\plugins\`.
 - `steam_appid.txt` n'est pas nécessaire dans le dossier Steam du jeu : lancer le jeu depuis Steam (ou depuis le
@@ -122,9 +128,9 @@ sections `[Echelle]` et `[Cristaux]` restent dans `fr.kiwisavage.castlestoryrewo
 - **Castle Story v1.8.8** (Steam), Windows, **BepInEx 5.4.x**. Le plugin prévient dans le journal si la version diffère.
 - **Multijoueur** : tous les joueurs doivent avoir la même version du mod. Certaines fonctions ne tournent que chez l'hôte.
 - **Sauvegardes** : une partie qui contient des échelles, brouettes, cristaux, une fournaise magique ou des portails a
-  besoin du plugin Logistique ou Magique (depuis 0.41.0). Sauvegardez `Castle Story\Info\Saves` avant de désinstaller.
-  Si ce plugin est mis à jour seul, le journal prévient : sans Logistique, les échelles et brouettes de vos sauvegardes
-  ne seront pas chargées ; sans Magique, les cristaux, la fournaise magique et les portails ne seront pas chargés.
+  besoin du plugin Logistics ou Arcane (depuis 0.41.0). Sauvegardez `Castle Story\Info\Saves` avant de désinstaller.
+  Si ce plugin est mis à jour seul, le journal prévient : sans Logistics, les échelles et brouettes de vos sauvegardes
+  ne seront pas chargées ; sans Arcane, les cristaux, la fournaise magique et les portails ne seront pas chargés.
   Installez-les aussi.
 - **Conflits connus** : les autres mods qui modifient les mêmes fichiers Lua du jeu (liste des tâches, menu de
   construction, boutons de vitesse) — le journal affiche `Patch Lua ÉCHEC` pour chaque fichier non modifié. Ne pas
@@ -135,7 +141,7 @@ sections `[Echelle]` et `[Cristaux]` restent dans `fr.kiwisavage.castlestoryrewo
    journaux et les réglages.
 2. Le compresser (clic droit > Compresser) et ouvrir un ticket : https://github.com/KiwiSavage/CastleStoryRework/issues
    (un seul endroit pour toutes les plateformes). Dire ce que vous avez fait, ce que vous attendiez et ce qui s'est passé.
-3. Pour un gel ou une lenteur, on pourra vous demander d'installer l'outil de dépannage *CastleStoryRework_Diag* le
+3. Pour un gel ou une lenteur, on pourra vous demander d'installer l'outil de dépannage *CastleStoryRework_Diagnostics* le
    temps d'une partie, puis d'envoyer un nouveau rapport. Inutile sinon.
 
 ### Licence

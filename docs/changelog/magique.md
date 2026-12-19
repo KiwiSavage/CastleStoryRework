@@ -1,9 +1,17 @@
-# Journal détaillé : Magique
+# Journal détaillé : Arcane
 
 Page générée par `python outils/Generer-Versions.py` à partir de [docs/CHANGELOG.md](../CHANGELOG.md) (toutes les
-entrées dont le titre nomme Magique) : ne pas la modifier à la main. Version actuelle : **0.2.3**.
+entrées dont le titre nomme Arcane) : ne pas la modifier à la main. Version actuelle : **0.3.0**.
 Résumé pour les joueurs : [CHANGELOG de publication](../../mods/Magique/publication/CHANGELOG.md) ; versions et
-liens « comparer » : [VERSIONS.md](../../VERSIONS.md#magique).
+liens « comparer » : [VERSIONS.md](../../VERSIONS.md#arcane).
+
+## Arcane 0.3.0 — renommage anglais (anciennement Magique)
+
+Demande de l'utilisateur du 18/12 (« lance le cycle du renommage des mods ») : les mods prennent des noms anglais publics. Rien ne change en jeu ; réglages (GUID BepInEx inchangé) et sauvegardes (clés `Csr…` inchangées) sont gardés.
+
+- **Nom** : paquet `CastleStoryRework_Arcane` (ancien `CastleStoryRework_Magique`), DLL `CastleStoryRework.Arcane.dll` (`AssemblyName` du csproj) ; dossier, namespace et GUID inchangés. `build.bat` supprime l'ancienne `CastleStoryRework.Magique.dll` de `BepInEx\plugins` après la copie.
+- **Ancienne DLL** : l'en-tête du journal (`mods/Commun/Rapport.cs`, tableau `AnciennesDll`) écrit « ATTENTION : ancienne(s) DLL… » si une DLL d'avant le renommage traîne dans `BepInEx\plugins` (BepInEx ne charge que la version la plus haute d'un même GUID, mais l'ancien fichier reste en trop).
+- **Publication** : nom affiché, README (titre, bandeau « Renamed » / « Renommé » en tête des deux langues), CHANGELOG de publication, manifest. Dépend de Smarter Bricktrons 0.42.0. Tags `arcane-v…`.
 
 ## Magique 0.2.3 — lien vers le Complete Pack dans la description
 

@@ -1,7 +1,18 @@
-# Changelog — Castle Story Rework Perf
+# Changelog — Castle Story Rework – Performance
 
 Player-facing summary. Full technical log: `docs/CHANGELOG.md` in the GitHub repository.
 Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans le dépôt GitHub.
+
+## 0.10.0
+### Changed / Modifié
+- The mod is renamed **Performance** (package `CastleStoryRework_Performance`, file `CastleStoryRework.Performance.dll`).
+  Your settings and saves are kept. **Installing by hand? Delete the old `CastleStoryRework.Perf.dll`** from
+  `BepInEx\plugins` (BepInEx ignores it, and the log now points it out). Mod managers: the old package
+  `CastleStoryRework_Perf` is deprecated, install this one instead.
+  Le mod s'appelle désormais **Performance** (paquet `CastleStoryRework_Performance`, fichier `CastleStoryRework.Performance.dll`).
+  Vos réglages et vos sauvegardes sont gardés. **Installation à la main ? Supprimez l'ancien `CastleStoryRework.Perf.dll`**
+  de `BepInEx\plugins` (BepInEx l'ignore, et le journal le signale désormais). Gestionnaires de mods : l'ancien
+  paquet `CastleStoryRework_Perf` est abandonné, installez celui-ci à la place.
 
 ## 0.9.3
 ### Changed / Modifié

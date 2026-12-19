@@ -5,17 +5,17 @@
 See also: [[Developers|Developers]] · [[Adding content|Adding-content]]
 
 ## The plugins
-| Plugin | GUID | Role |
-|---|---|---|
-| AI | `fr.kiwisavage.castlestoryrework.ai` | Bricktron AI fixes, and the **extension points** used by the content mods. |
-| Logistique | `…logistique` | Ladders, wheelbarrows, toolkits. Depends on AI. |
-| Magique | `…magique` | Blue crystals, furnace, portals, builder mage. Depends on AI. |
-| Meteo | `…meteo` | Weather. **Standalone**. |
-| Perf | `…perf` | Memory, garbage collector, loading. Standalone. |
-| Diag | `…diag` | Freeze diagnostics (troubleshooting tool). Standalone. |
-| ConfigManager | | Copy of BepInEx.ConfigurationManager (LGPL) with French setting names. |
+| Folder | Name (package) | GUID | Role |
+|---|---|---|---|
+| AI | Smarter Bricktrons | `fr.kiwisavage.castlestoryrework.ai` | Bricktron AI fixes, and the **extension points** used by the content mods. |
+| Logistique | Logistics | `…logistique` | Ladders, wheelbarrows, toolkits. Depends on Smarter Bricktrons. |
+| Magique | Arcane | `…magique` | Blue crystals, furnace, portals, builder mage. Depends on Smarter Bricktrons. |
+| Meteo | Weather | `…meteo` | Weather. **Standalone**. |
+| Perf | Performance | `…perf` | Memory, garbage collector, loading. Standalone. |
+| Diag | Diagnostics | `…diag` | Freeze diagnostics (troubleshooting tool). Standalone. |
+| ConfigManager | | | Copy of BepInEx.ConfigurationManager (LGPL) with French setting names. |
 
-Content mods depend on AI (`[BepInDependency]`, reference to its DLL); AI never references them.
+Content mods depend on Smarter Bricktrons (folder `mods/AI`: `[BepInDependency]`, reference to its DLL); it never references them.
 
 ## Inside a plugin
 - `Plugin.cs` declares every `ConfigEntry` in `Awake()` (French sections, a detailed description that gives the
@@ -39,7 +39,7 @@ Content mods depend on AI (`[BepInDependency]`, reference to its DLL); AI never 
 ## In-memory overlays
 Game files (Lua scripts, texts, tables) are never rewritten on disk. Each plugin embeds a
 `Superpositions/remplacements.txt` (text replacements anchored on short excerpts) and a `fichiers/` folder (added
-files). AI's `Superpositions` engine applies them when the game reads the file, in the order AI → Logistique → Magique.
+files). AI's `Superpositions` engine applies them when the game reads the file, in the order Smarter Bricktrons → Logistics → Arcane.
 Removing a plugin removes its changes.
 
 ## Network

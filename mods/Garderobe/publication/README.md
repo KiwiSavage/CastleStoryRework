@@ -1,13 +1,13 @@
-# Castle Story Rework — Wardrobe (Garderobe)
+# Castle Story Rework — Wardrobe
 
 *English below · [Français plus bas](#français)*
 
-**⚠ REQUIRES the [CastleStoryRework_AI](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_AI/) plugin: install it first, without it this mod does not load.**
+**⚠ REQUIRES the [CastleStoryRework_SmarterBricktrons](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_SmarterBricktrons/) plugin: install it first, without it this mod does not load.**
 
 Personalize your Bricktrons in **Castle Story v1.8.8** with items **earned by playing**. Everything comes from the
 game's own files (the Halloween 2016 hats shipped with the game, the game's bags and scarf, its name list); the game
 files on disk are not modified. **Cosmetic only**: no item changes a Bricktron's skills. Part of Castle Story Rework:
-**requires the *CastleStoryRework_AI* plugin** (0.41.3 or later).
+**requires the *CastleStoryRework_SmarterBricktrons* plugin** (0.42.0 or later).
 
 ## Features
 - **Points**, kept on your machine and shared by all your games: blocks finished by your Bricktrons, resources
@@ -32,10 +32,10 @@ files on disk are not modified. **Cosmetic only**: no item changes a Bricktron's
   may lose its look.
 
 ## Installation
-- **Mod manager** (r2modman, Gale, Thunderstore Mod Manager): install *CastleStoryRework_Garderobe*; the AI plugin and BepInEx are installed with it.
-- **Manual**: install BepInEx 5.4.x x64 and the *CastleStoryRework_AI* plugin (0.41.3 or later) first, then extract
+- **Mod manager** (r2modman, Gale, Thunderstore Mod Manager): install *CastleStoryRework_Wardrobe*; the Smarter Bricktrons plugin and BepInEx are installed with it.
+- **Manual**: install BepInEx 5.4.x x64 and the *CastleStoryRework_SmarterBricktrons* plugin (0.42.0 or later) first, then extract
   the zip in the game folder (the DLL goes to `BepInEx\plugins\`).
-- Without the AI plugin, BepInEx does not load this plugin and says so in `BepInEx\LogOutput.log`.
+- Without the Smarter Bricktrons plugin, BepInEx does not load this plugin and says so in `BepInEx\LogOutput.log`.
 
 ## Settings
 `BepInEx\config\fr.kiwisavage.castlestoryrework.garderobe.cfg` (text file, edit it with the game closed), or **F1** in game
@@ -43,7 +43,7 @@ with BepInEx.ConfigurationManager. Setting names and descriptions are in French.
 `BepInEx\config\castlestoryrework.garderobe.points.json`.
 
 ## Compatibility
-- **Castle Story v1.8.8** (Steam), Windows, **BepInEx 5.4.x**, *CastleStoryRework_AI* 0.41.3 or later. Works with the
+- **Castle Story v1.8.8** (Steam), Windows, **BepInEx 5.4.x**, *CastleStoryRework_SmarterBricktrons* 0.42.0 or later. Works with the
   other Castle Story Rework plugins.
 - **Saves**: without this plugin, a save loads as usual and Bricktrons have their original look; `csr_garderobe.json`
   is simply ignored.
@@ -60,12 +60,12 @@ this package contains none of them.
 
 ## Français
 
-**⚠ NÉCESSITE le plugin [CastleStoryRework_AI](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_AI/) : installez-le d'abord, sans lui ce mod ne se charge pas.**
+**⚠ NÉCESSITE le plugin [CastleStoryRework_SmarterBricktrons](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_SmarterBricktrons/) : installez-le d'abord, sans lui ce mod ne se charge pas.**
 
 Personnalisez vos Bricktrons dans **Castle Story v1.8.8** avec des objets **gagnés en jouant**. Tout vient des fichiers
 du jeu (chapeaux d'Halloween 2016 livrés avec le jeu, sacs et écharpe du jeu, sa liste de prénoms) ; les fichiers du jeu
 sur le disque ne sont pas modifiés. **Purement visuel** : aucun objet ne change les capacités d'un Bricktron. Fait partie
-de Castle Story Rework : **nécessite le plugin *CastleStoryRework_AI*** (0.41.3 ou plus récent).
+de Castle Story Rework : **nécessite le plugin *CastleStoryRework_SmarterBricktrons*** (0.42.0 ou plus récent).
 
 ### Fonctions
 - Des **points**, gardés sur votre machine et communs à toutes vos parties : blocs terminés par vos Bricktrons,
@@ -93,10 +93,10 @@ de Castle Story Rework : **nécessite le plugin *CastleStoryRework_AI*** (0.41.3
   depuis la sauvegarde peut perdre la sienne.
 
 ### Installation
-- **Gestionnaire de mods** (r2modman, Gale, Thunderstore Mod Manager) : installer *CastleStoryRework_Garderobe* ; le plugin IA et BepInEx s'installent avec.
-- **À la main** : installer d'abord BepInEx 5.4.x x64 et le plugin *CastleStoryRework_AI* (0.41.3 ou plus récent),
+- **Gestionnaire de mods** (r2modman, Gale, Thunderstore Mod Manager) : installer *CastleStoryRework_Wardrobe* ; le plugin Smarter Bricktrons et BepInEx s'installent avec.
+- **À la main** : installer d'abord BepInEx 5.4.x x64 et le plugin *CastleStoryRework_SmarterBricktrons* (0.42.0 ou plus récent),
   puis extraire le zip dans le dossier du jeu (la DLL va dans `BepInEx\plugins\`).
-- Sans le plugin IA, BepInEx ne charge pas ce plugin et l'écrit dans `BepInEx\LogOutput.log`.
+- Sans le plugin Smarter Bricktrons, BepInEx ne charge pas ce plugin et l'écrit dans `BepInEx\LogOutput.log`.
 
 ### Réglages
 `BepInEx\config\fr.kiwisavage.castlestoryrework.garderobe.cfg` (fichier texte, à modifier jeu fermé), ou **F1** en jeu avec
@@ -104,7 +104,7 @@ BepInEx.ConfigurationManager. Les points et les paliers débloqués sont dans
 `BepInEx\config\castlestoryrework.garderobe.points.json`.
 
 ### Compatibilité
-- **Castle Story v1.8.8** (Steam), Windows, **BepInEx 5.4.x**, *CastleStoryRework_AI* 0.41.3 ou plus récent. Fonctionne
+- **Castle Story v1.8.8** (Steam), Windows, **BepInEx 5.4.x**, *CastleStoryRework_SmarterBricktrons* 0.42.0 ou plus récent. Fonctionne
   avec les autres plugins Castle Story Rework.
 - **Sauvegardes** : sans ce plugin, une sauvegarde se charge normalement et les Bricktrons ont leur apparence d'origine ;
   `csr_garderobe.json` est simplement ignoré.

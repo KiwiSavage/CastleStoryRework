@@ -5,6 +5,19 @@ changed in it.
 Résumé pour les joueurs. Le pack change de version dès que l'un de ses mods change ; le journal de chaque mod dit ce
 qui a changé dans ce mod.
 
+## 0.2.0
+### Changed / Modifié
+- The mods have English names: AI → Smarter Bricktrons 0.42.0, Logistique → Logistics 0.2.0, Magique → Arcane 0.3.0,
+  Meteo → Weather 0.2.0, Perf → Performance 0.10.0. Settings and saves are kept. Mod manager: uninstall the old
+  packages (CastleStoryRework_AI, _Logistique, _Magique, _Meteo, _Perf) if they stay listed. Manual install: delete the old
+  `CastleStoryRework.AI.dll`, `.Logistique.dll`, `.Magique.dll`, `.Meteo.dll` and `.Perf.dll` (the BepInEx log warns
+  you if one is left).
+  Les mods prennent des noms anglais : IA → Smarter Bricktrons 0.42.0, Logistique → Logistics 0.2.0, Magique → Arcane
+  0.3.0, Météo → Weather 0.2.0, Perf → Performance 0.10.0. Réglages et sauvegardes sont gardés. Gestionnaire de mods :
+  désinstallez les anciens paquets (CastleStoryRework_AI, _Logistique, _Magique, _Meteo, _Perf) s'ils restent listés. Installation à la main :
+  supprimer les anciennes `CastleStoryRework.AI.dll`, `.Logistique.dll`, `.Magique.dll`, `.Meteo.dll` et `.Perf.dll`
+  (le journal BepInEx prévient s'il en reste une).
+
 ## 0.1.2
 ### Changed / Modifié
 - Updated mods: AI 0.41.4, Logistique 0.1.4, Magique 0.2.3, Meteo 0.1.3, Perf 0.9.3. Their descriptions now link to

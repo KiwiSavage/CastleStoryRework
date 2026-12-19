@@ -1,7 +1,7 @@
 # Publication des mods
 
-Six paquets : **CastleStoryRework_AI**, **CastleStoryRework_Logistique**, **CastleStoryRework_Magique**,
-**CastleStoryRework_Meteo**, **CastleStoryRework_Perf**, **CastleStoryRework_Diag**, publiés sur
+Six paquets : **CastleStoryRework_SmarterBricktrons**, **CastleStoryRework_Logistics**, **CastleStoryRework_Arcane**,
+**CastleStoryRework_Weather**, **CastleStoryRework_Performance**, **CastleStoryRework_Diagnostics**, publiés sur
 Thunderstore (communauté `castle-story`), GitHub Releases et Nexus Mods (https://www.nexusmods.com/games/castlestory).
 Toutes les plateformes renvoient les bugs vers un seul endroit : les issues GitHub
 (modèles dans `.github/ISSUE_TEMPLATE/`). Les étiquettes `mod: IA`, `mod: Logistique`, `mod: Magique`, `mod: Météo`, `mod: Perf` et
@@ -10,7 +10,7 @@ elles doivent exister dans le dépôt (Issues > Labels), sinon `gh issue edit` �
 
 **Dépendances (depuis IA 0.41.0).** Logistique (échelles, brouette) et Magique (cristal bleu, fournaise, portails)
 dépendent de l'IA : `[BepInDependency("fr.kiwisavage.castlestoryrework.ai")]` dans le code et
-`KiwiSavage-CastleStoryRework_AI-<version>` dans leur `manifest.json` (le préfixe doit être l'équipe Thunderstore,
+`KiwiSavage-CastleStoryRework_SmarterBricktrons-<version>` dans leur `manifest.json` (le préfixe doit être l'équipe Thunderstore,
 `THUNDERSTORE_NAMESPACE`). Publier l'IA **avant** eux quand la version requise change ; `Construire-Paquets.ps1` refuse
 un paquet dont la dépendance ne correspond pas à `Plugin.Version` de l'IA.
 
@@ -59,11 +59,12 @@ un fichier inattendu se trouve dans `publication/`. Il ne publie rien. Résultat
 
 **Ensuite, à chaque sortie : la release GitHub déclenche tout** (`.github/workflows/publier.yml`)
 1. `Construire-Paquets.ps1 -Mod <Mod>`.
-2. Créer la release **sur le tag déjà posé dans `main`** à la fusion de la version (`ia-v<version>`,
-   `logistique-v<version>`, `magique-v<version>`, `meteo-v<version>`, `perf-v<version>` ou `diag-v<version>`, voir « Branches et versions »
+2. Créer la release **sur le tag déjà posé dans `main`** à la fusion de la version (`smarter-v<version>`,
+   `logistics-v<version>`, `arcane-v<version>`, `weather-v<version>`, `performance-v<version>` ou `diagnostics-v<version>` ;
+   `ia-`, `logistique-`, `magique-`, `meteo-`, `perf-`, `diag-` avant le renommage anglais, voir « Branches et versions »
    dans `CLAUDE.md`), avec le texte de `notes-de-version.md` et, en pièces jointes, les deux zips et `SHA256SUMS.txt`
-   (page Releases de GitHub, ou `gh release create ia-v0.40.0 --verify-tag dist\CastleStoryRework_AI-0.40.0-*.zip dist\SHA256SUMS.txt --notes-file dist\AI\notes-de-version.md`).
-   Construire les zips depuis `main` à ce tag (`git switch --detach ia-v0.40.0`), pas depuis `development`.
+   (page Releases de GitHub, ou `gh release create smarter-v0.42.0 --verify-tag dist\CastleStoryRework_SmarterBricktrons-0.42.0-*.zip dist\SHA256SUMS.txt --notes-file dist\AI\notes-de-version.md`).
+   Construire les zips depuis `main` à ce tag (`git switch --detach smarter-v0.42.0`), pas depuis `development`.
 3. À la publication de la release, le workflow vérifie les empreintes et la version du manifest, publie le zip
    Thunderstore avec `tcli publish --file`, puis ajoute le zip manuel comme nouvelle version du fichier Nexus avec
    l'action officielle `Nexus-Mods/upload-action` (l'ancienne version est archivée). Une « pre-release » ne déclenche
@@ -120,7 +121,7 @@ Pour chaque mod publié :
       2026-12-12 : https://thunderstore.io/api/experimental/package/BepInEx/BepInExPack/).
 - [ ] Adresse du dépôt GitHub confirmée dans `website_url` et les README (aujourd'hui supposée
       `https://github.com/KiwiSavage/CastleStoryRework`).
-- [ ] Version fusionnée dans `main` par pull request, tag `<mod>-v<version>` posé par « Tags des versions ».
+- [ ] Version fusionnée dans `main` par pull request, tag `<préfixe>-v<version>` posé par « Tags des versions ».
 - [ ] Vérifications GitHub (« Vérifications », `python outils\Verifier-Depot.py` en local) au vert sur le commit publié.
 - [ ] Paquet construit par `Construire-Paquets.ps1` sans erreur (il refuse tout fichier autre que nos DLL, `.md`,
       `.json` et `.png`).
@@ -128,6 +129,11 @@ Pour chaque mod publié :
 - [ ] Profil Nexus (https://www.nexusmods.com/profile/CheckBabyMan) à jour : `docs/nexus-profil.md` suit la liste,
       le rôle et l'état des mods ; s'il diffère du profil en ligne, l'agent principal le remet en ligne avec la
       publication (Settings → Profile → About Me → Edit), dans le même accord.
+- [ ] **Première publication après le renommage anglais (19/12/2026) seulement**, chacun avec l'accord de
+      l'utilisateur : marquer les anciens paquets Thunderstore (`CastleStoryRework_AI`, `_Logistique`, `_Magique`,
+      `_Perf`, `_Diag`, `_Meteo`) comme dépréciés, avec un lien vers le nouveau paquet dans leur description ;
+      retitrer les pages Nexus 5 à 11 aux noms anglais (Smarter Bricktrons, Logistics, Arcane, Performance,
+      Diagnostics, Weather, Complete Pack), en gardant « formerly … » dans la description.
 - [ ] **Accord explicite de l'utilisateur** avant chaque mise en ligne (Thunderstore, GitHub Release, Nexus) et
       avant chaque `git push`.
 

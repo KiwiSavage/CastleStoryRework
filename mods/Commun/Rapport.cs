@@ -101,6 +101,14 @@ namespace CastleStoryRework.Commun
             return typeof(BaseUnityPlugin).Assembly.GetName().Version.ToString();
         }
 
+        /// <summary>Noms des DLL avant le renommage anglais (en minuscules ; outils/versions_mods.py, ANCIENNE_DLL).</summary>
+        static readonly string[] AnciennesDll =
+        {
+            "castlestoryrework.ai.dll", "castlestoryrework.logistique.dll", "castlestoryrework.magique.dll",
+            "castlestoryrework.perf.dll", "castlestoryrework.diag.dll", "castlestoryrework.meteo.dll",
+            "castlestoryrework.agriculture.dll", "castlestoryrework.ennemis.dll", "castlestoryrework.garderobe.dll"
+        };
+
         /// <summary>Chemins (relatifs à BepInEx\plugins) des DLL CastleStoryRework.*.dll installées.</summary>
         internal static List<string> DllInstallees()
         {
@@ -131,6 +139,12 @@ namespace CastleStoryRework.Commun
             if (doublons.Length > 0)
                 sb.Append("\r\nATTENTION : DLL installée(s) en double : ").Append(string.Join(", ", doublons))
                   .Append(". Supprimez les copies en trop dans BepInEx\\plugins.");
+            // DLL d'avant le renommage anglais des mods (même GUID : BepInEx écarte la plus ancienne, mais elle traîne).
+            var anciennes = dll.Where(d => Array.IndexOf(AnciennesDll, Path.GetFileName(d).ToLowerInvariant()) >= 0).ToArray();
+            if (anciennes.Length > 0)
+                sb.Append("\r\nATTENTION : ancienne(s) DLL d'avant le renommage des mods : ").Append(string.Join(", ", anciennes))
+                  .Append(". Elles sont remplacées par CastleStoryRework.SmarterBricktrons.dll, .Logistics, .Arcane, .Weather, ")
+                  .Append(".Performance, .Diagnostics… : supprimez-les de BepInEx\\plugins.");
             if (!VersionDuJeu().StartsWith("v1.8.8"))
                 sb.Append("\r\nATTENTION : ces mods sont faits pour Castle Story v1.8.8.");
             return sb.ToString();

@@ -1,6 +1,9 @@
-# Castle Story Rework — Meteo
+# Castle Story Rework — Weather
 
 *English below · [Français plus bas](#français)*
+
+> **Renamed in 0.2.0:** formerly *CastleStoryRework_Meteo*. Settings and saves are kept. Mod manager: uninstall the old *CastleStoryRework_Meteo* package and install *CastleStoryRework_Weather*.
+> Manual install: delete the old `CastleStoryRework.Meteo.dll`.
 
 Weather plugin for **Castle Story v1.8.8** (BepInEx 5). It works alone or with the other Castle Story Rework mods.
 
@@ -45,7 +48,7 @@ Weather plugin for **Castle Story v1.8.8** (BepInEx 5). It works alone or with t
 
 ## Installation
 - **Want every mod at once?** The [Complete Pack](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_CompletePack/) installs all the published Castle Story Rework mods, with BepInEx, in one go.
-- **Mod manager** (r2modman, Gale, Thunderstore Mod Manager): install *CastleStoryRework_Meteo*.
+- **Mod manager** (r2modman, Gale, Thunderstore Mod Manager): install *CastleStoryRework_Weather*.
 - **Manual**: install [BepInEx 5.4.x x64](https://github.com/BepInEx/BepInEx/releases) next to `Castle Story.exe`,
   run the game once, then extract the zip in the game folder.
 
@@ -155,6 +158,9 @@ MIT. Castle Story and its files belong to their owners (Sauropod Studio); this p
 
 ## Français
 
+> **Renommé en 0.2.0 :** anciennement *CastleStoryRework_Meteo*. Réglages et sauvegardes sont gardés. Gestionnaire de mods : désinstallez l'ancien
+> paquet *CastleStoryRework_Meteo* et installez *CastleStoryRework_Weather*. Installation à la main : supprimez l'ancienne `CastleStoryRework.Meteo.dll`.
+
 Plugin de météo pour **Castle Story v1.8.8** (BepInEx 5). Il s'utilise seul ou avec les autres mods Castle Story Rework.
 
 ### Fonctions
@@ -201,7 +207,7 @@ Plugin de météo pour **Castle Story v1.8.8** (BepInEx 5). Il s'utilise seul ou
 
 ### Installation
 - **Tous les mods d'un coup ?** Le [Complete Pack](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_CompletePack/) installe en une fois tous les mods Castle Story Rework publiés, avec BepInEx.
-- **Gestionnaire de mods** (r2modman, Gale, Thunderstore Mod Manager) : installer *CastleStoryRework_Meteo*.
+- **Gestionnaire de mods** (r2modman, Gale, Thunderstore Mod Manager) : installer *CastleStoryRework_Weather*.
 - **À la main** : installer [BepInEx 5.4.x x64](https://github.com/BepInEx/BepInEx/releases) à côté de
   `Castle Story.exe`, lancer le jeu une fois, puis extraire le zip dans le dossier du jeu.
 

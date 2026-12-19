@@ -5,15 +5,15 @@
   "equipe": "KiwiSavage",
   "bepinex": "BepInEx-BepInExPack-5.4.2305",
   "mods": [
-    { "dossier": "AI",          "paquet": "CastleStoryRework_AI",          "dll": "CastleStoryRework.AI.dll",          "publie": true },
-    { "dossier": "Logistique",  "paquet": "CastleStoryRework_Logistique",  "dll": "CastleStoryRework.Logistique.dll",  "publie": true },
-    { "dossier": "Magique",     "paquet": "CastleStoryRework_Magique",     "dll": "CastleStoryRework.Magique.dll",     "publie": true },
-    { "dossier": "Perf",        "paquet": "CastleStoryRework_Perf",        "dll": "CastleStoryRework.Perf.dll",        "publie": true },
-    { "dossier": "Meteo",       "paquet": "CastleStoryRework_Meteo",       "dll": "CastleStoryRework.Meteo.dll",       "publie": true  },
-    { "dossier": "Agriculture", "paquet": "CastleStoryRework_Agriculture", "dll": "CastleStoryRework.Agriculture.dll", "publie": false },
-    { "dossier": "Ennemis",     "paquet": "CastleStoryRework_Ennemis",     "dll": "CastleStoryRework.Ennemis.dll",     "publie": false },
-    { "dossier": "Rival",       "paquet": "CastleStoryRework_Rival",       "dll": "CastleStoryRework.Rival.dll",       "publie": false },
-    { "dossier": "Garderobe",   "paquet": "CastleStoryRework_Garderobe",   "dll": "CastleStoryRework.Garderobe.dll",   "publie": false }
+    { "dossier": "AI",          "paquet": "CastleStoryRework_SmarterBricktrons",  "dll": "CastleStoryRework.SmarterBricktrons.dll",  "publie": true },
+    { "dossier": "Logistique",  "paquet": "CastleStoryRework_Logistics",          "dll": "CastleStoryRework.Logistics.dll",          "publie": true },
+    { "dossier": "Magique",     "paquet": "CastleStoryRework_Arcane",             "dll": "CastleStoryRework.Arcane.dll",             "publie": true },
+    { "dossier": "Perf",        "paquet": "CastleStoryRework_Performance",        "dll": "CastleStoryRework.Performance.dll",        "publie": true },
+    { "dossier": "Meteo",       "paquet": "CastleStoryRework_Weather",            "dll": "CastleStoryRework.Weather.dll",            "publie": true },
+    { "dossier": "Agriculture", "paquet": "CastleStoryRework_Farming",            "dll": "CastleStoryRework.Farming.dll",            "publie": false },
+    { "dossier": "Ennemis",     "paquet": "CastleStoryRework_Enemies",            "dll": "CastleStoryRework.Enemies.dll",            "publie": false },
+    { "dossier": "Rival",       "paquet": "CastleStoryRework_Rival",              "dll": "CastleStoryRework.Rival.dll",              "publie": false },
+    { "dossier": "Garderobe",   "paquet": "CastleStoryRework_Wardrobe",           "dll": "CastleStoryRework.Wardrobe.dll",           "publie": false }
   ],
   "exclus": { "Diag": "outil de dépannage, à n'installer que sur demande (décision du 18/12/2026)" },
   "configmanager": {

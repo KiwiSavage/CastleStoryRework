@@ -25,7 +25,10 @@ DEBUT_BADGES, FIN_BADGES = "<!-- versions:debut -->", "<!-- versions:fin -->"
 
 # Noms par lesquels docs/CHANGELOG.md désigne un mod dans ses titres
 ALIAS = {"AI": "AI", "IA": "AI", "Logistique": "Logistique", "Magique": "Magique", "Perf": "Perf", "Diag": "Diag",
-         "Météo": "Meteo", "Meteo": "Meteo", "Agriculture": "Agriculture", "Ennemis": "Ennemis", "Rival": "Rival", "Garderobe": "Garderobe"}
+         "Météo": "Meteo", "Meteo": "Meteo", "Agriculture": "Agriculture", "Ennemis": "Ennemis", "Rival": "Rival", "Garderobe": "Garderobe",
+         # noms anglais, depuis le renommage
+         "Smarter Bricktrons": "AI", "Logistics": "Logistique", "Arcane": "Magique", "Performance": "Perf",
+         "Diagnostics": "Diag", "Weather": "Meteo", "Farming": "Agriculture", "Enemies": "Ennemis", "Wardrobe": "Garderobe"}
 RE_MOD_VERSION = re.compile(r"\b(" + "|".join(ALIAS) + r")\s+(\d+\.\d+(?:\.\d+)?)\b")
 
 
@@ -74,12 +77,13 @@ def ancre(mod):
 
 
 def titres_journal():
-    """Titres de docs/CHANGELOG.md : « ## AI 0.41.0 / Logistique 0.1.0 — titre » donne {("AI", "0.41.0"): "titre"}."""
+    """Titres de docs/CHANGELOG.md : « ## Smarter Bricktrons 0.42.0 / Logistics 0.2.0 — titre » donne
+    {("AI", "0.42.0"): "titre", ("Logistique", "0.2.0"): "titre"} (noms anglais ou anciens, par ALIAS)."""
     titres = {}
     for ligne in re.findall(r"^##\s+(.+)$", lire(RACINE / "docs" / "CHANGELOG.md"), re.M):
         versions, _, titre = ligne.partition("—")
-        for mod, v in re.findall(r"(\w+)\s+(\d+\.\d+\.\d+)", versions):
-            titres.setdefault((mod, v), titre.strip())
+        for nom, v in RE_MOD_VERSION.findall(versions):
+            titres.setdefault((ALIAS[nom], v), titre.strip())
     return titres
 
 
@@ -111,7 +115,7 @@ def versions_md():
     journal = titres_journal()
     for mod in MODS:
         v = version_actuelle(mod)
-        dep = f"IA {v_ia} ou plus récente" if mod in DEPENDENT_DE_L_IA else "—"
+        dep = f"{NOM_AFFICHE['AI']} {v_ia} ou plus récente" if mod in DEPENDENT_DE_L_IA else "—"
         l.append(f"| [{NOM_AFFICHE[mod]}](#{ancre(mod)}) | [{v}]({DEPOT_GITHUB}/tree/{tag(mod, v)}) | {dep} "
                  f"| [joueurs](mods/{mod}/publication/CHANGELOG.md) · [détaillé]({fichier_journal(mod)}) | [README](mods/{mod}/publication/README.md) |")
     # Complete Pack : version de son manifest.json, tag pack-v<version>, pas de journal détaillé (badge en fin de ligne).

@@ -1,9 +1,17 @@
-# Journal détaillé : Perf
+# Journal détaillé : Performance
 
 Page générée par `python outils/Generer-Versions.py` à partir de [docs/CHANGELOG.md](../CHANGELOG.md) (toutes les
-entrées dont le titre nomme Perf) : ne pas la modifier à la main. Version actuelle : **0.9.3**.
+entrées dont le titre nomme Performance) : ne pas la modifier à la main. Version actuelle : **0.10.0**.
 Résumé pour les joueurs : [CHANGELOG de publication](../../mods/Perf/publication/CHANGELOG.md) ; versions et
-liens « comparer » : [VERSIONS.md](../../VERSIONS.md#perf).
+liens « comparer » : [VERSIONS.md](../../VERSIONS.md#performance).
+
+## Performance 0.10.0 — renommage anglais (anciennement Perf)
+
+Demande de l'utilisateur du 18/12 (« lance le cycle du renommage des mods ») : les mods prennent des noms anglais publics. Rien ne change en jeu ; réglages (GUID BepInEx inchangé) et sauvegardes (clés `Csr…` inchangées) sont gardés.
+
+- **Nom** : paquet `CastleStoryRework_Performance` (ancien `CastleStoryRework_Perf`), DLL `CastleStoryRework.Performance.dll` (`AssemblyName` du csproj) ; dossier, namespace et GUID inchangés. `build.bat` supprime l'ancienne `CastleStoryRework.Perf.dll` de `BepInEx\plugins` après la copie.
+- **Ancienne DLL** : l'en-tête du journal (`mods/Commun/Rapport.cs`, tableau `AnciennesDll`) écrit « ATTENTION : ancienne(s) DLL… » si une DLL d'avant le renommage traîne dans `BepInEx\plugins` (BepInEx ne charge que la version la plus haute d'un même GUID, mais l'ancien fichier reste en trop).
+- **Publication** : nom affiché, README (titre, bandeau « Renamed » / « Renommé » en tête des deux langues), CHANGELOG de publication, manifest. Tags `performance-v…`.
 
 ## Perf 0.9.3 — lien vers le Complete Pack dans la description
 

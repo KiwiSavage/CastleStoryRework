@@ -1,9 +1,17 @@
-# Journal détaillé : Diag
+# Journal détaillé : Diagnostics
 
 Page générée par `python outils/Generer-Versions.py` à partir de [docs/CHANGELOG.md](../CHANGELOG.md) (toutes les
-entrées dont le titre nomme Diag) : ne pas la modifier à la main. Version actuelle : **0.14.2**.
+entrées dont le titre nomme Diagnostics) : ne pas la modifier à la main. Version actuelle : **0.15.0**.
 Résumé pour les joueurs : [CHANGELOG de publication](../../mods/Diag/publication/CHANGELOG.md) ; versions et
-liens « comparer » : [VERSIONS.md](../../VERSIONS.md#diag).
+liens « comparer » : [VERSIONS.md](../../VERSIONS.md#diagnostics).
+
+## Diagnostics 0.15.0 — renommage anglais (anciennement Diag)
+
+Demande de l'utilisateur du 18/12 (« lance le cycle du renommage des mods ») : les mods prennent des noms anglais publics. Rien ne change en jeu ; réglages (GUID BepInEx inchangé) et sauvegardes (clés `Csr…` inchangées) sont gardés.
+
+- **Nom** : paquet `CastleStoryRework_Diagnostics` (ancien `CastleStoryRework_Diag`), DLL `CastleStoryRework.Diagnostics.dll` (`AssemblyName` du csproj) ; dossier, namespace et GUID inchangés. `build.bat` supprime l'ancienne `CastleStoryRework.Diag.dll` de `BepInEx\plugins` après la copie.
+- **Ancienne DLL** : l'en-tête du journal (`mods/Commun/Rapport.cs`, tableau `AnciennesDll`) écrit « ATTENTION : ancienne(s) DLL… » si une DLL d'avant le renommage traîne dans `BepInEx\plugins` (BepInEx ne charge que la version la plus haute d'un même GUID, mais l'ancien fichier reste en trop).
+- **Publication** : nom affiché, README (titre, bandeau « Renamed » / « Renommé » en tête des deux langues), CHANGELOG de publication, manifest. Tags `diagnostics-v…`.
 
 ## IA 0.41.3 / Magique 0.2.1 / Diag 0.14.2 / Météo 0.1.1 — identifiants des plugins sans nom personnel
 

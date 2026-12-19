@@ -1,12 +1,14 @@
 **English** · [[Français|FR-Mod-IA]]
 
-# AI — smarter Bricktrons
+# Smarter Bricktrons — better Bricktron AI
+
+*Formerly **AI** (`CastleStoryRework.AI.dll`, package `CastleStoryRework_AI`), renamed on 19 December 2026. Settings and saves are kept.*
 
 Fixes the Bricktrons' AI, without modifying the game files. It is also the base of the two content mods,
-[[Logistique|Mod-Logistique]] and [[Magique|Mod-Magique]]. On its own, it adds no building or item: the game content
+[[Logistics|Mod-Logistique]] and [[Arcane|Mod-Magique]]. On its own, it adds no building or item: the game content
 stays the original one.
 
-Downloads: [Thunderstore](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_AI/) ·
+Downloads: [Thunderstore](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_SmarterBricktrons/) ·
 [Nexus Mods](https://www.nexusmods.com/castlestory/mods/5) ·
 [Releases](https://github.com/KiwiSavage/CastleStoryRework/releases) — [[All settings|Settings-AI]]
 
@@ -43,6 +45,6 @@ almost nothing.
 - **Multiplayer**: every player needs the same version. Some features run on the host only. All players must have the
   same *LimiteChantiers*.
 - **Saves**: nothing specific is stored; but a save that contains ladders, wheelbarrows, crystals or portals needs
-  Logistique or Magique as well.
+  Logistics or Arcane as well.
 - **Conflicts**: other mods that change the same game Lua files (task list, build menu, speed buttons); the log says
   `Patch Lua ÉCHEC` for each file it could not change.

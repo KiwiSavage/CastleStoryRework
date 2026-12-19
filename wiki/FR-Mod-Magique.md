@@ -1,11 +1,13 @@
 [[English|Mod-Magique]] · **Français**
 
-# Magique — cristaux bleus, fournaise magique, portails, mage bâtisseur
+# Arcane — cristaux bleus, fournaise magique, portails, mage bâtisseur
 
-Cristaux magiques bleus, créés au lancement à partir des assets du jeu. **Nécessite le mod [[IA|FR-Mod-IA]]**
-(0.41.3 ou plus récent). Sans ce mod, le jeu n'a aucun cristal bleu.
+*Anciennement **Magique** (`CastleStoryRework.Magique.dll`, paquet `CastleStoryRework_Magique`), renommé le 19 décembre 2026. Réglages et parties sont conservés.*
 
-Téléchargements : [Thunderstore](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_Magique/) ·
+Cristaux magiques bleus, créés au lancement à partir des assets du jeu. **Nécessite le mod [[Smarter Bricktrons|FR-Mod-IA]]**
+(0.42.0 ou plus récent). Sans ce mod, le jeu n'a aucun cristal bleu.
+
+Téléchargements : [Thunderstore](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_Arcane/) ·
 [Nexus Mods](https://www.nexusmods.com/castlestory/mods/7) ·
 [Releases](https://github.com/KiwiSavage/CastleStoryRework/releases) — [[Tous les réglages|FR-Reglages-Magique]]
 

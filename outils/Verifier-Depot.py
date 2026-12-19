@@ -37,7 +37,10 @@ MODS = [m for m in ["AI", "Logistique", "Magique", "Perf", "Diag", "Meteo", "Agr
 # mods/Commun/ seul ne l'oblige pas à changer de version (simple avertissement).
 COMMUN_FACULTATIF = {"Diag"}
 DEPENDENT_DE_L_IA = ["Logistique", "Magique", "Agriculture", "Ennemis", "Rival", "Garderobe"]
-NOM_THUNDERSTORE = {m: "CastleStoryRework_" + m for m in MODS}
+sys.path.insert(0, str(RACINE / "outils"))
+import versions_mods  # noqa: E402  (noms anglais publics : paquets, DLL, tags)
+NOM_THUNDERSTORE = {m: versions_mods.paquet(m) for m in MODS}
+DEP_IA = f"KiwiSavage-{versions_mods.paquet('AI')}-"
 
 # Extensions qui ne doivent jamais être dans le dépôt (binaires et assets du jeu).
 EXTENSIONS_INTERDITES = {
@@ -154,6 +157,12 @@ def verifier_paquets():
         except Exception as e:
             erreur(f"{mod} : manifest.json illisible ({e})")
             man = {}
+        csproj = RACINE / "mods" / mod / f"CastleStoryRework.{mod}.csproj"
+        if csproj.is_file():
+            nom_asm = re.search(r"<AssemblyName>([^<]+)</AssemblyName>", lire(csproj))
+            if not nom_asm or nom_asm.group(1) + ".dll" != versions_mods.nom_dll(mod):
+                erreur(f"{mod} : AssemblyName « {nom_asm.group(1) if nom_asm else '?'} » dans {csproj.name}, "
+                       f"attendu « {versions_mods.nom_dll(mod)[:-4]} »")
         if man:
             if man.get("name") != NOM_THUNDERSTORE[mod]:
                 erreur(f"{mod} : name « {man.get('name')} », attendu « {NOM_THUNDERSTORE[mod]} »")
@@ -175,10 +184,9 @@ def verifier_paquets():
                 erreur(f"{mod} : dépendance BepInEx-BepInExPack absente")
             if mod in DEPENDENT_DE_L_IA:
                 # Une dépendance plus ancienne reste valable : un mod non republié garde celle de sa sortie.
-                ia_deps = [str(d)[len("KiwiSavage-CastleStoryRework_AI-"):] for d in deps
-                           if str(d).startswith("KiwiSavage-CastleStoryRework_AI-")]
+                ia_deps = [str(d)[len(DEP_IA):] for d in deps if str(d).startswith(DEP_IA)]
                 if not ia_deps:
-                    erreur(f"{mod} : le manifest doit dépendre de KiwiSavage-CastleStoryRework_AI-<version>")
+                    erreur(f"{mod} : le manifest doit dépendre de {DEP_IA}<version>")
                 elif version_ia and version_tuple(ia_deps[0]) > version_tuple(version_ia):
                     erreur(f"{mod} : le manifest dépend de l'IA {ia_deps[0]}, plus récente que {version_ia}")
                 m = re.search(r'BepInDependency\(\s*CastleStoryRework\.AI\.Plugin\.Guid\s*,\s*"([^"]+)"', plugin)
@@ -205,6 +213,17 @@ def verifier_paquets():
 
 
 # ---------------------------------------------------------------- 2 bis. Complete Pack
+def verifier_anciennes_dll():
+    """mods/Commun/Rapport.cs (AnciennesDll) avertit en jeu des DLL d'avant le renommage : même liste que versions_mods."""
+    texte = lire(RACINE / "mods" / "Commun" / "Rapport.cs")
+    bloc = re.search(r"AnciennesDll\s*=\s*\{(.*?)\}", texte, re.S)
+    trouvees = set(re.findall(r'"([^"]+)"', bloc.group(1))) if bloc else set()
+    attendues = {n.lower() for n in versions_mods.ANCIENNE_DLL.values()}
+    if trouvees != attendues:
+        erreur("mods/Commun/Rapport.cs, AnciennesDll ne correspond pas à versions_mods.ANCIENNE_DLL : "
+               f"en trop {sorted(trouvees - attendues)}, manquantes {sorted(attendues - trouvees)}")
+
+
 def verifier_pack():
     """mods/Pack : manifest sans DLL dont les dépendances suivent les Plugin.Version des mods publiés de
     composition.json ; version du manifest = première entrée de son CHANGELOG.md ; README à jour."""
@@ -241,6 +260,10 @@ def verifier_pack():
             erreur(f"Pack : mod inconnu « {m.get('dossier')} » dans composition.json")
             continue
         v, _ = version_plugin(m["dossier"])
+        if m.get("paquet") != versions_mods.paquet(m["dossier"]) or m.get("dll") != versions_mods.nom_dll(m["dossier"]):
+            erreur(f"Pack : {m['dossier']} : paquet « {m.get('paquet')} » / dll « {m.get('dll')} » dans composition.json, "
+                   f"attendu « {versions_mods.paquet(m['dossier'])} » / « {versions_mods.nom_dll(m['dossier'])} » "
+                   f"(outils/versions_mods.py)")
         if m.get("publie"):
             attendues.append(f"{equipe}-{m['paquet']}-{v}")
         else:
@@ -445,12 +468,12 @@ def verifier_versions_base(base):
                 deps = json.loads(lire(RACINE / "mods" / mod / "publication" / "manifest.json")).get("dependencies") or []
             except Exception:
                 deps = []
-            attendu = f"KiwiSavage-CastleStoryRework_AI-{version_ia}"
-            ia = [str(d) for d in deps if str(d).startswith("KiwiSavage-CastleStoryRework_AI-")]
+            attendu = f"{DEP_IA}{version_ia}"
+            ia = [str(d) for d in deps if str(d).startswith(DEP_IA)]
             if version_ia and ia and ia[0] != attendu:
                 erreur(f"{mod} : republié en {apres} mais son manifest dépend de « {ia[0]} » : mettre « {attendu} » "
                        f"(Construire-Paquets.ps1 le refuserait)")
-        noms = {mod, NOM_AFFICHE[mod]}
+        noms = {mod, NOM_AFFICHE[mod], versions_mods.NOM_ANGLAIS[mod]}
         if not any(re.search(rf"^##\s.*\b{re.escape(n)}\s+{re.escape(apres)}\b", journal, re.M) for n in noms):
             erreur(f"{mod} : pas d'entrée « ## {mod} {apres} — … » dans docs/CHANGELOG.md")
 
@@ -483,6 +506,7 @@ def main():
     verifier_fichiers(suivis)
     verifier_paquets()
     verifier_pack()
+    verifier_anciennes_dll()
     verifier_superpositions()
     verifier_syntaxe(suivis)
     verifier_page_versions()

@@ -1,7 +1,16 @@
-# Changelog — Castle Story Rework Enemies
+# Changelog — Castle Story Rework – Enemies
 
 Player-facing summary. Full technical log: `docs/CHANGELOG.md` in the GitHub repository.
 Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans le dépôt GitHub.
+
+## 0.1.1
+### Changed / Modifié
+- English name **Enemies**: the file is now `CastleStoryRework.Enemies.dll` (delete the old `CastleStoryRework.Ennemis.dll`).
+  Settings and saves are kept.
+  Nom anglais **Enemies** : le fichier devient `CastleStoryRework.Enemies.dll` (supprimez l'ancien `CastleStoryRework.Ennemis.dll`).
+  Réglages et sauvegardes gardés.
+- Requires Smarter Bricktrons 0.42.0 (the AI mod under its new name).
+  Demande Smarter Bricktrons 0.42.0 (le mod d'IA sous son nouveau nom).
 
 ## 0.1.0
 ### Added / Ajouté

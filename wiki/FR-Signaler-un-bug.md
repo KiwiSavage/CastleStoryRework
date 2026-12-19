@@ -21,8 +21,8 @@ Si le jeu plante avant que vous ne puissiez appuyer, joignez plutôt `BepInEx\Lo
 lancement). Chaque patch Harmony appliqué y écrit une ligne `Patch OK : …` : s'il en manque, dites-le.
 
 ## Gels
-Pour un gel ou un ralentissement, on pourra vous demander d'installer [[Diag|FR-Mod-Diag]] : jouez jusqu'au gel, puis
-appuyez sur Ctrl+F12 ; le rapport contient alors aussi `CastleStoryRework_freezes.csv`. Retirez Diag ensuite.
+Pour un gel ou un ralentissement, on pourra vous demander d'installer [[Diagnostics|FR-Mod-Diag]] : jouez jusqu'au gel, puis
+appuyez sur Ctrl+F12 ; le rapport contient alors aussi `CastleStoryRework_freezes.csv`. Retirez Diagnostics ensuite.
 
 ## Avant de signaler
 - Vérifiez que vous êtes sur **Castle Story v1.8.8** avec **BepInEx 5.4.x x64**.

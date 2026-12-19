@@ -1,10 +1,10 @@
 [[English|Settings-Logistique]] · **Français**
 
-# Réglages — Logistique 0.1.4
+# Réglages — Logistics 0.2.0
 
-<!-- Page générée par outils/Generer-Wiki.py depuis mods/Logistique/Plugin.cs (Logistique 0.1.4) : ne pas modifier à la main. -->
+<!-- Page générée par outils/Generer-Wiki.py depuis mods/Logistique/Plugin.cs (Logistique 0.2.0) : ne pas modifier à la main. -->
 
-Mod : [[Logistique|FR-Mod-Logistique]]
+Mod : [[Logistics|FR-Mod-Logistique]]
 
 Ces réglages se changent en jeu avec **F1** (menu de configuration), ou dans le fichier `BepInEx/config/fr.kiwisavage.castlestoryrework.logistique.cfg`. La plupart s'appliquent tout de suite. Les descriptions indiquent la valeur du jeu d'origine ; « 0 » ou « -1 » veut souvent dire « désactivé ».
 

@@ -1,7 +1,20 @@
-# Changelog — Castle Story Rework Magique
+# Changelog — Castle Story Rework – Arcane
 
 Player-facing summary. Full technical log: `docs/CHANGELOG.md` in the GitHub repository.
 Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans le dépôt GitHub.
+
+## 0.3.0
+### Changed / Modifié
+- The mod is renamed **Arcane** (package `CastleStoryRework_Arcane`, file `CastleStoryRework.Arcane.dll`).
+  Your settings and saves are kept. **Installing by hand? Delete the old `CastleStoryRework.Magique.dll`** from
+  `BepInEx\plugins` (BepInEx ignores it, and the log now points it out). Mod managers: the old package
+  `CastleStoryRework_Magique` is deprecated, install this one instead.
+  Le mod s'appelle désormais **Arcane** (paquet `CastleStoryRework_Arcane`, fichier `CastleStoryRework.Arcane.dll`).
+  Vos réglages et vos sauvegardes sont gardés. **Installation à la main ? Supprimez l'ancien `CastleStoryRework.Magique.dll`**
+  de `BepInEx\plugins` (BepInEx l'ignore, et le journal le signale désormais). Gestionnaires de mods : l'ancien
+  paquet `CastleStoryRework_Magique` est abandonné, installez celui-ci à la place.
+- Requires Smarter Bricktrons 0.42.0 (the AI mod under its new name).
+  Demande Smarter Bricktrons 0.42.0 (le mod d'IA sous son nouveau nom).
 
 ## 0.2.3
 ### Changed / Modifié

@@ -1,9 +1,15 @@
 # Journal détaillé : Rival
 
 Page générée par `python outils/Generer-Versions.py` à partir de [docs/CHANGELOG.md](../CHANGELOG.md) (toutes les
-entrées dont le titre nomme Rival) : ne pas la modifier à la main. Version actuelle : **0.1.0**.
+entrées dont le titre nomme Rival) : ne pas la modifier à la main. Version actuelle : **0.1.1**.
 Résumé pour les joueurs : [CHANGELOG de publication](../../mods/Rival/publication/CHANGELOG.md) ; versions et
 liens « comparer » : [VERSIONS.md](../../VERSIONS.md#rival).
+
+## Rival 0.1.1 — dépendance à Smarter Bricktrons (non publié)
+
+Cycle du renommage (demande de l'utilisateur du 18/12) : Rival garde son nom (paquet `CastleStoryRework_Rival`, DLL `CastleStoryRework.Rival.dll`).
+
+- **Dépendance** : Smarter Bricktrons 0.42.0 (`BepInDependency`, référence à `CastleStoryRework.SmarterBricktrons.dll`), manifest et CHANGELOG de publication.
 
 ## Rival 0.1.0 — nouveau plugin : une faction rivale en Conquête solo
 

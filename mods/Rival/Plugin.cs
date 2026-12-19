@@ -19,11 +19,11 @@ using CastleStoryRework.AI;
 namespace CastleStoryRework.Rival
 {
     [BepInPlugin(Guid, "Castle Story Rework - Rival", Version)]
-    [BepInDependency(CastleStoryRework.AI.Plugin.Guid, "0.41.3")] // outils communs (Superpositions)
+    [BepInDependency(CastleStoryRework.AI.Plugin.Guid, "0.42.0")] // 0.42.0 : nouveau nom de DLL (CastleStoryRework.SmarterBricktrons), référencée par ce plugin ; outils communs (Superpositions)
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "fr.kiwisavage.castlestoryrework.rival";
-        public const string Version = "0.1.0";
+        public const string Version = "0.1.1";
 
         internal static ConfigEntry<bool> Actif, Reparation, RepliInatteignable;
         internal static ConfigEntry<int> RevenuRival, IntervalleAttaque, DelaiPremiereAttaque, PartDefense, PlafondRival;

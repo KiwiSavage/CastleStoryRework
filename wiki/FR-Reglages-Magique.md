@@ -1,10 +1,10 @@
 [[English|Settings-Magique]] · **Français**
 
-# Réglages — Magique 0.2.3
+# Réglages — Arcane 0.3.0
 
-<!-- Page générée par outils/Generer-Wiki.py depuis mods/Magique/Plugin.cs (Magique 0.2.3) : ne pas modifier à la main. -->
+<!-- Page générée par outils/Generer-Wiki.py depuis mods/Magique/Plugin.cs (Magique 0.3.0) : ne pas modifier à la main. -->
 
-Mod : [[Magique|FR-Mod-Magique]]
+Mod : [[Arcane|FR-Mod-Magique]]
 
 Ces réglages se changent en jeu avec **F1** (menu de configuration), ou dans le fichier `BepInEx/config/fr.kiwisavage.castlestoryrework.magique.cfg`. La plupart s'appliquent tout de suite. Les descriptions indiquent la valeur du jeu d'origine ; « 0 » ou « -1 » veut souvent dire « désactivé ».
 

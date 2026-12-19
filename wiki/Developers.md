@@ -16,7 +16,7 @@ See also: [[Architecture|Architecture]] · [[Adding content|Adding-content]]
 ```powershell
 Installer.bat                     # copies the game from Steam, installs BepInEx, builds everything
 mods\AI\build.bat                 # builds a plugin and installs it into work\Castle Story
-mods\Logistique\build.bat         # Logistique and Magique build AI first
+mods\Logistique\build.bat         # Logistics and Arcane build Smarter Bricktrons (mods\AI) first
 dotnet build mods\AI\CastleStoryRework.AI.csproj -c Release -nologo
 dotnet build mods\AI\CastleStoryRework.AI.csproj -c Release -p:GameDir="D:\Games\Castle Story\"
 ```

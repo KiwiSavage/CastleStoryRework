@@ -1,10 +1,12 @@
 [[English|Mod-Meteo]] · **Français**
 
-# Météo — pluie, orage, neige, brouillard
+# Weather — pluie, orage, neige, brouillard
+
+*Anciennement **Météo** (`CastleStoryRework.Meteo.dll`, paquet `CastleStoryRework_Meteo`), renommé le 19 décembre 2026. Réglages et parties sont conservés.*
 
 Un mod de météo. Il marche **seul** (aucun autre mod nécessaire) ou avec les autres mods Castle Story Rework.
 
-Téléchargements : [Thunderstore](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_Meteo/) ·
+Téléchargements : [Thunderstore](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_Weather/) ·
 [Nexus Mods](https://www.nexusmods.com/castlestory/mods/10) ·
 [Releases](https://github.com/KiwiSavage/CastleStoryRework/releases) — [[Tous les réglages|FR-Reglages-Meteo]]
 

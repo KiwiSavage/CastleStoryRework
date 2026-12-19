@@ -1,12 +1,14 @@
 **English** · [[Français|FR-Mod-Diag]]
 
-# Diag — freeze diagnostics
+# Diagnostics — freeze diagnostics
+
+*Formerly **Diag** (`CastleStoryRework.Diag.dll`, package `CastleStoryRework_Diag`), renamed on 19 December 2026. Settings and saves are kept.*
 
 A troubleshooting tool. **Install it only if you are asked to**, to help track down a freeze or a bug, then remove
 it: the measurements cost a little performance. It does not change the game (except the optional experimental Lua
 cleanup): it measures it.
 
-Downloads: [Thunderstore](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_Diag/) ·
+Downloads: [Thunderstore](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_Diagnostics/) ·
 [Nexus Mods](https://www.nexusmods.com/castlestory/mods/9) ·
 [Releases](https://github.com/KiwiSavage/CastleStoryRework/releases) — [[All settings|Settings-Diag]]
 

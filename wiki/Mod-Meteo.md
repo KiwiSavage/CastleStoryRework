@@ -1,10 +1,12 @@
 **English** · [[Français|FR-Mod-Meteo]]
 
-# Météo — rain, storms, snow, fog
+# Weather — rain, storms, snow, fog
+
+*Formerly **Meteo** (`CastleStoryRework.Meteo.dll`, package `CastleStoryRework_Meteo`), renamed on 19 December 2026. Settings and saves are kept.*
 
 A weather mod. It works **alone** (no other mod needed) or with the other Castle Story Rework mods.
 
-Downloads: [Thunderstore](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_Meteo/) ·
+Downloads: [Thunderstore](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_Weather/) ·
 [Nexus Mods](https://www.nexusmods.com/castlestory/mods/10) ·
 [Releases](https://github.com/KiwiSavage/CastleStoryRework/releases) — [[All settings|Settings-Meteo]]
 

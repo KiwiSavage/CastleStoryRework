@@ -14,16 +14,16 @@ body:
       label: Mod
       multiple: true
       options:
-        - IA (CastleStoryRework.AI)
-        - Logistique (CastleStoryRework.Logistique)
-        - Magique (CastleStoryRework.Magique)
-        - Perf (CastleStoryRework.Perf)
-        - Diag (CastleStoryRework.Diag)
-        - Météo (CastleStoryRework.Meteo)
-        - Agriculture (CastleStoryRework.Agriculture)
-        - Ennemis (CastleStoryRework.Ennemis)
+        - Smarter Bricktrons (CastleStoryRework.SmarterBricktrons, formerly AI)
+        - Logistics (CastleStoryRework.Logistics, formerly Logistique)
+        - Arcane (CastleStoryRework.Arcane, formerly Magique)
+        - Performance (CastleStoryRework.Performance, formerly Perf)
+        - Diagnostics (CastleStoryRework.Diagnostics, formerly Diag)
+        - Weather (CastleStoryRework.Weather, formerly Meteo)
+        - Farming (CastleStoryRework.Farming)
+        - Enemies (CastleStoryRework.Enemies)
         - Rival (CastleStoryRework.Rival)
-        - Garderobe (CastleStoryRework.Garderobe)
+        - Wardrobe (CastleStoryRework.Wardrobe)
         - Je ne sais pas / Not sure
     validations:
       required: true

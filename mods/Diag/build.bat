@@ -20,7 +20,9 @@ if errorlevel 1 (
 )
 
 if not exist "%GAME%\BepInEx\plugins" mkdir "%GAME%\BepInEx\plugins"
-copy /Y "bin\Release\CastleStoryRework.Diag.dll" "%GAME%\BepInEx\plugins\" >nul
+copy /Y "bin\Release\CastleStoryRework.Diagnostics.dll" "%GAME%\BepInEx\plugins\" >nul
+rem Ancien nom de la DLL (avant le renommage anglais) : BepInEx l ecarte (meme GUID, version plus ancienne), on la retire.
+if exist "%GAME%\BepInEx\plugins\CastleStoryRework.Diag.dll" del "%GAME%\BepInEx\plugins\CastleStoryRework.Diag.dll"
 echo.
 echo OK : plugin installe dans work\Castle Story\BepInEx\plugins
 echo Lance work\Castle Story\Castle Story.exe, puis F10 en jeu pour le panneau.

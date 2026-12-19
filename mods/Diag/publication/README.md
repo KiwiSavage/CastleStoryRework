@@ -1,6 +1,9 @@
-# Castle Story Rework — Diag
+# Castle Story Rework — Diagnostics
 
 *English below · [Français plus bas](#français)*
+
+> **Renamed in 0.15.0:** formerly *CastleStoryRework_Diag*. Settings and saves are kept. Mod manager: uninstall the old *CastleStoryRework_Diag* package and install *CastleStoryRework_Diagnostics*.
+> Manual install: delete the old `CastleStoryRework.Diag.dll`.
 
 Diagnostic plugin for **Castle Story v1.8.8** (BepInEx 5). It does not change the game (except the optional experimental Lua cleanup): it measures it.
 Install it **only to help track down a freeze or a bug**, then remove it: the measurements cost a little performance.
@@ -15,7 +18,7 @@ Install it **only to help track down a freeze or a bug**, then remove it: the me
   (`DetailConstructionMenus`), as is the trace of the Structures/Blocks build menus (`SuiviPanneauxConstruction`).
 
 ## Installation
-- **Mod manager**: install *CastleStoryRework_Diag*.
+- **Mod manager**: install *CastleStoryRework_Diagnostics*.
 - **Manual**: install [BepInEx 5.4.x x64](https://github.com/BepInEx/BepInEx/releases), run the game once, then
   extract the zip in the game folder. Remove any older `CastleStoryRework.*.dll` copied directly into `BepInEx\plugins\`.
 
@@ -37,6 +40,9 @@ MIT. Castle Story and its files belong to their owners (Sauropod Studio); this p
 
 ## Français
 
+> **Renommé en 0.15.0 :** anciennement *CastleStoryRework_Diag*. Réglages et sauvegardes sont gardés. Gestionnaire de mods : désinstallez l'ancien
+> paquet *CastleStoryRework_Diag* et installez *CastleStoryRework_Diagnostics*. Installation à la main : supprimez l'ancienne `CastleStoryRework.Diag.dll`.
+
 Plugin de diagnostic pour **Castle Story v1.8.8** (BepInEx 5). Il ne change pas le jeu (sauf le nettoyage Lua expérimental, facultatif) : il le mesure.
 À installer **seulement pour aider à trouver un gel ou un bug**, puis à retirer : les mesures coûtent un peu de performances.
 
@@ -52,7 +58,7 @@ Plugin de diagnostic pour **Castle Story v1.8.8** (BepInEx 5). Il ne change pas 
   (`SuiviPanneauxConstruction`).
 
 ### Installation
-- **Gestionnaire de mods** : installer *CastleStoryRework_Diag*.
+- **Gestionnaire de mods** : installer *CastleStoryRework_Diagnostics*.
 - **À la main** : installer [BepInEx 5.4.x x64](https://github.com/BepInEx/BepInEx/releases), lancer le jeu une
   fois, puis extraire le zip dans le dossier du jeu. Supprimer une ancienne `CastleStoryRework.*.dll` copiée directement dans `BepInEx\plugins\`.
 

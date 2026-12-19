@@ -10,12 +10,12 @@ using CastleStoryRework.AI;
 
 namespace CastleStoryRework.Magique
 {
-    [BepInPlugin(Guid, "Castle Story Rework - Magique", Version)]
-    [BepInDependency(CastleStoryRework.AI.Plugin.Guid, "0.41.3")] // version minimale : une IA 0.40.x contient encore ce contenu (identifiants Csr en double) ; 0.41.1 : correctifs GetGoalCount et Icones ; 0.41.2 : SourceLiens.Pilote (Bricktron tenu devant le voile) ; 0.41.3 : nouveaux GUID, Migration lit aussi la copie des anciens réglages
+    [BepInPlugin(Guid, "Castle Story Rework - Arcane", Version)]
+    [BepInDependency(CastleStoryRework.AI.Plugin.Guid, "0.42.0")] // 0.42.0 : nouveau nom de DLL (CastleStoryRework.SmarterBricktrons), référencée par ce plugin ; version minimale : une IA 0.40.x contient encore ce contenu (identifiants Csr en double) ; 0.41.1 : correctifs GetGoalCount et Icones ; 0.41.2 : SourceLiens.Pilote (Bricktron tenu devant le voile) ; 0.41.3 : nouveaux GUID, Migration lit aussi la copie des anciens réglages
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "fr.kiwisavage.castlestoryrework.magique";
-        public const string Version = "0.2.3";
+        public const string Version = "0.3.0";
 
         internal static ConfigEntry<bool> BlueCrystals;
         internal static ConfigEntry<float> BlueCrystalThreshold;
@@ -43,7 +43,7 @@ namespace CastleStoryRework.Magique
         void Awake()
         {
             Log = Logger;
-            Commun.Rapport.Initialiser(this, Logger, "Magique", Version);
+            Commun.Rapport.Initialiser(this, Logger, "Arcane", Version);
             BlueCrystals = Config.Bind("Cristaux", "CristauxBleus", true,
                 "Fait apparaître des filons de cristal bleu en profondeur quand on creuse (prévu par le studio, désactivé dans le jeu). " +
                 "Jeu d'origine : aucun filon. Tous les joueurs d'une partie multijoueur doivent avoir le même réglage.");

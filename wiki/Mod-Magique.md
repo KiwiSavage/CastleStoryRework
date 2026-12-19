@@ -1,11 +1,13 @@
 **English** · [[Français|FR-Mod-Magique]]
 
-# Magique — blue crystals, magic furnace, portals, builder mage
+# Arcane — blue crystals, magic furnace, portals, builder mage
 
-Blue magic crystals for the game, created at runtime from the game's own assets. **Requires the [[AI|Mod-AI]] mod**
-(0.41.3 or later). Without this mod, the game has no blue crystal at all.
+*Formerly **Magique** (`CastleStoryRework.Magique.dll`, package `CastleStoryRework_Magique`), renamed on 19 December 2026. Settings and saves are kept.*
 
-Downloads: [Thunderstore](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_Magique/) ·
+Blue magic crystals for the game, created at runtime from the game's own assets. **Requires the [[Smarter Bricktrons|Mod-AI]] mod**
+(0.42.0 or later). Without this mod, the game has no blue crystal at all.
+
+Downloads: [Thunderstore](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_Arcane/) ·
 [Nexus Mods](https://www.nexusmods.com/castlestory/mods/7) ·
 [Releases](https://github.com/KiwiSavage/CastleStoryRework/releases) — [[All settings|Settings-Magique]]
 

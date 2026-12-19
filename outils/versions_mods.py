@@ -9,17 +9,42 @@ DEPOT_GITHUB = "https://github.com/KiwiSavage/CastleStoryRework"
 MODS = [m for m in ["AI", "Logistique", "Magique", "Perf", "Diag", "Meteo", "Agriculture", "Ennemis", "Rival", "Garderobe"]
         if (RACINE / "mods" / m / "Plugin.cs").exists()]  # branche de sortie : seuls les mods présents
 DEPENDENT_DE_L_IA = ["Logistique", "Magique", "Agriculture", "Ennemis", "Rival", "Garderobe"]
+# Noms anglais publics (décision du 18/12/2026, cycle du renommage) : nom des paquets Thunderstore
+# (CastleStoryRework_<IDENT>), des DLL (CastleStoryRework.<IDENT>.dll), des titres et des tags. Les dossiers, les
+# namespaces C#, les GUID BepInEx (réglages) et les clés Csr… (sauvegardes) gardent leurs noms français.
+NOM_ANGLAIS = {"AI": "Smarter Bricktrons", "Logistique": "Logistics", "Magique": "Arcane", "Perf": "Performance",
+               "Diag": "Diagnostics", "Meteo": "Weather", "Agriculture": "Farming", "Ennemis": "Enemies",
+               "Rival": "Rival", "Garderobe": "Wardrobe"}
+IDENT = {m: n.replace(" ", "") for m, n in NOM_ANGLAIS.items()}
 # Préfixe des tags (<prefixe>-v<version>), le même que celui attendu par .github/workflows/publier.yml.
-PREFIXE_TAG = {"AI": "ia", "Logistique": "logistique", "Magique": "magique", "Perf": "perf", "Diag": "diag", "Meteo": "meteo",
-               "Agriculture": "agriculture", "Ennemis": "ennemis", "Rival": "rival", "Garderobe": "garderobe"}
-NOM_AFFICHE = {"AI": "IA", "Logistique": "Logistique", "Magique": "Magique", "Perf": "Perf", "Diag": "Diag", "Meteo": "Météo",
-               "Agriculture": "Agriculture", "Ennemis": "Ennemis", "Rival": "Rival", "Garderobe": "Garderobe"}
+PREFIXE_TAG = {"AI": "smarter", "Logistique": "logistics", "Magique": "arcane", "Perf": "performance",
+               "Diag": "diagnostics", "Meteo": "weather", "Agriculture": "farming", "Ennemis": "enemies",
+               "Rival": "rival", "Garderobe": "wardrobe"}
+# Avant le renommage : anciens préfixes, valables pour les versions inférieures à RENOMMAGE[mod] (tags déjà posés).
+ANCIEN_PREFIXE_TAG = {"AI": "ia", "Logistique": "logistique", "Magique": "magique", "Perf": "perf", "Diag": "diag",
+                      "Meteo": "meteo"}
+RENOMMAGE = {"AI": "0.42.0", "Logistique": "0.2.0", "Magique": "0.3.0", "Perf": "0.10.0", "Diag": "0.15.0",
+             "Meteo": "0.2.0"}
+# Anciens noms des DLL, signalés au démarrage par mods/Commun/Rapport.cs s'ils traînent dans BepInEx\plugins.
+ANCIENNE_DLL = {m: f"CastleStoryRework.{m}.dll" for m in MODS if IDENT[m] != m}
+# Nom affiché (badges, VERSIONS.md, titres des releases) : le nom anglais, dans les deux langues, depuis le renommage.
+NOM_AFFICHE = dict(NOM_ANGLAIS)
+
+
+def paquet(mod):
+    """Nom du paquet Thunderstore (et des zips) d'un mod."""
+    return f"CastleStoryRework_{IDENT[mod]}"
+
+
+def nom_dll(mod):
+    return f"CastleStoryRework.{IDENT[mod]}.dll"
 
 # Complete Pack (mods/Pack) : pas de Plugin.cs, sa version est celle de mods/Pack/publication/manifest.json ;
 # sa composition (mods publiés, noms des paquets) est dans mods/Pack/composition.json. Tag pack-v<version>.
 PACK = "Pack"
 PREFIXE_TAG[PACK] = "pack"
-NOM_AFFICHE[PACK] = "Complete Pack"
+NOM_ANGLAIS[PACK] = NOM_AFFICHE[PACK] = "Complete Pack"
+IDENT[PACK] = "CompletePack"
 def mods_publies():
     """Mods publiés (ou publiables) : « publie » vrai dans mods/Pack/composition.json, plus ceux qui sont publiés hors du
     pack (« exclus », comme Diag). Sans composition.json, tous les mods présents. Les autres (Agriculture, Ennemis…,
@@ -77,6 +102,9 @@ def version_tuple(v):
 
 
 def tag(mod, version):
+    """Tag d'une version : ancien préfixe (ia-, logistique-…) avant le renommage, nouveau ensuite."""
+    if mod in RENOMMAGE and version_tuple(version) < version_tuple(RENOMMAGE[mod]):
+        return f"{ANCIEN_PREFIXE_TAG[mod]}-v{version}"
     return f"{PREFIXE_TAG[mod]}-v{version}"
 
 

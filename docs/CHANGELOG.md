@@ -1,5 +1,88 @@
 # Journal des modifications de work/
 
+## Smarter Bricktrons 0.42.0 — renommage anglais (anciennement IA)
+
+Demande de l'utilisateur du 18/12 (« lance le cycle du renommage des mods ») : les mods prennent des noms anglais publics. Rien ne change en jeu ; réglages (GUID BepInEx inchangé) et sauvegardes (clés `Csr…` inchangées) sont gardés.
+
+- **Nom** : paquet `CastleStoryRework_SmarterBricktrons` (ancien `CastleStoryRework_AI`), DLL `CastleStoryRework.SmarterBricktrons.dll` (`AssemblyName` du csproj) ; dossier, namespace et GUID inchangés. `build.bat` supprime l'ancienne `CastleStoryRework.AI.dll` de `BepInEx\plugins` après la copie.
+- **Ancienne DLL** : l'en-tête du journal (`mods/Commun/Rapport.cs`, tableau `AnciennesDll`) écrit « ATTENTION : ancienne(s) DLL… » si une DLL d'avant le renommage traîne dans `BepInEx\plugins` (BepInEx ne charge que la version la plus haute d'un même GUID, mais l'ancien fichier reste en trop).
+- **Publication** : nom affiché, README (titre, bandeau « Renamed » / « Renommé » en tête des deux langues), CHANGELOG de publication, manifest. Tags `smarter-v<version>` (les anciens `ia-v…` restent valables pour les versions antérieures, `outils/versions_mods.py` : `ANCIEN_PREFIXE_TAG`, `RENOMMAGE`). Les messages de démarrage qui parlent de Logistique et Magique donnent leurs nouveaux noms.
+
+## Logistics 0.2.0 — renommage anglais (anciennement Logistique)
+
+Demande de l'utilisateur du 18/12 (« lance le cycle du renommage des mods ») : les mods prennent des noms anglais publics. Rien ne change en jeu ; réglages (GUID BepInEx inchangé) et sauvegardes (clés `Csr…` inchangées) sont gardés.
+
+- **Nom** : paquet `CastleStoryRework_Logistics` (ancien `CastleStoryRework_Logistique`), DLL `CastleStoryRework.Logistics.dll` (`AssemblyName` du csproj) ; dossier, namespace et GUID inchangés. `build.bat` supprime l'ancienne `CastleStoryRework.Logistique.dll` de `BepInEx\plugins` après la copie.
+- **Ancienne DLL** : l'en-tête du journal (`mods/Commun/Rapport.cs`, tableau `AnciennesDll`) écrit « ATTENTION : ancienne(s) DLL… » si une DLL d'avant le renommage traîne dans `BepInEx\plugins` (BepInEx ne charge que la version la plus haute d'un même GUID, mais l'ancien fichier reste en trop).
+- **Publication** : nom affiché, README (titre, bandeau « Renamed » / « Renommé » en tête des deux langues), CHANGELOG de publication, manifest. Dépend de Smarter Bricktrons 0.42.0 (`BepInDependency`, référence à `CastleStoryRework.SmarterBricktrons.dll`). Tags `logistics-v…`.
+
+## Arcane 0.3.0 — renommage anglais (anciennement Magique)
+
+Demande de l'utilisateur du 18/12 (« lance le cycle du renommage des mods ») : les mods prennent des noms anglais publics. Rien ne change en jeu ; réglages (GUID BepInEx inchangé) et sauvegardes (clés `Csr…` inchangées) sont gardés.
+
+- **Nom** : paquet `CastleStoryRework_Arcane` (ancien `CastleStoryRework_Magique`), DLL `CastleStoryRework.Arcane.dll` (`AssemblyName` du csproj) ; dossier, namespace et GUID inchangés. `build.bat` supprime l'ancienne `CastleStoryRework.Magique.dll` de `BepInEx\plugins` après la copie.
+- **Ancienne DLL** : l'en-tête du journal (`mods/Commun/Rapport.cs`, tableau `AnciennesDll`) écrit « ATTENTION : ancienne(s) DLL… » si une DLL d'avant le renommage traîne dans `BepInEx\plugins` (BepInEx ne charge que la version la plus haute d'un même GUID, mais l'ancien fichier reste en trop).
+- **Publication** : nom affiché, README (titre, bandeau « Renamed » / « Renommé » en tête des deux langues), CHANGELOG de publication, manifest. Dépend de Smarter Bricktrons 0.42.0. Tags `arcane-v…`.
+
+## Weather 0.2.0 — renommage anglais (anciennement Météo)
+
+Demande de l'utilisateur du 18/12 (« lance le cycle du renommage des mods ») : les mods prennent des noms anglais publics. Rien ne change en jeu ; réglages (GUID BepInEx inchangé) et sauvegardes (clés `Csr…` inchangées) sont gardés.
+
+- **Nom** : paquet `CastleStoryRework_Weather` (ancien `CastleStoryRework_Meteo`), DLL `CastleStoryRework.Weather.dll` (`AssemblyName` du csproj) ; dossier, namespace et GUID inchangés. `build.bat` supprime l'ancienne `CastleStoryRework.Meteo.dll` de `BepInEx\plugins` après la copie.
+- **Ancienne DLL** : l'en-tête du journal (`mods/Commun/Rapport.cs`, tableau `AnciennesDll`) écrit « ATTENTION : ancienne(s) DLL… » si une DLL d'avant le renommage traîne dans `BepInEx\plugins` (BepInEx ne charge que la version la plus haute d'un même GUID, mais l'ancien fichier reste en trop).
+- **Publication** : nom affiché, README (titre, bandeau « Renamed » / « Renommé » en tête des deux langues), CHANGELOG de publication, manifest. Tags `weather-v…`. Les sections des réglages (« Meteo ») gardent leur nom.
+
+## Performance 0.10.0 — renommage anglais (anciennement Perf)
+
+Demande de l'utilisateur du 18/12 (« lance le cycle du renommage des mods ») : les mods prennent des noms anglais publics. Rien ne change en jeu ; réglages (GUID BepInEx inchangé) et sauvegardes (clés `Csr…` inchangées) sont gardés.
+
+- **Nom** : paquet `CastleStoryRework_Performance` (ancien `CastleStoryRework_Perf`), DLL `CastleStoryRework.Performance.dll` (`AssemblyName` du csproj) ; dossier, namespace et GUID inchangés. `build.bat` supprime l'ancienne `CastleStoryRework.Perf.dll` de `BepInEx\plugins` après la copie.
+- **Ancienne DLL** : l'en-tête du journal (`mods/Commun/Rapport.cs`, tableau `AnciennesDll`) écrit « ATTENTION : ancienne(s) DLL… » si une DLL d'avant le renommage traîne dans `BepInEx\plugins` (BepInEx ne charge que la version la plus haute d'un même GUID, mais l'ancien fichier reste en trop).
+- **Publication** : nom affiché, README (titre, bandeau « Renamed » / « Renommé » en tête des deux langues), CHANGELOG de publication, manifest. Tags `performance-v…`.
+
+## Diagnostics 0.15.0 — renommage anglais (anciennement Diag)
+
+Demande de l'utilisateur du 18/12 (« lance le cycle du renommage des mods ») : les mods prennent des noms anglais publics. Rien ne change en jeu ; réglages (GUID BepInEx inchangé) et sauvegardes (clés `Csr…` inchangées) sont gardés.
+
+- **Nom** : paquet `CastleStoryRework_Diagnostics` (ancien `CastleStoryRework_Diag`), DLL `CastleStoryRework.Diagnostics.dll` (`AssemblyName` du csproj) ; dossier, namespace et GUID inchangés. `build.bat` supprime l'ancienne `CastleStoryRework.Diag.dll` de `BepInEx\plugins` après la copie.
+- **Ancienne DLL** : l'en-tête du journal (`mods/Commun/Rapport.cs`, tableau `AnciennesDll`) écrit « ATTENTION : ancienne(s) DLL… » si une DLL d'avant le renommage traîne dans `BepInEx\plugins` (BepInEx ne charge que la version la plus haute d'un même GUID, mais l'ancien fichier reste en trop).
+- **Publication** : nom affiché, README (titre, bandeau « Renamed » / « Renommé » en tête des deux langues), CHANGELOG de publication, manifest. Tags `diagnostics-v…`.
+
+## Farming 0.1.1 — renommage anglais (anciennement Agriculture, non publié)
+
+Demande de l'utilisateur du 18/12 (« lance le cycle du renommage des mods ») : les mods prennent des noms anglais publics. Rien ne change en jeu ; réglages (GUID BepInEx inchangé) et sauvegardes (clés `Csr…` inchangées) sont gardés.
+
+- **Nom** : paquet `CastleStoryRework_Farming` (ancien `CastleStoryRework_Agriculture`), DLL `CastleStoryRework.Farming.dll` (`AssemblyName` du csproj) ; dossier, namespace et GUID inchangés. `build.bat` supprime l'ancienne `CastleStoryRework.Agriculture.dll` de `BepInEx\plugins` après la copie.
+- **Ancienne DLL** : l'en-tête du journal (`mods/Commun/Rapport.cs`, tableau `AnciennesDll`) écrit « ATTENTION : ancienne(s) DLL… » si une DLL d'avant le renommage traîne dans `BepInEx\plugins` (BepInEx ne charge que la version la plus haute d'un même GUID, mais l'ancien fichier reste en trop).
+- **Publication** : nom affiché, README (titre, bandeau « Renamed » / « Renommé » en tête des deux langues), CHANGELOG de publication, manifest. Dépend de Smarter Bricktrons 0.42.0.
+
+## Enemies 0.1.1 — renommage anglais (anciennement Ennemis, non publié)
+
+Demande de l'utilisateur du 18/12 (« lance le cycle du renommage des mods ») : les mods prennent des noms anglais publics. Rien ne change en jeu ; réglages (GUID BepInEx inchangé) et sauvegardes (clés `Csr…` inchangées) sont gardés.
+
+- **Nom** : paquet `CastleStoryRework_Enemies` (ancien `CastleStoryRework_Ennemis`), DLL `CastleStoryRework.Enemies.dll` (`AssemblyName` du csproj) ; dossier, namespace et GUID inchangés. `build.bat` supprime l'ancienne `CastleStoryRework.Ennemis.dll` de `BepInEx\plugins` après la copie.
+- **Ancienne DLL** : l'en-tête du journal (`mods/Commun/Rapport.cs`, tableau `AnciennesDll`) écrit « ATTENTION : ancienne(s) DLL… » si une DLL d'avant le renommage traîne dans `BepInEx\plugins` (BepInEx ne charge que la version la plus haute d'un même GUID, mais l'ancien fichier reste en trop).
+- **Publication** : nom affiché, README (titre, bandeau « Renamed » / « Renommé » en tête des deux langues), CHANGELOG de publication, manifest. Dépend de Smarter Bricktrons 0.42.0.
+
+## Rival 0.1.1 — dépendance à Smarter Bricktrons (non publié)
+
+Cycle du renommage (demande de l'utilisateur du 18/12) : Rival garde son nom (paquet `CastleStoryRework_Rival`, DLL `CastleStoryRework.Rival.dll`).
+
+- **Dépendance** : Smarter Bricktrons 0.42.0 (`BepInDependency`, référence à `CastleStoryRework.SmarterBricktrons.dll`), manifest et CHANGELOG de publication.
+
+## Wardrobe 0.1.1 — renommage anglais (anciennement Garderobe, non publié)
+
+Demande de l'utilisateur du 18/12 (« lance le cycle du renommage des mods ») : les mods prennent des noms anglais publics. Rien ne change en jeu ; réglages (GUID BepInEx inchangé) et sauvegardes (clés `Csr…` inchangées) sont gardés.
+
+- **Nom** : paquet `CastleStoryRework_Wardrobe` (ancien `CastleStoryRework_Garderobe`), DLL `CastleStoryRework.Wardrobe.dll` (`AssemblyName` du csproj) ; dossier, namespace et GUID inchangés. `build.bat` supprime l'ancienne `CastleStoryRework.Garderobe.dll` de `BepInEx\plugins` après la copie.
+- **Ancienne DLL** : l'en-tête du journal (`mods/Commun/Rapport.cs`, tableau `AnciennesDll`) écrit « ATTENTION : ancienne(s) DLL… » si une DLL d'avant le renommage traîne dans `BepInEx\plugins` (BepInEx ne charge que la version la plus haute d'un même GUID, mais l'ancien fichier reste en trop).
+- **Publication** : nom affiché, README (titre, bandeau « Renamed » / « Renommé » en tête des deux langues), CHANGELOG de publication, manifest. Dépend de Smarter Bricktrons 0.42.0.
+
+## Complete Pack 0.2.0 — mods sous leurs noms anglais
+
+- Dépendances : Smarter Bricktrons 0.42.0, Logistics 0.2.0, Arcane 0.3.0, Weather 0.2.0, Performance 0.10.0 (`composition.json`, manifest). Tableau du README, liens `pack-v0.2.0` et entrée 0.2.0 du CHANGELOG de publication.
+- Outillage : `outils/Construire-Paquets.ps1` (table `$Ident`, `$PagesNexus` par nom de paquet), `.github/workflows/publier.yml` (nouveaux préfixes de tag, anciens gardés), `outils/versions_mods.py` (noms anglais affichés, `paquet()`, `nom_dll()`, `tag()`), `outils/Verifier-Depot.py`, `outils/Generer-Versions.py` (alias anglais des titres), `outils/Generer-Wiki.py`. README du dépôt, wiki (titres et noms, noms des pages inchangés pour garder les liens), `docs/PUBLICATION.md`, protocole de publication.
+
 ## Pack 0.1.2 — mods dont la description renvoie au pack
 
 - Dépendances : IA 0.41.4, Logistique 0.1.4, Magique 0.2.3, Météo 0.1.3, Perf 0.9.3 (voir leurs entrées ci-dessous). Tableau du README et liens `pack-v0.1.2` mis à jour.

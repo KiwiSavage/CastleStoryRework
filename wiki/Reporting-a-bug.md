@@ -20,8 +20,8 @@ If the game crashes before you can press it, attach `BepInEx\LogOutput.log` (the
 Every Harmony patch applied writes a `Patch OK : …` line there: if lines are missing, say so.
 
 ## Freezes
-For a freeze or a slowdown, you may be asked to install [[Diag|Mod-Diag]]: play until the freeze happens, then press
-Ctrl+F12; the report then also contains `CastleStoryRework_freezes.csv`. Remove Diag afterwards.
+For a freeze or a slowdown, you may be asked to install [[Diagnostics|Mod-Diag]]: play until the freeze happens, then press
+Ctrl+F12; the report then also contains `CastleStoryRework_freezes.csv`. Remove Diagnostics afterwards.
 
 ## Before reporting
 - Check that you are on **Castle Story v1.8.8** with **BepInEx 5.4.x x64**.

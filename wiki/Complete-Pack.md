@@ -12,14 +12,14 @@ Downloads: [Thunderstore](https://thunderstore.io/c/castle-story/p/KiwiSavage/Ca
 [Releases](https://github.com/KiwiSavage/CastleStoryRework/releases)
 
 ## What is inside
-- [[AI|Mod-AI]] — smarter Bricktrons (required by the content mods);
-- [[Logistique|Mod-Logistique]] — ladders, wheelbarrows, improved toolkits;
-- [[Magique|Mod-Magique]] — blue crystals, magic furnace, portals, builder mage;
-- [[Météo|Mod-Meteo]] — rain, storms, snow, fog;
-- [[Perf|Mod-Perf]] — fewer freezes, faster loading;
+- [[Smarter Bricktrons|Mod-AI]] — better Bricktron AI (required by the content mods);
+- [[Logistics|Mod-Logistique]] — ladders, wheelbarrows, improved toolkits;
+- [[Arcane|Mod-Magique]] — blue crystals, magic furnace, portals, builder mage;
+- [[Weather|Mod-Meteo]] — rain, storms, snow, fog;
+- [[Performance|Mod-Perf]] — fewer freezes, faster loading;
 - ConfigurationManager, the **F1** settings menu with French setting names — **in the all-in-one zip only**.
 
-[[Diag|Mod-Diag]] is left out on purpose: install it only if a bug report asks for it. Mods still in testing join the
+[[Diagnostics|Mod-Diag]] is left out on purpose: install it only if a bug report asks for it. Mods still in testing join the
 pack once they are published (see the [[Roadmap|Roadmap]]).
 
 ## Installation
