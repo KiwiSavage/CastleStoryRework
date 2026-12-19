@@ -227,7 +227,7 @@ mode n'en a besoin). Le développeur vérifie l'ordre réel à l'écran.
 
 ## Réglages
 
-Section F1 : **Rival** (fichier `fr.ben.castlestoryrework.rival.cfg`).
+Section F1 : **Rival** (fichier `fr.kiwisavage.castlestoryrework.rival.cfg`).
 
 | Clé | Défaut | Valeur « jeu d'origine » | Plage | Changement |
 |---|---|---|---|---|

@@ -10,9 +10,9 @@ anciennes DLL dans `work\Castle Story\BepInEx\sauvegarde-plugins-0.40.0`).
   AI 11:51, Logistique 11:51, Magique 11:51, Diag 11:49, Perf 11:31. Rien à copier.
 - `LogOutput.log` actuel = partie précédente en 0.40.0 (12/12, 19:37). BepInEx l'écrase au lancement et garde
   l'ancien en `LogOutput.log.1` : **rien à faire**.
-- Ancien `fr.ben.castlestoryrework.ai.cfg` : sections `[Echelle]` et `[Cristaux]` toutes aux valeurs par défaut.
+- Ancien fichier de réglages de l'IA : sections `[Echelle]` et `[Cristaux]` toutes aux valeurs par défaut.
   La migration doit donc écrire « aucun réglage modifié à reprendre » (et non « réglage repris »).
-- Ancien `fr.ben.castlestoryrework.diag.cfg` : `[Diagnostic] TouchePanneau = F10`, `ToucheRecensement = F11` (valeurs
+- Ancien fichier de réglages de Diag : `[Diagnostic] TouchePanneau = F10`, `ToucheRecensement = F11` (valeurs
   par défaut) : pas de ligne « ancien réglage repris » attendue, mais ces deux clés doivent disparaître du fichier.
 
 ### Chiffres de référence (partie 0.40.0 du 12/12, environ 67 min de jeu)
@@ -122,7 +122,7 @@ Remettre ensuite **12** et **6**.
 - `Patch Lua OK [IA]`, `[Logistique]`, `[Magique]` ; **aucun** `Patch Lua ÉCHEC`.
 - Diag : `Diagnostic actif. Panneau : F10, recensement : F11, types : F8, nettoyage Lua : désactivé`. Pas de
   `Touches : ancien réglage repris` (anciennes valeurs = défaut) ; après la partie, `[Diagnostic] TouchePanneau` et
-  `ToucheRecensement` absents de `config\fr.ben.castlestoryrework.diag.cfg`, section `[Touches]` présente.
+  `ToucheRecensement` absents de `config\fr.kiwisavage.castlestoryrework.diag.cfg`, section `[Touches]` présente.
 
 ### `Patch OK` à trouver
 - IA : `ordre de construction (dernier accès, continuité sur le bloc retenu)`, `journal des arrêts en marche`,

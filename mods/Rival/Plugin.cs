@@ -1,7 +1,7 @@
 // CastleStoryRework.Rival — mode de jeu solo « Rival » : une Conquête contre une faction Bricktron menée par le plugin
 // (BepInEx 5 + Harmony). Nécessite le plugin IA (Castle Story Rework), qui fournit les outils communs (Superpositions).
 // Fiches : docs/design/rival.md, docs/design/mode-rival-menu.md.
-// Réglages : BepInEx\config\fr.ben.castlestoryrework.rival.cfg.
+// Réglages : BepInEx\config\fr.kiwisavage.castlestoryrework.rival.cfg.
 // Le mode « Rival » (ModeRival, MenuRival) est créé en mémoire, juste après la Conquête dans le menu solo, avec trois
 // presets (Facile, Normal, Difficile) qui portent sv_Settings.csrRival et csrRivalDifficulte : rien n'est écrit dans
 // le dossier du jeu. La Conquête ordinaire n'a jamais de Rival.
@@ -19,10 +19,10 @@ using CastleStoryRework.AI;
 namespace CastleStoryRework.Rival
 {
     [BepInPlugin(Guid, "Castle Story Rework - Rival", Version)]
-    [BepInDependency(CastleStoryRework.AI.Plugin.Guid, "0.41.2")] // outils communs (Superpositions)
+    [BepInDependency(CastleStoryRework.AI.Plugin.Guid, "0.41.3")] // outils communs (Superpositions)
     public class Plugin : BaseUnityPlugin
     {
-        public const string Guid = "fr.ben.castlestoryrework.rival";
+        public const string Guid = "fr.kiwisavage.castlestoryrework.rival";
         public const string Version = "0.1.0";
 
         internal static ConfigEntry<bool> Actif, Reparation, RepliInatteignable;

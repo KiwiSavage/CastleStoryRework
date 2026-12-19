@@ -5,6 +5,6 @@
   "description": "A Rival for solo Conquest in Castle Story v1.8.8: another Bricktron color with its own castle, workers and soldiers, which builds up an army and attacks your crystal. Requires CastleStoryRework_AI.",
   "dependencies": [
     "BepInEx-BepInExPack-5.4.2305",
-    "KiwiSavage-CastleStoryRework_AI-0.41.2"
+    "KiwiSavage-CastleStoryRework_AI-0.41.3"
   ]
 }

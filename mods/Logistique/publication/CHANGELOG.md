@@ -4,6 +4,12 @@ Player-facing summary. Full technical log: `docs/CHANGELOG.md` in the GitHub rep
 Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans le dépôt GitHub.
 
 ## 0.1.2
+### Changed / Modifié
+- New plugin identifier `fr.kiwisavage.castlestoryrework.logistique`: your settings are carried over automatically at the
+  first launch (the old file is kept with the `.ancien` extension). Update all Castle Story Rework mods together.
+  Nouvel identifiant du plugin `fr.kiwisavage.castlestoryrework.logistique` : vos réglages sont repris automatiquement au
+  premier lancement (l'ancien fichier est gardé avec l'extension `.ancien`). Mettez à jour tous les mods Castle Story
+  Rework ensemble.
 ### Added / Ajouté
 - Improved tools: iron and reinforced toolkits made at the forge and stored in a weapon rack; a worker carrying one
   gets tinted tools and works 1.5 or 2 times faster (adjustable in F1).

@@ -245,16 +245,13 @@ de `docs/design/` avant d'être codée.
 - Pièges : invités multijoueur dans une autre langue (chaque machine affiche dans sa langue, jamais de texte traduit
   envoyé sur le réseau), textes construits avant le chargement des langues du jeu.
 
-## Identifiants des plugins sans nom personnel (décision de l'utilisateur, 13/12/2026)
+## Identifiants des plugins sans nom personnel (décision de l'utilisateur, 13/12/2026) — fait le 19/12/2026
 
-À faire **avec la prochaine publication** (en même temps que le renommage anglais) :
-- noms anglais validés : Smarter Bricktrons (IA), Logistics, Arcane (Magique), Weather (Météo), Performance (Perf), Diagnostics (Diag), Farming (Agriculture), Enemies (Ennemis), Rival, Wardrobe (Garderobe) (décisions des 13/12 et 18/12/2026) ;
-- remplacer les GUID `fr.ben.castlestoryrework.<mod>` par `fr.kiwisavage.castlestoryrework.<mod>` pour les six plugins (et ConfigManager s'il en porte un) : `Plugin.cs`, `[BepInDependency]` de Logistique et Magique, `build.bat`, README de publication, `CLAUDE.md`, documentation ;
-- **reprise automatique des réglages** : au premier lancement, si `BepInEx\config\fr.ben.castlestoryrework.<mod>.cfg` existe et pas le nouveau, reprendre ses valeurs (même principe que `Migration.Reprendre`), puis garder l'ancien fichier renommé en `.ancien` ; une ligne dans le journal ;
-- garder la compatibilité avec l'ancien `fr.ben.castlestoryrework.ai.cfg` déjà repris par `Migration` ;
-- vérifier que rien d'autre ne dépend du GUID : identifiants réseau (dérivés des noms `Csr…`, pas du GUID), marqueur de l'AppDomain de `mods/Commun`, rapports Ctrl+F12, `Verifier-Depot.py` ;
-- les DLL déjà publiées gardent l'ancien identifiant ; le CHANGELOG de publication le signale aux joueurs (réglages repris automatiquement).
-- Hors périmètre (choix de l'utilisateur) : réécrire l'historique git ; les 4 mentions « Ben » des notes ont été remplacées par « KiwiSavage » le 13/12/2026.
+- Noms anglais validés : Smarter Bricktrons (IA), Logistics, Arcane (Magique), Weather (Météo), Performance (Perf), Diagnostics (Diag), Farming (Agriculture), Enemies (Ennemis), Rival, Wardrobe (Garderobe) (décisions des 13/12 et 18/12/2026).
+- **Fait (IA 0.41.3, Logistique 0.1.2, Magique 0.2.1, Perf 0.9.2, Diag 0.14.2, Météo 0.1.1)** : tous les GUID sont en `fr.kiwisavage.castlestoryrework.<mod>` (demande de l'utilisateur du 19/12 : « il faut uniformiser »). L'ancien préfixe ne reste que dans `Rapport.AncienPrefixeGuid` (`mods/Commun/Rapport.cs`), pour la reprise des réglages.
+- Reprise automatique (`Rapport.ReprendreAncienFichier`, au début de `Rapport.Initialiser`) : si l'ancien fichier de réglages existe et pas le nouveau, il est recopié sous le nouveau nom, la configuration est rechargée et l'ancien est renommé en `.ancien` ; une ligne dans le journal. `Migration.Reprendre` (IA → Logistique/Magique) lit l'ancien fichier de l'IA, sa copie `.ancien` ou le nouveau fichier.
+- Reste : test en jeu de la reprise (`docs/tests/protocole-guid.md`), puis publication des six paquets avec l'accord de l'utilisateur, ce qui corrige aussi les README Thunderstore. Les DLL déjà publiées gardent l'ancien identifiant : une IA 0.41.3 avec un Logistique ou un Magique plus ancien ne charge pas ces derniers (« absent ou trop ancien » dans le journal) ; les CHANGELOG demandent de tout mettre à jour ensemble.
+- Hors périmètre (choix de l'utilisateur) : réécrire l'historique git.
 
 ## Mod pack complet (demande de l'utilisateur, 18/12/2026)
 

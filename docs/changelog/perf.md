@@ -16,6 +16,7 @@ liens « comparer » : [VERSIONS.md](../../VERSIONS.md#perf).
   - Limite : un bloc peut encore déclencher un passage du ramasse-miettes (Boehm ramasse avant d'agrandir le tas) ; la ligne du journal les compte.
   - À observer : une seule ligne « Marge libre : tas X Mo, utilisé Y Mo → +Z Mo alloués en N bloc(s), L lot(s) (T ms au total, A ms au plus par lot, B ms au plus par bloc, G passage(s) du ramasse-miettes pendant le remplissage, S section(s) de tas ajoutée(s), … sur la session) ; tas maintenant … Mo. », au plus tôt 10 s après le chargement ; « ms au plus par lot » vers 35–50 ; dans CastleStoryRework_freezes.csv, plus de freeze de 100–300 ms pendant ce remplissage, sauf ceux qui tombent sur un passage du ramasse-miettes compté (G).
   - Relecture : retour au menu pendant un remplissage : il est abandonné (`Marge libre : remplissage abandonné (niveau quitté), N Mo alloués.`), les blocs tenus sont lâchés.
+- **Identifiant** : GUID `fr.kiwisavage.castlestoryrework.perf`, réglages repris automatiquement de l'ancien fichier (voir « IA 0.41.3 / Magique 0.2.1 / Diag 0.14.2 / Météo 0.1.1 »).
 
 ## Perf 0.9.1 — surveillance de la réserve Lua et travail après GC seulement
 

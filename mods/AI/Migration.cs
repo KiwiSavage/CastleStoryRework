@@ -1,6 +1,6 @@
 // Migration : reprise des réglages déplacés de l'IA vers un autre plugin Castle Story Rework (0.41.0 : échelles et brouette
 // vers Logistique, cristal bleu, fournaise et portail vers Magique).
-// Au premier lancement du nouveau plugin, on lit l'ancien fichier fr.ben.castlestoryrework.ai.cfg (en texte : l'IA ne
+// Au premier lancement du nouveau plugin, on lit l'ancien fichier de réglages de l'IA (en texte : l'IA ne
 // déclare plus ces réglages) et on recopie les valeurs que le joueur avait modifiées. Une seule fois : un marqueur est
 // écrit dans le fichier de réglages du nouveau plugin.
 using System;
@@ -25,7 +25,7 @@ namespace CastleStoryRework.AI
             try
             {
                 fait = cfg.Bind(Section, Cle, false,
-                    "Réglages déjà repris de l'ancien fichier fr.ben.castlestoryrework.ai.cfg (IA 0.40 et avant). " +
+                    "Réglages déjà repris de l'ancien fichier de réglages de l'IA (IA 0.40 et avant). " +
                     "Mettre false pour les reprendre à nouveau au prochain lancement.");
             }
             catch (Exception e) { log.LogError("Migration : marqueur illisible : " + e.Message); return; }
@@ -34,8 +34,8 @@ namespace CastleStoryRework.AI
             int repris = 0;
             try
             {
-                string ancien = Path.Combine(Paths.ConfigPath, Plugin.Guid + ".cfg");
-                Dictionary<string, string> valeurs = File.Exists(ancien) ? LireCfg(ancien) : new Dictionary<string, string>();
+                string ancien = FichierIA();
+                Dictionary<string, string> valeurs = ancien != null ? LireCfg(ancien) : new Dictionary<string, string>();
                 foreach (ConfigEntryBase e in entrees)
                 {
                     if (e == null) continue;
@@ -53,11 +53,21 @@ namespace CastleStoryRework.AI
                 }
                 if (repris == 0)
                     log.LogInfo("Migration : aucun réglage modifié à reprendre de l'IA pour " + mod
-                                + (File.Exists(ancien) ? "" : " (pas d'ancien fichier de réglages)"));
+                                + (ancien != null ? "" : " (pas d'ancien fichier de réglages)"));
             }
             catch (Exception e) { log.LogError("Migration : lecture de l'ancien fichier de réglages échouée : " + e.Message); }
             fait.Value = true;
             try { cfg.Save(); } catch { }
+        }
+
+        // Fichier de l'IA qui contient encore ces réglages : l'ancien fichier (GUID d'avant le 19/12/2026), ou sa copie
+        // .ancien, ou le nouveau fichier de l'IA où Rapport a recopié tout l'ancien texte. null si aucun.
+        static string FichierIA()
+        {
+            string ancien = Path.Combine(Paths.ConfigPath, Commun.Rapport.AncienPrefixeGuid + "ai.cfg");
+            foreach (string f in new[] { ancien, ancien + ".ancien", Path.Combine(Paths.ConfigPath, Plugin.Guid + ".cfg") })
+                if (File.Exists(f)) return f;
+            return null;
         }
 
         // « [Section] » puis « Clé = valeur » ; commentaires « # ». Clé du dictionnaire : section + "\n" + clé.

@@ -1,6 +1,6 @@
 // CastleStoryRework.Ennemis — nouveaux ennemis (BepInEx 5 + Harmony). Nécessite le plugin IA (Castle Story Rework),
 // qui fournit les outils communs (Fabrique, Superpositions).
-// Fiche : docs/design/ennemis.md. Réglages : BepInEx\config\fr.ben.castlestoryrework.ennemis.cfg.
+// Fiche : docs/design/ennemis.md. Réglages : BepInEx\config\fr.kiwisavage.castlestoryrework.ennemis.cfg.
 // V1 : le Voltron, un Corruptron volant (type Corruptron conservé pour les sauvegardes et le Lua). Il apparaît dans les
 // vagues d'Invasion et les attaques de Conquête (superpositions Lua), vole sans recherche de chemin au-dessus du relief,
 // pique sur les Bricktrons sans toit, se pose sur les blocs exposés du sommet et les frappe.
@@ -14,10 +14,10 @@ using CastleStoryRework.AI;
 namespace CastleStoryRework.Ennemis
 {
     [BepInPlugin(Guid, "Castle Story Rework - Enemies", Version)]
-    [BepInDependency(CastleStoryRework.AI.Plugin.Guid, "0.41.2")] // outils communs (Fabrique.TypeEntrePlugins, Superpositions)
+    [BepInDependency(CastleStoryRework.AI.Plugin.Guid, "0.41.3")] // outils communs (Fabrique.TypeEntrePlugins, Superpositions)
     public class Plugin : BaseUnityPlugin
     {
-        public const string Guid = "fr.ben.castlestoryrework.ennemis";
+        public const string Guid = "fr.kiwisavage.castlestoryrework.ennemis";
         public const string Version = "0.1.0";
 
         internal static ConfigEntry<bool> Volants;

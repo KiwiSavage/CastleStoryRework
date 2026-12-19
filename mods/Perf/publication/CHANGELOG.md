@@ -5,6 +5,11 @@ Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans 
 
 ## 0.9.2
 ### Changed / Modifié
+- New plugin identifier `fr.kiwisavage.castlestoryrework.perf`: your settings are carried over automatically at the
+  first launch (the old file is kept with the `.ancien` extension). Update all Castle Story Rework mods together.
+  Nouvel identifiant du plugin `fr.kiwisavage.castlestoryrework.perf` : vos réglages sont repris automatiquement au
+  premier lancement (l'ancien fichier est gardé avec l'extension `.ancien`). Mettez à jour tous les mods Castle Story
+  Rework ensemble.
 - Shared code update (game language detection used by the other Castle Story Rework plugins).
   Mise à jour du code commun (détection de la langue du jeu utilisée par les autres plugins Castle Story Rework).
 ### Fixed / Corrigé

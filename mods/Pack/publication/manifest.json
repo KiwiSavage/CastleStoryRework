@@ -5,9 +5,9 @@
   "description": "Every Castle Story Rework mod in one install, for Castle Story v1.8.8: smarter Bricktrons (AI), logistics, arcane crystals and portals, performance fixes. Pulls each mod and BepInEx; no DLL of its own.",
   "dependencies": [
     "BepInEx-BepInExPack-5.4.2305",
-    "KiwiSavage-CastleStoryRework_AI-0.41.2",
+    "KiwiSavage-CastleStoryRework_AI-0.41.3",
     "KiwiSavage-CastleStoryRework_Logistique-0.1.2",
-    "KiwiSavage-CastleStoryRework_Magique-0.2.0",
+    "KiwiSavage-CastleStoryRework_Magique-0.2.1",
     "KiwiSavage-CastleStoryRework_Perf-0.9.2"
   ]
 }

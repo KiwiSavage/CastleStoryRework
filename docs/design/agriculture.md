@@ -1,6 +1,6 @@
 # Agriculture (mod « Agriculture »)
 
-Statut : fiche de design, V1 à implémenter. Plugin de contenu `fr.ben.castlestoryrework.agriculture` (dossier
+Statut : fiche de design, V1 à implémenter. Plugin de contenu `fr.kiwisavage.castlestoryrework.agriculture` (dossier
 `mods/Agriculture/`), dépendant de l'IA comme Logistique et Magique. Demande : `docs/ROADMAP.md`, « Prochaine mise à jour ».
 
 ## Problème / objectif joueur

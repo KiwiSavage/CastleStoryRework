@@ -1,6 +1,6 @@
 # Ennemis (mod « Enemies »)
 
-Statut : fiche de design, V1 à implémenter. Plugin de contenu `fr.ben.castlestoryrework.ennemis` (dossier
+Statut : fiche de design, V1 à implémenter. Plugin de contenu `fr.kiwisavage.castlestoryrework.ennemis` (dossier
 `mods/Ennemis/`, nom affiché « Enemies »), dépendant de l'IA. Apparence à détailler par le character-designer ;
 cette fiche reste mécanique. Demande : `docs/ROADMAP.md`, « Prochaine mise à jour ».
 

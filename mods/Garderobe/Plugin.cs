@@ -1,6 +1,6 @@
 // CastleStoryRework.Garderobe — Bricktrons personnalisés, gagnés en jouant (BepInEx 5 + Harmony).
 // Nécessite le plugin IA (Castle Story Rework), qui fournit les outils communs (Superpositions).
-// Fiche : docs/design/personnalisation-bricktrons.md. Réglages : BepInEx\config\fr.ben.castlestoryrework.garderobe.cfg.
+// Fiche : docs/design/personnalisation-bricktrons.md. Réglages : BepInEx\config\fr.kiwisavage.castlestoryrework.garderobe.cfg.
 // V1 :
 //  - points cumulés sur la machine (Points.cs, fichier castlestoryrework.garderobe.points.json du dossier config)
 //    gagnés en posant des blocs, en récoltant des ressources, en repoussant des vagues et en passant les nuits (Sources.cs) ;
@@ -20,10 +20,10 @@ using CastleStoryRework.AI;
 namespace CastleStoryRework.Garderobe
 {
     [BepInPlugin(Guid, "Castle Story Rework - Garderobe", Version)]
-    [BepInDependency(CastleStoryRework.AI.Plugin.Guid, "0.41.2")] // outils communs (Superpositions)
+    [BepInDependency(CastleStoryRework.AI.Plugin.Guid, "0.41.3")] // outils communs (Superpositions)
     public class Plugin : BaseUnityPlugin
     {
-        public const string Guid = "fr.ben.castlestoryrework.garderobe";
+        public const string Guid = "fr.kiwisavage.castlestoryrework.garderobe";
         public const string Version = "0.1.0";
         const string Section = "Garde-robe";
 

@@ -19,7 +19,7 @@ Le code est dans `mods/Garderobe/` :
 - Les DLL **Garderobe** et **AI** 0.41.2 de `work\Castle Story\BepInEx\plugins\` sont identiques, octet par octet, à
   celles de `bin\Release\` (même MD5). **Rien à copier.** Diag 0.14.1 est installé : il écrit
   `CastleStoryRework_freezes.csv`.
-- Le plugin n'a **jamais été lancé** : pas de `fr.ben.castlestoryrework.garderobe.cfg`, pas de fichier de points dans
+- Le plugin n'a **jamais été lancé** : pas de `fr.kiwisavage.castlestoryrework.garderobe.cfg`, pas de fichier de points dans
   `BepInEx\config`. Le premier lancement crée le `.cfg` avec les valeurs par défaut.
 - Modèles d'Halloween 2016 présents dans `Info\Lua\Mods\halloween2016` (10 dossiers de chapeaux) et `Info\Name.csv`
   présent (environ 225 prénoms « Intégré »).
@@ -45,7 +45,7 @@ Le code est dans `mods/Garderobe/` :
 ## Préparation
 
 1. **Reprise de l'ancien fichier de points** (à faire **avant le premier lancement**, jeu fermé) : créer
-   `work\Castle Story\BepInEx\config\fr.ben.castlestoryrework.garderobe.points.json` avec ce contenu :
+   `work\Castle Story\BepInEx\config\fr.kiwisavage.castlestoryrework.garderobe.points.json` avec ce contenu :
    ```
    {"v":1,"total":7,"paliers":0}
    ```
@@ -67,10 +67,10 @@ Le code est dans `mods/Garderobe/` :
 ### 1. Démarrage du jeu (2 min) : critère 1
 1. Arriver au menu principal.
 - **À voir** : aucune fenêtre d'erreur ; la section « Garde-robe » dans F1 ; le fichier
-  `config\castlestoryrework.garderobe.points.json` existe et l'ancien `fr.ben.…points.json` a disparu.
+  `config\castlestoryrework.garderobe.points.json` existe et l'ancien fichier de points (ancien préfixe de GUID) a disparu.
 - **Journal attendu** :
   - `Loading [Castle Story Rework - Garderobe 0.1.0]`, puis l'en-tête `=== Castle Story Rework - Garderobe 0.1.0 | jeu v1.8.8 | …` ;
-  - `[Garde-robe] fichier de points repris de fr.ben.castlestoryrework.garderobe.points.json.` ;
+  - `[Garde-robe] fichier de points repris de fr.kiwisavage.castlestoryrework.garderobe.points.json.` ;
   - `[Garde-robe] Points chargés : 7 (déblocages : aucun).` ;
   - `Superpositions [Garderobe] : 7 bloc(s) dans 5 fichier(s), 0 fichier(s) ajouté(s).` ;
   - **six** lignes `Patch OK` :
@@ -231,7 +231,7 @@ Le code est dans `mods/Garderobe/` :
 2. Ouvrir `BepInEx\config\castlestoryrework.garderobe.points.json` : `total` et `paliers` doivent correspondre.
 3. Copier `LogOutput.log` vers `csr_debug\garderobe-partie1.log`, puis relancer le jeu.
 - **Journal attendu** : `[Garde-robe] Points chargés : <total noté> (déblocages : paliers 1..2).` ; **pas** de ligne
-  `repris de fr.ben…`.
+  `fichier de points repris de …`.
 4. Lancer une **autre** partie (Invasion ou bac à sable) : la teinte et le sac restent débloqués.
 
 ### 10. Remise à zéro (5 min) : critère 18
@@ -294,7 +294,7 @@ Le code est dans `mods/Garderobe/` :
 
 ### Démarrage du jeu
 - `Loading [Castle Story Rework - Garderobe 0.1.0]`, en-tête `=== Castle Story Rework - Garderobe 0.1.0 | …`.
-- `[Garde-robe] fichier de points repris de fr.ben.castlestoryrework.garderobe.points.json.` (premier lancement seulement).
+- `[Garde-robe] fichier de points repris de fr.kiwisavage.castlestoryrework.garderobe.points.json.` (premier lancement seulement).
 - `[Garde-robe] Points chargés : N (déblocages : aucun | palier 1 | paliers 1..k).`
 - `Superpositions [Garderobe] : 7 bloc(s) dans 5 fichier(s), 0 fichier(s) ajouté(s).`
 - Six `Patch OK` : `Garderobe.Sources` ×4 (`Blueprint.OnReceivedNewItem`, `Blueprint.MorphToObject`,
@@ -339,7 +339,7 @@ Le code est dans `mods/Garderobe/` :
 | # | Critère | Étape | OK / Échec / Non vérifiable | Heure, remarque |
 |---|---|---|---|---|
 | 1 | 6 `Patch OK`, superpositions 7 blocs / 5 fichiers, `Patch Lua OK`, `Points chargés`, `roue : 8 boutons` | 1, 6 | | |
-| 1b | Ancien fichier `fr.ben.…points.json` repris (7 points), nouveau fichier créé dans `config` | 1 | | |
+| 1b | Ancien fichier de points (ancien préfixe de GUID) repris (7 points), nouveau fichier créé dans `config` | 1 | | |
 | 2 | `Activer = false` : pas de bouton, tenues cachées, aucun gain ; retour à `true` immédiat | 11 | | |
 | 3 | Blocs : +1 par bloc construit, bandeau au plus toutes les 10 s | 6 | | |
 | 3b | Bac à sable : rien par défaut ; avec `PointsBacASable`, rien pour la pose instantanée | 5 | | |

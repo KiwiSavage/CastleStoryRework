@@ -10,7 +10,7 @@ et `Cibles.cs` (toits, cibles). Les blocs Lua ajoutés sont dans `Superpositions
 - `dotnet build mods\Ennemis\CastleStoryRework.Ennemis.csproj -c Release -nologo` : **réussi, 0 avertissement, 0 erreur**.
 - DLL de `work\Castle Story\BepInEx\plugins\` : **Ennemis** (16/12 20:50) et **AI** identiques, octet par octet, à
   celles de `bin\Release\`. **Rien à copier.** Météo 0.1.0 est installé : le bonus d'orage peut être testé.
-- `fr.ben.castlestoryrework.ennemis.cfg` n'existe pas encore. Il sera créé au premier lancement, avec les valeurs par défaut.
+- `fr.kiwisavage.castlestoryrework.ennemis.cfg` n'existe pas encore. Il sera créé au premier lancement, avec les valeurs par défaut.
 - Le `LogOutput.log` actuel date d'une partie sans Ennemis. Au lancement, BepInEx **écrase** ce fichier. Ce protocole
   demande des relancements : **avant chaque relancement, copier** `LogOutput.log` vers
   `BepInEx\csr_debug\ennemis-partie1.log`, puis `ennemis-partie2.log`, etc.

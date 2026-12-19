@@ -1,7 +1,7 @@
 # Outils améliorés (Logistique)
 
 Entrée de feuille de route : « Logistique : outils améliorés » (`docs/ROADMAP.md:105-118`).
-Plugin : **Logistique** (`fr.ben.castlestoryrework.logistique`), qui dépend de l'IA. Statut : proposition, à valider par
+Plugin : **Logistique** (`fr.kiwisavage.castlestoryrework.logistique`), qui dépend de l'IA. Statut : proposition, à valider par
 l'utilisateur (voir « Questions ouvertes »).
 
 ## 1. Problème / objectif joueur

@@ -6,7 +6,7 @@
 
 Renewable fibre for **Castle Story v1.8.8**: fields your builders sow, that grow and are harvested again and again. The
 field is created at runtime from the game's own assets, without modifying the game files. Part of Castle Story Rework:
-**requires the *CastleStoryRework_AI* plugin** (0.41.2 or later).
+**requires the *CastleStoryRework_AI* plugin** (0.41.3 or later).
 
 ## Features
 - **Field** (Structures menu, next to the loom): draw it like blocks, on **grass or dirt under the open sky** (no plant,
@@ -24,17 +24,17 @@ field is created at runtime from the game's own assets, without modifying the ga
 
 ## Installation
 - **Mod manager** (r2modman, Gale, Thunderstore Mod Manager): install *CastleStoryRework_Agriculture*; the AI plugin and BepInEx are installed with it.
-- **Manual**: install BepInEx 5.4.x x64 and the *CastleStoryRework_AI* plugin (0.41.2 or later) first, then extract
+- **Manual**: install BepInEx 5.4.x x64 and the *CastleStoryRework_AI* plugin (0.41.3 or later) first, then extract
   the zip in the game folder (the DLL goes to `BepInEx\plugins\`).
 - Without the AI plugin, BepInEx does not load this plugin and says so in `BepInEx\LogOutput.log`.
 
 ## Settings
-`BepInEx\config\fr.ben.castlestoryrework.agriculture.cfg` (text file, edit it with the game closed), or **F1** in game
+`BepInEx\config\fr.kiwisavage.castlestoryrework.agriculture.cfg` (text file, edit it with the game closed), or **F1** in game
 with BepInEx.ConfigurationManager. Setting names and descriptions are in French. `Actif` and `CoutGraine` apply at the
 next game start.
 
 ## Compatibility
-- **Castle Story v1.8.8** (Steam), Windows, **BepInEx 5.4.x**, *CastleStoryRework_AI* 0.41.2 or later. *Meteo* is optional.
+- **Castle Story v1.8.8** (Steam), Windows, **BepInEx 5.4.x**, *CastleStoryRework_AI* 0.41.3 or later. *Meteo* is optional.
 - **Multiplayer**: every player must have the same plugins and versions. The host decides growth, harvest and sowing.
 - **Saves**: sown plots are kept in `csr_agriculture.json` next to the map save. Without this plugin, the plants stay as
   ordinary (frozen) plants; remove the Field plans that are not sown yet before uninstalling. Back up
@@ -56,7 +56,7 @@ this package contains none of them.
 
 De la fibre renouvelable pour **Castle Story v1.8.8** : des champs que vos bâtisseurs sèment, qui poussent et se
 récoltent encore et encore. Le champ est créé au lancement à partir des assets du jeu, sans modifier les fichiers du jeu.
-Fait partie de Castle Story Rework : **nécessite le plugin *CastleStoryRework_AI*** (0.41.2 ou plus récent).
+Fait partie de Castle Story Rework : **nécessite le plugin *CastleStoryRework_AI*** (0.41.3 ou plus récent).
 
 ### Fonctions
 - **Champ** (menu Structures, à côté du métier à tisser) : se trace comme des blocs, sur **de l'herbe ou de la terre à
@@ -76,16 +76,16 @@ Fait partie de Castle Story Rework : **nécessite le plugin *CastleStoryRework_A
 
 ### Installation
 - **Gestionnaire de mods** (r2modman, Gale, Thunderstore Mod Manager) : installer *CastleStoryRework_Agriculture* ; le plugin IA et BepInEx s'installent avec.
-- **À la main** : installer d'abord BepInEx 5.4.x x64 et le plugin *CastleStoryRework_AI* (0.41.2 ou plus récent),
+- **À la main** : installer d'abord BepInEx 5.4.x x64 et le plugin *CastleStoryRework_AI* (0.41.3 ou plus récent),
   puis extraire le zip dans le dossier du jeu (la DLL va dans `BepInEx\plugins\`).
 - Sans le plugin IA, BepInEx ne charge pas ce plugin et l'écrit dans `BepInEx\LogOutput.log`.
 
 ### Réglages
-`BepInEx\config\fr.ben.castlestoryrework.agriculture.cfg` (fichier texte, à modifier jeu fermé), ou **F1** en jeu avec
+`BepInEx\config\fr.kiwisavage.castlestoryrework.agriculture.cfg` (fichier texte, à modifier jeu fermé), ou **F1** en jeu avec
 BepInEx.ConfigurationManager. `Actif` et `CoutGraine` s'appliquent au prochain démarrage du jeu.
 
 ### Compatibilité
-- **Castle Story v1.8.8** (Steam), Windows, **BepInEx 5.4.x**, *CastleStoryRework_AI* 0.41.2 ou plus récent. *Météo* est facultatif.
+- **Castle Story v1.8.8** (Steam), Windows, **BepInEx 5.4.x**, *CastleStoryRework_AI* 0.41.3 ou plus récent. *Météo* est facultatif.
 - **Multijoueur** : tous les joueurs doivent avoir les mêmes plugins dans les mêmes versions. L'hôte décide de la pousse,
   de la récolte et du semis.
 - **Sauvegardes** : les cases semées sont gardées dans `csr_agriculture.json`, à côté de la sauvegarde de la carte. Sans

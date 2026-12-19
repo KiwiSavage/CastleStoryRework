@@ -8,9 +8,9 @@ this pack only gathers them, it does not change them.
 ## What is inside
 | Mod | Version | What it does |
 |---|---|---|
-| CastleStoryRework_AI | 0.41.2 | Smarter Bricktrons: idle fix, task choice, priorities, stuck units, faster paths. Required by the content mods. |
+| CastleStoryRework_AI | 0.41.3 | Smarter Bricktrons: idle fix, task choice, priorities, stuck units, faster paths. Required by the content mods. |
 | CastleStoryRework_Logistique | 0.1.2 | Ladders, wheelbarrows, rails and mine carts, improved toolkits, drawbridge and portcullis. |
-| CastleStoryRework_Magique | 0.2.0 | Blue crystals, the magic furnace that purifies them, teleport portals, glowing pallets. |
+| CastleStoryRework_Magique | 0.2.1 | Blue crystals, the magic furnace that purifies them, teleport portals, glowing pallets. |
 | CastleStoryRework_Perf | 0.9.2 | Fewer freezes and faster loading, gameplay unchanged. |
 | ConfigurationManager (all-in-one zip only) | — | In-game settings menu, **F1** key, with French setting names. |
 
@@ -47,9 +47,9 @@ séparément : ce pack les regroupe, il ne les modifie pas.
 ## Contenu
 | Mod | Version | Rôle |
 |---|---|---|
-| CastleStoryRework_AI | 0.41.2 | Bricktrons plus malins : fin de l'inactivité, choix des tâches, priorités, unités bloquées, trajets plus rapides. Requis par les mods de contenu. |
+| CastleStoryRework_AI | 0.41.3 | Bricktrons plus malins : fin de l'inactivité, choix des tâches, priorités, unités bloquées, trajets plus rapides. Requis par les mods de contenu. |
 | CastleStoryRework_Logistique | 0.1.2 | Échelles, brouettes, rails et wagonnets, trousses d'outils améliorées, pont-levis et herse. |
-| CastleStoryRework_Magique | 0.2.0 | Cristaux bleus, fournaise magique qui les purifie, portails de téléportation, palettes lumineuses. |
+| CastleStoryRework_Magique | 0.2.1 | Cristaux bleus, fournaise magique qui les purifie, portails de téléportation, palettes lumineuses. |
 | CastleStoryRework_Perf | 0.9.2 | Moins de freezes et des chargements plus rapides, sans changer le jeu. |
 | ConfigurationManager (zip tout-en-un seulement) | — | Menu des réglages en jeu, touche **F1**, avec les noms des réglages en français. |
 

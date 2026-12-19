@@ -1,6 +1,6 @@
 # Rival (mode contre une faction IA, mod « Rival »)
 
-Statut : fiche de design, V1 réduite à implémenter. Plugin `fr.ben.castlestoryrework.rival` (dossier `mods/Rival/`),
+Statut : fiche de design, V1 réduite à implémenter. Plugin `fr.kiwisavage.castlestoryrework.rival` (dossier `mods/Rival/`),
 dépendant de l'IA. Gros sujet : la V1 vise un adversaire crédible sans économie réelle ; les étapes suivantes le
 rendent autonome. Demande : `docs/ROADMAP.md`, « Prochaine mise à jour ».
 

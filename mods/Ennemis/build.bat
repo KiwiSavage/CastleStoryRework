@@ -31,5 +31,5 @@ if not exist "%GAME%\BepInEx\plugins" mkdir "%GAME%\BepInEx\plugins"
 copy /Y "bin\Release\CastleStoryRework.Ennemis.dll" "%GAME%\BepInEx\plugins\" >nul
 echo.
 echo OK : plugin installe (installe aussi le plugin IA : mods\AI\build.bat) dans work\Castle Story\BepInEx\plugins
-echo Lance work\Castle Story\Castle Story.exe, reglages : work\Castle Story\BepInEx\config\fr.ben.castlestoryrework.ennemis.cfg
+echo Lance work\Castle Story\Castle Story.exe, reglages : work\Castle Story\BepInEx\config\fr.kiwisavage.castlestoryrework.ennemis.cfg
 pause

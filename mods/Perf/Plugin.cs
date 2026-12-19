@@ -9,7 +9,7 @@
 //    les mortes : ~1 070 000 WeakReference après une partie, dont la grande majorité mortes. Le ramasse-miettes
 //    de Unity 5.6 traite chaque référence faible à chaque passage. On retire régulièrement les mortes
 //    (seuls Register*, Deregister* et _Kill utilisent ces listes, sans mémoriser de position).
-// Réglages : BepInEx\config\fr.ben.castlestoryrework.perf.cfg
+// Réglages : BepInEx\config\fr.kiwisavage.castlestoryrework.perf.cfg
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -24,7 +24,7 @@ namespace CastleStoryRework.Perf
     [BepInPlugin(Guid, "Castle Story Rework - Perf", Version)]
     public class Plugin : BaseUnityPlugin
     {
-        public const string Guid = "fr.ben.castlestoryrework.perf";
+        public const string Guid = "fr.kiwisavage.castlestoryrework.perf";
         public const string Version = "0.9.2";
 
         ConfigEntry<bool> _luaHeapEnabled;

@@ -20,7 +20,7 @@ Install it **only to help track down a freeze or a bug**, then remove it: the me
   extract the zip in the game folder. Remove any older `CastleStoryRework.*.dll` copied directly into `BepInEx\plugins\`.
 
 ## Settings
-`BepInEx\config\fr.ben.castlestoryrework.diag.cfg` (freeze threshold, slow-call threshold, keys), or **F1** with
+`BepInEx\config\fr.kiwisavage.castlestoryrework.diag.cfg` (freeze threshold, slow-call threshold, keys), or **F1** with
 [BepInEx.ConfigurationManager](https://github.com/BepInEx/BepInEx.ConfigurationManager).
 
 ## Compatibility
@@ -57,7 +57,7 @@ Plugin de diagnostic pour **Castle Story v1.8.8** (BepInEx 5). Il ne change pas 
   fois, puis extraire le zip dans le dossier du jeu. Supprimer une ancienne `CastleStoryRework.*.dll` copiée directement dans `BepInEx\plugins\`.
 
 ### Réglages
-`BepInEx\config\fr.ben.castlestoryrework.diag.cfg` (seuil de gel, seuil d'appel lent, touches), ou **F1** avec
+`BepInEx\config\fr.kiwisavage.castlestoryrework.diag.cfg` (seuil de gel, seuil d'appel lent, touches), ou **F1** avec
 [BepInEx.ConfigurationManager](https://github.com/BepInEx/BepInEx.ConfigurationManager).
 
 ### Compatibilité

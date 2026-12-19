@@ -1,9 +1,22 @@
 # Journal détaillé : Diag
 
 Page générée par `python outils/Generer-Versions.py` à partir de [docs/CHANGELOG.md](../CHANGELOG.md) (toutes les
-entrées dont le titre nomme Diag) : ne pas la modifier à la main. Version actuelle : **0.14.1**.
+entrées dont le titre nomme Diag) : ne pas la modifier à la main. Version actuelle : **0.14.2**.
 Résumé pour les joueurs : [CHANGELOG de publication](../../mods/Diag/publication/CHANGELOG.md) ; versions et
 liens « comparer » : [VERSIONS.md](../../VERSIONS.md#diag).
+
+## IA 0.41.3 / Magique 0.2.1 / Diag 0.14.2 / Météo 0.1.1 — identifiants des plugins sans nom personnel
+
+Demande de l'utilisateur du 19/12 (« Météo devait avoir kiwisavage à la place de Ben, il faut uniformiser ») ; section « Identifiants des plugins sans nom personnel » de `docs/ROADMAP.md`. Le même changement compte dans Logistique 0.1.2 et Perf 0.9.2 (déjà ouvertes dans ce cycle), et dans les nouveaux plugins non publiés (Agriculture, Ennemis, Garderobe, Rival).
+
+- **GUID** : tous les plugins passent au préfixe `fr.kiwisavage.castlestoryrework.<mod>` (Météo l'avait déjà) : `Plugin.Guid`, identifiants Harmony de `LiensChantiers`, `LiensChemin` et `LiensRegions`, messages des `build.bat`, commentaires d'en-tête. Les `[BepInDependency]` des plugins de contenu demandent l'IA 0.41.3 (dépendances Thunderstore `CastleStoryRework_AI-0.41.3`, Pack compris).
+- **Reprise des réglages** (`mods/Commun/Rapport.cs`, `ReprendreAncienFichier`, appelée au début de `Rapport.Initialiser`, donc avant tout `Config.Bind`) : si l'ancien fichier `<ancien préfixe><mod>.cfg` existe et pas le nouveau, il est recopié sous le nouveau nom, `Config.Reload()` relit les valeurs et l'ancien fichier est renommé en `.cfg.ancien` (remplace un `.ancien` déjà présent). Journal : `Réglages repris de l'ancien fichier … (gardé sous ….ancien) vers fr.kiwisavage.castlestoryrework.<mod>.cfg.` Le texte entier est copié : les entrées que le plugin ne déclare plus sont gardées par BepInEx. Si les deux fichiers existent, l'ancien est laissé tel quel avec une ligne `Ancien fichier de réglages … ignoré : … existe déjà.`
+- **Migration IA → Logistique/Magique** (`Migration.FichierIA`) : lit l'ancien fichier de l'IA, sinon sa copie `.ancien`, sinon le nouveau fichier de l'IA (qui contient l'ancien texte recopié). Le marqueur `[Migration] ReglagesReprisDepuisIA` déjà posé dans l'ancien fichier de Logistique ou de Magique est repris avec lui : pas de seconde migration.
+- **Rapport de bug** : `Rapport.EstGuidCsr` reconnaît l'ancien et le nouveau préfixe (réglages modifiés), copie de `BepInEx\config\*.castlestoryrework.*.cfg`. L'ancien préfixe n'existe plus que dans `Rapport.AncienPrefixeGuid`.
+- **IA, `Start()`** : la présence de Logistique et Magique est testée sous le nouveau GUID ; l'avertissement dit maintenant « absent ou trop ancien » : une DLL d'avant attend l'ancien identifiant de l'IA, et le Chainloader de BepInEx ne la charge pas (erreur de dépendance manquante dans le journal).
+- **Garderobe** : l'ancien nom du fichier de points est construit depuis `Rapport.AncienPrefixeGuid`.
+- **Publication** : README des paquets avec les vrais noms `fr.kiwisavage.castlestoryrework.<mod>.cfg` (les descriptions Nexus gardent `*.castlestoryrework.` jusqu'à la prochaine mise en ligne) ; `Construire-Paquets.ps1` ne garde que la première image (le portail) dans la description Nexus de Magique (`$ImagesNexus`, choix de l'utilisateur du 19/12) ; CHANGELOG de publication qui annoncent la reprise automatique.
+- À observer en jeu (`docs/tests/protocole-guid.md`) : avec les anciens fichiers de réglages présents, une ligne `Réglages repris de l'ancien fichier …` par plugin au premier lancement, des valeurs modifiées conservées (F1), des fichiers `.ancien` dans `BepInEx\config`, et plus aucune ligne de reprise au second lancement.
 
 ## Diag 0.14.1 — touches réglables et mesures plus légères
 

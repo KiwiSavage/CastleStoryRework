@@ -5,6 +5,6 @@
   "description": "Ladders Bricktrons climb even while carrying, wheelbarrows with their shed, improved toolkits (workers chop and mine faster), drawbridge and portcullis. Requires CastleStoryRework_AI. Castle Story v1.8.8.",
   "dependencies": [
     "BepInEx-BepInExPack-5.4.2305",
-    "KiwiSavage-CastleStoryRework_AI-0.41.2"
+    "KiwiSavage-CastleStoryRework_AI-0.41.3"
   ]
 }

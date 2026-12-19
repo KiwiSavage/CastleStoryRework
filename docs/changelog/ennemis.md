@@ -7,7 +7,7 @@ liens « comparer » : [VERSIONS.md](../../VERSIONS.md#ennemis).
 
 ## Ennemis 0.1.0 — nouveau plugin : le Voltron, Corruptron volant des vagues
 
-Nouveau plugin `fr.ben.castlestoryrework.ennemis` (`mods/Ennemis`, nom affiché « Enemies »), qui dépend de l'IA 0.41.2 (fiche `docs/design/ennemis.md`, décisions de `docs/QUESTIONS.md` : nom Voltron, Invasion et attaques de Conquête seulement, blocs exposés du sommet à la force d'un Corruptron, toits protecteurs, pas de Crawler en V1). Dans le jeu d'origine, tous les ennemis marchent et cherchent un chemin : un mur fermé suffit à tenir une vague, et un Bricktron dehors ne craint rien tant que les murs tiennent.
+Nouveau plugin `fr.kiwisavage.castlestoryrework.ennemis` (`mods/Ennemis`, nom affiché « Enemies »), qui dépend de l'IA 0.41.2 (fiche `docs/design/ennemis.md`, décisions de `docs/QUESTIONS.md` : nom Voltron, Invasion et attaques de Conquête seulement, blocs exposés du sommet à la force d'un Corruptron, toits protecteurs, pas de Crawler en V1). Dans le jeu d'origine, tous les ennemis marchent et cherchent un chemin : un mur fermé suffit à tenir une vague, et un Bricktron dehors ne craint rien tant que les murs tiennent.
 
 - **Apparition** (superpositions, ordre 4) :
   - `invasion.lua` : après le calcul de `budgetForWave`, `CsrEnnemisVolants(vague, budget)` donne le nombre de volants, et leur coût (`CoutVolant`, 4) est retiré du budget avant les presets du jeu. La vague compte donc moins de Corruptrons à pied, pour le même budget. Les volants sont créés comme les Corruptrons de la vague (même niveau, même raid, même balise), puis `CsrVoltron(unité, cristal)` les marque.

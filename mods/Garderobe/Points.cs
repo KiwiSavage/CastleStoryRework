@@ -29,9 +29,9 @@ namespace CastleStoryRework.Garderobe
         static bool _ecritureBloquee;                          // fichier présent mais illisible (disque) : ne pas l'écraser
         static float _derniereEcriture = -1000f, _confirmerAvant = -1f;
 
-        // nom fixe, indépendant du GUID du plugin (qui changera à la publication) ; l'ancien nom est repris une fois
+        // nom fixe, indépendant du GUID du plugin ; l'ancien nom est repris une fois
         const string NomFichier = "castlestoryrework.garderobe.points.json";
-        const string AncienNom = "fr.ben.castlestoryrework.garderobe.points.json";
+        static readonly string AncienNom = Commun.Rapport.AncienPrefixeGuid + "garderobe.points.json";
         static string Chemin { get { return Path.Combine(Plugin.DossierConfig, NomFichier); } }
 
         // ------------------------------------------------------------------ paliers
@@ -224,7 +224,7 @@ namespace CastleStoryRework.Garderobe
             string lu = null;
             try
             {
-                // reprise de l'ancien nom (fr.ben.…), puis d'une écriture interrompue entre Delete et Move (.tmp seul)
+                // reprise de l'ancien nom (ancien préfixe de GUID), puis d'une écriture interrompue entre Delete et Move (.tmp seul)
                 string ancien = Path.Combine(Plugin.DossierConfig, AncienNom);
                 if (!File.Exists(chemin) && File.Exists(ancien))
                 {

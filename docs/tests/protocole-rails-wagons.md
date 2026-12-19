@@ -17,7 +17,7 @@ Le code est dans `mods/Logistique/` :
   0 erreur**.
 - Les DLL **Logistique 0.1.2** (16/12 22:04) et **AI 0.41.2** de `work\Castle Story\BepInEx\plugins\` sont identiques,
   octet par octet, à celles de `bin\Release\` (même MD5). **Rien à copier.**
-- `fr.ben.castlestoryrework.logistique.cfg` n'a pas encore de section « Rails et wagons » : elle sera ajoutée au
+- `fr.kiwisavage.castlestoryrework.logistique.cfg` n'a pas encore de section « Rails et wagons » : elle sera ajoutée au
   premier lancement, avec les valeurs par défaut.
 - Le `LogOutput.log` actuel date du 15/12 : il ne contient encore aucune ligne `[Rails]`.
 - BepInEx **écrase** `LogOutput.log` à chaque lancement du jeu, et ses lignes n'ont pas d'heure. Enchaîner les étapes

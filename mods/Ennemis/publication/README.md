@@ -6,7 +6,7 @@
 
 Flying enemies for **Castle Story v1.8.8**: walls alone no longer stop a wave, your Bricktrons need roofs. The flyers
 are Corruptrons of the game given a new way of moving; nothing in the game files is modified. Part of Castle Story
-Rework: **requires the *CastleStoryRework_AI* plugin** (0.41.2 or later).
+Rework: **requires the *CastleStoryRework_AI* plugin** (0.41.3 or later).
 
 ## Features
 - **Voltrons**, flying Corruptrons, join the **Invasion** waves from wave 4 and the corrupted attacks of **Conquest**
@@ -26,17 +26,17 @@ Rework: **requires the *CastleStoryRework_AI* plugin** (0.41.2 or later).
 
 ## Installation
 - **Mod manager** (r2modman, Gale, Thunderstore Mod Manager): install *CastleStoryRework_Ennemis*; the AI plugin and BepInEx are installed with it.
-- **Manual**: install BepInEx 5.4.x x64 and the *CastleStoryRework_AI* plugin (0.41.2 or later) first, then extract
+- **Manual**: install BepInEx 5.4.x x64 and the *CastleStoryRework_AI* plugin (0.41.3 or later) first, then extract
   the zip in the game folder (the DLL goes to `BepInEx\plugins\`).
 - Without the AI plugin, BepInEx does not load this plugin and says so in `BepInEx\LogOutput.log`.
 
 ## Settings
-`BepInEx\config\fr.ben.castlestoryrework.ennemis.cfg` (text file, edit it with the game closed), or **F1** in game
+`BepInEx\config\fr.kiwisavage.castlestoryrework.ennemis.cfg` (text file, edit it with the game closed), or **F1** in game
 with BepInEx.ConfigurationManager. Setting names and descriptions are in French. The wave settings apply to the next
 wave; `Volants` = false gives the waves of the original game.
 
 ## Compatibility
-- **Castle Story v1.8.8** (Steam), Windows, **BepInEx 5.4.x**, *CastleStoryRework_AI* 0.41.2 or later. *Meteo* is optional.
+- **Castle Story v1.8.8** (Steam), Windows, **BepInEx 5.4.x**, *CastleStoryRework_AI* 0.41.3 or later. *Meteo* is optional.
 - **Multiplayer**: every player must have the same plugins and versions. The host moves the flyers; the other players
   see the positions sent by the game.
 - **Saves**: a flyer is saved as an ordinary Corruptron with a marker and flies again after loading. Without this
@@ -58,7 +58,7 @@ this package contains none of them.
 
 Des ennemis volants pour **Castle Story v1.8.8** : les murs ne suffisent plus à arrêter une vague, vos Bricktrons ont
 besoin de toits. Les volants sont des Corruptrons du jeu qui se déplacent autrement ; aucun fichier du jeu n'est
-modifié. Fait partie de Castle Story Rework : **nécessite le plugin *CastleStoryRework_AI*** (0.41.2 ou plus récent).
+modifié. Fait partie de Castle Story Rework : **nécessite le plugin *CastleStoryRework_AI*** (0.41.3 ou plus récent).
 
 ### Fonctions
 - Des **Voltrons**, Corruptrons volants, rejoignent les vagues d'**Invasion** à partir de la vague 4 et les attaques
@@ -79,17 +79,17 @@ modifié. Fait partie de Castle Story Rework : **nécessite le plugin *CastleSto
 
 ### Installation
 - **Gestionnaire de mods** (r2modman, Gale, Thunderstore Mod Manager) : installer *CastleStoryRework_Ennemis* ; le plugin IA et BepInEx s'installent avec.
-- **À la main** : installer d'abord BepInEx 5.4.x x64 et le plugin *CastleStoryRework_AI* (0.41.2 ou plus récent),
+- **À la main** : installer d'abord BepInEx 5.4.x x64 et le plugin *CastleStoryRework_AI* (0.41.3 ou plus récent),
   puis extraire le zip dans le dossier du jeu (la DLL va dans `BepInEx\plugins\`).
 - Sans le plugin IA, BepInEx ne charge pas ce plugin et l'écrit dans `BepInEx\LogOutput.log`.
 
 ### Réglages
-`BepInEx\config\fr.ben.castlestoryrework.ennemis.cfg` (fichier texte, à modifier jeu fermé), ou **F1** en jeu avec
+`BepInEx\config\fr.kiwisavage.castlestoryrework.ennemis.cfg` (fichier texte, à modifier jeu fermé), ou **F1** en jeu avec
 BepInEx.ConfigurationManager. Les réglages de vague s'appliquent à la vague suivante ; `Volants` = faux redonne les
 vagues du jeu d'origine.
 
 ### Compatibilité
-- **Castle Story v1.8.8** (Steam), Windows, **BepInEx 5.4.x**, *CastleStoryRework_AI* 0.41.2 ou plus récent. *Météo* est facultatif.
+- **Castle Story v1.8.8** (Steam), Windows, **BepInEx 5.4.x**, *CastleStoryRework_AI* 0.41.3 ou plus récent. *Météo* est facultatif.
 - **Multijoueur** : tous les joueurs doivent avoir les mêmes plugins dans les mêmes versions. L'hôte fait voler les
   volants ; les autres joueurs voient les positions transmises par le jeu.
 - **Sauvegardes** : un volant est sauvegardé comme un Corruptron ordinaire avec un marqueur, et revole au chargement.

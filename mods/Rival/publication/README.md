@@ -6,7 +6,7 @@
 
 A new **"Rival" game mode** for **Castle Story v1.8.8**, **single player only**: a Conquest where, besides the
 Corruptrons, another Bricktron color plays against you, with its own castle and its own army. Its Bricktrons are ordinary Bricktrons of the game; the game files
-on disk are not modified. Part of Castle Story Rework: **requires the *CastleStoryRework_AI* plugin** (0.41.2 or later).
+on disk are not modified. Part of Castle Story Rework: **requires the *CastleStoryRework_AI* plugin** (0.41.3 or later).
 
 ## Features
 - A **Rival** mode appears in the single player game mode list, right after Conquest, with its own picture, title and
@@ -38,18 +38,18 @@ on disk are not modified. Part of Castle Story Rework: **requires the *CastleSto
 
 ## Installation
 - **Mod manager** (r2modman, Gale, Thunderstore Mod Manager): install *CastleStoryRework_Rival*; the AI plugin and BepInEx are installed with it.
-- **Manual**: install BepInEx 5.4.x x64 and the *CastleStoryRework_AI* plugin (0.41.2 or later) first, then extract
+- **Manual**: install BepInEx 5.4.x x64 and the *CastleStoryRework_AI* plugin (0.41.3 or later) first, then extract
   the zip in the game folder (the DLL goes to `BepInEx\plugins\`).
 - Without the AI plugin, BepInEx does not load this plugin and says so in `BepInEx\LogOutput.log`.
 
 ## Settings
-`BepInEx\config\fr.ben.castlestoryrework.rival.cfg` (text file, edit it with the game closed), or **F1** in game
+`BepInEx\config\fr.kiwisavage.castlestoryrework.rival.cfg` (text file, edit it with the game closed), or **F1** in game
 with BepInEx.ConfigurationManager. Setting names and descriptions are in French. `Actif` = false hides the Rival
 mode from the menu, as without the plugin (back to the main menu to see it); a Rival game already started keeps its
 Rival.
 
 ## Compatibility
-- **Castle Story v1.8.8** (Steam), Windows, **BepInEx 5.4.x**, *CastleStoryRework_AI* 0.41.2 or later. Works with the
+- **Castle Story v1.8.8** (Steam), Windows, **BepInEx 5.4.x**, *CastleStoryRework_AI* 0.41.3 or later. Works with the
   other Castle Story Rework plugins.
 - **Multiplayer**: single player only. The Rival mode is not offered in multiplayer, and a Rival save loaded in a
   multiplayer game has no active Rival.
@@ -74,7 +74,7 @@ this package contains none of them.
 Un nouveau **mode de jeu « Rival »** pour **Castle Story v1.8.8**, **solo uniquement** : une Conquête où, en plus des
 Corrompus, une autre couleur de Bricktrons joue contre vous, avec son château et son armée. Ses Bricktrons sont des Bricktrons ordinaires du jeu ; les fichiers du
 jeu sur le disque ne sont pas modifiés. Fait partie de Castle Story Rework : **nécessite le plugin
-*CastleStoryRework_AI*** (0.41.2 ou plus récent).
+*CastleStoryRework_AI*** (0.41.3 ou plus récent).
 
 ### Fonctions
 - Un mode **Rival** apparaît dans la liste des modes de jeu en solo, juste après Conquête, avec son image, son titre et
@@ -108,17 +108,17 @@ jeu sur le disque ne sont pas modifiés. Fait partie de Castle Story Rework : **
 
 ### Installation
 - **Gestionnaire de mods** (r2modman, Gale, Thunderstore Mod Manager) : installer *CastleStoryRework_Rival* ; le plugin IA et BepInEx s'installent avec.
-- **À la main** : installer d'abord BepInEx 5.4.x x64 et le plugin *CastleStoryRework_AI* (0.41.2 ou plus récent),
+- **À la main** : installer d'abord BepInEx 5.4.x x64 et le plugin *CastleStoryRework_AI* (0.41.3 ou plus récent),
   puis extraire le zip dans le dossier du jeu (la DLL va dans `BepInEx\plugins\`).
 - Sans le plugin IA, BepInEx ne charge pas ce plugin et l'écrit dans `BepInEx\LogOutput.log`.
 
 ### Réglages
-`BepInEx\config\fr.ben.castlestoryrework.rival.cfg` (fichier texte, à modifier jeu fermé), ou **F1** en jeu avec
+`BepInEx\config\fr.kiwisavage.castlestoryrework.rival.cfg` (fichier texte, à modifier jeu fermé), ou **F1** en jeu avec
 BepInEx.ConfigurationManager. `Actif` = faux masque le mode Rival du menu, comme sans le plugin (visible au retour au
 menu principal) ; une partie Rival déjà commencée garde son Rival.
 
 ### Compatibilité
-- **Castle Story v1.8.8** (Steam), Windows, **BepInEx 5.4.x**, *CastleStoryRework_AI* 0.41.2 ou plus récent. Fonctionne
+- **Castle Story v1.8.8** (Steam), Windows, **BepInEx 5.4.x**, *CastleStoryRework_AI* 0.41.3 ou plus récent. Fonctionne
   avec les autres plugins Castle Story Rework.
 - **Multijoueur** : solo uniquement. Le mode Rival n'est pas proposé en multijoueur, et une sauvegarde Rival chargée
   en multijoueur n'a pas de Rival actif.

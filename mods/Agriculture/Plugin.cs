@@ -1,6 +1,6 @@
 // CastleStoryRework.Agriculture — champs de fibre (BepInEx 5 + Harmony). Nécessite le plugin IA (Castle Story Rework),
 // qui fournit les outils communs (Fabrique, Icones, Superpositions).
-// Fiche : docs/design/agriculture.md. Réglages : BepInEx\config\fr.ben.castlestoryrework.agriculture.cfg.
+// Fiche : docs/design/agriculture.md. Réglages : BepInEx\config\fr.kiwisavage.castlestoryrework.agriculture.cfg.
 // Le plan « Champ » (CsrChamp) se pose sur l'herbe ou la terre à ciel ouvert ; les bâtisseurs y apportent une fibre,
 // la case est semée (plante du jeu, croissance faible), la plante pousse avec le temps (plus vite sous la pluie de
 // Météo), puis se récolte avec la zone de récolte du jeu ; la case est ensuite resemée.
@@ -14,10 +14,10 @@ using CastleStoryRework.AI;
 namespace CastleStoryRework.Agriculture
 {
     [BepInPlugin(Guid, "Castle Story Rework - Agriculture", Version)]
-    [BepInDependency(CastleStoryRework.AI.Plugin.Guid, "0.41.2")] // outils communs (Fabrique.TypeEntrePlugins, Icones.Enregistrer, Superpositions)
+    [BepInDependency(CastleStoryRework.AI.Plugin.Guid, "0.41.3")] // outils communs (Fabrique.TypeEntrePlugins, Icones.Enregistrer, Superpositions)
     public class Plugin : BaseUnityPlugin
     {
-        public const string Guid = "fr.ben.castlestoryrework.agriculture";
+        public const string Guid = "fr.kiwisavage.castlestoryrework.agriculture";
         public const string Version = "0.1.0";
 
         internal static ConfigEntry<bool> Actif, Resemer;

@@ -124,7 +124,7 @@ Tes choix :
   - README.
   - Préfixes des tags (`smarter-v…`).
   - **Inchangés** :
-    - les identifiants BepInEx (`fr.ben.castlestoryrework.ai`…), pour que les réglages F1 restent valables ;
+    - les identifiants BepInEx (`fr.kiwisavage.castlestoryrework.ai`…), pour que les réglages F1 restent valables ;
     - les clés `Csr…` des objets, pour que les sauvegardes restent valables ;
     - les dossiers du code (`mods/AI`…).
 - **Moment** : avec le cycle en cours, à la prochaine publication, après ton test en jeu.

@@ -28,7 +28,7 @@ Ce protocole-ci n'en reprend que le strict nécessaire (C11).
   `bin\Release\` (15:06:31), et de même taille (76 800 octets). **Rien à copier.**
 - `work\Castle Story\Info\Lua\Gamemodes\` est identique à `original\` : 173 fichiers, **aucun dossier `rival`**. C'est
   l'état de départ pour C2.
-- Le fichier `BepInEx\config\fr.ben.castlestoryrework.rival.cfg` contient encore la ligne `Difficulte = Normal` de
+- Le fichier `BepInEx\config\fr.kiwisavage.castlestoryrework.rival.cfg` contient encore la ligne `Difficulte = Normal` de
   l'ancienne version. C'est **normal** : le réglage est supprimé et la valeur est ignorée. F1 ne doit plus le montrer.
 - BepInEx **écrase** `LogOutput.log` à chaque lancement du jeu, et ses lignes ne sont pas horodatées.
   - Avant chaque relancement du jeu, **copier** `BepInEx\LogOutput.log` vers `BepInEx\csr_debug\` sous les noms

@@ -24,8 +24,8 @@ namespace CastleStoryRework.Diag
     [BepInPlugin(Guid, "Castle Story Rework - Diagnostic", Version)]
     public class Plugin : BaseUnityPlugin
     {
-        public const string Guid = "fr.ben.castlestoryrework.diag";
-        public const string Version = "0.14.1";
+        public const string Guid = "fr.kiwisavage.castlestoryrework.diag";
+        public const string Version = "0.14.2";
 
         internal static Plugin Instance;
         internal static ConfigEntry<float> FreezeThresholdMs;

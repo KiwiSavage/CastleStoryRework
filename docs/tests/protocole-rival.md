@@ -14,7 +14,7 @@ Le code est dans `mods/Rival/` :
 - Les DLL **Rival** (16/12 21:41) et **AI** 0.41.2 de `work\Castle Story\BepInEx\plugins\` sont identiques, octet par
   octet, à celles de `bin\Release\` (même MD5). **Rien à copier.** Ennemis, Agriculture, Météo, Logistique, Magique,
   Perf et Diag sont aussi installés.
-- `fr.ben.castlestoryrework.rival.cfg` n'existe pas encore. Il sera créé au premier lancement, avec les valeurs par défaut.
+- `fr.kiwisavage.castlestoryrework.rival.cfg` n'existe pas encore. Il sera créé au premier lancement, avec les valeurs par défaut.
 - BepInEx **écrase** `LogOutput.log` à chaque lancement du jeu, et ses lignes n'ont pas d'heure. Il vaut mieux enchaîner
   les parties A à E **sans quitter le jeu** (menu, puis nouvelle partie). Avant chaque relancement, **copier**
   `LogOutput.log` vers `BepInEx\csr_debug\rival-partie1.log`, puis `rival-partie2.log`, etc.
