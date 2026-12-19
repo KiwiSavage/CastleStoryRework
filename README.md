@@ -39,10 +39,6 @@ are welcome.
 | <img src="mods/Magique/publication/icon.png" width="64"> | **[Magique](mods/Magique/publication/README.md)** | All players (requires AI) | New content: **blue crystals**, **magic furnace**, **teleportation portals**, glowing pallets. |
 | <img src="mods/Meteo/publication/icon.png" width="64"> | **[Météo](mods/Meteo/publication/README.md)** (weather) | All players | **Rain**, **thunderstorms** with lightning, **snow** on winter maps, **fog** and low mist, wet footprints and **puddles that reflect the scene**, layered on the day/night cycle. Snow and storms slow characters a little. Standalone, does not need AI. |
 | ![Coming soon](https://img.shields.io/badge/-Coming%20soon-e0a800) | **Logistique: wheelbarrow orders** | All players (requires AI) | Planned: a right-click wheel for the wheelbarrow with three orders: **wait until it is full before emptying**, **leave it here** and **empty it now**. Not available yet. |
-| <img src="mods/Agriculture/publication/icon.png" width="64"> | **[Agriculture](mods/Agriculture/publication/README.md)** (farming) | All players (requires AI) | **Fields** on grass or dirt: Bricktrons sow fibre, the plants grow in stages (faster in the rain, frozen under snow), are harvested when ripe and sown again. |
-| <img src="mods/Ennemis/publication/icon.png" width="64"> | **[Ennemis](mods/Ennemis/publication/README.md)** (enemies) | All players (requires AI) | **Flying enemies** in Invasion and Conquest attacks: they fly over walls, dive on Bricktrons in the open and damage exposed top blocks. Roofs protect. |
-| <img src="mods/Rival/publication/icon.png" width="64"> | **[Rival](mods/Rival/publication/README.md)** | Solo (requires AI) | A **Rival faction** in solo Conquest: another Bricktron color with its own stone castle, workers, knights and archers, which builds up an army and attacks your crystal every few minutes. |
-| <img src="mods/Garderobe/publication/icon.png" width="64"> | **[Garderobe](mods/Garderobe/publication/README.md)** | Solo and multiplayer, local look (requires AI) | A **wardrobe** for your Bricktrons: earn points by building, gathering, surviving days and repelling waves, unlock hats, tints, bags and names (game assets) and pick them from the action wheel. Cosmetic only. |
 | <img src="mods/Perf/publication/icon.png" width="64"> | **[Perf](mods/Perf/publication/README.md)** | All players | Fewer freezes and faster loading, without changing gameplay: better Lua memory management, GameAnalytics statistics turned off. |
 | <img src="mods/Diag/publication/icon.png" width="64"> | **[Diag](mods/Diag/publication/README.md)** | Troubleshooting tool | Measures freezes and memory (F10, F11, F8). **Install it only if asked to in a bug report**, then remove it. |
 
@@ -55,11 +51,12 @@ then French) with its features, its settings (F1 in game) and its compatibility 
 > **Available** on [Thunderstore](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_AI/), [Nexus Mods](https://www.nexusmods.com/castlestory/mods/5) and the [Releases](../../releases) page:
 > AI ([Nexus](https://www.nexusmods.com/castlestory/mods/5)), Logistique ([Nexus](https://www.nexusmods.com/castlestory/mods/6)), Magique ([Nexus](https://www.nexusmods.com/castlestory/mods/7)),
 > Perf ([Nexus](https://www.nexusmods.com/castlestory/mods/8)), Diag ([Nexus](https://www.nexusmods.com/castlestory/mods/9)), Météo ([Nexus](https://www.nexusmods.com/castlestory/mods/10)). *Agriculture*, *Ennemis*, *Rival* and *Garderobe* are in development and not online yet.
+> **Complete Pack** (all the published mods except Diag, BepInEx and the F1 menu included, in one download): [Thunderstore](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_CompletePack/), [Nexus Mods](https://www.nexusmods.com/castlestory/mods/11).
 
 - **With a mod manager** (the easiest): [r2modman](https://thunderstore.io/c/castle-story/p/ebkr/r2modman/)
   or [Gale](https://thunderstore.io/c/castle-story/p/Kesomannen/GaleModManager/), *Castle Story* community on
-  Thunderstore, then install *CastleStoryRework_AI*, *_Logistique*, *_Magique*, *_Meteo*, *_Agriculture*, *_Ennemis*, *_Rival*, *_Garderobe*, *_Perf* or *_Diag*. BepInEx (and AI for
-  Logistique, Magique, Agriculture, Ennemis, Rival and Garderobe) is installed along with it.
+  Thunderstore, then install *CastleStoryRework_AI*, *_Logistique*, *_Magique*, *_Meteo*, *_Perf* or *_Diag*, or everything at once with *CastleStoryRework_CompletePack*. BepInEx (and AI for
+  Logistique and Magique) is installed along with it.
 - **By hand**: install [BepInEx 5.4.x x64](https://github.com/BepInEx/BepInEx/releases) in the game folder, launch
   the game once, then extract the mod's zip ([Releases](../../releases) page or Nexus Mods) into the game folder. For
   Logistique or Magique, also extract the AI zip (same version or newer), otherwise BepInEx refuses to load them.
