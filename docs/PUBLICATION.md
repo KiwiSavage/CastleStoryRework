@@ -134,6 +134,11 @@ Pour chaque mod publié :
       `_Perf`, `_Diag`, `_Meteo`) comme dépréciés, avec un lien vers le nouveau paquet dans leur description ;
       retitrer les pages Nexus 5 à 11 aux noms anglais (Smarter Bricktrons, Logistics, Arcane, Performance,
       Diagnostics, Weather, Complete Pack), en gardant « formerly … » dans la description.
+      Fait le 19/12/2026 : les six anciens paquets Thunderstore sont dépréciés (Thunderstore ne permet pas de les
+      supprimer soi-même : demande aux modérateurs si besoin) ; les anciens fichiers des pages Nexus 5 à 11 étaient
+      déjà archivés par l'envoi automatique. Titres, résumés et descriptions des pages Nexus 5 à 11 remplacés le
+      même jour par les noms anglais et les `nexus-description.txt` (le pack garde son résumé Nexus, qui parle du
+      zip tout-en-un).
 - [ ] **Accord explicite de l'utilisateur** avant chaque mise en ligne (Thunderstore, GitHub Release, Nexus) et
       avant chaque `git push`.
 
