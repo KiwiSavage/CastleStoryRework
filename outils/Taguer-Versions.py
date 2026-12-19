@@ -8,20 +8,22 @@ Parcourt l'historique « first-parent » de la référence (HEAD par défaut, --
 récent, et pose chaque tag sur le premier commit où la version apparaît dans mods/<Mod>/Plugin.cs. Sur main, ce
 premier commit est le commit de fusion de la pull request. Pour le Complete Pack, la version est celle de
 mods/Pack/publication/manifest.json. Seules les versions qui ont une entrée « ## <version> » dans
-mods/<Mod>/publication/CHANGELOG.md sont taguées (pas les versions internes d'avant la publication).
+mods/<Mod>/publication/CHANGELOG.md sont taguées (pas les versions internes d'avant la publication), et seulement
+pour les mods publiés (« publie » vrai dans mods/Pack/composition.json, ou « exclus » du pack comme Diag).
 Un tag qui existe déjà n'est jamais déplacé.
 """
 import argparse
 import sys
 
-from versions_mods import MODS, NOM_AFFICHE, PACK, RACINE, entrees_changelog, git, tag, version_au_commit
+from versions_mods import NOM_AFFICHE, PACK, RACINE, entrees_changelog, git, mods_publies, tag, version_au_commit
 
 
 def tags_manquants(ref):
     existants = set((git("tag", "--list") or "").split())
     # le Complete Pack (tag pack-v<version>, version lue dans son manifest.json), seulement s'il est présent
     avec_pack = (RACINE / "mods" / PACK / "publication" / "CHANGELOG.md").exists()
-    paquets = MODS + ([PACK] if avec_pack else [])
+    # seuls les mods publiés (composition.json : « publie » vrai, ou publiés hors du pack comme Diag)
+    paquets = mods_publies() + ([PACK] if avec_pack else [])
     changelogs = {m: {v: (st, corps) for v, st, corps in entrees_changelog(m)} for m in paquets}
     vus = set()
     a_creer = []

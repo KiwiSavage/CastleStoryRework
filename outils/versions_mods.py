@@ -20,6 +20,19 @@ NOM_AFFICHE = {"AI": "IA", "Logistique": "Logistique", "Magique": "Magique", "Pe
 PACK = "Pack"
 PREFIXE_TAG[PACK] = "pack"
 NOM_AFFICHE[PACK] = "Complete Pack"
+def mods_publies():
+    """Mods publiés (ou publiables) : « publie » vrai dans mods/Pack/composition.json, plus ceux qui sont publiés hors du
+    pack (« exclus », comme Diag). Sans composition.json, tous les mods présents. Les autres (Agriculture, Ennemis…,
+    « publie » faux) ne reçoivent pas de tag tant qu'ils ne sont pas publiés."""
+    import json
+    f = RACINE / "mods" / PACK / "composition.json"
+    if not f.exists():
+        return list(MODS)
+    compo = json.loads(f.read_text(encoding="utf-8-sig"))
+    publies = {m.get("dossier") for m in compo.get("mods", []) if m.get("publie")} | set(compo.get("exclus", {}))
+    return [m for m in MODS if m in publies]
+
+
 RE_VERSION_MANIFEST = re.compile(r'"version_number"\s*:\s*"([^"]+)"')
 
 RE_VERSION = re.compile(r'const\s+string\s+Version\s*=\s*"([^"]+)"')
