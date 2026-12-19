@@ -3,10 +3,10 @@
 Tenue par l'agent chef-de-projet. Les idées viennent des retours de l'utilisateur ; chaque entrée passe par une fiche
 de `docs/design/` avant d'être codée.
 
-## Cycle en cours (IA 0.41.2, Logistique 0.1.2, Magique 0.2.0, Météo 0.1.0, Perf 0.9.1, Diag 0.14.1)
-- Corrections des retours de partie du 13/12/2026 : brouettes (profession, chantier, vidage visible, escaliers),
-  échelles en hauteur, freezes, autel de cristal, portail en arche. Partie de validation faite (portails, roue et pierre
-  validés en jeu le 13/12/2026) ; reste la publication.
+## Cycle en cours (Logistique 0.1.3 ; publiés le 19/12/2026 : IA 0.41.3, Logistique 0.1.2, Magique 0.2.1, Perf 0.9.2, Diag 0.14.2, Météo 0.1.1)
+- Logistique 0.1.3 : **échelles hautes validées en jeu** (retour de l'utilisateur du 19/12/2026) ; restent à tester les
+  brouettes (réservées aux ouvriers, ordres de roue, chantier, déchargement visible, escaliers), le pont-levis et la
+  herse, les rails et wagons, les outils améliorés.
 
 ## Prochaine mise à jour
 
