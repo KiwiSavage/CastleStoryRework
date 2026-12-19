@@ -5,6 +5,6 @@
   "description": "Blue magic crystals underground, the magic furnace that purifies them, teleport portals and glowing pallets. Requires CastleStoryRework_AI. Castle Story v1.8.8.",
   "dependencies": [
     "BepInEx-BepInExPack-5.4.2305",
-    "KiwiSavage-CastleStoryRework_AI-0.41.4"
+    "KiwiSavage-CastleStoryRework_AI-0.41.3"
   ]
 }
