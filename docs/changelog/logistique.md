@@ -70,6 +70,7 @@ Nécessite IA 0.41.2 (`SourceLiens.Pilote`) : dépendance relevée dans `Plugin.
 - À observer : « brouette N … activée/désactivée » à chaque pose et ramassage (pas de désactivation inexpliquée) ; « objet posé au sol » et, pour un objet refusé, les deux lignes de suivi ; une seule ligne « chantier de brouette N posé » par état, jamais de `DOUBLE` ; des brouettes posées « sur une case plate voisine » plutôt que dans un couloir d'une case ; dans le rapport des échelles, « au plus 1 grimpeur(s) à la fois » avec le réglage par défaut.
 - Relecture : `DeposerPostfix` sort tout de suite quand ses deux plafonds de lignes sont atteints (rien de préparé à chaque dépôt) ; la ligne « monte/descend » des échelles est plafonnée à 30 par période de rapport (2 min).
 - **Identifiant** : GUID `fr.kiwisavage.castlestoryrework.logistique`, réglages repris automatiquement de l'ancien fichier (voir « IA 0.41.3 / Magique 0.2.1 / Diag 0.14.2 / Météo 0.1.1 »).
+- **Description Thunderstore** (`publication/manifest.json`, 224 caractères sur 250) : ajoute « rails and mine carts », absents jusque-là ; « workers chop and mine faster » devient « faster chopping and mining » pour tenir dans la limite (demande de l'utilisateur du 19/12).
 - **README de publication** : le lien vers l'IA de l'avertissement « REQUIRES / NÉCESSITE » mène à la page Thunderstore de l'IA ; la description Nexus le remplace par la page Nexus (mods/5) à la construction (voir « Pack 0.1.0 »).
 
 ## Logistique 0.1.2 — nouvel identifiant du plugin
