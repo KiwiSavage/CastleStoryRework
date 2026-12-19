@@ -70,19 +70,6 @@ namespace CastleStoryRework.Magique
                     else if (c == "BlueCrystal") _blue = k;
                     else if (c == "PurifiedBlueCrystal") _pureKey = k;
                 }
-            // types d'adjectif (le menu des palettes ne crée ses commandes que pour le type 3)
-            try
-            {
-                var sb = new System.Text.StringBuilder();
-                foreach (object k in new[] { _orange, _blue, _pureKey })
-                {
-                    if (k == null) continue;
-                    object info = AccessTools.Method(_akType, "GetInfo").Invoke(k, null);
-                    sb.Append(Code(k)).Append(" type ").Append(Traverse.Create(info).Field("type").GetValue()).Append(", ");
-                }
-                Plugin.Log.LogInfo("[Palettes] adjectifs : " + sb);
-            }
-            catch { }
             Materials();
             // 0.1.1 (journal du 12/13) : l'état des commandes « Exclude_… » n'est plus écrit ici, avant leur création par
             // RegisterMenu (il affichait toujours « ABSENTE ») ; RegisterMenu journalise l'état final.

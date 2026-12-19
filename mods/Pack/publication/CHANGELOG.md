@@ -5,6 +5,11 @@ changed in it.
 Résumé pour les joueurs. Le pack change de version dès que l'un de ses mods change ; le journal de chaque mod dit ce
 qui a changé dans ce mod.
 
+## 0.3.1
+### Changed / Modifié
+- Arcane 0.3.1 (three error lines removed from the log at startup; nothing changes in game).
+  Arcane 0.3.1 (trois lignes d'erreur retirées du journal au démarrage ; rien ne change en jeu).
+
 ## 0.3.0
 ### Added / Ajouté
 - The **F1 settings menu** (*CastleStoryRework_ConfigurationManager* 19.1.0) is now installed with the pack by mod

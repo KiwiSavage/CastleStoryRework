@@ -1,5 +1,17 @@
 # Journal des modifications de work/
 
+## Arcane 0.3.1 — retrait du diagnostic des adjectifs des palettes
+
+Journal du test du 19/12 (profil Thunderstore) : `AdjectiveInfo OrangeCrystal/BlueCrystal/PurifiedBlueCrystal could not be found` au démarrage. Cause : la ligne de diagnostic `[Palettes] adjectifs` de `PaletteBleue.Init` appelait `AdjectiveKey.GetInfo()` avant que le jeu ait rempli ses informations d'adjectifs. Demande : « retire le diagnostic des palettes d'Arcane ».
+
+- `mods/Magique/PaletteBleue.cs` : bloc du diagnostic retiré (il ne servait qu'au journal). `RegisterMenu` garde son appel à `GetInfo`, fait plus tard, une fois les commandes du jeu remplies.
+- Manifest : dépendance `KiwiSavage-CastleStoryRework_SmarterBricktrons-0.43.0` (version en ligne ; `Construire-Paquets.ps1` refusait la 0.42.0).
+- **Validé en jeu le 19/12** (profil Thunderstore, DLL 0.3.1 copiée à la main) : plus aucune ligne `AdjectiveInfo … could not be found` ; menu des palettes intact (« Exclude_BlueCrystal présente, Exclude_PurifiedBlueCrystal présente »), cristal en caisse ajouté à 33 palettes.
+
+## Complete Pack 0.3.1 — Arcane 0.3.1
+
+- Dépendance `KiwiSavage-CastleStoryRework_Arcane-0.3.1`, tableau du README, liens de la source du ConfigManager au tag `pack-v0.3.1`.
+
 ## Smarter Bricktrons 0.43.0 — réparation de BepInEx installé par Thunderstore
 
 Retour de l'utilisateur du 19/12 : installés par Thunderstore Mod Manager, les mods « ne se voient pas en jeu ». Cause : BepInExPack 5.4.2305 écrit `[Preloader.Entrypoint] Assembly = UnityEngine.CoreModule.dll` dans `BepInEx.cfg`, fichier absent sous Unity 5.6 : le chargeur ne trouve pas son point d'entrée et aucun plugin ne démarre. Second obstacle : lancé directement (doorstop, hors de Steam), le jeu se ferme sans `steam_appid.txt`. Demande : « oui lance les deux corrections ».
