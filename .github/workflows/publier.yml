@@ -251,6 +251,19 @@ jobs:
             sleep 30
           done
           [ -z "$MANQUE" ] || { echo "Toujours absentes de Thunderstore :$MANQUE"; exit 1; }
+          # L'API par version répond 200 même pour un paquet rejeté par la modération (cas du ConfigurationManager,
+          # pack 0.3.0 et 0.3.1) : un paquet rejeté dans la communauté castle-story bloque la publication du pack.
+          REJETES=""
+          for DEP in $DEPS; do
+            [[ "$DEP" =~ ^([A-Za-z0-9_]+)-([A-Za-z0-9_]+)-[0-9.]+$ ]]
+            ETAT=$(curl -s "https://thunderstore.io/api/experimental/package/${BASH_REMATCH[1]}/${BASH_REMATCH[2]}/" | python3 -c "
+          import json,sys
+          try: d=json.load(sys.stdin)
+          except Exception: print('illisible'); sys.exit()
+          print(next((l.get('review_status','') for l in d.get('community_listings',[]) if l.get('community')=='castle-story'),'absent'))")
+            if [ "$ETAT" = rejected ]; then REJETES="$REJETES $DEP"; fi
+          done
+          [ -z "$REJETES" ] || { echo "Rejetés par la modération Thunderstore (castle-story) :$REJETES ; brouillon $TAG laissé en brouillon."; exit 1; }
           # Nouvelle lecture juste avant de publier : un autre job a pu le faire entre-temps.
           [ "$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft -q .isDraft)" = "true" ] || { echo "Déjà publié."; exit 0; }
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false

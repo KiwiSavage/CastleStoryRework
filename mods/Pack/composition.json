@@ -20,6 +20,8 @@
     "dll": "mods/ConfigManager/src/bin/BepInEx5/ConfigurationManager.dll",
     "projet": "mods/ConfigManager/src/ConfigurationManager/ConfigurationManager.csproj",
     "traductions": "mods/ConfigManager/src/Translations",
-    "thunderstore": "CastleStoryRework_ConfigurationManager"
+    "thunderstore": "CastleStoryRework_ConfigurationManager",
+    "_dependance_pack": "false depuis le pack 0.3.2 : paquet rejeté par la modération Thunderstore (« Invalid submission ») ; menu F1 dans le seul zip tout-en-un",
+    "dependance_pack": false
   }
 }

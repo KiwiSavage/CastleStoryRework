@@ -17,14 +17,14 @@ Downloads: [Thunderstore](https://thunderstore.io/c/castle-story/p/KiwiSavage/Ca
 - [[Arcane|Mod-Magique]] — blue crystals, magic furnace, portals, builder mage;
 - [[Weather|Mod-Meteo]] — rain, storms, snow, fog;
 - [[Performance|Mod-Perf]] — fewer freezes, faster loading;
-- ConfigurationManager, the **F1** settings menu with French setting names — installed with the pack (Thunderstore package *CastleStoryRework_ConfigurationManager*) and in the all-in-one zip.
+- ConfigurationManager, the **F1** settings menu with French setting names — in the all-in-one zip only. With a mod manager, install BepInEx.ConfigurationManager yourself if you want it.
 
 [[Diagnostics|Mod-Diag]] is left out on purpose: install it only if a bug report asks for it. Mods still in testing join the
 pack once they are published (see the [[Roadmap|Roadmap]]).
 
 ## Installation
 - **Mod manager** (r2modman, Gale, Thunderstore Mod Manager): install *CastleStoryRework_CompletePack*; every mod and
-  BepInEx come with it, as well as the F1 menu.
+  BepInEx come with it. The F1 menu is not part of the Thunderstore pack.
 - **All-in-one zip** (Nexus Mods, GitHub Releases): extract it next to `Castle Story.exe`. It contains BepInEx 5, the
   mods and the F1 menu. If BepInEx is already installed, let the zip overwrite it, or skip its `BepInEx\core`,
   `winhttp.dll` and `doorstop_config.ini`.

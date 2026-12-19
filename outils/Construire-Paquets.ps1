@@ -540,8 +540,9 @@ if ($Mod -contains 'Pack') {
                 $entreesMods.Add(@{ Nom = "BepInEx/patchers/CastleStoryRework.$($Ident[$d])/$NomPatcherIA"; Source = $DllPatcherIA })
             }
         }
-        # ConfigurationManager publié à part (menu F1 des joueurs Thunderstore) : dépendance du pack.
-        if ($compo.configmanager.thunderstore) {
+        # ConfigurationManager publié à part : dépendance du pack seulement si dependance_pack est vrai
+        # (faux depuis le pack 0.3.2 : paquet rejeté par la modération Thunderstore, menu F1 dans le seul zip tout-en-un).
+        if ($compo.configmanager.thunderstore -and $compo.configmanager.dependance_pack) {
             $manCm = Join-Path $Racine 'mods\ConfigManager\publication\manifest.json'
             if (-not (Test-Path -LiteralPath $manCm)) { Ajouter-Erreur "Pack : mods\ConfigManager\publication\manifest.json absent" }
             else { $attendues += "$($compo.equipe)-$($compo.configmanager.thunderstore)-$(((Lire-Texte $manCm) | ConvertFrom-Json).version_number)" }
@@ -553,7 +554,7 @@ if ($Mod -contains 'Pack') {
         $nonPublies = @($compo.mods | Where-Object { -not $_.publie } | ForEach-Object { $_.dossier })
         if ($nonPublies) { Write-Host "  Non publiés, hors du pack : $($nonPublies -join ', ')" -ForegroundColor Yellow }
 
-        # ConfigurationManager (menu F1) : dans le zip tout-en-un, et dépendance du pack Thunderstore (paquet à part).
+        # ConfigurationManager (menu F1) : dans le zip tout-en-un (et dépendance du pack Thunderstore si dependance_pack).
         $cm = $compo.configmanager
         $dllCm = Join-Path $Racine $cm.dll
         $srcCm = Join-Path $Racine 'mods\ConfigManager\src'

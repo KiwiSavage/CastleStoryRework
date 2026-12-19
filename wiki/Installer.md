@@ -13,8 +13,8 @@ gestionnaires de mods et le zip tout-en-un installent pour vous.
    BepInEx, et Smarter Bricktrons pour Logistics et Arcane, s'installent avec.
 3. Lancer le jeu depuis le gestionnaire de mods.
 
-Le pack installe aussi le menu des réglages F1 (*CastleStoryRework_ConfigurationManager*, avec les noms des réglages en
-français) ; avec des mods seuls, ajoutez-le vous-même si vous le voulez. Smarter Bricktrons corrige tout seul le réglage
+Le menu des réglages F1 ne s'installe pas par les gestionnaires de mods : ajoutez vous-même BepInEx.ConfigurationManager
+si vous le voulez (le zip tout-en-un ci-dessous le contient, avec les noms des réglages en français). Smarter Bricktrons corrige tout seul le réglage
 de BepInEx qui empêchait les mods de se charger avec Thunderstore Mod Manager et r2modman (depuis 0.43.0) : rien à
 corriger à la main.
 

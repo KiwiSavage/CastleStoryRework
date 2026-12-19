@@ -38,7 +38,7 @@ une brouette, cliquer sur un portail, Ctrl+F7 pour la météo). Performance et D
 
 ### Comment changer les réglages ?
 Dans le fichier `BepInEx\config\fr.kiwisavage.castlestoryrework.<mod>.cfg` (jeu fermé), ou avec **F1** en jeu si
-ConfigurationManager est installé (il vient avec le Complete Pack, ou en paquet *CastleStoryRework_ConfigurationManager*). Chaque réglage est décrit sur la page des réglages
+ConfigurationManager est installé (il vient avec le zip tout-en-un du Complete Pack, ou installez vous-même BepInEx.ConfigurationManager). Chaque réglage est décrit sur la page des réglages
 du mod, par exemple [[Réglages de l'IA|FR-Reglages-IA]].
 
 ### Pourquoi les noms des réglages sont-ils en français ?
