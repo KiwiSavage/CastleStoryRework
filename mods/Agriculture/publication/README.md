@@ -2,7 +2,7 @@
 
 *English below · [Français plus bas](#français)*
 
-**⚠ REQUIRES the [CastleStoryRework_AI](https://www.nexusmods.com/castlestory/mods/5) plugin: install it first, without it this mod does not load.**
+**⚠ REQUIRES the [CastleStoryRework_AI](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_AI/) plugin: install it first, without it this mod does not load.**
 
 Renewable fibre for **Castle Story v1.8.8**: fields your builders sow, that grow and are harvested again and again. The
 field is created at runtime from the game's own assets, without modifying the game files. Part of Castle Story Rework:
@@ -52,7 +52,7 @@ this package contains none of them.
 
 ## Français
 
-**⚠ NÉCESSITE le plugin [CastleStoryRework_AI](https://www.nexusmods.com/castlestory/mods/5) : installez-le d'abord, sans lui ce mod ne se charge pas.**
+**⚠ NÉCESSITE le plugin [CastleStoryRework_AI](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_AI/) : installez-le d'abord, sans lui ce mod ne se charge pas.**
 
 De la fibre renouvelable pour **Castle Story v1.8.8** : des champs que vos bâtisseurs sèment, qui poussent et se
 récoltent encore et encore. Le champ est créé au lancement à partir des assets du jeu, sans modifier les fichiers du jeu.

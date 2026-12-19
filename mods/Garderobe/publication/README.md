@@ -2,7 +2,7 @@
 
 *English below · [Français plus bas](#français)*
 
-**⚠ REQUIRES the [CastleStoryRework_AI](https://www.nexusmods.com/castlestory/mods/5) plugin: install it first, without it this mod does not load.**
+**⚠ REQUIRES the [CastleStoryRework_AI](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_AI/) plugin: install it first, without it this mod does not load.**
 
 Personalize your Bricktrons in **Castle Story v1.8.8** with items **earned by playing**. Everything comes from the
 game's own files (the Halloween 2016 hats shipped with the game, the game's bags and scarf, its name list); the game
@@ -60,7 +60,7 @@ this package contains none of them.
 
 ## Français
 
-**⚠ NÉCESSITE le plugin [CastleStoryRework_AI](https://www.nexusmods.com/castlestory/mods/5) : installez-le d'abord, sans lui ce mod ne se charge pas.**
+**⚠ NÉCESSITE le plugin [CastleStoryRework_AI](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_AI/) : installez-le d'abord, sans lui ce mod ne se charge pas.**
 
 Personnalisez vos Bricktrons dans **Castle Story v1.8.8** avec des objets **gagnés en jouant**. Tout vient des fichiers
 du jeu (chapeaux d'Halloween 2016 livrés avec le jeu, sacs et écharpe du jeu, sa liste de prénoms) ; les fichiers du jeu

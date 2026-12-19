@@ -3,6 +3,13 @@
 Player-facing summary. Full technical log: `docs/CHANGELOG.md` in the GitHub repository.
 Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans le dépôt GitHub.
 
+## 0.2.2
+### Changed / Modifié
+- Description: the link to the required AI plugin now opens its page on the site you are browsing (Thunderstore or
+  Nexus Mods). No change in game.
+  Description : le lien vers le plugin IA requis ouvre maintenant sa page sur le site que vous consultez (Thunderstore ou
+  Nexus Mods). Aucun changement en jeu.
+
 ## 0.2.1
 ### Changed / Modifié
 - New plugin identifier `fr.kiwisavage.castlestoryrework.magique`: your settings are carried over automatically at the

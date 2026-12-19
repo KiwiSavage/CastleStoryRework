@@ -2,19 +2,22 @@
 
 *English below · [Français plus bas](#français)*
 
+![Castle Story Rework – Complete Pack: Bricktrons around their crystal in the rain, magic portal, wheelbarrows, crystal altar / Bricktrons autour du cristal sous la pluie, portail magique, brouettes, autel à cristal](https://raw.githubusercontent.com/KiwiSavage/CastleStoryRework/main/docs/captures/pack-banniere.jpg)
+
 Every Castle Story Rework mod in a single install, for **Castle Story v1.8.8**. The mods stay published separately:
 this pack only gathers them, it does not change them.
 
 ## What is inside
-| Mod | Version | What it does |
-|---|---|---|
-| CastleStoryRework_AI | 0.41.3 | Smarter Bricktrons: idle fix, task choice, priorities, stuck units, faster paths. Required by the content mods. |
-| CastleStoryRework_Logistique | 0.1.3 | Ladders, wheelbarrows, rails and mine carts, improved toolkits, drawbridge and portcullis. |
-| CastleStoryRework_Magique | 0.2.1 | Blue crystals, the magic furnace that purifies them, teleport portals, glowing pallets. |
-| CastleStoryRework_Perf | 0.9.2 | Fewer freezes and faster loading, gameplay unchanged. |
-| ConfigurationManager (all-in-one zip only) | — | In-game settings menu, **F1** key, with French setting names. |
+|   | Mod | Version | What it does |
+|---|---|---|---|
+| [![Smarter Bricktrons](https://raw.githubusercontent.com/KiwiSavage/CastleStoryRework/main/docs/img/icones/AI-64.png)](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_AI/) | CastleStoryRework_AI | 0.41.3 | [**Smarter Bricktrons**](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_AI/): idle fix, task choice, priorities, stuck units, faster paths. Required by the content mods. |
+| [![Logistics](https://raw.githubusercontent.com/KiwiSavage/CastleStoryRework/main/docs/img/icones/Logistique-64.png)](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_Logistique/) | CastleStoryRework_Logistique | 0.1.3 | [**Logistics**](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_Logistique/): ladders, wheelbarrows, rails and mine carts, improved toolkits, drawbridge and portcullis. |
+| [![Arcane](https://raw.githubusercontent.com/KiwiSavage/CastleStoryRework/main/docs/img/icones/Magique-64.png)](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_Magique/) | CastleStoryRework_Magique | 0.2.2 | [**Arcane**](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_Magique/): blue crystals, the magic furnace that purifies them, teleport portals, glowing pallets. |
+| [![Weather](https://raw.githubusercontent.com/KiwiSavage/CastleStoryRework/main/docs/img/icones/Meteo-64.png)](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_Meteo/) | CastleStoryRework_Meteo | 0.1.2 | [**Weather**](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_Meteo/): rain, storms with lightning, snow, fog, wet ground and puddles, with smooth transitions; snow and storms slow characters a little. Standalone. |
+| [![Performance](https://raw.githubusercontent.com/KiwiSavage/CastleStoryRework/main/docs/img/icones/Perf-64.png)](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_Perf/) | CastleStoryRework_Perf | 0.9.2 | [**Performance**](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_Perf/): fewer freezes and faster loading, gameplay unchanged. |
+|   | ConfigurationManager (all-in-one zip only) | — | In-game settings menu, **F1** key, with French setting names. |
 
-**Coming later** (not in the pack until they are published): weather, farming, flying enemies, an AI rival, a wardrobe
+**Coming later** (not in the pack until they are published): farming, flying enemies, an AI rival, a wardrobe
 for your Bricktrons. The *Diag* troubleshooting tool is left out on purpose: install it only if a bug report asks for it.
 
 ## Installation
@@ -45,15 +48,16 @@ Tous les mods Castle Story Rework en une seule installation, pour **Castle Story
 séparément : ce pack les regroupe, il ne les modifie pas.
 
 ## Contenu
-| Mod | Version | Rôle |
-|---|---|---|
-| CastleStoryRework_AI | 0.41.3 | Bricktrons plus malins : fin de l'inactivité, choix des tâches, priorités, unités bloquées, trajets plus rapides. Requis par les mods de contenu. |
-| CastleStoryRework_Logistique | 0.1.3 | Échelles, brouettes, rails et wagonnets, trousses d'outils améliorées, pont-levis et herse. |
-| CastleStoryRework_Magique | 0.2.1 | Cristaux bleus, fournaise magique qui les purifie, portails de téléportation, palettes lumineuses. |
-| CastleStoryRework_Perf | 0.9.2 | Moins de freezes et des chargements plus rapides, sans changer le jeu. |
-| ConfigurationManager (zip tout-en-un seulement) | — | Menu des réglages en jeu, touche **F1**, avec les noms des réglages en français. |
+|   | Mod | Version | Rôle |
+|---|---|---|---|
+| [![Smarter Bricktrons](https://raw.githubusercontent.com/KiwiSavage/CastleStoryRework/main/docs/img/icones/AI-64.png)](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_AI/) | CastleStoryRework_AI | 0.41.3 | [**Smarter Bricktrons**](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_AI/) : fin de l'inactivité, choix des tâches, priorités, unités bloquées, trajets plus rapides. Requis par les mods de contenu. |
+| [![Logistics](https://raw.githubusercontent.com/KiwiSavage/CastleStoryRework/main/docs/img/icones/Logistique-64.png)](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_Logistique/) | CastleStoryRework_Logistique | 0.1.3 | [**Logistics**](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_Logistique/) : échelles, brouettes, rails et wagons, trousses d'outils améliorées, pont-levis et herse. |
+| [![Arcane](https://raw.githubusercontent.com/KiwiSavage/CastleStoryRework/main/docs/img/icones/Magique-64.png)](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_Magique/) | CastleStoryRework_Magique | 0.2.2 | [**Arcane**](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_Magique/) : cristaux bleus, fournaise magique qui les purifie, portails de téléportation, palettes lumineuses. |
+| [![Weather](https://raw.githubusercontent.com/KiwiSavage/CastleStoryRework/main/docs/img/icones/Meteo-64.png)](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_Meteo/) | CastleStoryRework_Meteo | 0.1.2 | [**Weather**](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_Meteo/) : pluie, orages avec éclairs, neige, brouillard, sol mouillé et flaques, avec des transitions douces ; la neige et l'orage ralentissent un peu les personnages. Autonome. |
+| [![Performance](https://raw.githubusercontent.com/KiwiSavage/CastleStoryRework/main/docs/img/icones/Perf-64.png)](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_Perf/) | CastleStoryRework_Perf | 0.9.2 | [**Performance**](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_Perf/) : moins de freezes et des chargements plus rapides, sans changer le jeu. |
+|   | ConfigurationManager (zip tout-en-un seulement) | — | Menu des réglages en jeu, touche **F1**, avec les noms des réglages en français. |
 
-**À venir** (dans le pack dès leur publication) : météo, agriculture, ennemis volants, un rival IA, une garde-robe pour
+**À venir** (dans le pack dès leur publication) : agriculture, ennemis volants, un rival IA, une garde-robe pour
 vos Bricktrons. L'outil de dépannage *Diag* est laissé de côté exprès : ne l'installer que si un rapport de bug le
 demande.
 

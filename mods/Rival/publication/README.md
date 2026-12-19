@@ -2,7 +2,7 @@
 
 *English below · [Français plus bas](#français)*
 
-**⚠ REQUIRES the [CastleStoryRework_AI](https://www.nexusmods.com/castlestory/mods/5) plugin: install it first, without it this mod does not load.**
+**⚠ REQUIRES the [CastleStoryRework_AI](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_AI/) plugin: install it first, without it this mod does not load.**
 
 A new **"Rival" game mode** for **Castle Story v1.8.8**, **single player only**: a Conquest where, besides the
 Corruptrons, another Bricktron color plays against you, with its own castle and its own army. Its Bricktrons are ordinary Bricktrons of the game; the game files
@@ -69,7 +69,7 @@ this package contains none of them.
 
 ## Français
 
-**⚠ NÉCESSITE le plugin [CastleStoryRework_AI](https://www.nexusmods.com/castlestory/mods/5) : installez-le d'abord, sans lui ce mod ne se charge pas.**
+**⚠ NÉCESSITE le plugin [CastleStoryRework_AI](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_AI/) : installez-le d'abord, sans lui ce mod ne se charge pas.**
 
 Un nouveau **mode de jeu « Rival »** pour **Castle Story v1.8.8**, **solo uniquement** : une Conquête où, en plus des
 Corrompus, une autre couleur de Bricktrons joue contre vous, avec son château et son armée. Ses Bricktrons sont des Bricktrons ordinaires du jeu ; les fichiers du

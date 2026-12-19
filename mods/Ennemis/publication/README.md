@@ -2,7 +2,7 @@
 
 *English below · [Français plus bas](#français)*
 
-**⚠ REQUIRES the [CastleStoryRework_AI](https://www.nexusmods.com/castlestory/mods/5) plugin: install it first, without it this mod does not load.**
+**⚠ REQUIRES the [CastleStoryRework_AI](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_AI/) plugin: install it first, without it this mod does not load.**
 
 Flying enemies for **Castle Story v1.8.8**: walls alone no longer stop a wave, your Bricktrons need roofs. The flyers
 are Corruptrons of the game given a new way of moving; nothing in the game files is modified. Part of Castle Story
@@ -54,7 +54,7 @@ this package contains none of them.
 
 ## Français
 
-**⚠ NÉCESSITE le plugin [CastleStoryRework_AI](https://www.nexusmods.com/castlestory/mods/5) : installez-le d'abord, sans lui ce mod ne se charge pas.**
+**⚠ NÉCESSITE le plugin [CastleStoryRework_AI](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_AI/) : installez-le d'abord, sans lui ce mod ne se charge pas.**
 
 Des ennemis volants pour **Castle Story v1.8.8** : les murs ne suffisent plus à arrêter une vague, vos Bricktrons ont
 besoin de toits. Les volants sont des Corruptrons du jeu qui se déplacent autrement ; aucun fichier du jeu n'est

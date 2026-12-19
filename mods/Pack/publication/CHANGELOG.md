@@ -7,7 +7,7 @@ qui a changé dans ce mod.
 
 ## 0.1.0
 ### Added / Ajouté
-- First version: AI 0.41.3, Logistique 0.1.2, Magique 0.2.1, Perf 0.9.2; the all-in-one zip adds BepInEx 5 and the F1
+- First version: AI 0.41.3, Logistique 0.1.3, Magique 0.2.2, Meteo 0.1.2, Perf 0.9.2; the all-in-one zip adds BepInEx 5 and the F1
   settings menu (ConfigurationManager, French names).
-  Première version : IA 0.41.3, Logistique 0.1.2, Magique 0.2.1, Perf 0.9.2 ; le zip tout-en-un ajoute BepInEx 5 et le
+  Première version : IA 0.41.3, Logistique 0.1.3, Magique 0.2.2, Météo 0.1.2, Perf 0.9.2 ; le zip tout-en-un ajoute BepInEx 5 et le
   menu des réglages F1 (ConfigurationManager, noms français).

@@ -1,9 +1,16 @@
 # Journal détaillé : Magique
 
 Page générée par `python outils/Generer-Versions.py` à partir de [docs/CHANGELOG.md](../CHANGELOG.md) (toutes les
-entrées dont le titre nomme Magique) : ne pas la modifier à la main. Version actuelle : **0.2.1**.
+entrées dont le titre nomme Magique) : ne pas la modifier à la main. Version actuelle : **0.2.2**.
 Résumé pour les joueurs : [CHANGELOG de publication](../../mods/Magique/publication/CHANGELOG.md) ; versions et
 liens « comparer » : [VERSIONS.md](../../VERSIONS.md#magique).
+
+## Magique 0.2.2 — lien vers l'IA selon la plateforme
+
+Demande de l'utilisateur du 19/12 (« l'utilisateur Thunderstore reste sur Thunderstore et idem pour Nexus », puis « tu peux corriger Magique tout de suite ? »). Aucun changement de code ni en jeu : la version monte parce que le README de publication change (règle du cycle).
+
+- **README de publication** : le lien vers l'IA de l'avertissement « REQUIRES / NÉCESSITE » mène à la page Thunderstore de l'IA ; `Construire-Paquets.ps1` le remplace par la page Nexus (mods/5) dans la description Nexus (voir « Pack 0.1.0 »).
+- Le Complete Pack dépend maintenant de `KiwiSavage-CastleStoryRework_Magique-0.2.2`.
 
 ## IA 0.41.3 / Magique 0.2.1 / Diag 0.14.2 / Météo 0.1.1 — identifiants des plugins sans nom personnel
 

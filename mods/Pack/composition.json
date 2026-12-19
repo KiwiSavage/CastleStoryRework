@@ -9,7 +9,7 @@
     { "dossier": "Logistique",  "paquet": "CastleStoryRework_Logistique",  "dll": "CastleStoryRework.Logistique.dll",  "publie": true },
     { "dossier": "Magique",     "paquet": "CastleStoryRework_Magique",     "dll": "CastleStoryRework.Magique.dll",     "publie": true },
     { "dossier": "Perf",        "paquet": "CastleStoryRework_Perf",        "dll": "CastleStoryRework.Perf.dll",        "publie": true },
-    { "dossier": "Meteo",       "paquet": "CastleStoryRework_Meteo",       "dll": "CastleStoryRework.Meteo.dll",       "publie": false },
+    { "dossier": "Meteo",       "paquet": "CastleStoryRework_Meteo",       "dll": "CastleStoryRework.Meteo.dll",       "publie": true  },
     { "dossier": "Agriculture", "paquet": "CastleStoryRework_Agriculture", "dll": "CastleStoryRework.Agriculture.dll", "publie": false },
     { "dossier": "Ennemis",     "paquet": "CastleStoryRework_Ennemis",     "dll": "CastleStoryRework.Ennemis.dll",     "publie": false },
     { "dossier": "Rival",       "paquet": "CastleStoryRework_Rival",       "dll": "CastleStoryRework.Rival.dll",       "publie": false },
