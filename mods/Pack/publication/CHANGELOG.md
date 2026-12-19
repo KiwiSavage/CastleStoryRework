@@ -5,6 +5,17 @@ changed in it.
 Résumé pour les joueurs. Le pack change de version dès que l'un de ses mods change ; le journal de chaque mod dit ce
 qui a changé dans ce mod.
 
+## 0.3.2
+### Fixed / Corrigé
+- Mod managers no longer fail to install the pack with "CastleStoryRework_ConfigurationManager could not be found":
+  that package was turned down by Thunderstore, so the pack no longer depends on it. The **F1 settings menu** is now
+  only in the all-in-one zip (Nexus Mods, GitHub Releases); mod manager users can install BepInEx.ConfigurationManager
+  by hand.
+  Les gestionnaires de mods n'échouent plus à installer le pack avec « CastleStoryRework_ConfigurationManager could not
+  be found » : ce paquet a été refusé par Thunderstore, le pack n'en dépend donc plus. Le **menu des réglages F1** n'est
+  plus que dans le zip tout-en-un (Nexus Mods, GitHub Releases) ; avec un gestionnaire de mods, on peut installer
+  BepInEx.ConfigurationManager à la main.
+
 ## 0.3.1
 ### Changed / Modifié
 - Arcane 0.3.1 (three error lines removed from the log at startup; nothing changes in game).

@@ -1,5 +1,14 @@
 # Journal des modifications de work/
 
+## Complete Pack 0.3.2 — retrait de la dépendance au ConfigurationManager
+
+Retour de l'utilisateur du 19/12 : « Des erreurs thunderstore remonte car il manque le package configmanager » ; le gestionnaire de mods affiche « KiwiSavage-CastleStoryRework_ConfigurationManager-19.1.0 could not be found » et n'installe pas le pack. Cause : le paquet a été **rejeté** par la modération Thunderstore (« Package rejected — Invalid submission », `review_status: rejected` dans la communauté castle-story). L'API par version répond 200 malgré tout, si bien que le job `pack` de `publier.yml` l'a cru en ligne et a publié les packs 0.3.0 et 0.3.1.
+
+- Manifest : dépendance `KiwiSavage-CastleStoryRework_ConfigurationManager-19.1.0` retirée, description sans le menu F1. README : retour à la formule du pack 0.2.0 (« ConfigurationManager (all-in-one zip only) », « Le menu F1 ne fait pas partie du pack Thunderstore »), liens de la source du ConfigManager au tag `pack-v0.3.2`. Le zip tout-en-un garde le menu F1.
+- `composition.json` : `configmanager.dependance_pack: false` ; `Verifier-Depot.py` et `Construire-Paquets.ps1` n'attendent la dépendance que si cette valeur est vraie.
+- `publier.yml`, job `pack` : refuse une dépendance dont le `review_status` vaut `rejected` dans la communauté castle-story (le brouillon reste un brouillon).
+- Wiki (Complete-Pack, Installing, FAQ et pages françaises), `docs/PUBLICATION.md`, `docs/QUESTIONS.md`, `CLAUDE.md` : menu F1 dans le seul zip tout-en-un, ou BepInEx.ConfigurationManager installé à la main.
+
 ## Arcane 0.3.1 — retrait du diagnostic des adjectifs des palettes
 
 Journal du test du 19/12 (profil Thunderstore) : `AdjectiveInfo OrangeCrystal/BlueCrystal/PurifiedBlueCrystal could not be found` au démarrage. Cause : la ligne de diagnostic `[Palettes] adjectifs` de `PaletteBleue.Init` appelait `AdjectiveKey.GetInfo()` avant que le jeu ait rempli ses informations d'adjectifs. Demande : « retire le diagnostic des palettes d'Arcane ».

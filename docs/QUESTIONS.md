@@ -680,6 +680,14 @@ La fiche partira des valeurs recommandées :
 6. Récompense à sa mort (ressources rares, points de Garde-robe) — *recommandé : oui*.
 7. Un seul type de boss en V1, d'autres plus tard — *recommandé*.
 
+## ConfigurationManager rejeté par Thunderstore (19/12) — Complete Pack 0.3.2
+Retour de l'utilisateur : « KiwiSavage-CastleStoryRework_ConfigurationManager-19.1.0 could not be found » dans le
+gestionnaire de mods. Le paquet a été rejeté par la modération (« Invalid submission »).
+1. Demander la raison du rejet aux modérateurs Thunderstore (Discord, à faire par l'utilisateur) pour remettre le menu F1
+   dans le pack, ou **abandonner la dépendance** (appliqué : pack 0.3.2, menu F1 dans le seul zip tout-en-un) ?
+2. Le README de Smarter Bricktrons cite encore le paquet : corrigé au **prochain cycle de Smarter Bricktrons**, pour ne
+   pas monter sa version pour une phrase (appliqué) ?
+
 ## Renommage anglais des mods (19/12) — cycle « lance le cycle du renommage des mods »
 Noms décidés par l'utilisateur ; choix restants, appliqués avec la valeur recommandée :
 1. Préfixes de tag : `smarter-` (donné par l'utilisateur), puis **`logistics-`, `arcane-`, `weather-`, `performance-`, `diagnostics-`, `farming-`, `enemies-`, `rival-`, `wardrobe-`** ; `pack-` inchangé ; les anciens tags (`ia-v…`…) restent tels quels pour les versions d'avant (appliqué).

@@ -5,7 +5,11 @@ Six paquets : **CastleStoryRework_SmarterBricktrons**, **CastleStoryRework_Logis
 Thunderstore (communauté `castle-story`), GitHub Releases et Nexus Mods (https://www.nexusmods.com/games/castlestory).
 S'y ajoutent le Complete Pack et, depuis le 19/12/2026, **CastleStoryRework_ConfigurationManager** (menu F1, copie LGPL de
 BepInEx.ConfigurationManager, version 19.1.0 de l'amont, tag `configmanager-v…`) : Thunderstore et GitHub seulement,
-pas de page Nexus (`NEXUS_FILE_ID_CONFIGMANAGER` vide) ; dépendance du pack.
+pas de page Nexus (`NEXUS_FILE_ID_CONFIGMANAGER` vide). Le paquet Thunderstore a été **rejeté** par la modération
+(« Invalid submission ») : il n'est plus une dépendance du pack depuis le pack 0.3.2 (`composition.json` :
+`configmanager.dependance_pack: false`) ; le menu F1 n'est que dans le zip tout-en-un. Le job `pack` de `publier.yml`
+refuse une dépendance dont le `review_status` vaut `rejected` dans la communauté castle-story (l'API par version
+répond 200 même pour un paquet rejeté).
 Toutes les plateformes renvoient les bugs vers un seul endroit : les issues GitHub
 (modèles dans `.github/ISSUE_TEMPLATE/`). Les étiquettes `mod: IA`, `mod: Logistique`, `mod: Magique`, `mod: Météo`, `mod: Perf` et
 `mod: Diag` sont posées automatiquement d'après la réponse « Mod » du formulaire (`.github/workflows/etiquettes.yml`) ;
@@ -147,7 +151,9 @@ Pour chaque mod publié :
 
 ## Questions ouvertes
 - Menu F1 : tranché le 19/12/2026 (« oui lance les deux corrections ») : notre copie est publiée comme paquet
-  `CastleStoryRework_ConfigurationManager`, dépendance du Complete Pack.
+  `CastleStoryRework_ConfigurationManager`, dépendance du Complete Pack. Paquet rejeté par la modération Thunderstore
+  (« Invalid submission ») : retiré des dépendances au pack 0.3.2 ; demander la raison aux modérateurs (Discord) pour
+  le remettre (voir `docs/QUESTIONS.md`).
 - Thunderstore Mod Manager : BepInExPack 5.4.2305 vise `UnityEngine.CoreModule.dll` (absent sous Unity 5.6) ; le patcher
   de Smarter Bricktrons (`mods/AI/Amorce`, 0.43.0) le corrige au premier lancement et fournit `SteamAppId`. Le numéro Steam
   par variable d'environnement reste à confirmer en jeu.

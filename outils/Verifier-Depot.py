@@ -268,9 +268,10 @@ def verifier_pack():
             attendues.append(f"{equipe}-{m['paquet']}-{v}")
         else:
             absents.append(m["paquet"])
-    # Configuration Manager publié seul sur Thunderstore : dépendance du pack, à la version de son manifest.
+    # Configuration Manager publié seul sur Thunderstore : dépendance du pack seulement si dependance_pack est vrai
+    # (faux depuis le pack 0.3.2 : paquet rejeté par la modération Thunderstore).
     cm = compo.get("configmanager") or {}
-    if cm.get("thunderstore"):
+    if cm.get("thunderstore") and cm.get("dependance_pack"):
         try:
             v_cm = json.loads(lire(RACINE / "mods" / "ConfigManager" / "publication" / "manifest.json"))["version_number"]
             attendues.append(f"{equipe}-{cm['thunderstore']}-{v_cm}")

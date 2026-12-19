@@ -106,7 +106,8 @@ Dans ce fichier, « l'IA » désigne le plugin du dossier `mods/AI` (Smarter Bri
   (décision du 13/12/2026) : présenté « à n'installer que si on vous le demande », republié seulement quand ses
   propres fichiers changent (un changement de `mods/Commun/` seul ne l'oblige pas : avertissement de `Verifier-Depot.py`).
 - **ConfigManager** : copie de BepInEx.ConfigurationManager (LGPL), avec noms français (`NomsFrancais.cs`, `Translations/fr`).
-  Publié seul sur Thunderstore (`CastleStoryRework_ConfigurationManager`, dépendance du pack) : pas de `Plugin.cs`, version
+  Publié seul sur Thunderstore (`CastleStoryRework_ConfigurationManager`, rejeté par la modération : plus une dépendance
+  du pack depuis 0.3.2, `composition.json` → `dependance_pack`) : pas de `Plugin.cs`, version
   dans `publication/manifest.json` (celle de l'amont, 19.1.0), tag `configmanager-v…`, pas de page Nexus.
 
 ### Patchs directs (`patches/`)
@@ -156,7 +157,7 @@ Pour une recherche de fichiers, la lecture d'un journal, un résumé de code ou 
 
 ## Publication
 - Six paquets (Smarter Bricktrons, Logistics, Arcane, Weather, Performance, Diagnostics), plus le Complete Pack et le
-  Configuration Manager (Thunderstore et GitHub seulement), pour Thunderstore, GitHub Releases et Nexus Mods ; checklist et questions ouvertes dans
+  Configuration Manager (GitHub ; paquet Thunderstore rejeté), pour Thunderstore, GitHub Releases et Nexus Mods ; checklist et questions ouvertes dans
   `docs/PUBLICATION.md`. Aucune mise en ligne ni `git push` sans l'accord explicite de l'utilisateur.
 - `mods/<Mod>/publication/` : `manifest.json` (Thunderstore), `README.md` anglais puis français, `CHANGELOG.md` court pour
   les joueurs (même version que `Plugin.Version`), `icon.png` (`python outils\Generer-Icones.py`).
