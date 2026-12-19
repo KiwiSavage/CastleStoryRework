@@ -78,7 +78,7 @@ sautée ; si la variable est remplie mais le secret absent, le job échoue avec 
 | `THUNDERSTORE_TOKEN` | secret | jeton du compte de service Thunderstore |
 | `NEXUSMODS_API_KEY` | secret | clé d'API Nexus |
 | `THUNDERSTORE_NAMESPACE` | variable | nom de l'équipe Thunderstore (vide = étape Thunderstore sautée) |
-| `NEXUS_FILE_ID_AI`, `_LOGISTIQUE`, `_MAGIQUE`, `_METEO`, `_PERF`, `_DIAG` | variables | identifiant du fichier Nexus de chaque mod (vide = étape Nexus sautée) |
+| `NEXUS_FILE_ID_AI`, `_LOGISTIQUE`, `_MAGIQUE`, `_METEO`, `_PERF`, `_DIAG`, `_PACK` | variables | identifiant du fichier Nexus de chaque mod (vide = étape Nexus sautée) ; Complete Pack : page mods/11, fichier API 8641869 (zip tout-en-un). Relever le « File ID » API (Files > menu du fichier > Advanced), pas le file_id des liens publics |
 
 Les jetons ne vont jamais dans le dépôt ni dans un fichier local suivi par git.
 
