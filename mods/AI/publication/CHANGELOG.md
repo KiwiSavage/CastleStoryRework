@@ -3,6 +3,17 @@
 Player-facing summary. Full technical log: `docs/CHANGELOG.md` in the GitHub repository.
 Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans le dépôt GitHub.
 
+## 0.43.0
+### Fixed / Corrigé
+- **Thunderstore Mod Manager / r2modman**: the mods now load on the first launch. The BepInEx pack downloaded by the
+  mod manager is set up for recent Unity games and did not start at all with Castle Story; a small BepInEx patcher
+  shipped with this mod repairs that setting by itself, and also lets the game start outside Steam's own launcher
+  (no `steam_appid.txt` to create by hand).
+  **Thunderstore Mod Manager / r2modman** : les mods se chargent dès le premier lancement. Le paquet BepInEx installé
+  par le gestionnaire de mods est réglé pour les jeux Unity récents et ne démarrait pas du tout avec Castle Story ; un
+  petit patcher BepInEx livré avec ce mod corrige ce réglage tout seul, et permet aussi au jeu de démarrer hors du
+  lanceur de Steam (plus de `steam_appid.txt` à créer à la main).
+
 ## 0.42.0
 ### Changed / Modifié
 - The mod is renamed **Smarter Bricktrons** (package `CastleStoryRework_SmarterBricktrons`, file `CastleStoryRework.SmarterBricktrons.dll`).

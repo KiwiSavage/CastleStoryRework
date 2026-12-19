@@ -527,8 +527,8 @@ Décisions de l'utilisateur : recommandations acceptées (pas de Diag, BepInEx d
    `publie: false` et annoncés « à venir » dans le README du pack, mais **absents des dépendances et du zip** :
    Thunderstore refuse une dépendance vers un paquet qui n'existe pas. À leur publication : passer `publie` à `true`,
    ajouter la dépendance et la ligne du tableau du README (le vérificateur le signale), augmenter la version du pack.
-3. **ConfigManager** : dans le zip tout-en-un seulement. Sur Thunderstore, aucun paquet KiwiSavage ne l'apporte (question
-   ouverte de `docs/PUBLICATION.md`) : le pack Thunderstore n'a donc pas le menu F1 en français. Le publier à part ?
+3. **ConfigManager** : **tranché le 19/12/2026** : publié à part sur Thunderstore
+   (*CastleStoryRework_ConfigurationManager* 19.1.0), dépendance du Complete Pack 0.3.0.
 4. **Noms anglais et GUID `fr.kiwisavage`** : à appliquer au prochain renommage, en un seul endroit pour le pack
    (`mods/Pack/composition.json` : champs `paquet`, puis les dépendances du manifest et le tableau du README, que le
    vérificateur contrôle).

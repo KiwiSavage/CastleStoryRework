@@ -36,7 +36,7 @@ a portal, Ctrl+F7 for the weather). Performance and Diagnostics change nothing o
 
 ### How do I change the settings?
 In the file `BepInEx\config\fr.kiwisavage.castlestoryrework.<mod>.cfg` (game closed), or with **F1** in game if
-ConfigurationManager is installed (it is in the all-in-one zip). Every setting is listed on the mod's settings page,
+ConfigurationManager is installed (it comes with the Complete Pack, or as *CastleStoryRework_ConfigurationManager*). Every setting is listed on the mod's settings page,
 for example [[AI settings|Settings-AI]].
 
 ### Why are the setting names in French?

@@ -21,6 +21,9 @@ if errorlevel 1 (
 
 if not exist "%GAME%\BepInEx\plugins" mkdir "%GAME%\BepInEx\plugins"
 copy /Y "bin\Release\CastleStoryRework.SmarterBricktrons.dll" "%GAME%\BepInEx\plugins\" >nul
+rem Patcher (reparation de BepInEx.cfg et numero Steam), charge par le prechargeur avant les plugins.
+if not exist "%GAME%\BepInEx\patchers" mkdir "%GAME%\BepInEx\patchers"
+copy /Y "bin\Release\CastleStoryRework.SmarterBricktrons.Patcher.dll" "%GAME%\BepInEx\patchers\" >nul
 rem Ancien nom de la DLL (avant le renommage anglais) : BepInEx l ecarte (meme GUID, version plus ancienne), on la retire.
 if exist "%GAME%\BepInEx\plugins\CastleStoryRework.AI.dll" del "%GAME%\BepInEx\plugins\CastleStoryRework.AI.dll"
 echo.

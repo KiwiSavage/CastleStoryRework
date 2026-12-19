@@ -268,6 +268,14 @@ def verifier_pack():
             attendues.append(f"{equipe}-{m['paquet']}-{v}")
         else:
             absents.append(m["paquet"])
+    # Configuration Manager publié seul sur Thunderstore : dépendance du pack, à la version de son manifest.
+    cm = compo.get("configmanager") or {}
+    if cm.get("thunderstore"):
+        try:
+            v_cm = json.loads(lire(RACINE / "mods" / "ConfigManager" / "publication" / "manifest.json"))["version_number"]
+            attendues.append(f"{equipe}-{cm['thunderstore']}-{v_cm}")
+        except Exception as e:
+            erreur(f"Pack : version du Configuration Manager illisible ({e})")
     manquants = [d for d in attendues if d not in deps]
     en_trop = [d for d in deps if d not in attendues]
     for d in manquants:
@@ -303,6 +311,49 @@ def verifier_pack():
         erreur("Pack : publication/icon.png absent")
     elif taille_png(icone) != (256, 256):
         erreur(f"Pack : icon.png en {taille_png(icone)}, attendu 256x256")
+
+
+def verifier_configmanager():
+    """mods/ConfigManager/publication : paquet Thunderstore du menu F1 (copie LGPL-3.0 de BepInEx.ConfigurationManager).
+    Version du manifest = première entrée du CHANGELOG.md, nom = composition.json, licence et lien vers la source."""
+    print("== Configuration Manager")
+    pub = RACINE / "mods" / "ConfigManager" / "publication"
+    if not pub.is_dir():
+        return
+    try:
+        man = json.loads(lire(pub / "manifest.json"))
+        compo = json.loads(lire(RACINE / "mods" / "Pack" / "composition.json"))
+    except Exception as e:
+        erreur(f"ConfigManager : manifest.json ou composition.json illisible ({e})")
+        return
+    version = man.get("version_number") or ""
+    print(f"  Configuration Manager {version}")
+    if not re.fullmatch(r"\d+\.\d+\.\d+", version):
+        erreur(f"ConfigManager : version « {version} » pas au format X.Y.Z")
+    attendu = (compo.get("configmanager") or {}).get("thunderstore")
+    if man.get("name") != attendu:
+        erreur(f"ConfigManager : name « {man.get('name')} », attendu « {attendu} » (composition.json, configmanager.thunderstore)")
+    desc = man.get("description") or ""
+    if not desc or len(desc) > 250:
+        erreur(f"ConfigManager : description de {len(desc)} caractères (1 à 250)")
+    if not str(man.get("website_url", "")).startswith("https://"):
+        erreur("ConfigManager : website_url absent ou pas en https")
+    if man.get("dependencies") != [compo.get("bepinex")]:
+        erreur(f"ConfigManager : dépendances {man.get('dependencies')}, attendu [« {compo.get('bepinex')} »]")
+    titres = re.findall(r"^##\s+(\S+)", lire(pub / "CHANGELOG.md"), re.M) if (pub / "CHANGELOG.md").is_file() else []
+    if not titres or titres[0] != version:
+        erreur(f"ConfigManager : la première entrée du CHANGELOG.md est « {titres[0] if titres else '?'} », attendu {version}")
+    readme = lire(pub / "README.md") if (pub / "README.md").is_file() else ""
+    lien = f"tree/configmanager-v{version}/mods/ConfigManager"
+    if readme.count(lien) < 2:
+        erreur(f"ConfigManager : le README.md doit donner, en anglais et en français, le lien …/{lien} (LGPL-3.0)")
+    if not (RACINE / "mods" / "ConfigManager" / "src" / "LICENSE").is_file():
+        erreur("ConfigManager : mods/ConfigManager/src/LICENSE absent (LGPL-3.0, joint au paquet)")
+    icone = pub / "icon.png"
+    if not icone.is_file():
+        erreur("ConfigManager : publication/icon.png absent")
+    elif taille_png(icone) != (256, 256):
+        erreur(f"ConfigManager : icon.png en {taille_png(icone)}, attendu 256x256")
 
 
 # ---------------------------------------------------------------- 3. superpositions
@@ -477,24 +528,27 @@ def verifier_versions_base(base):
         if not any(re.search(rf"^##\s.*\b{re.escape(n)}\s+{re.escape(apres)}\b", journal, re.M) for n in noms):
             erreur(f"{mod} : pas d'entrée « ## {mod} {apres} — … » dans docs/CHANGELOG.md")
 
-    # Complete Pack : sa version (manifest.json) augmente dès que mods/Pack/ change, donc dès qu'un mod publié change
-    # de version (ses dépendances suivent les Plugin.Version, voir verifier_pack).
-    from versions_mods import PACK
-    avant, apres = version_au_commit(PACK, base), version_au_commit(PACK, "HEAD")
-    if apres:
-        propre = any(f.startswith("mods/Pack/") for f in changes)
+    # Complete Pack et Configuration Manager : pas de Plugin.cs, version dans leur manifest.json. Celle du pack augmente
+    # dès que mods/Pack/ change, donc dès qu'un mod publié change de version (ses dépendances suivent les Plugin.Version,
+    # voir verifier_pack) ; celle du Configuration Manager dès que mods/ConfigManager/ change.
+    from versions_mods import PACK, CM
+    for paq in (PACK, CM):
+        avant, apres = version_au_commit(paq, base), version_au_commit(paq, "HEAD")
+        if not apres:
+            continue
+        propre = any(f.startswith(f"mods/{paq}/") for f in changes)
         if avant and version_tuple(apres) < version_tuple(avant):
-            erreur(f"Pack : la version baisse ({avant} à {base}, {apres} ici)")
+            erreur(f"{paq} : la version baisse ({avant} à {base}, {apres} ici)")
         elif propre and avant == apres:
-            erreur(f"Pack : mods/Pack/ modifié depuis {base} mais version inchangée ({apres}) : l'incrémenter, "
-                   f"avec une entrée dans mods/Pack/publication/CHANGELOG.md")
+            erreur(f"{paq} : mods/{paq}/ modifié depuis {base} mais version inchangée ({apres}) : l'incrémenter, "
+                   f"avec une entrée dans mods/{paq}/publication/CHANGELOG.md")
         elif avant != apres:
-            print(f"  Pack : {avant or '(nouveau)'} -> {apres}")
-            if tag(PACK, apres) in tags:
-                erreur(f"Pack : le tag {tag(PACK, apres)} existe déjà : cette version est déjà dans main, l'incrémenter")
-            noms = {PACK, NOM_AFFICHE[PACK]}
+            print(f"  {paq} : {avant or '(nouveau)'} -> {apres}")
+            if tag(paq, apres) in tags:
+                erreur(f"{paq} : le tag {tag(paq, apres)} existe déjà : cette version est déjà dans main, l'incrémenter")
+            noms = {paq, NOM_AFFICHE[paq]}
             if not any(re.search(rf"^##\s.*\b{re.escape(n)}\s+{re.escape(apres)}\b", journal, re.M) for n in noms):
-                erreur(f"Pack : pas d'entrée « ## Pack {apres} — … » dans docs/CHANGELOG.md")
+                erreur(f"{paq} : pas d'entrée « ## {NOM_AFFICHE[paq]} {apres} — … » dans docs/CHANGELOG.md")
 
 
 def main():
@@ -506,6 +560,7 @@ def main():
     verifier_fichiers(suivis)
     verifier_paquets()
     verifier_pack()
+    verifier_configmanager()
     verifier_anciennes_dll()
     verifier_superpositions()
     verifier_syntaxe(suivis)

@@ -45,6 +45,14 @@ PACK = "Pack"
 PREFIXE_TAG[PACK] = "pack"
 NOM_ANGLAIS[PACK] = NOM_AFFICHE[PACK] = "Complete Pack"
 IDENT[PACK] = "CompletePack"
+# Configuration Manager (mods/ConfigManager) : copie LGPL de BepInEx.ConfigurationManager, publiée seule sur Thunderstore
+# (menu F1) depuis le cycle de Smarter Bricktrons 0.43.0. Comme le pack : pas de Plugin.cs, version dans
+# mods/ConfigManager/publication/manifest.json (celle de la version amont), tag configmanager-v<version>.
+CM = "ConfigManager"
+PREFIXE_TAG[CM] = "configmanager"
+NOM_ANGLAIS[CM] = NOM_AFFICHE[CM] = "Configuration Manager"
+IDENT[CM] = "ConfigurationManager"
+SANS_PLUGIN = (PACK, CM)
 def mods_publies():
     """Mods publiés (ou publiables) : « publie » vrai dans mods/Pack/composition.json, plus ceux qui sont publiés hors du
     pack (« exclus », comme Diag). Sans composition.json, tous les mods présents. Les autres (Agriculture, Ennemis…,
@@ -77,12 +85,12 @@ def version_dans(texte):
 
 
 def source_version(mod):
-    """Fichier qui porte la version : Plugin.cs pour un mod, manifest.json pour le pack."""
-    return "mods/Pack/publication/manifest.json" if mod == PACK else f"mods/{mod}/Plugin.cs"
+    """Fichier qui porte la version : Plugin.cs pour un mod, manifest.json pour le pack et le Configuration Manager."""
+    return f"mods/{mod}/publication/manifest.json" if mod in SANS_PLUGIN else f"mods/{mod}/Plugin.cs"
 
 
 def _version(mod, texte):
-    if mod == PACK:
+    if mod in SANS_PLUGIN:
         m = RE_VERSION_MANIFEST.search(texte or "")
         return m.group(1) if m else None
     return version_dans(texte)

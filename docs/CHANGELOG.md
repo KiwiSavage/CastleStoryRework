@@ -1,5 +1,26 @@
 # Journal des modifications de work/
 
+## Smarter Bricktrons 0.43.0 — réparation de BepInEx installé par Thunderstore
+
+Retour de l'utilisateur du 19/12 : installés par Thunderstore Mod Manager, les mods « ne se voient pas en jeu ». Cause : BepInExPack 5.4.2305 écrit `[Preloader.Entrypoint] Assembly = UnityEngine.CoreModule.dll` dans `BepInEx.cfg`, fichier absent sous Unity 5.6 : le chargeur ne trouve pas son point d'entrée et aucun plugin ne démarre. Second obstacle : lancé directement (doorstop, hors de Steam), le jeu se ferme sans `steam_appid.txt`. Demande : « oui lance les deux corrections ».
+
+- **Patcher BepInEx** `CastleStoryRework.SmarterBricktrons.Patcher.dll` (projet `mods/AI/Amorce/`, net35, compilé avec le plugin par `ProjectReference`, même `bin\Release\`). Classe `Amorce` sans DLL cible ; tout se fait dans `Initialize()`, appelé avant l'évaluation du point d'entrée par `AssemblyPatcher.PatchAndLoad` (ordre vérifié dans l'IL) : la correction agit donc dès le premier lancement.
+  - `ReparerPointEntree` : lit `ConfigFile.CoreConfig` par réflexion ; si l'assemblage du point d'entrée n'existe pas dans `Managed` et que `UnityEngine.dll` existe, écrit `UnityEngine.dll` (enregistré dans `BepInEx.cfg`) et le dit dans le journal (« CSR Amorce »).
+  - `FournirNumeroSteam` : sans `steam_appid.txt` dans le dossier du jeu, met `SteamAppId` / `SteamGameId` = 227860 dans l'environnement du processus s'ils sont vides.
+- **Livraison** : `patchers/` du zip Thunderstore (le gestionnaire le copie dans `BepInEx\patchers\<paquet>\`), `BepInEx\patchers\CastleStoryRework.SmarterBricktrons\` du zip manuel et du tout-en-un ; `build.bat` le copie dans `work`. `Construire-Paquets.ps1` vérifie que la DLL est plus récente que `mods/AI/Amorce/`.
+- **Validé en jeu le 19/12** : profil Thunderstore remis à neuf (`BepInEx.cfg` d'origine pointant sur `UnityEngine.CoreModule.dll`, plus de `steam_appid.txt` dans le dossier Steam), zips 0.43.0 / 19.1.0 / 0.3.0 installés. Journal : « Point d'entrée de BepInEx corrigé … Les plugins vont se charger. » puis « Jeu lancé sans Steam ni steam_appid.txt : numéro Steam 227860 fourni au jeu », les six plugins chargés. Retour de l'utilisateur : « F1 marche, et j'ai bien tous les blueprints » (avant la réparation, il ne voyait que l'abri des brouettes).
+
+## Configuration Manager 19.1.0 — paquet Thunderstore du menu F1
+
+Retour de l'utilisateur du 19/12 : « F1 ne fonctionne pas » avec le Complete Pack installé par Thunderstore : le menu n'était que dans le zip tout-en-un. Il devient un paquet à part, `CastleStoryRework_ConfigurationManager`, à la version de la copie amont (19.1.0, commit `8a7f282`, noms français intégrés à la DLL), sans page Nexus (variable `NEXUS_FILE_ID_CONFIGMANAGER` vide).
+
+- `mods/ConfigManager/publication/` : manifest, README anglais puis français (LGPL-3.0, lien vers la source exacte au tag `configmanager-v19.1.0`, crédits aux auteurs de BepInEx.ConfigurationManager), CHANGELOG, icône (`Generer-Icones.py`).
+- Outils : `versions_mods.py` (`CM`, version lue dans le manifest comme pour le pack), `Verifier-Depot.py` (contrôle du paquet, dépendance du pack, version au `--base`), `Generer-Versions.py`, `Taguer-Versions.py`, `Construire-Paquets.ps1 -Mod ConfigManager` (zips Thunderstore et manuel, liste blanche, FileVersion de la DLL = version du manifest), `publier.yml` (tag `configmanager-v…`).
+
+## Complete Pack 0.3.0 — menu F1 et Smarter Bricktrons 0.43.0
+
+- Dépendances : Smarter Bricktrons 0.43.0 et `KiwiSavage-CastleStoryRework_ConfigurationManager-19.1.0` (`composition.json` : `configmanager.thunderstore`). README : le menu F1 s'installe aussi par les gestionnaires de mods ; liens de la source du ConfigManager au tag `pack-v0.3.0`. Le tout-en-un contient le patcher de Smarter Bricktrons.
+
 ## Smarter Bricktrons 0.42.0 — renommage anglais (anciennement IA)
 
 Demande de l'utilisateur du 18/12 (« lance le cycle du renommage des mods ») : les mods prennent des noms anglais publics. Rien ne change en jeu ; réglages (GUID BepInEx inchangé) et sauvegardes (clés `Csr…` inchangées) sont gardés.

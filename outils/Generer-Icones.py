@@ -196,6 +196,23 @@ def garderobe():
     bandeau(img, "WARDROBE")
     return img
 
+def configmanager():
+    # Menu des réglages (touche F1) : panneau à curseurs et touche F1.
+    img = fond((52, 62, 78, 255))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle((30, 30, 226, 180), radius=16, fill=(226, 214, 186), outline=(40, 34, 26), width=5)
+    for i, pos in enumerate((0.7, 0.35, 0.55)):
+        y = 62 + i * 40
+        d.line((60, y, 196, y), fill=(90, 80, 64), width=8)
+        x = 60 + int(136 * pos)
+        d.rounded_rectangle((x - 11, y - 15, x + 11, y + 15), radius=6, fill=(47, 111, 179), outline=(20, 30, 50), width=3)
+    d.rounded_rectangle((170, 136, 236, 196), radius=10, fill=(30, 33, 42), outline=(214, 170, 90), width=4)
+    f = police(30)
+    l, h, r, b = d.textbbox((0, 0), "F1", font=f)
+    d.text((203 - (r - l) / 2 - l, 166 - (b - h) / 2 - h), "F1", font=f, fill=(240, 226, 190))
+    bandeau(img, "SETTINGS")
+    return img
+
 def pack():
     # Miniature du Complete Pack : les icônes des mods qu'il contient (publie = true dans mods/Pack/composition.json),
     # sans leur bandeau, en tuiles arrondies (3 par ligne au plus), sur le fond brun et le bandeau PACK.
@@ -233,7 +250,7 @@ def pack():
     return img
 
 ICONES = (("Pack", pack), ("AI", ia),("Perf", perf), ("Diag", diag), ("Logistique", logistique), ("Magique", magique), ("Meteo", meteo),
-          ("Agriculture", agriculture), ("Ennemis", ennemis), ("Rival", rival), ("Garderobe", garderobe))
+          ("Agriculture", agriculture), ("Ennemis", ennemis), ("Rival", rival), ("Garderobe", garderobe), ("ConfigManager", configmanager))
 demandes = [a.lower() for a in sys.argv[1:]]
 inconnus = [a for a in demandes if a not in [m.lower() for m, _ in ICONES]]
 if inconnus:

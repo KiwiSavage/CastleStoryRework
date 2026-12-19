@@ -13,8 +13,9 @@ the all-in-one zip install for you.
    BepInEx, and Smarter Bricktrons for Logistics and Arcane, are installed along with them.
 3. Start the game from the mod manager.
 
-The F1 settings menu (ConfigurationManager) is not part of the Thunderstore pack: use the all-in-one zip if you want it,
-or edit the `.cfg` files (see the settings pages).
+The pack also installs the F1 settings menu (*CastleStoryRework_ConfigurationManager*, with French setting names);
+with single mods, add it yourself if you want it. Smarter Bricktrons repairs by itself the BepInEx setting that kept
+the mods from loading with Thunderstore Mod Manager and r2modman (since 0.43.0): nothing to fix by hand.
 
 ## All-in-one zip (Nexus Mods, GitHub Releases)
 The [[Complete Pack|Complete-Pack]] zip contains BepInEx 5, the mods and the F1 menu with French setting names.

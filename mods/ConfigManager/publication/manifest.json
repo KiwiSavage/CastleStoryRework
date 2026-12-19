@@ -1,0 +1,9 @@
+{
+  "name": "CastleStoryRework_ConfigurationManager",
+  "version_number": "19.1.0",
+  "website_url": "https://github.com/KiwiSavage/CastleStoryRework",
+  "description": "In-game settings menu (F1) for the Castle Story Rework mods, with French setting names. Modified copy of BepInEx.ConfigurationManager (LGPL-3.0). Castle Story v1.8.8.",
+  "dependencies": [
+    "BepInEx-BepInExPack-5.4.2305"
+  ]
+}
