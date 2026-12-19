@@ -3,10 +3,15 @@
 [English](README.md) · **Français**
 
 <!-- versions:debut -->
-[![IA 0.41.3](https://img.shields.io/badge/IA-0.41.3-2f6fb3)](VERSIONS.md#ia) [![Logistique 0.1.3](https://img.shields.io/badge/Logistique-0.1.3-a0703c)](VERSIONS.md#logistique) [![Magique 0.2.2](https://img.shields.io/badge/Magique-0.2.2-7b3fb3)](VERSIONS.md#magique) [![Perf 0.9.2](https://img.shields.io/badge/Perf-0.9.2-2e8b57)](VERSIONS.md#perf) [![Diag 0.14.2](https://img.shields.io/badge/Diag-0.14.2-6c757d)](VERSIONS.md#diag) [![Météo 0.1.2](https://img.shields.io/badge/M%C3%A9t%C3%A9o-0.1.2-4a90b8)](VERSIONS.md#météo) [![Complete Pack 0.1.0](https://img.shields.io/badge/Complete%20Pack-0.1.0-b8860b)](VERSIONS.md#complete-pack)
+[![IA 0.41.3](https://img.shields.io/badge/IA-0.41.3-2f6fb3)](VERSIONS.md#ia) [![Logistique 0.1.3](https://img.shields.io/badge/Logistique-0.1.3-a0703c)](VERSIONS.md#logistique) [![Magique 0.2.2](https://img.shields.io/badge/Magique-0.2.2-7b3fb3)](VERSIONS.md#magique) [![Perf 0.9.2](https://img.shields.io/badge/Perf-0.9.2-2e8b57)](VERSIONS.md#perf) [![Diag 0.14.2](https://img.shields.io/badge/Diag-0.14.2-6c757d)](VERSIONS.md#diag) [![Météo 0.1.2](https://img.shields.io/badge/M%C3%A9t%C3%A9o-0.1.2-4a90b8)](VERSIONS.md#météo) [![Complete Pack 0.1.1](https://img.shields.io/badge/Complete%20Pack-0.1.1-b8860b)](VERSIONS.md#complete-pack)
 <!-- versions:fin -->
 
 **Des mods pour redonner vie à Castle Story** : des Bricktrons plus malins, un jeu plus fluide, du nouveau contenu.
+
+> [!TIP]
+> **Tout d'un coup ?** Le **Complete Pack** installe tous les mods publiés (IA, Logistique, Magique, Météo, Perf)
+> avec BepInEx et le menu de réglages F1, en un seul téléchargement : [Thunderstore](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_CompletePack/) ·
+> [Nexus Mods](https://www.nexusmods.com/castlestory/mods/11) · [Releases](../../releases).
 
 > **Le jeu :** [Castle Story sur Steam](https://store.steampowered.com/app/227860/Castle_Story/) ·
 > développé et édité par [Sauropod Studio](https://store.steampowered.com/developer/sauropodstudio) (Montréal) ·
@@ -31,6 +36,7 @@ dans [Transparence](#transparence)). Il faut posséder Castle Story sur Steam ; 
 
 | | Mod | Pour qui | En bref |
 |---|---|---|---|
+| <img src="mods/Pack/publication/icon.png" width="64"> | **[Complete Pack](mods/Pack/publication/README.md)** | Tous les joueurs | **Tout ce qui suit en une seule installation** (sauf Diag) : IA, Logistique, Magique, Météo et Perf, avec BepInEx et le menu F1. Le plus simple pour commencer : [Thunderstore](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_CompletePack/), [Nexus Mods](https://www.nexusmods.com/castlestory/mods/11). |
 | <img src="mods/AI/publication/icon.png" width="64"> | **[IA](mods/AI/publication/README.md)** | Tous les joueurs | Bricktrons qui se remettent au travail, choix des tâches selon la distance et l'accès, priorités ×10, Bricktrons bloqués détectés (F7), vitesses jusqu'à ×4. Base des deux mods de contenu ci-dessous. |
 | <img src="mods/Logistique/publication/icon.png" width="64"> | **[Logistique](mods/Logistique/publication/README.md)** | Tous les joueurs (nécessite IA) | Nouveau contenu : **échelles** et demi-échelles qu'on grimpe chargé, **brouettes** et leur abri. |
 | <img src="mods/Magique/publication/icon.png" width="64"> | **[Magique](mods/Magique/publication/README.md)** | Tous les joueurs (nécessite IA) | Nouveau contenu : **cristaux bleus**, **fournaise magique**, **portails de téléportation**, palettes lumineuses. |
@@ -39,7 +45,8 @@ dans [Transparence](#transparence)). Il faut posséder Castle Story sur Steam ; 
 | <img src="mods/Perf/publication/icon.png" width="64"> | **[Perf](mods/Perf/publication/README.md)** | Tous les joueurs | Moins de freezes et un chargement plus rapide, sans rien changer au gameplay : mémoire Lua mieux gérée, statistiques GameAnalytics coupées. |
 | <img src="mods/Diag/publication/icon.png" width="64"> | **[Diag](mods/Diag/publication/README.md)** | Outil de dépannage | Mesure les freezes et la mémoire (F10, F11, F8). **À n'installer que si on vous le demande dans un rapport de bug**, puis à retirer. |
 
-Les mods s'installent séparément : on peut prendre Perf seul, IA + Perf, ou IA + Logistique + Magique + Perf.
+Les mods s'installent séparément : on peut prendre Perf seul, IA + Perf, ou IA + Logistique + Magique + Perf, ou tous
+d'un coup avec le Complete Pack.
 Logistique et Magique ont besoin d'IA ; IA seule ne change pas le contenu du jeu. Chacun a sa page avec ses fonctions, ses
 réglages (F1 en jeu) et sa compatibilité (multijoueur, sauvegardes).
 

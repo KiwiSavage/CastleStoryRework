@@ -1,6 +1,6 @@
 {
   "name": "CastleStoryRework_CompletePack",
-  "version_number": "0.1.0",
+  "version_number": "0.1.1",
   "website_url": "https://github.com/KiwiSavage/CastleStoryRework",
   "description": "Every Castle Story Rework mod in one install, for Castle Story v1.8.8: smarter Bricktrons (AI), logistics, arcane crystals and portals, weather, performance fixes. Pulls each mod and BepInEx; no DLL of its own.",
   "dependencies": [

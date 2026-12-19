@@ -19,7 +19,7 @@ changé dans le dépôt entre deux versions d'un mod.
 | [Ennemis](#ennemis) | [0.1.0](https://github.com/KiwiSavage/CastleStoryRework/tree/ennemis-v0.1.0) | IA 0.41.3 ou plus récente | [joueurs](mods/Ennemis/publication/CHANGELOG.md) · [détaillé](docs/changelog/ennemis.md) | [README](mods/Ennemis/publication/README.md) |
 | [Rival](#rival) | [0.1.0](https://github.com/KiwiSavage/CastleStoryRework/tree/rival-v0.1.0) | IA 0.41.3 ou plus récente | [joueurs](mods/Rival/publication/CHANGELOG.md) · [détaillé](docs/changelog/rival.md) | [README](mods/Rival/publication/README.md) |
 | [Garderobe](#garderobe) | [0.1.0](https://github.com/KiwiSavage/CastleStoryRework/tree/garderobe-v0.1.0) | IA 0.41.3 ou plus récente | [joueurs](mods/Garderobe/publication/CHANGELOG.md) · [détaillé](docs/changelog/garderobe.md) | [README](mods/Garderobe/publication/README.md) |
-| [Complete Pack](#complete-pack) | [0.1.0](https://github.com/KiwiSavage/CastleStoryRework/tree/pack-v0.1.0) | mods publiés ([composition](mods/Pack/composition.json)) | [joueurs](mods/Pack/publication/CHANGELOG.md) | [README](mods/Pack/publication/README.md) |
+| [Complete Pack](#complete-pack) | [0.1.1](https://github.com/KiwiSavage/CastleStoryRework/tree/pack-v0.1.1) | mods publiés ([composition](mods/Pack/composition.json)) | [joueurs](mods/Pack/publication/CHANGELOG.md) | [README](mods/Pack/publication/README.md) |
 
 ## IA
 
@@ -103,4 +103,5 @@ changé dans le dépôt entre deux versions d'un mod.
 
 | Version | Contenu | Dans le dépôt |
 |---|---|---|
+| 0.1.1 | description sans la Collection Nexus | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/pack-v0.1.1) · [comparer avec 0.1.0](https://github.com/KiwiSavage/CastleStoryRework/compare/pack-v0.1.0...pack-v0.1.1) |
 | 0.1.0 | mod pack complet : outillage (non publié) | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/pack-v0.1.0) |

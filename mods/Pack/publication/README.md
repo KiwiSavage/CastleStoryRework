@@ -26,7 +26,6 @@ for your Bricktrons. The *Diag* troubleshooting tool is left out on purpose: ins
 - **All-in-one zip** (Nexus Mods, GitHub Releases): extract it in the game folder (next to `Castle Story.exe`). It
   contains BepInEx 5, the mods and the F1 menu: nothing else to install. If BepInEx is already installed, let the zip
   overwrite it, or skip its `BepInEx\core`, `winhttp.dll` and `doorstop_config.ini`.
-- **Nexus Collection**: the collection installs each mod page with Vortex.
 - Already installed some of the mods separately? **First delete their old DLLs** (`CastleStoryRework.*.dll` in
   `BepInEx\plugins` and its subfolders), so that no mod is loaded twice; your settings (`BepInEx\config`) are kept.
 
@@ -36,7 +35,7 @@ Every player needs the same mods, at the same versions. Some features work for t
 ## Licences
 BepInEx 5.4.23.6, Unity Doorstop 4.6.0 (LGPL-2.1), HarmonyX, MonoMod and Mono.Cecil (MIT) are included unmodified.
 ConfigurationManager (LGPL-3.0) is a **modified** copy (French setting names, December 2026); its exact source is
-https://github.com/KiwiSavage/CastleStoryRework/tree/pack-v0.1.0/mods/ConfigManager. Licence texts and source links are
+https://github.com/KiwiSavage/CastleStoryRework/tree/pack-v0.1.1/mods/ConfigManager. Licence texts and source links are
 in `BepInEx\licences` in the all-in-one zip. Source code of the mods: https://github.com/KiwiSavage/CastleStoryRework.
 Castle Story belongs to Sauropod Studio. This pack contains no game files.
 
@@ -67,7 +66,6 @@ demande.
 - **Zip tout-en-un** (Nexus Mods, GitHub Releases) : l'extraire dans le dossier du jeu (à côté de `Castle Story.exe`).
   Il contient BepInEx 5, les mods et le menu F1 : rien d'autre à installer. Si BepInEx est déjà installé, laisser le zip
   le remplacer, ou ne pas extraire `BepInEx\core`, `winhttp.dll` et `doorstop_config.ini`.
-- **Collection Nexus** : la collection installe chaque page de mod avec Vortex.
 - Certains mods déjà installés séparément ? **Supprimer d'abord leurs anciennes DLL** (`CastleStoryRework.*.dll` dans
   `BepInEx\plugins` et ses sous-dossiers), pour qu'aucun mod ne soit chargé deux fois ; vos réglages (`BepInEx\config`)
   sont gardés.
@@ -79,7 +77,7 @@ la page de chaque mod.
 ## Licences
 BepInEx 5.4.23.6, Unity Doorstop 4.6.0 (LGPL-2.1), HarmonyX, MonoMod et Mono.Cecil (MIT) sont inclus sans modification.
 ConfigurationManager (LGPL-3.0) est une copie **modifiée** (noms des réglages en français, décembre 2026) ; sa source
-exacte : https://github.com/KiwiSavage/CastleStoryRework/tree/pack-v0.1.0/mods/ConfigManager. Les textes des licences
+exacte : https://github.com/KiwiSavage/CastleStoryRework/tree/pack-v0.1.1/mods/ConfigManager. Les textes des licences
 et les liens vers les sources sont dans `BepInEx\licences` du zip tout-en-un. Code source des mods :
 https://github.com/KiwiSavage/CastleStoryRework.
 Castle Story appartient à Sauropod Studio. Ce pack ne contient aucun fichier du jeu.

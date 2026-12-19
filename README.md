@@ -3,10 +3,15 @@
 **English** · [Français](README.fr.md)
 
 <!-- versions:debut -->
-[![IA 0.41.3](https://img.shields.io/badge/IA-0.41.3-2f6fb3)](VERSIONS.md#ia) [![Logistique 0.1.3](https://img.shields.io/badge/Logistique-0.1.3-a0703c)](VERSIONS.md#logistique) [![Magique 0.2.2](https://img.shields.io/badge/Magique-0.2.2-7b3fb3)](VERSIONS.md#magique) [![Perf 0.9.2](https://img.shields.io/badge/Perf-0.9.2-2e8b57)](VERSIONS.md#perf) [![Diag 0.14.2](https://img.shields.io/badge/Diag-0.14.2-6c757d)](VERSIONS.md#diag) [![Météo 0.1.2](https://img.shields.io/badge/M%C3%A9t%C3%A9o-0.1.2-4a90b8)](VERSIONS.md#météo) [![Complete Pack 0.1.0](https://img.shields.io/badge/Complete%20Pack-0.1.0-b8860b)](VERSIONS.md#complete-pack)
+[![IA 0.41.3](https://img.shields.io/badge/IA-0.41.3-2f6fb3)](VERSIONS.md#ia) [![Logistique 0.1.3](https://img.shields.io/badge/Logistique-0.1.3-a0703c)](VERSIONS.md#logistique) [![Magique 0.2.2](https://img.shields.io/badge/Magique-0.2.2-7b3fb3)](VERSIONS.md#magique) [![Perf 0.9.2](https://img.shields.io/badge/Perf-0.9.2-2e8b57)](VERSIONS.md#perf) [![Diag 0.14.2](https://img.shields.io/badge/Diag-0.14.2-6c757d)](VERSIONS.md#diag) [![Météo 0.1.2](https://img.shields.io/badge/M%C3%A9t%C3%A9o-0.1.2-4a90b8)](VERSIONS.md#météo) [![Complete Pack 0.1.1](https://img.shields.io/badge/Complete%20Pack-0.1.1-b8860b)](VERSIONS.md#complete-pack)
 <!-- versions:fin -->
 
 **Mods to bring Castle Story back to life**: smarter Bricktrons, a smoother game, new content.
+
+> [!TIP]
+> **Want everything at once?** The **Complete Pack** installs all the published mods (AI, Logistique, Magique,
+> Météo, Perf) with BepInEx and the F1 settings menu, in one download: [Thunderstore](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_CompletePack/) ·
+> [Nexus Mods](https://www.nexusmods.com/castlestory/mods/11) · [Releases](../../releases).
 
 > **The game:** [Castle Story on Steam](https://store.steampowered.com/app/227860/Castle_Story/) ·
 > developed and published by [Sauropod Studio](https://store.steampowered.com/developer/sauropodstudio) (Montreal) ·
@@ -34,6 +39,7 @@ are welcome.
 
 | | Mod | For whom | In short |
 |---|---|---|---|
+| <img src="mods/Pack/publication/icon.png" width="64"> | **[Complete Pack](mods/Pack/publication/README.md)** | All players | **Everything below in one install** (except Diag): AI, Logistique, Magique, Météo and Perf, with BepInEx and the F1 menu. The simplest way to start: [Thunderstore](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_CompletePack/), [Nexus Mods](https://www.nexusmods.com/castlestory/mods/11). |
 | <img src="mods/AI/publication/icon.png" width="64"> | **[AI](mods/AI/publication/README.md)** | All players | Bricktrons that get back to work, tasks chosen by distance and access, priorities ×10, stuck Bricktrons detected (F7), speeds up to ×4. Base of the two content mods below. |
 | <img src="mods/Logistique/publication/icon.png" width="64"> | **[Logistique](mods/Logistique/publication/README.md)** | All players (requires AI) | New content: **ladders** and half-ladders you can climb while carrying, **wheelbarrows** and their shelter. |
 | <img src="mods/Magique/publication/icon.png" width="64"> | **[Magique](mods/Magique/publication/README.md)** | All players (requires AI) | New content: **blue crystals**, **magic furnace**, **teleportation portals**, glowing pallets. |
@@ -42,7 +48,8 @@ are welcome.
 | <img src="mods/Perf/publication/icon.png" width="64"> | **[Perf](mods/Perf/publication/README.md)** | All players | Fewer freezes and faster loading, without changing gameplay: better Lua memory management, GameAnalytics statistics turned off. |
 | <img src="mods/Diag/publication/icon.png" width="64"> | **[Diag](mods/Diag/publication/README.md)** | Troubleshooting tool | Measures freezes and memory (F10, F11, F8). **Install it only if asked to in a bug report**, then remove it. |
 
-The mods install separately: you can take Perf alone, AI + Perf, or AI + Logistique + Magique + Perf.
+The mods install separately: you can take Perf alone, AI + Perf, or AI + Logistique + Magique + Perf, or all
+of them at once with the Complete Pack.
 Logistique and Magique need AI; AI alone does not change the game's content. Each one has its own page (in English,
 then French) with its features, its settings (F1 in game) and its compatibility (multiplayer, saves).
 
