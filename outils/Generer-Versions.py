@@ -15,11 +15,11 @@ import re
 import sys
 from urllib.parse import quote
 
-from versions_mods import (DEPENDENT_DE_L_IA, DEPOT_GITHUB, MODS, NOM_AFFICHE, PACK, RACINE, entrees_changelog, tag,
+from versions_mods import (CM, DEPENDENT_DE_L_IA, DEPOT_GITHUB, MODS, NOM_AFFICHE, PACK, RACINE, entrees_changelog, tag,
                            source_version, version_actuelle)
 
 COULEUR = {"AI": "2f6fb3", "Logistique": "a0703c", "Magique": "7b3fb3", "Perf": "2e8b57", "Diag": "6c757d", "Meteo": "4a90b8",
-           "Agriculture": "6b8e23", "Pack": "b8860b", "Ennemis": "8b2e2e", "Rival": "c0392b", "Garderobe": "b5527f"}
+           "Agriculture": "6b8e23", "Pack": "b8860b", "ConfigManager": "34495e", "Ennemis": "8b2e2e", "Rival": "c0392b", "Garderobe": "b5527f"}
 DEBUT_BADGES, FIN_BADGES = "<!-- versions:debut -->", "<!-- versions:fin -->"
 
 
@@ -125,7 +125,13 @@ def versions_md():
         l.append(f"| [{NOM_AFFICHE[PACK]}](#{ancre(PACK)}) | [{v}]({DEPOT_GITHUB}/tree/{tag(PACK, v)}) | mods publiés "
                  f"([composition](mods/{PACK}/composition.json)) | [joueurs](mods/{PACK}/publication/CHANGELOG.md) "
                  f"| [README](mods/{PACK}/publication/README.md) |")
-    for mod in MODS + ([PACK] if avec_pack else []):
+    # Configuration Manager : version de son manifest.json (celle de la version amont), tag configmanager-v<version>.
+    avec_cm = (RACINE / source_version(CM)).exists()
+    if avec_cm:
+        v = version_actuelle(CM)
+        l.append(f"| [{NOM_AFFICHE[CM]}](#{ancre(CM)}) | [{v}]({DEPOT_GITHUB}/tree/{tag(CM, v)}) | — "
+                 f"| [joueurs](mods/{CM}/publication/CHANGELOG.md) | [README](mods/{CM}/publication/README.md) |")
+    for mod in MODS + ([PACK] if avec_pack else []) + ([CM] if avec_cm else []):
         entrees = entrees_changelog(mod)
         l += ["", f"## {NOM_AFFICHE[mod]}", "", "| Version | Contenu | Dans le dépôt |", "|---|---|---|"]
         for i, (v, sous_titre, corps) in enumerate(entrees):
@@ -147,7 +153,7 @@ def mods_publies():
 
 def badges():
     """Un badge par mod publié, puis celui du Complete Pack (s'il est présent sur la branche)."""
-    mods = mods_publies() + ([PACK] if (RACINE / source_version(PACK)).exists() else [])
+    mods = mods_publies() + [m for m in (PACK, CM) if (RACINE / source_version(m)).exists()]
     return " ".join(
         f"[![{NOM_AFFICHE[m]} {version_actuelle(m)}](https://img.shields.io/badge/{quote(NOM_AFFICHE[m])}-{version_actuelle(m)}-{COULEUR[m]})]"
         f"(VERSIONS.md#{ancre(m)})" for m in mods)

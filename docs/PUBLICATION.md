@@ -3,6 +3,9 @@
 Six paquets : **CastleStoryRework_SmarterBricktrons**, **CastleStoryRework_Logistics**, **CastleStoryRework_Arcane**,
 **CastleStoryRework_Weather**, **CastleStoryRework_Performance**, **CastleStoryRework_Diagnostics**, publiés sur
 Thunderstore (communauté `castle-story`), GitHub Releases et Nexus Mods (https://www.nexusmods.com/games/castlestory).
+S'y ajoutent le Complete Pack et, depuis le 19/12/2026, **CastleStoryRework_ConfigurationManager** (menu F1, copie LGPL de
+BepInEx.ConfigurationManager, version 19.1.0 de l'amont, tag `configmanager-v…`) : Thunderstore et GitHub seulement,
+pas de page Nexus (`NEXUS_FILE_ID_CONFIGMANAGER` vide) ; dépendance du pack.
 Toutes les plateformes renvoient les bugs vers un seul endroit : les issues GitHub
 (modèles dans `.github/ISSUE_TEMPLATE/`). Les étiquettes `mod: IA`, `mod: Logistique`, `mod: Magique`, `mod: Météo`, `mod: Perf` et
 `mod: Diag` sont posées automatiquement d'après la réponse « Mod » du formulaire (`.github/workflows/etiquettes.yml`) ;
@@ -85,7 +88,7 @@ sautée ; si la variable est remplie mais le secret absent, le job échoue avec 
 | `THUNDERSTORE_TOKEN` | secret | jeton du compte de service Thunderstore |
 | `NEXUSMODS_API_KEY` | secret | clé d'API Nexus |
 | `THUNDERSTORE_NAMESPACE` | variable | nom de l'équipe Thunderstore (vide = étape Thunderstore sautée) |
-| `NEXUS_FILE_ID_AI`, `_LOGISTIQUE`, `_MAGIQUE`, `_METEO`, `_PERF`, `_DIAG`, `_PACK` | variables | identifiant du fichier Nexus de chaque mod (vide = étape Nexus sautée) ; Complete Pack : page mods/11, fichier API 8641869 (zip tout-en-un). Relever le « File ID » API (Files > menu du fichier > Advanced), pas le file_id des liens publics |
+| `NEXUS_FILE_ID_AI`, `_LOGISTIQUE`, `_MAGIQUE`, `_METEO`, `_PERF`, `_DIAG`, `_PACK`, `_CONFIGMANAGER` | variables | identifiant du fichier Nexus de chaque mod (vide = étape Nexus sautée ; `_CONFIGMANAGER` reste vide : pas de page Nexus) ; Complete Pack : page mods/11, fichier API 8641869 (zip tout-en-un). Relever le « File ID » API (Files > menu du fichier > Advanced), pas le file_id des liens publics |
 
 Les jetons ne vont jamais dans le dépôt ni dans un fichier local suivi par git.
 
@@ -143,8 +146,10 @@ Pour chaque mod publié :
       avant chaque `git push`.
 
 ## Questions ouvertes
-- Menu F1 : aucun ConfigurationManager n'est publié pour Castle Story sur Thunderstore (vérifié le 2026-12-12 : 8 paquets
-  dans la communauté). Option : publier notre copie
-  (`mods/ConfigManager`, LGPL, noms français) comme 4ᵉ paquet avec le lien vers ses sources.
+- Menu F1 : tranché le 19/12/2026 (« oui lance les deux corrections ») : notre copie est publiée comme paquet
+  `CastleStoryRework_ConfigurationManager`, dépendance du Complete Pack.
+- Thunderstore Mod Manager : BepInExPack 5.4.2305 vise `UnityEngine.CoreModule.dll` (absent sous Unity 5.6) ; le patcher
+  de Smarter Bricktrons (`mods/AI/Amorce`, 0.43.0) le corrige au premier lancement et fournit `SteamAppId`. Le numéro Steam
+  par variable d'environnement reste à confirmer en jeu.
 - Sauvegardes : comportement d'une partie contenant des objets `Csr*` (échelles, brouettes, cristaux, portails) chargée
   sans Logistique ou sans Magique (IA seule) — à tester, puis à préciser dans les README.

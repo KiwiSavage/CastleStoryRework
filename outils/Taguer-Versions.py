@@ -15,7 +15,7 @@ Un tag qui existe déjà n'est jamais déplacé.
 import argparse
 import sys
 
-from versions_mods import NOM_AFFICHE, PACK, RACINE, entrees_changelog, git, mods_publies, tag, version_au_commit
+from versions_mods import CM, NOM_AFFICHE, PACK, RACINE, entrees_changelog, git, mods_publies, tag, version_au_commit
 
 
 def tags_manquants(ref):
@@ -24,6 +24,9 @@ def tags_manquants(ref):
     avec_pack = (RACINE / "mods" / PACK / "publication" / "CHANGELOG.md").exists()
     # seuls les mods publiés (composition.json : « publie » vrai, ou publiés hors du pack comme Diag)
     paquets = mods_publies() + ([PACK] if avec_pack else [])
+    # le Configuration Manager (tag configmanager-v<version>), publié seul sur Thunderstore
+    if (RACINE / "mods" / CM / "publication" / "CHANGELOG.md").exists():
+        paquets.append(CM)
     changelogs = {m: {v: (st, corps) for v, st, corps in entrees_changelog(m)} for m in paquets}
     vus = set()
     a_creer = []

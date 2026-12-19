@@ -31,6 +31,12 @@
              locale du jeu (winhttp.dll, doorstop_config.ini, BepInEx\core seulement), DLL des mods publiés de la
              composition, ConfigurationManager et ses traductions, licences de mods\Pack\licences)
          Pack\nexus-description.txt, Pack\notes-de-version.md
+  -Mod ConfigManager : menu F1 (copie LGPL de BepInEx.ConfigurationManager, noms français intégrés), version lue
+  dans mods\ConfigManager\publication\manifest.json (pas de Plugin.cs) :
+         CastleStoryRework_ConfigurationManager-<v>-thunderstore.zip  (DLL dans plugins\, LICENSE.txt)
+         CastleStoryRework_ConfigurationManager-<v>-manuel.zip        (BepInEx\plugins\ConfigurationManager\…)
+  Smarter Bricktrons livre aussi son patcher CastleStoryRework.SmarterBricktrons.Patcher.dll (patchers\ dans le zip
+  Thunderstore, BepInEx\patchers\CastleStoryRework.SmarterBricktrons\ dans les zips manuel et tout-en-un).
   Diag n'est jamais dans le pack. Aucun fichier du jeu : chaque entrée est vérifiée (liste blanche, absence du même
   chemin et de la même empreinte SHA-256 dans original\Castle Story). Le zip tout-en-un est écrit sous un nom
   temporaire et ne prend son nom (et sa place dans SHA256SUMS) qu'une fois ce contrôle réussi. Sans original\, c'est
@@ -41,8 +47,8 @@
   manifest doit dépendre de KiwiSavage-CastleStoryRework_SmarterBricktrons-<version de l'IA dans Plugin.cs>.
 #>
 param(
-    [ValidateSet('AI', 'Perf', 'Diag', 'Logistique', 'Magique', 'Meteo', 'Agriculture', 'Ennemis', 'Rival', 'Garderobe', 'Pack')]
-    [string[]] $Mod = @('AI', 'Perf', 'Diag', 'Logistique', 'Magique', 'Meteo', 'Agriculture', 'Ennemis', 'Rival', 'Garderobe'),
+    [ValidateSet('AI', 'Perf', 'Diag', 'Logistique', 'Magique', 'Meteo', 'Agriculture', 'Ennemis', 'Rival', 'Garderobe', 'ConfigManager', 'Pack')]
+    [string[]] $Mod = @('AI', 'Perf', 'Diag', 'Logistique', 'Magique', 'Meteo', 'Agriculture', 'Ennemis', 'Rival', 'Garderobe', 'ConfigManager'),
     [switch] $SansCompiler,
     [switch] $SansOriginal,   # -Mod Pack : accepter l'absence de original\Castle Story (contrôle contre le jeu sauté)
     [string] $GameDir
@@ -226,11 +232,22 @@ function Est-VersionEssai([string] $dll) {
 }
 
 function Source-PlusRecente([string] $dossier) {
-    Get-ChildItem -LiteralPath $dossier -Recurse -File -Filter '*.cs' | Where-Object { $_.FullName -notmatch '\\(bin|obj)\\' } |
+    Get-ChildItem -LiteralPath $dossier -Recurse -File -Filter '*.cs' | Where-Object { $_.FullName -notmatch '\\(bin|obj|Amorce)\\' } |
         Sort-Object LastWriteTime -Descending | Select-Object -First 1
 }
 
-$ModsSeuls = @($Mod | Where-Object { $_ -ne 'Pack' })
+$ModsSeuls = @($Mod | Where-Object { $_ -notin 'Pack', 'ConfigManager' })
+# Patcher BepInEx de l'IA (mods\AI\Amorce) : répare BepInEx.cfg et fournit le numéro Steam (voir Amorce.cs).
+$NomPatcherIA = "CastleStoryRework.$($Ident['AI']).Patcher.dll"
+$DllPatcherIA = Join-Path $Racine "mods\AI\bin\Release\$NomPatcherIA"
+function Verifier-PatcherIA([string] $qui) {
+    if (-not (Test-Path -LiteralPath $DllPatcherIA)) { Ajouter-Erreur "$qui : $NomPatcherIA introuvable ($DllPatcherIA)"; return $false }
+    $recent = Source-PlusRecente (Join-Path $Racine 'mods\AI\Amorce')
+    if ($recent -and $recent.LastWriteTime -gt (Get-Item -LiteralPath $DllPatcherIA).LastWriteTime) {
+        Ajouter-Erreur "$qui : $NomPatcherIA est plus ancienne que $($recent.Name) : recompiler (sans -SansCompiler)"; return $false
+    }
+    return $true
+}
 foreach ($m in $ModsSeuls) {
     $ModCourant = $m
     Write-Host "=== $m ===" -ForegroundColor Cyan
@@ -254,7 +271,7 @@ foreach ($m in $ModsSeuls) {
     }
     if (-not (Test-Path -LiteralPath $dll)) { Ajouter-Erreur "$m : DLL introuvable ($dll)"; continue }
     # Avec -SansCompiler, la DLL pourrait dater d'avant la dernière modification du code (donc d'une autre version).
-    $sources = @(Get-ChildItem -LiteralPath $dossierMod -Recurse -File -Filter '*.cs' | Where-Object { $_.FullName -notmatch '\\(bin|obj)\\' })
+    $sources = @(Get-ChildItem -LiteralPath $dossierMod -Recurse -File -Filter '*.cs' | Where-Object { $_.FullName -notmatch '\\(bin|obj|Amorce)\\' })
     $sources += @(Get-ChildItem -LiteralPath (Join-Path $Racine 'mods\Commun') -File -Filter '*.cs')
     $plusRecent = $sources | Sort-Object LastWriteTime -Descending | Select-Object -First 1
     if ($plusRecent -and $plusRecent.LastWriteTime -gt (Get-Item -LiteralPath $dll).LastWriteTime) {
@@ -310,6 +327,7 @@ foreach ($m in $ModsSeuls) {
 
     $nomDll = Split-Path -Leaf $dll
     if ($nomDll -notlike 'CastleStoryRework.*.dll') { Ajouter-Erreur "$m : DLL inattendue $nomDll" }
+    if ($m -eq 'AI') { [void](Verifier-PatcherIA $m) }
 
     if ($Erreurs.Count -gt $nbErreurs) { Write-Host "  Paquets non construits." -ForegroundColor Yellow; continue }
 
@@ -318,7 +336,7 @@ foreach ($m in $ModsSeuls) {
     $zipTs = Join-Path $Dist "$base-thunderstore.zip"
     $zipManuel = Join-Path $Dist "$base-manuel.zip"
 
-    Ecrire-Zip $zipTs @(
+    $entreesTs = @(
         @{ Nom = 'manifest.json'; Source = (Join-Path $pub 'manifest.json') },
         @{ Nom = 'README.md'; Source = (Join-Path $pub 'README.md') },
         @{ Nom = 'CHANGELOG.md'; Source = (Join-Path $pub 'CHANGELOG.md') },
@@ -326,11 +344,18 @@ foreach ($m in $ModsSeuls) {
         @{ Nom = "plugins/$nomDll"; Source = $dll }
     )
     $prefixe = "BepInEx/plugins/CastleStoryRework.$($Ident[$m])"
-    Ecrire-Zip $zipManuel @(
+    $entreesManuel = @(
         @{ Nom = "$prefixe/$nomDll"; Source = $dll },
         @{ Nom = "$prefixe/README.md"; Source = (Join-Path $pub 'README.md') },
         @{ Nom = "$prefixe/CHANGELOG.md"; Source = (Join-Path $pub 'CHANGELOG.md') }
     )
+    if ($m -eq 'AI') {
+        # Thunderstore : patchers\ est installé dans BepInEx\patchers\<paquet>\ par les gestionnaires de mods.
+        $entreesTs += @{ Nom = "patchers/$NomPatcherIA"; Source = $DllPatcherIA }
+        $entreesManuel += @{ Nom = "BepInEx/patchers/CastleStoryRework.$($Ident[$m])/$NomPatcherIA"; Source = $DllPatcherIA }
+    }
+    Ecrire-Zip $zipTs $entreesTs
+    Ecrire-Zip $zipManuel $entreesManuel
 
     # Contrôle final : le contenu des zips ne doit contenir que nos fichiers.
     foreach ($z in $zipTs, $zipManuel) {
@@ -355,6 +380,100 @@ foreach ($m in $ModsSeuls) {
 }
 
 $ModCourant = $null
+
+# ---------------------------------------------------------------- ConfigurationManager (-Mod ConfigManager)
+$VersionCM = $null
+$PaquetCM = $null
+$CMCompile = $false
+if ($Mod -contains 'ConfigManager') {
+    $ModCourant = 'ConfigManager'
+    Write-Host "=== ConfigManager ===" -ForegroundColor Cyan
+    $nbErreurs = $Erreurs.Count
+    $compoCm = ((Lire-Texte (Join-Path $Racine 'mods\Pack\composition.json')) | ConvertFrom-Json).configmanager
+    $pub = Join-Path $Racine 'mods\ConfigManager\publication'
+    $srcCm = Join-Path $Racine 'mods\ConfigManager\src'
+    $dllCm = Join-Path $Racine $compoCm.dll
+    $licenceCm = Join-Path $srcCm 'LICENSE'
+    if (-not $SansCompiler) {
+        if (Compiler-Projet (Join-Path $Racine $compoCm.projet) @("-p:SolutionDir=$srcCm\\")) { $CMCompile = $true }
+        else { Ajouter-Erreur "ConfigManager : la compilation a échoué" }
+    }
+    if (-not (Test-Path -LiteralPath $dllCm)) { Ajouter-Erreur "ConfigManager : ConfigurationManager.dll introuvable ($dllCm)" }
+    else {
+        $recent = Source-PlusRecente $srcCm
+        if ($recent -and $recent.LastWriteTime -gt (Get-Item -LiteralPath $dllCm).LastWriteTime) {
+            Ajouter-Erreur "ConfigManager : ConfigurationManager.dll est plus ancienne que $($recent.Name) : recompiler (sans -SansCompiler)"
+        }
+    }
+    if (-not (Test-Path -LiteralPath $licenceCm)) { Ajouter-Erreur "ConfigManager : licence introuvable ($licenceCm)" }
+    foreach ($f in 'manifest.json', 'README.md', 'CHANGELOG.md', 'icon.png') {
+        if (-not (Test-Path (Join-Path $pub $f))) { Ajouter-Erreur "ConfigManager : publication\$f manquant" }
+    }
+    if ($Erreurs.Count -eq $nbErreurs) {
+        $inattendus = Get-ChildItem -LiteralPath $pub -Recurse -Force | Where-Object {
+            $_.PSIsContainer -or $_.Name -notin 'manifest.json', 'README.md', 'CHANGELOG.md', 'icon.png' }
+        foreach ($f in $inattendus) { Ajouter-Erreur "ConfigManager : élément inattendu dans publication : $($f.Name)" }
+        $manifeste = (Lire-Texte (Join-Path $pub 'manifest.json')) | ConvertFrom-Json
+        $version = $manifeste.version_number
+        $VersionCM = $version
+        $PaquetCM = $manifeste.name
+        Write-Host "  Version : $version"
+        if ($version -notmatch '^\d+\.\d+\.\d+$') { Ajouter-Erreur "ConfigManager : la version « $version » n'est pas au format X.Y.Z" }
+        if ($manifeste.name -cne $compoCm.thunderstore) { Ajouter-Erreur "ConfigManager : nom « $($manifeste.name) », attendu « $($compoCm.thunderstore) » (composition.json, configmanager.thunderstore)" }
+        if (-not $manifeste.description -or $manifeste.description.Length -gt 250) { Ajouter-Erreur "ConfigManager : description vide ou de plus de 250 caractères" }
+        if (-not (@($manifeste.dependencies) | Where-Object { $_ -like 'BepInEx-BepInExPack-*' })) { Ajouter-Erreur "ConfigManager : le manifest doit dépendre de BepInEx-BepInExPack" }
+        $vDll = (Get-Item -LiteralPath $dllCm -ErrorAction SilentlyContinue).VersionInfo.FileVersion
+        # FileVersion = <Version> de src\Directory.Build.props : la changer en même temps que le manifest.
+        $vDll3 = if ($vDll) { (($vDll -split '\.') + @('0', '0', '0'))[0..2] -join '.' }
+        if ($vDll -and $version -and $vDll3 -ne $version) {
+            Ajouter-Erreur "ConfigManager : ConfigurationManager.dll en $vDll, manifest en $version"
+        }
+        $changelog = Lire-Texte (Join-Path $pub 'CHANGELOG.md')
+        if ($changelog -match '(?m)^##\s+(\S+)') {
+            if ($Matches[1] -ne $version) { Ajouter-Erreur "ConfigManager : la première entrée du CHANGELOG est $($Matches[1]), attendu $version" }
+        } else { Ajouter-Erreur "ConfigManager : aucune entrée « ## <version> » dans le CHANGELOG" }
+        $taille = Taille-Png (Join-Path $pub 'icon.png')
+        if ($null -eq $taille -or $taille[0] -ne 256 -or $taille[1] -ne 256) { Ajouter-Erreur "ConfigManager : icon.png absent ou pas en 256x256" }
+    }
+    if ($Erreurs.Count -gt $nbErreurs) { Write-Host "  Paquets non construits." -ForegroundColor Yellow }
+    else {
+        $base = "$($manifeste.name)-$version"
+        $zipTs = Join-Path $Dist "$base-thunderstore.zip"
+        $zipManuel = Join-Path $Dist "$base-manuel.zip"
+        Ecrire-Zip $zipTs @(
+            @{ Nom = 'manifest.json'; Source = (Join-Path $pub 'manifest.json') },
+            @{ Nom = 'README.md'; Source = (Join-Path $pub 'README.md') },
+            @{ Nom = 'CHANGELOG.md'; Source = (Join-Path $pub 'CHANGELOG.md') },
+            @{ Nom = 'icon.png'; Source = (Join-Path $pub 'icon.png') },
+            @{ Nom = 'LICENSE.txt'; Source = $licenceCm },
+            @{ Nom = 'plugins/ConfigurationManager.dll'; Source = $dllCm }
+        )
+        $prefixe = 'BepInEx/plugins/ConfigurationManager'
+        Ecrire-Zip $zipManuel @(
+            @{ Nom = "$prefixe/ConfigurationManager.dll"; Source = $dllCm },
+            @{ Nom = "$prefixe/LICENSE.txt"; Source = $licenceCm },
+            @{ Nom = "$prefixe/README.md"; Source = (Join-Path $pub 'README.md') },
+            @{ Nom = "$prefixe/CHANGELOG.md"; Source = (Join-Path $pub 'CHANGELOG.md') }
+        )
+        $permis = @('manifest.json', 'README.md', 'CHANGELOG.md', 'icon.png', 'LICENSE.txt', 'plugins/ConfigurationManager.dll',
+            "$prefixe/ConfigurationManager.dll", "$prefixe/LICENSE.txt", "$prefixe/README.md", "$prefixe/CHANGELOG.md")
+        foreach ($z in $zipTs, $zipManuel) {
+            $archive = [System.IO.Compression.ZipFile]::OpenRead($z)
+            try {
+                foreach ($e in $archive.Entries) {
+                    if ($e.FullName -cnotin $permis) { Ajouter-Erreur "ConfigManager : fichier interdit dans $(Split-Path -Leaf $z) : $($e.FullName)" }
+                }
+            } finally { $archive.Dispose() }
+        }
+        $dossierTextes = Join-Path $Dist 'ConfigManager'
+        if (-not (Test-Path $dossierTextes)) { New-Item -ItemType Directory -Path $dossierTextes | Out-Null }
+        [System.IO.File]::WriteAllText((Join-Path $dossierTextes 'notes-de-version.md'), (Entree-Changelog $changelog $version), $Utf8)
+        Write-Host "  $(Split-Path -Leaf $zipTs)"
+        Write-Host "  $(Split-Path -Leaf $zipManuel)"
+        Write-Host "  ConfigManager\notes-de-version.md"
+    }
+    $ModCourant = $null
+}
 
 # ---------------------------------------------------------------- Complete Pack (-Mod Pack)
 if ($Mod -contains 'Pack') {
@@ -417,6 +536,16 @@ if ($Mod -contains 'Pack') {
             $entreesMods.Add(@{ Nom = "$prefixe/$($mb.dll)"; Source = $dllMod })
             $entreesMods.Add(@{ Nom = "$prefixe/README.md"; Source = (Join-Path $dossierMod 'publication\README.md') })
             $entreesMods.Add(@{ Nom = "$prefixe/CHANGELOG.md"; Source = (Join-Path $dossierMod 'publication\CHANGELOG.md') })
+            if ($d -eq 'AI' -and (Verifier-PatcherIA 'Pack')) {
+                $entreesMods.Add(@{ Nom = "BepInEx/patchers/CastleStoryRework.$($Ident[$d])/$NomPatcherIA"; Source = $DllPatcherIA })
+            }
+        }
+        # ConfigurationManager publié à part (menu F1 des joueurs Thunderstore) : dépendance du pack.
+        if ($compo.configmanager.thunderstore) {
+            $manCm = Join-Path $Racine 'mods\ConfigManager\publication\manifest.json'
+            if (-not (Test-Path -LiteralPath $manCm)) { Ajouter-Erreur "Pack : mods\ConfigManager\publication\manifest.json absent" }
+            else { $attendues += "$($compo.equipe)-$($compo.configmanager.thunderstore)-$(((Lire-Texte $manCm) | ConvertFrom-Json).version_number)" }
+            if ($ModsEnErreur.ContainsKey('ConfigManager')) { Ajouter-Erreur "Pack : ConfigManager est en erreur plus haut dans cette commande : pack non construit" }
         }
         $deps = @($manifeste.dependencies)
         foreach ($a in $attendues) { if ($a -notin $deps) { Ajouter-Erreur "Pack : dépendance « $a » absente du manifest" } }
@@ -424,11 +553,11 @@ if ($Mod -contains 'Pack') {
         $nonPublies = @($compo.mods | Where-Object { -not $_.publie } | ForEach-Object { $_.dossier })
         if ($nonPublies) { Write-Host "  Non publiés, hors du pack : $($nonPublies -join ', ')" -ForegroundColor Yellow }
 
-        # ConfigurationManager (menu F1) : zip tout-en-un seulement.
+        # ConfigurationManager (menu F1) : dans le zip tout-en-un, et dépendance du pack Thunderstore (paquet à part).
         $cm = $compo.configmanager
         $dllCm = Join-Path $Racine $cm.dll
         $srcCm = Join-Path $Racine 'mods\ConfigManager\src'
-        if (-not $SansCompiler) {
+        if (-not $SansCompiler -and -not $CMCompile) {
             if (-not (Compiler-Projet (Join-Path $Racine $cm.projet) @("-p:SolutionDir=$srcCm\\"))) { Ajouter-Erreur "Pack : la compilation de ConfigurationManager a échoué" }
         }
         if (-not (Test-Path -LiteralPath $dllCm)) { Ajouter-Erreur "Pack : ConfigurationManager.dll introuvable ($dllCm)" }
@@ -530,6 +659,7 @@ if ($Mod -contains 'Pack') {
                 '^BepInEx/core/(0Harmony|BepInEx|HarmonyX|Mono\.Cecil|MonoMod)[^/]*\.(dll|xml)$',
                 '^BepInEx/plugins/CastleStoryRework\.[A-Za-z]+/(CastleStoryRework\.[A-Za-z]+\.dll|README\.md|CHANGELOG\.md)$',
                 '^BepInEx/plugins/ConfigurationManager/ConfigurationManager\.dll$',
+                '^BepInEx/patchers/CastleStoryRework\.[A-Za-z]+/CastleStoryRework\.[A-Za-z]+\.Patcher\.dll$',
                 "^BepInEx/Translation/fr/(?:$seg/)*$seg\.txt$",
                 "^BepInEx/plugins/$($manifeste.name)/(README|CHANGELOG)\.md$",
                 '^BepInEx/licences/[^/]+\.txt$'

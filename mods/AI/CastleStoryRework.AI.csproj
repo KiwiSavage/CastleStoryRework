@@ -24,6 +24,13 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Patcher BepInEx (Amorce\) : projet à part, compilé avec le plugin, dans le même bin\Release\ -->
+    <Compile Remove="Amorce\**" />
+    <None Remove="Amorce\**" />
+    <ProjectReference Include="Amorce\CastleStoryRework.SmarterBricktrons.Patcher.csproj" ReferenceOutputAssembly="false" Properties="GameDir=$(GameDir)" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- Code commun aux plugins (en-tête du journal, rapport de bug) -->
     <Compile Include="..\Commun\*.cs" Link="Commun\%(Filename)%(Extension)" />
   </ItemGroup>

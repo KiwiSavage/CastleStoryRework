@@ -34,16 +34,16 @@ Their settings are copied once from this plugin's old settings file when they ar
 
 ## Installation
 - **Want every mod at once?** The [Complete Pack](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_CompletePack/) installs all the published Castle Story Rework mods, with BepInEx, in one go.
-- **Mod manager** (r2modman, Gale, Thunderstore Mod Manager): install *CastleStoryRework_SmarterBricktrons*, BepInEx is installed with it.
+- **Mod manager** (r2modman, Gale, Thunderstore Mod Manager): install *CastleStoryRework_SmarterBricktrons*, BepInEx is installed with it. A small BepInEx patcher shipped with the mod repairs by itself the BepInEx setting that kept the mods from loading with these managers.
 - **Manual**: install [BepInEx 5.4.x x64](https://github.com/BepInEx/BepInEx/releases) next to `Castle Story.exe`,
-  run the game once, then extract the zip in the game folder (the DLL goes to `BepInEx\plugins\`). Remove any older `CastleStoryRework.*.dll` copied directly into `BepInEx\plugins\`.
+  run the game once, then extract the zip in the game folder (the DLLs go to `BepInEx\plugins\` and `BepInEx\patchers\`). Remove any older `CastleStoryRework.*.dll` copied directly into `BepInEx\plugins\`.
 - `steam_appid.txt` is not needed in the Steam game folder: start the game from Steam (or from your mod manager).
   Only for a copy of the game **outside** the Steam folder: create `steam_appid.txt` containing `227860` next to
   `Castle Story.exe`, otherwise the game starts without Steam (no Workshop, no multiplayer).
 
 ## Settings
 All settings are in `BepInEx\config\fr.kiwisavage.castlestoryrework.ai.cfg` (text file, edit it with the game closed).
-With [BepInEx.ConfigurationManager](https://github.com/BepInEx/BepInEx.ConfigurationManager) installed, press **F1**
+With the menu *CastleStoryRework_ConfigurationManager* (or [BepInEx.ConfigurationManager](https://github.com/BepInEx/BepInEx.ConfigurationManager)) installed, press **F1**
 in game. Each setting describes the original game value; 0 or −1 usually means "disabled / original behaviour".
 Setting names and descriptions are in French.
 Since 0.41.0 the ladder, wheelbarrow and crystal settings are in `fr.kiwisavage.castlestoryrework.logistique.cfg` and
@@ -109,16 +109,16 @@ Arcane en 0.41.0. Leurs réglages sont repris une fois de l'ancien fichier de r�
 
 ### Installation
 - **Tous les mods d'un coup ?** Le [Complete Pack](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_CompletePack/) installe en une fois tous les mods Castle Story Rework publiés, avec BepInEx.
-- **Gestionnaire de mods** (r2modman, Gale, Thunderstore Mod Manager) : installer *CastleStoryRework_SmarterBricktrons*, BepInEx s'installe avec.
+- **Gestionnaire de mods** (r2modman, Gale, Thunderstore Mod Manager) : installer *CastleStoryRework_SmarterBricktrons*, BepInEx s'installe avec. Un petit patcher BepInEx livré avec le mod corrige tout seul le réglage de BepInEx qui empêchait les mods de se charger avec ces gestionnaires.
 - **À la main** : installer [BepInEx 5.4.x x64](https://github.com/BepInEx/BepInEx/releases) à côté de
-  `Castle Story.exe`, lancer le jeu une fois, puis extraire le zip dans le dossier du jeu (la DLL va dans `BepInEx\plugins\`). Supprimer une ancienne `CastleStoryRework.*.dll` copiée directement dans `BepInEx\plugins\`.
+  `Castle Story.exe`, lancer le jeu une fois, puis extraire le zip dans le dossier du jeu (les DLL vont dans `BepInEx\plugins\` et `BepInEx\patchers\`). Supprimer une ancienne `CastleStoryRework.*.dll` copiée directement dans `BepInEx\plugins\`.
 - `steam_appid.txt` n'est pas nécessaire dans le dossier Steam du jeu : lancer le jeu depuis Steam (ou depuis le
   gestionnaire de mods). Seulement pour une copie du jeu **hors** du dossier Steam : créer `steam_appid.txt` contenant
   `227860` à côté de `Castle Story.exe`, sinon le jeu démarre sans Steam (ni Workshop, ni multijoueur).
 
 ### Réglages
 Tous les réglages sont dans `BepInEx\config\fr.kiwisavage.castlestoryrework.ai.cfg` (fichier texte, à modifier jeu fermé).
-Avec [BepInEx.ConfigurationManager](https://github.com/BepInEx/BepInEx.ConfigurationManager) installé : **F1** en jeu.
+Avec le menu *CastleStoryRework_ConfigurationManager* (ou [BepInEx.ConfigurationManager](https://github.com/BepInEx/BepInEx.ConfigurationManager)) installé : **F1** en jeu.
 Chaque réglage indique la valeur du jeu d'origine ; 0 ou −1 veut en général dire « désactivé / comportement d'origine ».
 Depuis 0.41.0, les réglages des échelles, brouettes et cristaux sont dans `fr.kiwisavage.castlestoryrework.logistique.cfg` et
 `fr.kiwisavage.castlestoryrework.magique.cfg` (repris automatiquement au premier lancement de ces plugins). Les anciennes

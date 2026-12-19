@@ -1,8 +1,8 @@
 [[English|Settings-AI]] · **Français**
 
-# Réglages — Smarter Bricktrons 0.42.0
+# Réglages — Smarter Bricktrons 0.43.0
 
-<!-- Page générée par outils/Generer-Wiki.py depuis mods/AI/Plugin.cs (AI 0.42.0) : ne pas modifier à la main. -->
+<!-- Page générée par outils/Generer-Wiki.py depuis mods/AI/Plugin.cs (AI 0.43.0) : ne pas modifier à la main. -->
 
 Mod : [[Smarter Bricktrons|FR-Mod-IA]]
 

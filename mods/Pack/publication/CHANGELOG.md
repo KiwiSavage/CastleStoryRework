@@ -5,6 +5,18 @@ changed in it.
 Résumé pour les joueurs. Le pack change de version dès que l'un de ses mods change ; le journal de chaque mod dit ce
 qui a changé dans ce mod.
 
+## 0.3.0
+### Added / Ajouté
+- The **F1 settings menu** (*CastleStoryRework_ConfigurationManager* 19.1.0) is now installed with the pack by mod
+  managers too.
+  Le **menu des réglages F1** (*CastleStoryRework_ConfigurationManager* 19.1.0) s'installe désormais aussi avec le
+  pack dans les gestionnaires de mods.
+### Fixed / Corrigé
+- Smarter Bricktrons 0.43.0: with Thunderstore Mod Manager or r2modman, the mods now load on the first launch, with
+  nothing to fix by hand.
+  Smarter Bricktrons 0.43.0 : avec Thunderstore Mod Manager ou r2modman, les mods se chargent dès le premier
+  lancement, sans rien corriger à la main.
+
 ## 0.2.0
 ### Changed / Modifié
 - The mods have English names: AI → Smarter Bricktrons 0.42.0, Logistique → Logistics 0.2.0, Magique → Arcane 0.3.0,

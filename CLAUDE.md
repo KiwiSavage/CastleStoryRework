@@ -73,6 +73,9 @@ Dans ce fichier, « l'IA » désigne le plugin du dossier `mods/AI` (Smarter Bri
     liens de chemin `SourceLiens`, triées par `Ordre`), `Icones.Enregistrer/Get`, `Portage.MainsVides` /
     `AjouterObjetTenu`, `Minage.Bruts`, `Superpositions.Enregistrer(assemblage, mod, ordre)` / `Superpositions.Sauter`,
     `Migration.Reprendre` (reprise unique des réglages depuis l'ancien fichier de réglages de l'IA, d'avant 0.41.0).
+  - Patcher BepInEx `CastleStoryRework.SmarterBricktrons.Patcher.dll` (`mods/AI/Amorce/`, projet à part compilé avec
+    l'IA, livré dans `patchers/`) : corrige le point d'entrée de `BepInEx.cfg` écrit par BepInExPack pour Unity récent
+    (`UnityEngine.CoreModule.dll` → `UnityEngine.dll`) et fournit `SteamAppId=227860` au jeu lancé hors de Steam.
   - Pont C# → Lua : enregistrement de fonctions/globales MoonSharp (ex. `ProjectLabels` ajoute `Project.CsrSummary`).
   - Le numéro `Version` de `Plugin.cs` est incrémenté **une fois par cycle** (voir « Branches et versions ») et repris
     dans `docs/CHANGELOG.md`.
@@ -103,6 +106,8 @@ Dans ce fichier, « l'IA » désigne le plugin du dossier `mods/AI` (Smarter Bri
   (décision du 13/12/2026) : présenté « à n'installer que si on vous le demande », republié seulement quand ses
   propres fichiers changent (un changement de `mods/Commun/` seul ne l'oblige pas : avertissement de `Verifier-Depot.py`).
 - **ConfigManager** : copie de BepInEx.ConfigurationManager (LGPL), avec noms français (`NomsFrancais.cs`, `Translations/fr`).
+  Publié seul sur Thunderstore (`CastleStoryRework_ConfigurationManager`, dépendance du pack) : pas de `Plugin.cs`, version
+  dans `publication/manifest.json` (celle de l'amont, 19.1.0), tag `configmanager-v…`, pas de page Nexus.
 
 ### Patchs directs (`patches/`)
 - `Appliquer-Patchs.ps1` : vérifie la version (`version` = `v1.8.8`) et le SHA-256 de la DLL d'origine, puis applique
@@ -150,11 +155,12 @@ Pour une recherche de fichiers, la lecture d'un journal, un résumé de code ou 
 - `python outils\Verifier-Depot.py --base origin/main` contrôle tout cela (la CI le lance sur chaque pull request).
 
 ## Publication
-- Six paquets (Smarter Bricktrons, Logistics, Arcane, Weather, Performance, Diagnostics) pour Thunderstore, GitHub Releases et Nexus Mods ; checklist et questions ouvertes dans
+- Six paquets (Smarter Bricktrons, Logistics, Arcane, Weather, Performance, Diagnostics), plus le Complete Pack et le
+  Configuration Manager (Thunderstore et GitHub seulement), pour Thunderstore, GitHub Releases et Nexus Mods ; checklist et questions ouvertes dans
   `docs/PUBLICATION.md`. Aucune mise en ligne ni `git push` sans l'accord explicite de l'utilisateur.
 - `mods/<Mod>/publication/` : `manifest.json` (Thunderstore), `README.md` anglais puis français, `CHANGELOG.md` court pour
   les joueurs (même version que `Plugin.Version`), `icon.png` (`python outils\Generer-Icones.py`).
-- `outils\Construire-Paquets.ps1 [-Mod AI|Perf|Diag|Logistique|Magique|Meteo] [-SansCompiler]` : vérifications et zips dans `dist\` (ne publie rien).
+- `outils\Construire-Paquets.ps1 [-Mod AI|Perf|Diag|Logistique|Magique|Meteo|ConfigManager|Pack] [-SansCompiler]` : vérifications et zips dans `dist\` (ne publie rien).
   Une release GitHub au tag `smarter-v<v>`/`logistics-v<v>`/`arcane-v<v>`/`weather-v<v>`/`performance-v<v>`/`diagnostics-v<v>` avec ces zips déclenche `.github/workflows/publier.yml`
   (Thunderstore par tcli, Nexus par `Nexus-Mods/upload-action`) : pas de compilation en CI, faute de DLL du jeu.
   La release du Complete Pack (`pack-v<v>`) se crée **en brouillon** avec ses zips : le job `pack` de `publier.yml` la

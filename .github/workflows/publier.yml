@@ -19,7 +19,7 @@
 # Variables (même écran, onglet Variables) - la plateforme est sautée si sa variable est vide :
 #   THUNDERSTORE_NAMESPACE                    nom de l'équipe Thunderstore
 #   (nom par dossier du mod, inchangé par le renommage anglais)
-#   NEXUS_FILE_ID_AI / _PERF / _DIAG / _LOGISTIQUE / _MAGIQUE / _METEO / _AGRICULTURE / _ENNEMIS / _RIVAL / _GARDEROBE / _PACK   identifiant du fichier sur la page Nexus (après la 1re mise en ligne manuelle)
+#   NEXUS_FILE_ID_AI / _PERF / _DIAG / _LOGISTIQUE / _MAGIQUE / _METEO / _AGRICULTURE / _ENNEMIS / _RIVAL / _GARDEROBE / _PACK / _CONFIGMANAGER   identifiant du fichier sur la page Nexus (après la 1re mise en ligne manuelle)
 
 #
 # Trois jobs : « preparer » vérifie la release, puis « thunderstore » et « nexus » publient chacun de leur côté.
@@ -82,7 +82,8 @@ jobs:
             magique-v*)     MOD=Magique;     ID=Magique;     NOM="Magique" ;;
             meteo-v*)       MOD=Meteo;       ID=Meteo;       NOM="Meteo" ;;
             pack-v*)        MOD=Pack;        ID=CompletePack; NOM="Complete Pack" ;;
-            *) echo "Tag inattendu : $TAG (attendu smarter-v…, logistics-v…, arcane-v…, performance-v…, diagnostics-v…, weather-v…, farming-v…, enemies-v…, rival-v…, wardrobe-v… ou pack-v…)"; exit 1 ;;
+            configmanager-v*) MOD=ConfigManager; ID=ConfigurationManager; NOM="Configuration Manager" ;;
+            *) echo "Tag inattendu : $TAG (attendu smarter-v…, logistics-v…, arcane-v…, performance-v…, diagnostics-v…, weather-v…, farming-v…, enemies-v…, rival-v…, wardrobe-v…, configmanager-v… ou pack-v…)"; exit 1 ;;
           esac
           # Paquet Thunderstore et zip envoyé sur Nexus : le Complete Pack envoie son zip tout-en-un.
           PAQUET="CastleStoryRework_$ID"

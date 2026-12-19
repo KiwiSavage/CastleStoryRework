@@ -17,15 +17,14 @@ Téléchargements : [Thunderstore](https://thunderstore.io/c/castle-story/p/Kiwi
 - [[Arcane|FR-Mod-Magique]] — cristaux bleus, fournaise magique, portails, mage bâtisseur ;
 - [[Weather|FR-Mod-Meteo]] — pluie, orage, neige, brouillard ;
 - [[Performance|FR-Mod-Perf]] — moins de gels, chargements plus rapides ;
-- ConfigurationManager, le menu des réglages **F1** avec les noms en français — **dans le zip tout-en-un seulement**.
+- ConfigurationManager, le menu des réglages **F1** avec les noms en français — installé avec le pack (paquet Thunderstore *CastleStoryRework_ConfigurationManager*) et dans le zip tout-en-un.
 
 [[Diagnostics|FR-Mod-Diag]] est laissé de côté exprès : ne l'installer que si un rapport de bug le demande. Les mods encore en
 test rejoindront le pack à leur publication (voir la [[Feuille de route|FR-Feuille-de-route]]).
 
 ## Installation
 - **Gestionnaire de mods** (r2modman, Gale, Thunderstore Mod Manager) : installer *CastleStoryRework_CompletePack* ;
-  chaque mod et BepInEx viennent avec. Le menu F1 ne fait pas partie du pack Thunderstore : modifiez plutôt
-  les fichiers `.cfg` (voir la page des réglages de chaque mod), ou prenez le zip tout-en-un.
+  chaque mod, BepInEx et le menu F1 viennent avec.
 - **Zip tout-en-un** (Nexus Mods, GitHub Releases) : l'extraire à côté de `Castle Story.exe`. Il contient BepInEx 5,
   les mods et le menu F1. Si BepInEx est déjà installé, laisser le zip le remplacer, ou ne pas extraire
   `BepInEx\core`, `winhttp.dll` et `doorstop_config.ini`.
