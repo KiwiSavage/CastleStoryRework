@@ -1,6 +1,6 @@
 # Profil Nexus Mods de l'auteur
 
-Texte de la section « About Me » du profil Nexus, **en ligne depuis le 18/12/2026** (photo : icône de l'IA). Ce fichier
+Texte de la section « About Me » du profil Nexus, **en ligne depuis le 18/12/2026, remis à jour le 19/12/2026 avec les noms anglais** (photo : icône de l'IA). Ce fichier
 est la référence : toute modification d'un mod qui change ce qu'il dit (liste, nom, rôle, état publié / à venir, liens)
 le met à jour dans le même changement (consigne des agents `developpeur`, `code-reviewer`, `chef-de-projet`), puis le
 profil en ligne est remis à jour avec la publication suivante. L'éditeur Nexus est visuel (Lexical) : le texte
