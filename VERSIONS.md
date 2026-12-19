@@ -9,9 +9,9 @@ changé dans le dépôt entre deux versions d'un mod.
 
 | Mod | Version | Nécessite | Journaux | Présentation |
 |---|---|---|---|---|
-| [IA](#ia) | [0.41.1](https://github.com/KiwiSavage/CastleStoryRework/tree/ia-v0.41.1) | — | [joueurs](mods/AI/publication/CHANGELOG.md) · [détaillé](docs/changelog/ai.md) | [README](mods/AI/publication/README.md) |
-| [Logistique](#logistique) | [0.1.1](https://github.com/KiwiSavage/CastleStoryRework/tree/logistique-v0.1.1) | IA 0.41.1 ou plus récente | [joueurs](mods/Logistique/publication/CHANGELOG.md) · [détaillé](docs/changelog/logistique.md) | [README](mods/Logistique/publication/README.md) |
-| [Magique](#magique) | [0.1.1](https://github.com/KiwiSavage/CastleStoryRework/tree/magique-v0.1.1) | IA 0.41.1 ou plus récente | [joueurs](mods/Magique/publication/CHANGELOG.md) · [détaillé](docs/changelog/magique.md) | [README](mods/Magique/publication/README.md) |
+| [IA](#ia) | [0.41.2](https://github.com/KiwiSavage/CastleStoryRework/tree/ia-v0.41.2) | — | [joueurs](mods/AI/publication/CHANGELOG.md) · [détaillé](docs/changelog/ai.md) | [README](mods/AI/publication/README.md) |
+| [Logistique](#logistique) | [0.1.1](https://github.com/KiwiSavage/CastleStoryRework/tree/logistique-v0.1.1) | IA 0.41.2 ou plus récente | [joueurs](mods/Logistique/publication/CHANGELOG.md) · [détaillé](docs/changelog/logistique.md) | [README](mods/Logistique/publication/README.md) |
+| [Magique](#magique) | [0.2.0](https://github.com/KiwiSavage/CastleStoryRework/tree/magique-v0.2.0) | IA 0.41.2 ou plus récente | [joueurs](mods/Magique/publication/CHANGELOG.md) · [détaillé](docs/changelog/magique.md) | [README](mods/Magique/publication/README.md) |
 | [Perf](#perf) | [0.9.1](https://github.com/KiwiSavage/CastleStoryRework/tree/perf-v0.9.1) | — | [joueurs](mods/Perf/publication/CHANGELOG.md) · [détaillé](docs/changelog/perf.md) | [README](mods/Perf/publication/README.md) |
 | [Diag](#diag) | [0.14.1](https://github.com/KiwiSavage/CastleStoryRework/tree/diag-v0.14.1) | — | [joueurs](mods/Diag/publication/CHANGELOG.md) · [détaillé](docs/changelog/diag.md) | [README](mods/Diag/publication/README.md) |
 | [Météo](#météo) | [0.1.0](https://github.com/KiwiSavage/CastleStoryRework/tree/meteo-v0.1.0) | — | [joueurs](mods/Meteo/publication/CHANGELOG.md) · [détaillé](docs/changelog/meteo.md) | [README](mods/Meteo/publication/README.md) |
@@ -20,6 +20,7 @@ changé dans le dépôt entre deux versions d'un mod.
 
 | Version | Contenu | Dans le dépôt |
 |---|---|---|
+| 0.41.2 | Added / Ajouté, Fixed / Corrigé, Changed / Modifié | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/ia-v0.41.2) · [comparer avec 0.41.1](https://github.com/KiwiSavage/CastleStoryRework/compare/ia-v0.41.1...ia-v0.41.2) |
 | 0.41.1 | Bricktrons inactifs, choix de tâches et allocations | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/ia-v0.41.1) · [comparer avec 0.41.0](https://github.com/KiwiSavage/CastleStoryRework/compare/ia-v0.41.0...ia-v0.41.1) |
 | 0.41.0 | l'IA découpée en trois plugins | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/ia-v0.41.0) · [comparer avec 0.40.1](https://github.com/KiwiSavage/CastleStoryRework/compare/ia-v0.40.1...ia-v0.41.0) |
 | 0.40.1 | « Fichiers du jeu (en memoire) / Actives = false » ne publie plus rien pour les Lua modifiés | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/ia-v0.40.1) · [comparer avec 0.40.0](https://github.com/KiwiSavage/CastleStoryRework/compare/ia-v0.40.0...ia-v0.40.1) |
@@ -36,6 +37,7 @@ changé dans le dépôt entre deux versions d'un mod.
 
 | Version | Contenu | Dans le dépôt |
 |---|---|---|
+| 0.2.0 | mage bâtisseur, délai de passage du portail, effets vus par tous, cristaux terminés sur l'autel | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/magique-v0.2.0) · [comparer avec 0.1.1](https://github.com/KiwiSavage/CastleStoryRework/compare/magique-v0.1.1...magique-v0.2.0) |
 | 0.1.1 | ateliers validés, autel de cristal et portail en arche | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/magique-v0.1.1) · [comparer avec 0.1.0](https://github.com/KiwiSavage/CastleStoryRework/compare/magique-v0.1.0...magique-v0.1.1) |
 | 0.1.0 | l'IA découpée en trois plugins | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/magique-v0.1.0) |
 

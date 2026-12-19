@@ -307,7 +307,7 @@ namespace CastleStoryRework.Magique
                 Sujets();
                 Plugin.Log.LogInfo("[Portail] roue : « Traverser le portail » : " + (a != null ? "portail en " + XYZ.FromVector3(a.transform.position + Vector3.up * 0.1f) : "pas un portail") +
                                    ", " + _labors.Count + " Bricktron(s) sélectionné(s).");
-                if (a == null) { PortailOrdre.Message("Visez un portail pour le traverser."); return; }
+                if (a == null) { PortailOrdre.Message("Visez un portail pour le traverser.", "Aim at a portal to cross it."); return; }
                 PortailOrdre.Commander(_labors, a);
             }
             catch (Exception e) { Plugin.Log.LogWarning("[Portail] roue : « Traverser le portail » : " + (e.InnerException ?? e).Message); }
@@ -320,12 +320,12 @@ namespace CastleStoryRework.Magique
             try
             {
                 PortailMarqueur a = Vise();
-                if (a == null) { PortailOrdre.Message("Visez un portail pour le traverser."); return; }
+                if (a == null) { PortailOrdre.Message("Visez un portail pour le traverser.", "Aim at a portal to cross it."); return; }
                 PortailMarqueur b = Destination(a, i);
                 Sujets();
                 if (b == null)
                 {
-                    PortailOrdre.Message("Cette destination n'existe plus.");
+                    PortailOrdre.Message("Cette destination n'existe plus.", "This destination no longer exists.");
                     Plugin.Log.LogInfo("[Portail] roue : destination n°" + (i + 1) + " disparue entre l'ouverture de la roue et le clic.");
                     return;
                 }

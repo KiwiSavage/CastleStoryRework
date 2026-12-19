@@ -410,7 +410,9 @@ namespace CastleStoryRework.Magique
                 if (icon != null) { tr.Field("Icon").SetValue(icon); tr.Field("Drawing").SetValue(icon); }
                 MethodInfo with = AccessTools.Method(maker, "With");
                 rm = with.Invoke(rm, new object[] { blue, Math.Max(1, Plugin.PurifyCost.Value) }) ?? rm;
-                _recipe = AccessTools.Method(maker, "Make").Invoke(rm, null);
+                // identifiant stable 255 (recette Lua 100) au lieu du compteur de CookBook
+                _recipe = Fabrique.RecetteStable(rm as Brix.Game.Components.RecipeMaker, Fabrique.IdRecetteStable(LuaRecipeId, 0), "cristal purifié")
+                          ?? AccessTools.Method(maker, "Make").Invoke(rm, null);
                 Plugin.Log.LogInfo("[Fournaise magique] recette créée : cristal bleu ×" + Plugin.PurifyCost.Value + " + chaleur → " + product +
                                    " (id " + Traverse.Create(_recipe).Field("id").GetValue() + ", modèle de référence : lingot de fer " + Traverse.Create(iron).Field("id").GetValue() + ").");
                 // 0.1.1 (journal du 12/13) : l'objet produit est décrit par CreateProduct, une fois créé (ici, il ne l'est pas
@@ -515,7 +517,7 @@ namespace CastleStoryRework.Magique
             return result;
         }
 
-        static DynValue AddEnum(Script script, string table, string name, int value, Type enumType)
+        internal static DynValue AddEnum(Script script, string table, string name, int value, Type enumType)
         {
             DynValue t = script.Globals.Get(table);
             if (t.Type != DataType.Table) { Plugin.Log.LogInfo("[Fournaise magique] « " + table + " » n'est pas une table Lua (" + t.Type + ")."); return DynValue.NewNumber(value); }

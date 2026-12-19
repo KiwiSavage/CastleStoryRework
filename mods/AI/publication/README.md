@@ -61,6 +61,8 @@ and `[Cristaux]` sections stay in `fr.ben.castlestoryrework.ai.cfg` but no longe
 1. In game, right after the problem, press **Ctrl+F12** (left or right Ctrl): a folder `BepInEx\rapports\<date>` opens with the logs and settings.
 2. Compress it (right click > Compress) and open an issue: https://github.com/KiwiSavage/CastleStoryRework/issues
    (one place for all platforms). Describe what you did, what you expected and what happened.
+3. For freezes or slowdowns, you may be asked to install the troubleshooting tool *CastleStoryRework_Diag* for one
+   game, then to send a new report. You do not need it otherwise.
 
 ## License
 MIT for the plugin code. Castle Story, its files and assets belong to their owners (Sauropod Studio);
@@ -131,6 +133,8 @@ sections `[Echelle]` et `[Cristaux]` restent dans `fr.ben.castlestoryrework.ai.c
    journaux et les réglages.
 2. Le compresser (clic droit > Compresser) et ouvrir un ticket : https://github.com/KiwiSavage/CastleStoryRework/issues
    (un seul endroit pour toutes les plateformes). Dire ce que vous avez fait, ce que vous attendiez et ce qui s'est passé.
+3. Pour un gel ou une lenteur, on pourra vous demander d'installer l'outil de dépannage *CastleStoryRework_Diag* le
+   temps d'une partie, puis d'envoyer un nouveau rapport. Inutile sinon.
 
 ### Licence
 MIT pour le code du plugin. Castle Story, ses fichiers et ses assets appartiennent à leurs ayants droit

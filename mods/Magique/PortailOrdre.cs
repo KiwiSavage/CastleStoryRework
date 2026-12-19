@@ -21,6 +21,8 @@
 //    Chez l'hôte, chaque Bricktron est suivi : sur l'entrée de A sans téléportation, immobile 4 s ou 90 s sans traverser
 //    → repli garanti : marche vers l'entrée de A puis téléportation (Portail.Traverser). Sans case libre là-bas : repli
 //    d'emblée. Journal : « [Portail] suivi 1 s / 3 s / 6 s » pour les 12 premiers Bricktrons ordonnés.
+//  - 0.2.0 : la traversée commandée passe par Portail.Passer (délai devant le voile, réglage PortailDelaiPassage) ;
+//    dégagement à la fin du délai (FinAttente), abandon si l'attente est annulée ou si le joueur donne un autre ordre.
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -108,7 +110,7 @@ namespace CastleStoryRework.Magique
             catch (Exception e) { Plugin.Log.LogError("[Portail] clic sur le portail : patch ContextualActor échoué : " + e.Message); }
             try
             {
-                Type cmd = AccessTools.TypeByName("UNetContextualCmd") ?? AccessTools.TypeByName("Brix.Input.ContextualOrders.UNetContextualCmd");   // relecture : nom court d'abord (le nom long ne résout pas : avertissement HarmonyX à chaque lancement)
+                Type cmd = ChercherType(acteur.Assembly, "UNetContextualCmd");   // 0.2.0 : sans AccessTools.TypeByName (avertissement HarmonyX « Could not find type » à chaque lancement)
                 int n = 0;
                 if (cmd != null)
                     foreach (MethodInfo m in cmd.GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
@@ -123,6 +125,20 @@ namespace CastleStoryRework.Magique
             catch (Exception e) { Plugin.Log.LogError("[Portail] clic sur le portail : patch UNetContextualCmd échoué : " + e.Message); }
         }
 
+        // Type cherché d'abord par son nom complet (Brix.Game.Network, carte IL) dans l'assemblage de ContextualActor, puis par son nom court dans tous les
+        // types de cet assemblage (espace de noms inconnu), sans journal d'erreur de HarmonyX
+        static Type ChercherType(Assembly a, string nom)
+        {
+            Type t = a.GetType("Brix.Game.Network." + nom, false);
+            if (t != null) return t;
+            Type[] types;
+            try { types = a.GetTypes(); }
+            catch (ReflectionTypeLoadException e) { types = e.Types; }
+            for (int i = 0; i < types.Length; i++)
+                if (types[i] != null && types[i].Name == nom) return types[i];
+            return null;
+        }
+
         public static void ClicLocalPrefix() { _clicLocalImage = Time.frameCount; }
 
         // cible du clic : GameObject (structure, objet) ou Vector3? (terrain) ; on ne garde que les portails
@@ -135,13 +151,13 @@ namespace CastleStoryRework.Magique
                 GameObject go = o as GameObject;
                 if (go == null && o is Component) go = ((Component)o).gameObject;
                 PortailMarqueur a = go != null && Portail.Markers.Count > 0 ? go.GetComponentInParent<PortailMarqueur>() : null;
-                if (_diagPrepare < 12)
+                if (a != null && _diagPrepare < 12)   // bilan du 16/12 : seulement les clics sur un portail
                 {
                     _diagPrepare++;
                     Labor l = _acteurSujet == null ? null : _acteurSujet.GetValue(__instance) as Labor;
                     Plugin.Log.LogInfo("[Portail] clic d'ordre (diagnostic " + _diagPrepare + "/12) : " + __instance.GetType().Name + " de " +
                         (l != null ? l.name : "?") + ", cible " + (o == null ? "aucune" : (go != null ? "« " + go.name + " »" : o.GetType().Name)) +
-                        (a != null ? " = PORTAIL en " + Case(a) : "") + ", clic " + (Time.frameCount - _clicLocalImage <= 2 ? "de cette machine" : "d'un invité ou ancien") + ".");
+                        " = PORTAIL en " + Case(a) + ", clic " + (Time.frameCount - _clicLocalImage <= 2 ? "de cette machine" : "d'un invité ou ancien") + ".");
                 }
                 if (a == null) return;
                 _acteurPrepare = __instance; _acteurPortail = a;
@@ -245,11 +261,11 @@ namespace CastleStoryRework.Magique
                 Labor labor = args[0] as Labor;
                 if (labor == null) return;
                 if (_voyages.Count > 0) _voyages.Remove(labor);
-                if (_diagnostics >= 12) return;
+                if (a == null || _diagnostics >= 12) return;   // bilan du 16/12 : ordres sans portail tus
                 _diagnostics++;
                 Plugin.Log.LogInfo("[Portail] ordre de la roue (diagnostic " + _diagnostics + "/12) : " + nom + " " + (IsGuest ? "client" : "hôte") +
-                    " pour " + labor.name + (a != null ? ", sur le portail en " + Case(a) +
-                    (Plugin.PortailOrdreTraverser.Value ? " (traversée)" : " (ordre du jeu gardé, réglage de traversée coupé)") : "") + ".");
+                    " pour " + labor.name + ", sur le portail en " + Case(a) +
+                    (Plugin.PortailOrdreTraverser.Value ? " (traversée)" : " (ordre du jeu gardé, réglage de traversée coupé)") + ".");
             }
             catch { }
         }
@@ -272,18 +288,18 @@ namespace CastleStoryRework.Magique
         static bool Verifier(PortailMarqueur a)
         {
             XYZ ea;
-            string m = null;
-            if (!Portail.EntreeDe(a, out ea)) m = "Ce portail n'a pas de case libre devant lui.";
+            string m = null, en = null;
+            if (!Portail.EntreeDe(a, out ea)) { m = "Ce portail n'a pas de case libre devant lui."; en = "This portal has no free tile in front of it."; }
             else
             {
                 Portail.Destinations(a, _tmp);
-                if (_tmp.Count == 0) m = "Ce portail n'est relié à aucun autre (il en faut 2).";
+                if (_tmp.Count == 0) { m = "Ce portail n'est relié à aucun autre (il en faut 2)."; en = "This portal is not linked to any other (2 are needed)."; }
             }
             if (m == null) return true;
             if (_dernierMessageImage != Time.frameCount)
             {
                 _dernierMessageImage = Time.frameCount;
-                Message(m);
+                Message(m, en);
                 Plugin.Log.LogInfo("[Portail] ordre : portail en " + Case(a) + " : " + m);
             }
             return false;
@@ -295,7 +311,8 @@ namespace CastleStoryRework.Magique
             if (a == null) return;
             if (labors.Count == 0)
             {
-                Message("Sélectionnez des Bricktrons pour traverser le portail.");
+                Message("Sélectionnez des Bricktrons pour traverser le portail.",
+                    "Select Bricktrons to cross the portal.");
                 Plugin.Log.LogInfo("[Portail] roue : « Traverser le portail » sans Bricktron sélectionné.");
                 return;
             }
@@ -340,7 +357,7 @@ namespace CastleStoryRework.Magique
                 bool joueur = __args[1].ToString() == "User";
                 if (_sourceJoueur.Count > 400) _sourceJoueur.Clear();   // Bricktrons disparus : on repart de zéro
                 _sourceJoueur[__instance] = joueur;
-                if (joueur && _diagSendOrder < 12)
+                if (joueur && _diagSendOrder < 12 && (_ordreInterne || _voyages.ContainsKey(__instance)))   // seulement un Bricktron en voyage
                 {
                     _diagSendOrder++;
                     Plugin.Log.LogInfo("[Portail] ordre du joueur (diagnostic " + _diagSendOrder + "/12) : Labor.SendOrder(" +
@@ -349,8 +366,19 @@ namespace CastleStoryRework.Magique
                 if (_voyages.Count == 0 || !joueur || _ordreInterne) return;
                 Voyage v;
                 if (!_voyages.TryGetValue(__instance, out v)) return;
+                // 0.2.0 : ordre du joueur pendant le délai devant le voile : jamais absorbé par « attendus » (les ordres
+                // internes du plugin sortent plus haut sans le décrémenter, il peut rester > 0)
+                Transform corps = Corps(__instance);
+                if (Portail.EnAttente(corps))
+                {
+                    _voyages.Remove(__instance);
+                    Portail.AnnulerAttente(corps, "nouvel ordre du joueur");
+                    return;
+                }
                 if (v.attendus > 0 && Time.realtimeSinceStartup <= v.attendusJusque) { v.attendus--; return; }
                 _voyages.Remove(__instance);
+                // 0.2.0 : nouvel ordre pendant le délai devant le voile : pas de téléportation
+                Portail.AnnulerAttente(Corps(__instance), "nouvel ordre du joueur");
             }
             catch { }
         }
@@ -404,7 +432,8 @@ namespace CastleStoryRework.Magique
             {
                 Plugin.Log.LogInfo("[Portail] ordre : " + _tmp.Count + " destinations, la plus proche " + eb + " (" + Mathf.RoundToInt((b.transform.position - a.transform.position).magnitude) +
                                    " blocs) choisie pour " + groupe.Count + " Bricktron(s) (portail en " + Case(a) + ", par " + nom + ") ; les autres se choisissent dans la roue du clic droit maintenu.");
-                if (!_conseilRoue) { _conseilRoue = true; Message("Plusieurs destinations : la plus proche. Clic droit maintenu sur le portail pour choisir."); }
+                if (!_conseilRoue) { _conseilRoue = true; Message("Plusieurs destinations : la plus proche. Clic droit maintenu sur le portail pour choisir.",
+                    "Several destinations: the nearest one. Hold right click on the portal to choose."); }
             }
             Partir(groupe, a, b);
         }
@@ -499,7 +528,8 @@ namespace CastleStoryRework.Magique
             Plugin.Log.LogInfo("[Portail] ordre : " + parLien + " Bricktron(s) envoyé(s) près de l'entrée " + eb + " (chemin par le portail" +
                 (IsGuest ? ", invité : sans suivi)" : ", suivis : repli automatique si pas de traversée)") +
                 (parSuivi > 0 ? ", " + parSuivi + " vers l'entrée " + ea + " puis téléportation (aucune case libre à l'arrivée)" : "") + ".");
-            if (parLien + parSuivi == 0) Message(IsGuest ? "Aucune case libre de l'autre côté du portail." : "Les Bricktrons ne peuvent pas partir.");
+            if (parLien + parSuivi == 0) { if (IsGuest) Message("Aucune case libre de l'autre côté du portail.", "No free tile on the other side of the portal.");
+                                       else Message("Les Bricktrons ne peuvent pas partir.", "The Bricktrons cannot leave."); }
             _prochainSuivi = 0f;   // déjà sur l'entrée : traverse au prochain suivi
         }
 
@@ -548,6 +578,8 @@ namespace CastleStoryRework.Magique
                 if (l == null || !l.gameObject.activeInHierarchy) { Retirer(v); continue; }   // mort ou retiré : sans message
                 Transform t = Corps(l);
                 Vector3 p = t.position;
+                // 0.2.0 : délai devant le voile (Portail.Attente) : rien à décider avant la fin
+                if (Portail.EnAttente(t)) { v.dernierMouvement = now; v.dernierePos = p; continue; }
                 if (v.traverse)
                 {
                     if (now < v.controle) continue;
@@ -561,7 +593,7 @@ namespace CastleStoryRework.Magique
                 if (v.a == null || !Portail.Markers.Contains(v.a) || !Portail.EntreeDe(v.a, out ea))
                 {
                     Plugin.Log.LogInfo("[Portail] ordre : portail de départ détruit ou sans entrée, voyage de " + l.name + " abandonné.");
-                    Message(l.name + " n'atteint pas le portail.");
+                    Message(l.name + " n'atteint pas le portail.", l.name + " cannot reach the portal.");
                     Retirer(v);
                     continue;
                 }
@@ -600,11 +632,14 @@ namespace CastleStoryRework.Magique
                     if (v.b == null || !Portail.Markers.Contains(v.b) || !Portail.EntreeDe(v.b, out eb))
                     {
                         Plugin.Log.LogInfo("[Portail] ordre : portail d'arrivée détruit, " + l.name + " reste devant le portail de départ.");
-                        Message("Le portail choisi n'existe plus.");
+                        Message("Le portail choisi n'existe plus.", "The chosen portal no longer exists.");
                         Retirer(v);
                         continue;
                     }
-                    Portail.Traverser(t, ea, eb);
+                    // 0.2.0 : délai devant le voile ; la suite (dégagement ou abandon) vient à la fin de l'attente
+                    Voyage vv = v;
+                    XYZ ebv = eb;
+                    if (!Portail.Passer(t, ea, eb, ok => FinAttente(vv, ebv, ok))) continue;
                     _traversesBilan++;
                     if (_lignesTraverse < 40)
                     {
@@ -625,10 +660,30 @@ namespace CastleStoryRework.Magique
             }
         }
 
+        // 0.2.0 : fin du délai de la traversée commandée
+        static void FinAttente(Voyage v, XYZ eb, bool ok)
+        {
+            Labor l = v.labor;
+            if (!ok || l == null)
+            {
+                if (l != null) Plugin.Log.LogInfo("[Portail] ordre : traversée de " + l.name + " annulée pendant le délai devant le portail.");
+                Retirer(v);
+                return;
+            }
+            _traversesBilan++;
+            if (_lignesTraverse < 40)
+            {
+                _lignesTraverse++;
+                Plugin.Log.LogInfo("[Portail] ordre : " + l.name + " traverse vers " + eb + " après le délai devant le portail.");
+            }
+            v.traverse = true; v.entreeB = eb; v.controle = Time.time + 1f;
+            Degager(l, eb, v);
+        }
+
         static void Abandon(Voyage v, string raison)
         {
             Plugin.Log.LogInfo("[Portail] ordre : " + v.labor.name + " n'atteint pas le portail (" + raison + ").");
-            Message(v.labor.name + " n'atteint pas le portail.");
+            Message(v.labor.name + " n'atteint pas le portail.", v.labor.name + " cannot reach the portal.");
             Retirer(v);
         }
 
@@ -737,7 +792,8 @@ namespace CastleStoryRework.Magique
             Signale = null;
             if (labors.Count == 0)
             {
-                Message("Sélectionnez des Bricktrons pour traverser le portail.");
+                Message("Sélectionnez des Bricktrons pour traverser le portail.",
+                    "Select Bricktrons to cross the portal.");
                 Plugin.Log.LogInfo("[Portail] roue : destination n°" + numero + " sans Bricktron sélectionné.");
                 return;
             }
@@ -746,7 +802,7 @@ namespace CastleStoryRework.Magique
             XYZ eb;
             if (!_tmp.Contains(b) || !Portail.EntreeDe(b, out eb))
             {
-                Message("Ce portail d'arrivée n'est plus accessible.");
+                Message("Ce portail d'arrivée n'est plus accessible.", "This arrival portal can no longer be reached.");
                 Plugin.Log.LogInfo("[Portail] roue : destination n°" + numero + " (portail en " + Case(b) + ") plus accessible au moment du clic.");
                 return;
             }
@@ -764,11 +820,12 @@ namespace CastleStoryRework.Magique
         }
 
         // ---------------------------------------------------------------- bandeau de messages (PortailMenu.OnGUI)
-        internal static string MessageTexte;
+        // les deux langues sont gardées, le texte affiché est choisi au dessin (Commun/Langue)
+        internal static string MessageTexte, MessageAnglais;
         internal static float MessageJusque;
         static GUIStyle _bandeau;
 
-        internal static void Message(string m) { MessageTexte = m; MessageJusque = Time.realtimeSinceStartup + 4f; }
+        internal static void Message(string fr, string en) { MessageTexte = fr; MessageAnglais = en; MessageJusque = Time.realtimeSinceStartup + 4f; }
 
         internal static void Dessiner()
         {
@@ -781,7 +838,7 @@ namespace CastleStoryRework.Magique
             }
             Rect rb = new Rect((Screen.width - 600f) / 2f, 48f, 600f, 36f);
             if (Event.current.type == EventType.Repaint) PortailMenuStyle.Cadre(rb, PortailMenuStyle.Fond, PortailMenuStyle.CouleurFond);
-            GUI.Label(rb, MessageTexte, _bandeau);
+            GUI.Label(rb, CastleStoryRework.Commun.Langue.T(MessageTexte, MessageAnglais), _bandeau);
         }
 
         // composant détruit (fin du jeu, rechargement du plugin) : plus de surbrillance ni de message

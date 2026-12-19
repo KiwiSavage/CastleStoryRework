@@ -6,11 +6,12 @@ local _t = {
 
 		type = "MiniLabel",
 
-		Text = ||"<color=#" .. HexCastleYellow .. ">Fournaise magique</color>"
+		-- textes de language.csv (anglais et français, plugin Magique) : langue du jeu
+		Text = ||"<color=#" .. HexCastleYellow .. ">" .. GetLocalized("##gamemenu_constructionwheel_csr_fournaisemagique") .. "</color>"
 
-		.. "\n\nRaffine le cristal bleu en cristal purifié, qui sert à construire les portails. Se chauffe au soufre comme la fournaise."
+		.. "\n\n" .. GetLocalized("##tooltip_csr_fournaisemagique_info")
 
-		.. "\n\n<color=#" .. HexCastleYellow .. ">Coût</color> :",
+		.. "\n\n<color=#" .. HexCastleYellow .. ">" .. GetLocalized("##tooltip_csr_cout") .. "</color>",
 
 	},
 
@@ -20,7 +21,7 @@ local _t = {
 
 		plan = "CsrFournaiseMagique",
 
-		fallback = "Comme la fournaise",
+		fallback = "##tooltip_csr_cout_fournaise",
 
 	},
 
@@ -32,7 +33,7 @@ if CsrRecipeCristal then
 
 		type = "MiniLabel",
 
-		Text = ||"<color=#" .. HexCastleYellow .. ">Recette</color> : cristal purifié",
+		Text = ||"<color=#" .. HexCastleYellow .. ">" .. GetLocalized("##tooltip_csr_recette") .. "</color> " .. GetLocalized("##resource_purifiedbluecrystal"),
 
 	})
 

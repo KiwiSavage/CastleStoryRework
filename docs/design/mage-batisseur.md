@@ -92,17 +92,18 @@ modèle de clonage d'accessoire) ; « mains vides » réglable par d'autres plug
 
 ### 3. Le sort de lévitation (un chantier, une charge)
 Un mage qui a choisi un chantier :
-1. **Se place** : s'il est à au plus `PorteePose` cases (distance 3D entre le mage et le centre du bloc du plan, défaut
-   6) d'un chantier, il ne bouge pas ; sinon il marche vers le chantier comme un ouvrier et s'arrête dès qu'il entre dans
-   `PorteePose`. Le chantier doit rester **atteignable selon le jeu** (`IsMatchFor`, `BuildGoal.cs:262-269`) : le mage
+1. **Se place** : s'il est à au plus `PorteeDePose` cases (distance 3D entre le mage et le centre du bloc du plan, défaut
+   11 depuis le retour en jeu du 18/12, 6 auparavant) d'un chantier, il ne bouge pas ; sinon il marche vers le chantier
+   comme un ouvrier et s'arrête dès qu'il entre dans `PorteeDePose - 0,5`, puis pose à distance. Même chose s'il a dû
+   aller chercher la ressource à pied : il revient vers le bloc jusqu'à portée seulement. Le chantier doit rester **atteignable selon le jeu** (`IsMatchFor`, `BuildGoal.cs:262-269`) : le mage
    ne construit pas ce que personne ne peut atteindre.
 2. **Choisit une source** : parmi les objets que le jeu propose de ramasser (`ClosestObjectToPickup`), la plus proche
-   **du mage** qui contient la ressource voulue et se trouve à au plus `Portee` cases de lui (défaut 14). Sources
+   **du mage** qui contient la ressource voulue et se trouve à au plus `PorteeSources` cases de lui (défaut 20, 14 auparavant). Sources
    admises : stockages, palettes, objets au sol, sortie d'atelier, **brouette garée** (pas une brouette poussée ni en
    cours de vidage). Les chantiers, et les objets réservés par un autre Bricktron, sont exclus.
    Avec `LigneDeVue = true`, la source doit en plus être visible (aucun bloc plein sur le segment baguette → source).
-3. **Lance le sort** (geste de baguette, 0,6 s) : la charge (quantité qu'un ouvrier porterait, plafonnée au besoin du
-   chantier) **quitte la source** et passe dans l'inventaire du mage. Elle s'affiche comme 1 à 3 objets volants
+3. **Lance le sort** (geste de baguette, 0,6 s) : la charge (le besoin du chantier, porté à au moins
+   `ChargesPorteesParMagie` objets, défaut 3, dans la limite de capacité du jeu pour cette ressource) **quitte la source** et passe dans l'inventaire du mage. Elle s'affiche comme 1 à 3 objets volants
    (maillage de l'objet tenu correspondant, ex. `HeldBrick`, `HeldPlank2`, `HeldCsrPurifie1`), espacés de 0,2 s.
 4. **Vol** : trajectoire en arc (montée jusqu'à 1,5 case au-dessus du plus haut des deux points, puis descente) à
    `VitesseVol` cases/s (défaut 6). L'objet tourne lentement et laisse une traînée de lucioles. Le vol traverse les blocs
@@ -110,7 +111,8 @@ Un mage qui a choisi un chantier :
 5. **Arrivée** : à l'atterrissage du dernier objet, la charge est **déposée dans le chantier** depuis la position du
    mage (même effet que `GoStoreIn` : réservation, son de pose, transformation du plan quand il est plein). Petit éclat
    bleu sur le bloc.
-6. Le mage enchaîne : chantier suivant à portée (aucun pas si à moins de `PorteePose`), sinon il marche.
+6. Le mage enchaîne : chantier suivant à portée (aucun pas si à moins de `PorteeDePose`), sinon il marche jusqu'à
+   portée ; les charges en trop (orbite) servent aux blocs suivants sans repasser au stockage.
 
 Un seul sort à la fois par mage. Pas de recharge : la cadence vient du geste et du vol (≈ 0,6 s + distance / 6 + 0,4 s
 de pose).
@@ -125,7 +127,7 @@ n'est qu'un visuel. Donc rien n'est perdu ni dupliqué si le sort est interrompu
 | Source vidée par un autre entre le choix et le sort | Nouveau choix immédiat ; après 2 échecs, il suit `HorsPortee`. |
 | Chantier annulé, terminé par un autre ou devenu invalide pendant le vol | Les objets reviennent en vol vers le mage et restent dans son inventaire : il les pose dans un autre chantier à portée ou les renvoie en lévitation vers un stockage à portée (sinon il range à pied). |
 | Mage interrompu (ordre du joueur, danger, mort) pendant le vol | Les objets disparaissent dans un petit éclat près du mage ; la charge est dans son inventaire, le jeu la traite comme d'habitude (il la porte, ou la lâche s'il meurt). |
-| Charge plus grande que le besoin | Il ne prélève que le besoin du chantier (pas de surplus à ranger). |
+| Charge plus grande que le besoin | Il prélève au moins `ChargesPorteesParMagie` objets (défaut 3) : le surplus reste en orbite pour les blocs suivants ; s'il en reste à la fin, le jeu le traite comme le reste d'un ouvrier. `ChargesPorteesParMagie = 1` : seulement le besoin. |
 | Plusieurs mages et ouvriers sur le même mur | Règles du jeu : −10 de priorité si un autre travaille déjà sur ce bloc, réservations des objets ; deux mages ne visent jamais le même objet. |
 | Brouette garée à portée | Source valide : la combinaison brouette + mage est voulue (la brouette rapproche les matériaux, le mage les pose). |
 | Plan « anti » (démolition) | Jamais pris par le mage. |
@@ -133,9 +135,10 @@ n'est qu'un visuel. Donc rien n'est perdu ni dupliqué si le sort est interrompu
 | Baguette rangée ou lâchée | Il redevient un ouvrier normal sur-le-champ (sort en cours : comme « mage interrompu »). |
 
 ### 5. Visuels et sons
-- **Objets portés** : le mage ne tient jamais rien en main (`Portage.MainsVides` pour un mage) ; ce qu'il porte flotte
-  au-dessus de la pointe de la baguette (oscillation ±0,05, rotation lente). Ce visuel sert aussi quand il va chercher à
-  pied hors portée, et c'est ce que voient les clients (voir Multijoueur).
+- **Objets portés** : le mage ne tient jamais rien en main (`Portage.MainsVides` pour un mage) ; jusqu'à 3 charges
+  gravitent autour de son buste dans un halo bleu, avec une luciole chacune et une faible lueur (détail dans
+  `personnages/mage-batisseur.md`, « Charges en orbite »). Ce visuel sert aussi quand il va chercher à pied hors
+  portée, et c'est ce que voient les clients (voir Multijoueur). `OrbiteDesCharges = false` : objet tenu du jeu.
 - **Pendant le sort** : pointe de baguette lumineuse (petit ParticleSystem bleu clair et, si `Lumiere`, une `Light`
   bleue (0,45 ; 0,7 ; 1), portée 3, sans ombre, seulement pendant le sort), geste de baguette (animation existante
   choisie par le character-designer, à défaut celle du dépôt d'objet).
@@ -154,8 +157,10 @@ baguette déjà présente n'a aucun effet et son porteur est un ouvrier ordinair
 | Clé | Défaut | Valeur d'origine | Plage | Prise en compte |
 |---|---|---|---|---|
 | `Actif` | `true` | `false` | bool | recette : prochain lancement ; lévitation : immédiate |
-| `Portee` | `14` | — | 4-32 cases | immédiate |
-| `PorteePose` | `6` | `0` (doit être à une case d'accès, comme un ouvrier) | 0-12 | immédiate |
+| `PorteeSources` (ex-`Portee`) | `20` | — | 4-32 cases | immédiate |
+| `PorteeDePose` (ex-`PorteePose`) | `11` | `0` (doit être à une case d'accès, comme un ouvrier) | 0-16 | immédiate |
+| `ChargesPorteesParMagie` | `3` | `1` | 1-3 (capacité du jeu en plus) | prochain sort |
+| `OrbiteDesCharges` | `true` | `false` (objet tenu du jeu) | bool | 0,25 s |
 | `VitesseVol` | `6` | — | 2-20 cases/s | immédiate |
 | `HorsPortee` | `0` (va chercher à pied) | — | 0 = à pied, 1 = laisse le chantier | immédiate |
 | `Specialise` | `true` | `false` (fait tout le travail d'un ouvrier) | bool | immédiate |
@@ -193,7 +198,7 @@ Descriptions F1 (FR) :
   multijoueur : même valeur pour tous. »
 - `Lucioles` : « Lucioles qui suivent chaque objet en vol (0 = aucune). Purement visuelles. »
 - `Lumiere` : « Lueur bleue au bout de la baguette pendant le sort. »
-- `Son` : « Son d'apparition d'un Bricktron au lancement du sort (au plus toutes les 3 s par mage). »
+- `Son` : « Sons du sort » (activé par défaut), avec `Son du sort` (`Alchemist_Attack_Prepare` par défaut) et `Son de pose` (vide par défaut). **Décision de l'utilisateur (13/12)** : le son d'apparition `Bricktron_Spawn` est réservé au cristal et au portail, jamais pour le mage.
 
 ## Multijoueur, sauvegardes, performances
 **Multijoueur**
@@ -303,3 +308,65 @@ Descriptions F1 (FR) :
 - **Aucun coût à l'usage** : la baguette ne s'use pas.
 - Apparence : **chapeau pointu** en plus de la cape et de la baguette, **aucune sacoche** (ni sac de portage).
 - Autres questions ouvertes : valeurs proposées par défaut, à revoir après le premier test.
+
+## Écarts à la conception (développeur)
+Implémentation : `mods/Magique/MageBatisseur.cs` (Magique 0.2.0). Ce qui diffère de la fiche, et pourquoi :
+1. **Kit en trois pièces** (baguette, cape, chapeau) clonées depuis le bâton, la sacoche et le chapeau de l'artificier,
+   trois recettes C# sous le seul numéro Lua 101 (comme le kit d'artificier). Le coût total est celui de la fiche,
+   réparti sur les pièces (baguette : 1 cristal + les planches ; chapeau : le reste des cristaux ; cape : les tissus).
+   Le 6e emplacement de recette de l'atelier n'a pas de touche de raccourci propre. Le total est porté à 3 ingrédients
+   au moins (un par pièce : sinon une recette serait vide) ; le manque est pris en planches, avec un avertissement.
+2. **Catégorie d'outil gardée** : les clones restent des outils d'artificier (`geomancerTool`) pour que le râtelier les
+   accepte ; le métier d'ouvrier est rétabli par des postfixes sur `Occupation` (type, emploi, animations). Pas de
+   clone « tenu en main » séparé. Exception : si un autre outil, non marqué mage, est d'une catégorie de tireur (arc,
+   fronde, arbalète, alchimiste, artificier), le Bricktron garde son métier d'origine et n'est pas mage.
+3. **Préfixe `Labor.SpawnTool` abandonné** : la méthode n'a aucun appelant (C# ni Lua). Le kit d'artificier est protégé
+   par un postfixe sur `Toolbag.SelectBestTool` (un clone choisi par le jeu est remplacé par son modèle).
+4. **Icône seulement** (décision utilisateur) : postfixe `Builder.get_Icon32`. Les noms de l'infobulle du râtelier
+   restent ceux des pièces d'artificier (aucun texte d'objet personnalisé).
+5. **Mage loin du bloc** (au-delà de `PorteePose`) : les objets volent jusqu'à lui, puis il va au pied du bloc comme
+   un ouvrier (`StoreNode.GoStoreIn`), au lieu de se placer à `PorteePose` cases. L'accessibilité reste celle du jeu.
+6. **Attente fixe** au lieu d'un rappel en fin de vol : la tâche attend geste + vol + décalage
+   (`600 + distance / VitesseVol × 1000 + 200 × (objets affichés − 1)` ms), puis pose.
+7. **Annulation ou ordre du joueur pendant un vol** : la charge est déjà dans l'inventaire du mage dès le départ du
+   sort (prise à distance immédiate) ; les objets volants s'éteignent dans un petit éclat là où ils sont au lieu de
+   revenir vers lui. L'interruption est vue par un relevé de l'hôte toutes les 0,2 s pendant un sort (tâche du jeu du
+   mage changée, ou chantier libéré), journalisée et comptée dans « sorts interrompus » ; l'inventaire n'est pas touché. Rien n'est perdu ni dupliqué (critère 11 :
+   comptes à vérifier, l'image du retour n'existe pas).
+8. **Quantité** limitée à ce qui manque au bloc (`Recepteur.CanFitUpTo`) et à 20.
+9. **Sources exclues** (le mage fait alors le travail du jeu, à pied) : objet au sol, objet dans un autre chantier,
+   tenu par un Bricktron, réservé, stockage qui bouge (brouette poussée, détectée par sa vitesse ou un déplacement
+   depuis le dernier regard : heuristique). Ligne de vue (`LigneDeVue`) : `Physics.Linecast` entre le mage et le stockage.
+10. **Spécialisation** : avec `Specialise = true`, refus de `CleanUpGoal`, `LitterGoal`, `TransformGoal`, `RepairGoal` ;
+    toujours refus de `DigGoal`, `LandscapeGoal`, `TreeGoal`, `NatureHarvestGoal`, `BuildStairsGoal` et des plans de
+    démolition. Avec `Specialise = false`, il répare. **Non couvert** : opérer un atelier, pousser ou vider une
+    brouette (Logistique) : il faut un point d'extension de l'IA (`Ouvriers.Exclus`, voir le rapport).
+11. **Lumière** : lueur bleue au-dessus du mage pendant le sort (pas fixée au bout de la baguette, dont la position
+    dépend du modèle).
+12. **Arme** (§ 1, « `IsWepon` faux ») : rien n'est patché. `Toolbag.HasWepon` n'a aucun appelant dans le jeu
+    (patch retiré à la relecture) ; l'ordre « prendre une arme et se regrouper » passe par le râtelier
+    (`GoEquipBestToolFromRack`, `SelectBestTool`), où un clone choisi est remplacé par la pièce d'artificier d'origine.
+13. **`HorsPortee = 1`** : le refus est fait au choix du travail (`BuildGoal.IsMatchFor`, résultat retenu 3 s par
+    chantier et par mage), pas seulement à l'exécution, pour éviter une reprise en boucle du même chantier. Une ligne
+    `chantier refusé au choix du travail` par couple chantier/mage (au-delà de 12, une toutes les 30 s) ; chaque
+    chantier laissé est compté une fois dans le bilan.
+14. **Charge qui flotte** : le premier objet porté seulement, copie visuelle au-dessus du mage, vue par tous ; l'IA ne
+    montre rien dans ses mains (`Portage.MainsVides`).
+15. **Son de pose** : joué seulement quand les objets arrivent au chantier, pas quand ils rejoignent le mage (cas
+    « amené puis posé à pied », où le jeu joue son propre son à la pose).
+16. **Bilan** : le compteur « à pied » compte des **trajets** (un par travail fait à pied), pas des objets : libellé
+    `trajet(s) à pied`. Journal réel du bilan : `[Mage] bilan : n mage(s), k objet(s) posé(s) par lévitation,
+    a amené(s) par lévitation puis posé(s) à pied, p trajet(s) à pied, l chantier(s) laissé(s), i sort(s) interrompu(s).`
+17. **File de l'atelier** (retour de KiwiSavage : « j'ai demandé la fabrication du mage batisseur ca en a lancé x3 ») :
+    le jeu met tout kit en file pièce par pièce (`CraftingStation.lua_AddToQueue` : une commande
+    `CmdcraftingQueueRecipe` par `RecipeInfo`), kit d'artificier compris ; il les affiche sous leur nom de pièce
+    (bâton, sacoche, chapeau). Nos pièces n'ont que le numéro Lua 101 : la file montrait trois « Kit de mage ». Les
+    pièces consécutives d'un même kit (une de chaque au plus) sont regroupées en une ligne (postfixe sur la fonction
+    Lua `GetQueue`), et retirer cette ligne retire les trois pièces (préfixe sur `RemoveFromQueue`). Le coût n'est payé
+    qu'une fois (chaque pièce porte sa part). Le panneau d'ingrédients de la commande en cours montre le coût du kit
+    entier, même quand il ne reste qu'une pièce à fabriquer.
+18. **Icône** (retour de KiwiSavage : « l'icone n'est vraiment pas dans la DA du jeu ») : plus de dessin à la main ; le
+    portrait d'artificier du jeu (`IconKeys._Artificer`, lu à l'exécution) a son chapeau rouge repeint en bleu cristal,
+    prolongé en chapeau pointu avec le contour noir du jeu, et l'emblème du chapeau devient un éclat de cristal. Repli
+    sur l'ancien dessin, avec une ligne de journal, si le portrait est illisible. La recette du kit à l'atelier montre la
+    même icône (`CsrIcon("mage")`).

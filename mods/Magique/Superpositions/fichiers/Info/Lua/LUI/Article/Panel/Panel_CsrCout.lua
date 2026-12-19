@@ -1,6 +1,7 @@
 -- [CastleStoryRework] coût de construction d'un plan, pour les infobulles du menu de construction.
 
--- Argument : plan = "CsrPortail" (nom du plan dans la fabrique Blueprints), fallback = texte si le coût est introuvable.
+-- Argument : plan = "CsrPortail" (nom du plan dans la fabrique Blueprints), fallback = texte si le coût est introuvable
+-- (clé de language.csv si elle commence par « ## », traduite selon la langue du jeu).
 
 -- Réutilise le panneau Recipe du jeu (icône + « 2x Nom ») avec la liste {ressource, nombre} lue par CsrCoutPlan (C#).
 
@@ -66,7 +67,7 @@ if not _p then
 
 	local fallback = _arg.fallback or ""
 
-	_p = Data.Article.Panel.MiniLabel({Text = ||fallback, menu = _arg.menu, t_path = _arg.t_path})
+	_p = Data.Article.Panel.MiniLabel({Text = ||(string.sub(fallback, 1, 2) == "##" and GetLocalized(fallback) or fallback), menu = _arg.menu, t_path = _arg.t_path})
 
 end
 

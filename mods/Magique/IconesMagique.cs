@@ -20,6 +20,106 @@ namespace CastleStoryRework.Magique
             Icones.Enregistrer("portail", () => PortailArche.Construite
                 ? Journal(Icones.Draw("CsrArchePierreIcon", ArchePierrePx), "arche de pierre (portail)")
                 : Badge(Portal(), 0.38f) ?? Portal());   // v0.33.1 : arche dessinée + petit cristal
+            // Magique 0.2.0 : portrait du mage bâtisseur. Retour de KiwiSavage : le dessin « n'est vraiment pas dans la DA du
+            // jeu » → on part du portrait d'artificier du jeu (IconKeys._Artificer), chapeau repeint en bleu cristal et
+            // prolongé en chapeau pointu ; l'ancien dessin ne sert plus que de repli
+            Icones.Enregistrer("mage", () => MageDuJeu() ?? Journal(Icones.Draw("CsrMageIcon", MagePx), "mage bâtisseur (repli)"));
+        }
+
+        // ---- mage bâtisseur à partir du portrait d'artificier du jeu (bricktron jaune, chapeau rouge, bâton à cristal)
+        static Color BleuCristal(float l) { return new Color(0.10f + 0.30f * l, 0.22f + 0.55f * l, 0.38f + 0.62f * l, 1f); }
+
+        // rouge du chapeau (pas le jaune du corps, ni le bois du bâton, ni le contour noir)
+        static bool RougeChapeau(Color c) { return c.a > 0f && c.r > 0.12f && c.g < 0.5f * c.r && c.b < 0.9f * c.r; }
+
+        static Sprite MageDuJeu()
+        {
+            int w, h;
+            Color[] src = Icones.ReadIcon("_Artificer", out w, out h);
+            if (src == null) { Plugin.Log.LogWarning("[Icônes] mage bâtisseur : portrait d'artificier du jeu illisible, repli sur le dessin."); return null; }
+            // boîte du chapeau (rangées du haut ; repère y vers le bas, src est rangé du bas vers le haut)
+            int xmin = w, xmax = -1, ymin = h, ymax = -1, limite = h * 2 / 5;
+            for (int yt = 0; yt < limite; yt++)
+                for (int x = 0; x < w; x++)
+                    if (RougeChapeau(src[(h - 1 - yt) * w + x])) { xmin = Mathf.Min(xmin, x); xmax = Mathf.Max(xmax, x); ymin = Mathf.Min(ymin, yt); ymax = Mathf.Max(ymax, yt); }
+            if (xmax - xmin < 4 || ymax - ymin < 3)
+            {
+                Plugin.Log.LogWarning("[Icônes] mage bâtisseur : chapeau rouge introuvable dans le portrait d'artificier (" + w + "x" + h + "), repli sur le dessin.");
+                return null;
+            }
+            // bord du chapeau : première rangée (depuis le haut) presque aussi large que la plus large ; l'emblème doré n'est
+            // recoloré qu'au-dessus, et entre les pixels rouges de sa rangée, pour ne pas toucher le visage jaune (M-4)
+            int nr = ymax - ymin + 1, larg = 0, bordHaut = ymax;
+            int[] rgMin = new int[nr], rgMax = new int[nr];
+            for (int r = 0; r < nr; r++)
+            {
+                rgMin[r] = w; rgMax[r] = -1;
+                int yt = ymin + r;
+                for (int x = xmin; x <= xmax; x++)
+                    if (RougeChapeau(src[(h - 1 - yt) * w + x])) { if (x < rgMin[r]) rgMin[r] = x; rgMax[r] = x; }
+                if (rgMax[r] - rgMin[r] + 1 > larg) larg = rgMax[r] - rgMin[r] + 1;
+            }
+            for (int r = 0; r < nr; r++)
+                if (rgMax[r] >= 0 && (rgMax[r] - rgMin[r] + 1) * 5 >= larg * 4) { bordHaut = ymin + r; break; }
+            int T = Mathf.Max(8, Mathf.RoundToInt(h * 0.29f)), H = h + T;   // place au-dessus pour la pointe
+            var px = new Color[w * H];
+            Color noir = new Color(0f, 0f, 0f, 0f); float lNoir = 2f;
+            for (int yt = 0; yt < h; yt++)
+                for (int x = 0; x < w; x++)
+                {
+                    Color c = src[(h - 1 - yt) * w + x];
+                    if (c.a > 0.9f && Icones.Lum(c) < lNoir) { lNoir = Icones.Lum(c); noir = c; }
+                    if (RougeChapeau(c)) { Color b = BleuCristal(c.r); b.a = c.a; c = b; }
+                    else if (c.a > 0f && yt >= ymin && yt < bordHaut && x > rgMin[yt - ymin] && x < rgMax[yt - ymin] && c.r > 0.6f && c.g > 0.45f && c.b < 0.4f)
+                        c = new Color(0.75f, 0.93f, 1f, c.a);   // emblème doré du chapeau → éclat de cristal
+                    px[(H - 1 - (yt + T)) * w + x] = c;
+                }
+            noir.a = 1f;
+            // cône du chapeau pointu : base sur le haut du chapeau, pointe penchée vers la droite, courbe légère
+            float baseY = ymin + 1 + T, x0 = xmin + 1f, x1 = xmax - 0.5f, tipX = Mathf.Min(w - 3f, x1 + 0.5f), tipY = 2.5f;
+            var cone = new bool[w * H];
+            for (int yt = 0; yt < H; yt++)
+                for (int x = 0; x < w; x++)
+                {
+                    float fy = yt + 0.5f, fx = x + 0.5f;
+                    if (fy > baseY || fy < tipY) continue;
+                    float t = (baseY - fy) / (baseY - tipY);                     // 0 base, 1 pointe
+                    float cx = (x0 + x1) * 0.5f * (1f - t) + tipX * t - 2.5f * Mathf.Sin(t * Mathf.PI);
+                    float demi = (x1 - x0) * 0.5f * Mathf.Pow(1f - t, 0.9f);
+                    if (Mathf.Abs(fx - cx) > demi + 0.3f) continue;
+                    float k = (fx - cx) / (demi + 0.01f);                        // -1 gauche (éclairée), +1 droite (ombre)
+                    cone[yt * w + x] = true;
+                    px[(H - 1 - yt) * w + x] = BleuCristal(0.62f - 0.22f * Mathf.Max(0f, k) + 0.12f * Mathf.Max(0f, -k));
+                }
+            // contour du jeu : 1 px plein + 1 px adouci autour du cône, sans recouvrir le portrait
+            var bord = new bool[w * H];
+            for (int yt = 0; yt < H; yt++)
+                for (int x = 0; x < w; x++)
+                {
+                    if (!cone[yt * w + x]) continue;
+                    for (int dy = -1; dy <= 1; dy++)
+                        for (int dx = -1; dx <= 1; dx++)
+                        {
+                            int xx = x + dx, yy = yt + dy;
+                            if (xx < 0 || yy < 0 || xx >= w || yy >= H || cone[yy * w + xx]) continue;
+                            int i = (H - 1 - yy) * w + xx;
+                            if (px[i].a < 0.5f) { px[i] = noir; bord[yy * w + xx] = true; }
+                        }
+                }
+            for (int yt = 0; yt < H; yt++)
+                for (int x = 0; x < w; x++)
+                {
+                    if (!bord[yt * w + x]) continue;
+                    for (int d = 0; d < 4; d++)
+                    {
+                        int xx = x + (d == 0 ? 1 : d == 1 ? -1 : 0), yy = yt + (d == 2 ? 1 : d == 3 ? -1 : 0);
+                        if (xx < 0 || yy < 0 || xx >= w || yy >= H) continue;
+                        int i = (H - 1 - yy) * w + xx;
+                        if (px[i].a < 0.5f) px[i] = new Color(noir.r, noir.g, noir.b, Mathf.Max(px[i].a, 0.55f));
+                    }
+                }
+            Plugin.Log.LogInfo("[Icônes] mage bâtisseur : portrait d'artificier du jeu repeint (" + w + "x" + h + " → " + w + "x" + H + ", chapeau " + xmin + "-" + xmax + ", emblème recoloré au-dessus de la rangée " + bordHaut + ").");
+            return Icones.Make("CsrMageIcon", px, w, H);
         }
 
         // feu orangé → feu bleu ; la pierre (couleurs neutres) et le contour sombre ne changent pas
@@ -134,6 +234,38 @@ namespace CastleStoryRework.Magique
             float l = dx < -r * 0.15f ? 1f : dx < r * 0.25f ? 0.85f : 0.62f;
             c = Icones.C(0.35f * l + 0.1f, 0.68f * l + 0.1f, 1f * l, 1f);
             return true;
+        }
+
+        // repli du mage bâtisseur (0.2.0) : chapeau pointu bleu nuit (bord, bandeau bleu cristal, pointe penchée), baguette
+        // brune en travers avec une étoile blanc-bleu au bout (repère 64 × 64, y vers le bas)
+        static Color32 MagePx(float x, float y)
+        {
+            // étoile au bout de la baguette (haut droite)
+            float sx = Mathf.Abs(x - 52f), sy = Mathf.Abs(y - 14f);
+            float star = Mathf.Max(Mathf.Clamp01(1f - sx / 8f) * Mathf.Clamp01(1f - sy / 1.8f), Mathf.Clamp01(1f - sy / 8f) * Mathf.Clamp01(1f - sx / 1.8f));
+            if (sx * sx + sy * sy < 9f) star = 1f;
+            if (star > 0.15f) return Icones.C(Mathf.Lerp(0.55f, 1f, star), Mathf.Lerp(0.8f, 1f, star), 1f);
+            // baguette : segment (14, 58) → (50, 16), épaisseur 2,2
+            float vx = 36f, vy = -42f, len2 = vx * vx + vy * vy;
+            float t = Mathf.Clamp01(((x - 14f) * vx + (y - 58f) * vy) / len2);
+            float px = 14f + vx * t - x, py = 58f + vy * t - y;
+            bool baguette = px * px + py * py <= 2.2f * 2.2f;
+            // chapeau : bord (ellipse) y 44-50, cône de y 8 à 46, pointe penchée vers la gauche
+            float bx = (x - 30f) / 24f, by = (y - 47f) / 4.5f;
+            bool bord = bx * bx + by * by <= 1f;
+            float h = Mathf.Clamp01((46f - y) / 38f);                 // 0 au bas du cône, 1 à la pointe
+            float cx = 30f - 8f * h * h;                              // axe penché
+            float demi = 15f * (1f - h) + 1.2f;
+            bool cone = y >= 8f && y <= 46f && Mathf.Abs(x - cx) <= demi;
+            bool bandeau = cone && y >= 38f && y <= 43f;
+            if (bandeau) return Icones.C(0.55f, 0.80f, 1f);
+            if (cone || bord)
+            {
+                float ombre = cone ? Mathf.Clamp01((x - cx) / (demi + 0.01f)) * 0.35f : (by > 0f ? 0.25f : 0f);
+                return Icones.C(0.13f - ombre * 0.05f, 0.16f - ombre * 0.06f, 0.42f - ombre * 0.2f);
+            }
+            if (baguette) return Icones.C(0.42f, 0.26f, 0.13f);
+            return new Color32(0, 0, 0, 0);
         }
 
         // autel de cristal (fournaise magique, apparence 0.1.0+) : dalle et socle de pierre grise, deux piliers de cristal

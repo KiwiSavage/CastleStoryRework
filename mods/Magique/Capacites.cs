@@ -2,7 +2,8 @@
 // « PurifiedBrimstone -> 3 »… mais rien pour le cristal bleu : le cristal miné restait au sol, jamais porté ni stocké.
 // Règle : tout contenant (Bricktron, palette, atelier…) qui accepte le soufre (OrangeCrystal) accepte la même quantité de
 // cristal bleu, et celui qui accepte le soufre purifié accepte autant de cristal purifié. Appliqué aux modèles des
-// fabriques (une fois) et aux objets déjà en jeu (toutes les 5 s, jusqu'à ce que tout soit à jour).
+// fabriques (une fois) et aux objets déjà en jeu (toutes les 5 s, jusqu'à ce que tout soit à jour ; depuis Magique 0.2.0,
+// registre rempli par Recepteur.Start au lieu d'un FindObjectsOfType toutes les 5 s).
 //
 // Magique 0.1.1 (retour joueur : « des structures ne se valident pas à la fin de la construction (atelier de magie et
 // atelier pour les bombes) ») : pour un plan (Blueprint) ou un chantier (BuildGoal), la capacité du récepteur EST le coût de
@@ -53,6 +54,40 @@ namespace CastleStoryRework.Magique
             return _blue != null;
         }
 
+        // 0.2.0 : registre des récepteurs au lieu d'un FindObjectsOfType<Recepteur> toutes les 5 s. Chaque Recepteur.Start
+        // (postfixe) inscrit le récepteur dans _suivis ; Tick examine les suivis toutes les 5 s : contenant ordinaire mis à
+        // jour puis oublié, plan ou chantier gardé (réparation, puis contenant une fois construit) jusqu'à sa disparition.
+        // Balayage complet de sûreté toutes les 60 s (récepteur recyclé ou dont le Start n'appelle pas la base), et toutes
+        // les 5 s comme avant si le patch n'a pas pu être posé.
+        static readonly List<Recepteur> _suivis = new List<Recepteur>();
+        static readonly HashSet<int> _suivisIds = new HashSet<int>();
+        static bool _registreOk;
+        static float _prochainBalayage;
+
+        internal static void Init(Harmony h)
+        {
+            try
+            {
+                h.Patch(AccessTools.Method(typeof(Recepteur), "Start"), postfix: new HarmonyMethod(typeof(Capacites).GetMethod("RecepteurStartPostfix")));
+                _registreOk = true;
+                Plugin.Log.LogInfo("Patch OK : Recepteur.Start (registre des contenants pour le cristal bleu / purifié)");
+            }
+            catch (Exception e) { Plugin.Log.LogError("[Capacités] patch Recepteur.Start échoué (balayage toutes les 5 s gardé) : " + e.Message); }
+        }
+
+        public static void RecepteurStartPostfix(Recepteur __instance)
+        {
+            if (__instance == null) return;
+            if (_suivisIds.Add(__instance.GetInstanceID())) _suivis.Add(__instance);
+        }
+
+        static void Suivre(Recepteur r)
+        {
+            int id = r.GetInstanceID();
+            if (_done.Contains(id) || _plansFaits.Contains(id) && !EstPlan(r)) return;
+            if (_suivisIds.Add(id)) _suivis.Add(r);
+        }
+
         internal static void Tick()
         {
             if (Time.realtimeSinceStartup < _next) return;
@@ -77,15 +112,32 @@ namespace CastleStoryRework.Magique
                     }
                     Plugin.Log.LogInfo("[Capacités] modèles : " + n + " contenant(s) acceptent maintenant le cristal bleu / purifié (plans et chantiers exclus).");
                 }
-                int live = 0;
-                foreach (Recepteur r in UnityEngine.Object.FindObjectsOfType<Recepteur>())
+                if (!_registreOk || Time.realtimeSinceStartup >= _prochainBalayage)
                 {
-                    if (r == null) continue;
-                    int id = r.GetInstanceID();
-                    if (_done.Contains(id) || _plansFaits.Contains(id)) continue;
-                    if (EstPlan(r)) { VerifierPlan(r); continue; }
-                    _done.Add(id);
-                    if (Fix(r)) live++;
+                    _prochainBalayage = Time.realtimeSinceStartup + 60f;
+                    foreach (Recepteur r in UnityEngine.Object.FindObjectsOfType<Recepteur>()) if (r != null) Suivre(r);
+                }
+                int live = 0;
+                for (int i = _suivis.Count - 1; i >= 0; i--)
+                {
+                    Recepteur r = _suivis[i];
+                    bool oublier;
+                    if (r == null) oublier = true;   // détruit
+                    else
+                    {
+                        int id = r.GetInstanceID();
+                        if (_done.Contains(id)) oublier = true;
+                        else if (EstPlan(r)) { VerifierPlan(r); oublier = false; }   // plan suivi jusqu'à sa construction ou sa disparition
+                        else
+                        {
+                            _done.Add(id);
+                            if (Fix(r)) live++;
+                            oublier = true;
+                        }
+                    }
+                    if (!oublier) continue;
+                    if (!ReferenceEquals(r, null)) _suivisIds.Remove(r.GetInstanceID());   // identifiant lisible même après destruction
+                    _suivis.RemoveAt(i);
                 }
                 if (live > 0) { _fixedTotal += live; Plugin.Log.LogInfo("[Capacités] en jeu : " + live + " contenant(s) mis à jour (total " + _fixedTotal + ")."); }
                 PurgerPlans();
@@ -108,8 +160,45 @@ namespace CastleStoryRework.Magique
             bool changed = false;
             if (orange > 0 && Qty(d, "BlueCrystal") <= 0 && Fabrique.DescSet(cap, _blue, orange)) changed = true;
             if (brim > 0 && _pure != null && Qty(d, "PurifiedBlueCrystal") <= 0 && Fabrique.DescSet(cap, _pure, brim)) changed = true;
+            // Magique 0.2.0 (retour joueur : « le mage n'est jamais fabriqué ») : le kit de mage se fabrique à l'autel
+            // (fy_Altar), dont le récepteur accepte le soufre (kit d'artificier) mais pas le soufre purifié : la règle
+            // ci-dessus ne lui donnait donc jamais de place pour le cristal purifié. Les ouvriers ne livrent un ingrédient
+            // que si le récepteur l'accepte : la baguette restait en file, sans livraison ni travail. Même cause que la
+            // fournaise magique en 0.36.9 (FournaiseMagique.AllowProduct).
+            if (_pure != null && Qty(d, "PurifiedBlueCrystal") <= 0 && EstAutel(r) && Fabrique.DescSet(cap, _pure, CristauxAutel))
+            {
+                changed = true;
+                if (!_autelSignale || r.gameObject.scene.IsValid())
+                {
+                    _autelSignale = true;
+                    Plugin.Log.LogInfo("[Capacités] autel « " + r.gameObject.name + " » : accepte maintenant le cristal purifié (" + CristauxAutel +
+                                       ") pour le kit de mage.");
+                }
+            }
             if (changed) Regenerer(r);
             return changed;
+        }
+
+        // le kit de mage demande au plus 9 cristaux purifiés pour une pièce (réglage MageKitCristaux, 10 au plus, 1 sur la baguette)
+        const int CristauxAutel = 10;
+        static bool _autelSignale;
+
+        // récepteur d'une structure de la fabrique fy_Altar (parcours à la main : GetComponentInParent ignore les
+        // modèles inactifs des fabriques)
+        static bool EstAutel(Recepteur r)
+        {
+            for (Transform t = r.transform; t != null; t = t.parent)
+            {
+                FactoryImprint fi = t.GetComponent<FactoryImprint>();
+                if (fi == null) continue;
+                if (fi.AssetKey == null) return false;
+                // 14/12 : « fy_Altar » est le nom de la variable Lua, pas celui de la fabrique : aucun autel n'était reconnu
+                // (pas de ligne « autel … accepte maintenant le cristal purifié »), le kit de mage n'était jamais livré.
+                string fab = fi.AssetKey.Factory ?? "", nom = fi.AssetKey.Name ?? "";
+                return fab == "fy_Altar" || fab.IndexOf("Altar", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                       nom.IndexOf("Altar", StringComparison.OrdinalIgnoreCase) >= 0;
+            }
+            return false;
         }
 
         static void Regenerer(Recepteur r)

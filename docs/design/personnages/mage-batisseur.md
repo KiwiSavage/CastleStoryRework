@@ -80,8 +80,8 @@ générée** (64×64, trame fine, bruit léger), sans émission. On ne copie auc
      l'Artificier).
   2. **Sac de portage** `Accessories.Bag` : quand le mage transporte, le jeu afficherait le sac. On l'empêche par le point
      d'extension existant `Portage.MainsVides` (`mods/AI/Portage.cs:55`, déjà utilisé par la brouette) : condition
-     « ce porteur est un mage » → aucun objet tenu. Ce que voit alors le joueur (ressources qui flottent) relève de la
-     fiche du game-designer.
+     « ce porteur est un mage » → aucun objet tenu. Ce que voit alors le joueur : les charges en orbite (section
+     « Charges en orbite » plus bas).
   3. Si le relevé de hiérarchie du Bricktron montre une sacoche **intégrée au modèle** (rendu séparé nommé
      `Bag`/`Pouch`/`Belt`…), elle est masquée **sur l'instance du mage seulement** (`Renderer.enabled = false`), et
      rétablie si l'unité redevient bâtisseur ou retourne dans la réserve d'objets. Si la sacoche fait partie du même
@@ -119,8 +119,18 @@ générée** (64×64, trame fine, bruit léger), sans émission. On ne copie auc
   torse trouvé par le relevé.
 - **Conflits** : le mage ne porte ni carquois ni sac à dos (voir « sans sacoche »). Quand il grimpe une échelle
   (`Logistique`) ou tombe, la cape reste rigide sur le dos : acceptable.
+- **Réalisé (retour du 18/12, 19:11 : « un peu de souplesse », « qu'on ne voie pas le dos à travers »)** : la plaque
+  plate, plus étroite que le dos, était traversée par le dos rond du Bricktron. La cape est maintenant une **grille de
+  6 × 8 points** (`CapeSouple.cs`), double face (triangles doublés, normales opposées), bombée autour d'un profil
+  simplifié du dos (ellipse, profondeur 0,20 au cou → 0,40 en bas, + 0,04 de marge, 1,25 fois plus large que
+  profonde) ; largeur 0,52 en haut → 0,92 en bas ; agrafe bleu clair au milieu du haut. La rangée du haut suit le repère
+  rattaché à l'os Spine ; les autres suivent une simulation de Verlet (inertie amortie par l'air, gravité, longueurs
+  conservées, rappel vers la forme de repos) : la cape flotte derrière lui quand il marche ou tourne, oscille avec les
+  animations, retombe au repos. Aucun point n'entre dans le profil du dos ni ne passe devant l'axe. Calcul dans
+  `LateUpdate` seulement si la cape est portée, visible et à moins de 60 m ; sinon forme de repos. Réglage F1
+  `SouplesseCape` (0 rigide → 1, défaut 0,6). Pas de vent de Météo (aucune dépendance entre plugins).
 
-### 4. Baguette (main droite, là où le bâtisseur tient marteau, pioche, hache)
+### 4. Baguette (main gauche en jeu, os « L Hand » ; outils du jeu cachés dans les deux mains et le dos)
 - **Pas le bâton du jeu** : `Accessories.Staff` est l'arme de l'Artificier (`geomancerTool`) et trop grand. Baguette en
   code :
   - manche : `Cylindre` 6 côtés, longueur = 0,8 × la longueur du `Hammer` (mesurée), rayon 0,015 → 0,012 (s'affine),
@@ -128,8 +138,13 @@ générée** (64×64, trame fine, bruit léger), sans émission. On ne copie auc
   - bague : `Anneau` mince sous la pointe, matière liseré ;
   - pointe : **petit cristal bleu du jeu** (`ApparenceMagique.CristalJeu`, maillage `RawBlueCrystal`, hauteur 0,06)
     avec la matière éclaircie « purifiée ».
-- **Attache** : transform du socket de la **main droite**, pose = `gripMatrix` de `Accessories.Hammer`, la baguette
-  orientée dans l'axe du manche du marteau.
+- **Attache** : constat en jeu (relevé du 18/12) : le jeu met la baguette (clone du bâton de l'Artificier) dans la
+  **main gauche** (os `L Hand`). Elle y reste ; le visuel en code (longueur 0,42) est replacé chaque image à cette main,
+  pointe vers l'avant et le haut du porteur.
+- **Outils cachés** (implémenté le 18/12) : tant que la baguette est tenue, les `Renderer` **allumés** des outils du jeu
+  portés en **main droite, main gauche et dans le dos** (sauf sacs) sont coupés, puis rallumés au rangement de la
+  baguette, au retrait de l'outil ou à la désactivation de la pièce ; un rendu déjà éteint (brouillard, détail) n'est
+  jamais rallumé par le mod.
 - **Quand le jeu met un vrai outil dans la main droite** (marteau pour bâtir, pioche, hache, si la mécanique le lui
   laisse faire) : l'outil du jeu est **caché sur ce mage** et la baguette reste visible, à sa place. Les outils sont des
   objets de réserve partagés : on ne modifie **pas** leur maillage ; on coupe leurs `Renderer` à l'équipement
@@ -152,6 +167,18 @@ Trois signes, du plus visible au moins visible :
 3. **Point lumineux bleu** à hauteur de main, plus vif pendant le geste (le même bleu que l'autel et le portail).
 Distinction avec l'**Artificier** : pas de bâton long, pas de sacoche, cape, chapeau pointu bleu nuit. Le mage reste
 un ouvrier : il garde l'écharpe de faction et les animations de chantier.
+
+### 5. Charges en orbite (retour en jeu du 18/12 : « la ressource au-dessus de la tête n'est pas jolie »)
+- Ce que le mage porte (3 objets affichés au plus) **gravite autour de son buste** (hauteur 1,1, rayon 0,6), tourne
+  lentement (≈ 0,9 rad/s) et ondule (±0,12) ; chaque charge (maillage de l'objet, 0,3 au plus) est dans un **halo bleu**
+  translucide qui pulse légèrement et suivie d'une **luciole** à traînée ; une **faible lueur bleue** (portée 2,5,
+  intensité ≈ 0,7, sans ombre) l'accompagne tant qu'il porte (réglage `Lumiere`).
+- Plus d'objet au-dessus de la tête ni dans les mains (`Portage.MainsVides`).
+- **Pose à distance** : la charge part de la main (devant le buste), vole en arc avec son halo et ses lucioles, et
+  éclate en gerbe bleue sur le bloc ; les charges en trop rejoignent l'orbite avec un petit éclat.
+- Objets créés une fois par place et recyclés (aucune allocation par image). Réglage F1 `OrbiteDesCharges` (défaut
+  activé) ; désactivé : affichage du jeu (objet tenu).
+- Visible sur chaque machine qui a le plugin (l'inventaire est répliqué) ; vols et gerbes : hôte seulement.
 
 ## Animations
 - **Réutilisées telles quelles** (le mage est un `Builder`, archétype 0) : marche, course, demi-tour, montée/descente,
@@ -226,7 +253,7 @@ charge, ni occupation.
    de face).
 3. Le bas de la cape **se soulève vers l'arrière** quand il court et retombe à l'arrêt ; elle ne traverse pas les
    jambes en marche normale.
-4. Il tient dans la main droite une **baguette** courte (plus courte que le marteau), en bois sombre, terminée par un
+4. Il tient dans la main gauche une **baguette** courte (plus courte que le marteau), en bois sombre, terminée par un
    **petit cristal bleu lumineux** ; il n'a **jamais de bâton** d'Artificier.
 5. **Sans sacoche** : ni sacoche, ni sac à dos, ni carquois sur le mage, et **jamais le sac de portage** dans les mains
    quand il transporte des pierres, du minerai ou des cristaux.
@@ -248,6 +275,16 @@ charge, ni occupation.
 14. L'infobulle et le nom s'affichent en français (« Mage bâtisseur ») et en anglais (« Builder Mage ») selon la
     langue du jeu ; l'icône du mage diffère de celle du bâtisseur.
 15. `LogOutput.log` contient la ligne `[Mage bâtisseur] apparence prête…` et aucune `Exception` liée au mage.
+16. Quand il porte, **jusqu'à 3 charges** tournent lentement autour de son buste en ondulant, chacune dans un halo bleu
+    avec une luciole ; une faible lueur bleue l'entoure ; **rien** au-dessus de sa tête ni dans ses mains.
+17. À la pose à distance, la charge part de sa main, vole en arc avec une traînée bleue et éclate en gerbe bleue sur
+    le bloc ; le nombre de charges en orbite baisse d'autant.
+18. `OrbiteDesCharges = false` (F1) : plus d'orbite, de halo ni de lueur ; le jeu affiche de nouveau l'objet tenu.
+19. Aucune baisse d'images visible avec 5 mages chargés à l'écran.
+20. De dos, la cape est opaque, **plus large que le dos**, sans trou ni « V » jaune ; on ne voit le dos à travers sous
+    aucun angle, à l'arrêt comme en marche.
+21. La cape **flotte vers l'arrière** quand il marche ou court, **balance** quand il tourne, bouge un peu quand il
+    travaille, et **retombe droite** au repos ; elle ne passe jamais dans le corps. `SouplesseCape = 0` : cape rigide.
 
 ## Assets et points à vérifier par le développeur
 - **Hiérarchie de `Test.Bricktron`** (`ApparenceMagique.Releve`) : noms des transforms qui portent les `GripSocket` de la
