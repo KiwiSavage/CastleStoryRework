@@ -8,6 +8,11 @@
 
 **Mods to bring Castle Story back to life**: smarter Bricktrons, a smoother game, new content.
 
+> [!TIP]
+> **Want everything at once?** The **Complete Pack** installs all the published mods (AI, Logistique, Magique,
+> Météo, Perf) with BepInEx and the F1 settings menu, in one download: [Thunderstore](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_CompletePack/) ·
+> [Nexus Mods](https://www.nexusmods.com/castlestory/mods/11) · [Releases](../../releases).
+
 > **The game:** [Castle Story on Steam](https://store.steampowered.com/app/227860/Castle_Story/) ·
 > developed and published by [Sauropod Studio](https://store.steampowered.com/developer/sauropodstudio) (Montreal) ·
 > [Wikipedia](https://en.wikipedia.org/wiki/Castle_Story).
@@ -34,6 +39,7 @@ are welcome.
 
 | | Mod | For whom | In short |
 |---|---|---|---|
+| <img src="mods/Pack/publication/icon.png" width="64"> | **[Complete Pack](mods/Pack/publication/README.md)** | All players | **Everything below in one install** (except Diag): AI, Logistique, Magique, Météo and Perf, with BepInEx and the F1 menu. The simplest way to start: [Thunderstore](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_CompletePack/), [Nexus Mods](https://www.nexusmods.com/castlestory/mods/11). |
 | <img src="mods/AI/publication/icon.png" width="64"> | **[AI](mods/AI/publication/README.md)** | All players | Bricktrons that get back to work, tasks chosen by distance and access, priorities ×10, stuck Bricktrons detected (F7), speeds up to ×4. Base of the two content mods below. |
 | <img src="mods/Logistique/publication/icon.png" width="64"> | **[Logistique](mods/Logistique/publication/README.md)** | All players (requires AI) | New content: **ladders** and half-ladders you can climb while carrying, **wheelbarrows** and their shelter. |
 | <img src="mods/Magique/publication/icon.png" width="64"> | **[Magique](mods/Magique/publication/README.md)** | All players (requires AI) | New content: **blue crystals**, **magic furnace**, **teleportation portals**, glowing pallets. |
@@ -42,7 +48,8 @@ are welcome.
 | <img src="mods/Perf/publication/icon.png" width="64"> | **[Perf](mods/Perf/publication/README.md)** | All players | Fewer freezes and faster loading, without changing gameplay: better Lua memory management, GameAnalytics statistics turned off. |
 | <img src="mods/Diag/publication/icon.png" width="64"> | **[Diag](mods/Diag/publication/README.md)** | Troubleshooting tool | Measures freezes and memory (F10, F11, F8). **Install it only if asked to in a bug report**, then remove it. |
 
-The mods install separately: you can take Perf alone, AI + Perf, or AI + Logistique + Magique + Perf.
+The mods install separately: you can take Perf alone, AI + Perf, or AI + Logistique + Magique + Perf, or all
+of them at once with the Complete Pack.
 Logistique and Magique need AI; AI alone does not change the game's content. Each one has its own page (in English,
 then French) with its features, its settings (F1 in game) and its compatibility (multiplayer, saves).
 

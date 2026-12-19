@@ -26,7 +26,6 @@ for your Bricktrons. The *Diag* troubleshooting tool is left out on purpose: ins
 - **All-in-one zip** (Nexus Mods, GitHub Releases): extract it in the game folder (next to `Castle Story.exe`). It
   contains BepInEx 5, the mods and the F1 menu: nothing else to install. If BepInEx is already installed, let the zip
   overwrite it, or skip its `BepInEx\core`, `winhttp.dll` and `doorstop_config.ini`.
-- **Nexus Collection**: the collection installs each mod page with Vortex.
 - Already installed some of the mods separately? **First delete their old DLLs** (`CastleStoryRework.*.dll` in
   `BepInEx\plugins` and its subfolders), so that no mod is loaded twice; your settings (`BepInEx\config`) are kept.
 
@@ -67,7 +66,6 @@ demande.
 - **Zip tout-en-un** (Nexus Mods, GitHub Releases) : l'extraire dans le dossier du jeu (à côté de `Castle Story.exe`).
   Il contient BepInEx 5, les mods et le menu F1 : rien d'autre à installer. Si BepInEx est déjà installé, laisser le zip
   le remplacer, ou ne pas extraire `BepInEx\core`, `winhttp.dll` et `doorstop_config.ini`.
-- **Collection Nexus** : la collection installe chaque page de mod avec Vortex.
 - Certains mods déjà installés séparément ? **Supprimer d'abord leurs anciennes DLL** (`CastleStoryRework.*.dll` dans
   `BepInEx\plugins` et ses sous-dossiers), pour qu'aucun mod ne soit chargé deux fois ; vos réglages (`BepInEx\config`)
   sont gardés.

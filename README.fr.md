@@ -8,6 +8,11 @@
 
 **Des mods pour redonner vie à Castle Story** : des Bricktrons plus malins, un jeu plus fluide, du nouveau contenu.
 
+> [!TIP]
+> **Tout d'un coup ?** Le **Complete Pack** installe tous les mods publiés (IA, Logistique, Magique, Météo, Perf)
+> avec BepInEx et le menu de réglages F1, en un seul téléchargement : [Thunderstore](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_CompletePack/) ·
+> [Nexus Mods](https://www.nexusmods.com/castlestory/mods/11) · [Releases](../../releases).
+
 > **Le jeu :** [Castle Story sur Steam](https://store.steampowered.com/app/227860/Castle_Story/) ·
 > développé et édité par [Sauropod Studio](https://store.steampowered.com/developer/sauropodstudio) (Montréal) ·
 > [Wikipedia](https://en.wikipedia.org/wiki/Castle_Story).
@@ -31,6 +36,7 @@ dans [Transparence](#transparence)). Il faut posséder Castle Story sur Steam ; 
 
 | | Mod | Pour qui | En bref |
 |---|---|---|---|
+| <img src="mods/Pack/publication/icon.png" width="64"> | **[Complete Pack](mods/Pack/publication/README.md)** | Tous les joueurs | **Tout ce qui suit en une seule installation** (sauf Diag) : IA, Logistique, Magique, Météo et Perf, avec BepInEx et le menu F1. Le plus simple pour commencer : [Thunderstore](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_CompletePack/), [Nexus Mods](https://www.nexusmods.com/castlestory/mods/11). |
 | <img src="mods/AI/publication/icon.png" width="64"> | **[IA](mods/AI/publication/README.md)** | Tous les joueurs | Bricktrons qui se remettent au travail, choix des tâches selon la distance et l'accès, priorités ×10, Bricktrons bloqués détectés (F7), vitesses jusqu'à ×4. Base des deux mods de contenu ci-dessous. |
 | <img src="mods/Logistique/publication/icon.png" width="64"> | **[Logistique](mods/Logistique/publication/README.md)** | Tous les joueurs (nécessite IA) | Nouveau contenu : **échelles** et demi-échelles qu'on grimpe chargé, **brouettes** et leur abri. |
 | <img src="mods/Magique/publication/icon.png" width="64"> | **[Magique](mods/Magique/publication/README.md)** | Tous les joueurs (nécessite IA) | Nouveau contenu : **cristaux bleus**, **fournaise magique**, **portails de téléportation**, palettes lumineuses. |
@@ -39,7 +45,8 @@ dans [Transparence](#transparence)). Il faut posséder Castle Story sur Steam ; 
 | <img src="mods/Perf/publication/icon.png" width="64"> | **[Perf](mods/Perf/publication/README.md)** | Tous les joueurs | Moins de freezes et un chargement plus rapide, sans rien changer au gameplay : mémoire Lua mieux gérée, statistiques GameAnalytics coupées. |
 | <img src="mods/Diag/publication/icon.png" width="64"> | **[Diag](mods/Diag/publication/README.md)** | Outil de dépannage | Mesure les freezes et la mémoire (F10, F11, F8). **À n'installer que si on vous le demande dans un rapport de bug**, puis à retirer. |
 
-Les mods s'installent séparément : on peut prendre Perf seul, IA + Perf, ou IA + Logistique + Magique + Perf.
+Les mods s'installent séparément : on peut prendre Perf seul, IA + Perf, ou IA + Logistique + Magique + Perf, ou tous
+d'un coup avec le Complete Pack.
 Logistique et Magique ont besoin d'IA ; IA seule ne change pas le contenu du jeu. Chacun a sa page avec ses fonctions, ses
 réglages (F1 en jeu) et sa compatibilité (multijoueur, sauvegardes).
 
