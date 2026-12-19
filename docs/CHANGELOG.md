@@ -11,6 +11,10 @@
 - **Captures de la neige et du brouillard** (`docs/captures/weather-neige.jpg`, `weather-brouillard.jpg`, captures de
   l'utilisateur du 19/12/2026) recadrées sans l'interface du jeu, pour la **galerie d'images** du mod seulement (pas dans
   la description, à la demande de l'utilisateur). `outils/Convertir-Capture.py` reçoit l'option `--recadrage`.
+- **Nouvelle image en tête de la description** (`docs/captures/weather-pluie-cristal.jpg`, capture de l'utilisateur du
+  19/12/2026, recadrée sans l'interface) : des Bricktrons autour de leur cristal sous la pluie, reflétés dans une flaque.
+  Elle remplace `weather-flaques-reflet.jpg` dans le README (« elle est plus jolie ») ; l'ancienne image reste dans le
+  dépôt, car la description publiée de la 0.1.1 pointe encore vers elle.
 
 ## Logistique 0.1.3 — brouette réservée aux ouvriers, ordres de roue de la brouette, chantier de brouette, déchargement visible, escaliers, échelles hautes, pont-levis et herse, rails et wagons
 

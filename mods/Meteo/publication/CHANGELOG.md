@@ -7,6 +7,8 @@ Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans 
 ### Changed / Modifié
 - Clearer description: the settings are now listed in tables, by section, with their default value and range.
   Description plus claire : les réglages sont présentés en tableaux, par section, avec leur valeur par défaut et leur plage.
+- New picture at the top of the description: Bricktrons around their crystal in the rain.
+  Nouvelle image en tête de la description : des Bricktrons autour de leur cristal sous la pluie.
 
 ## 0.1.1
 ### Changed / Modifié

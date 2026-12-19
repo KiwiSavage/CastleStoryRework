@@ -4,7 +4,7 @@
 
 Weather plugin for **Castle Story v1.8.8** (BepInEx 5). It works alone or with the other Castle Story Rework mods.
 
-![A Bricktron reflected in a puddle under the night rain / Un Bricktron reflété dans une flaque sous la pluie de nuit](https://raw.githubusercontent.com/KiwiSavage/CastleStoryRework/main/docs/captures/weather-flaques-reflet.jpg)
+![Bricktrons around their crystal in the rain, reflected in a puddle / Des Bricktrons autour de leur cristal sous la pluie, reflétés dans une flaque](https://raw.githubusercontent.com/KiwiSavage/CastleStoryRework/main/docs/captures/weather-pluie-cristal.jpg)
 
 ## Features
 - **Rain**: streaks of rain around the area you are looking at, darker and greyer light, rain sound. Rain stops on

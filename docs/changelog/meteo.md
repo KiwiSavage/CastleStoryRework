@@ -16,6 +16,10 @@ liens « comparer » : [VERSIONS.md](../../VERSIONS.md#météo).
 - **Captures de la neige et du brouillard** (`docs/captures/weather-neige.jpg`, `weather-brouillard.jpg`, captures de
   l'utilisateur du 19/12/2026) recadrées sans l'interface du jeu, pour la **galerie d'images** du mod seulement (pas dans
   la description, à la demande de l'utilisateur). `outils/Convertir-Capture.py` reçoit l'option `--recadrage`.
+- **Nouvelle image en tête de la description** (`docs/captures/weather-pluie-cristal.jpg`, capture de l'utilisateur du
+  19/12/2026, recadrée sans l'interface) : des Bricktrons autour de leur cristal sous la pluie, reflétés dans une flaque.
+  Elle remplace `weather-flaques-reflet.jpg` dans le README (« elle est plus jolie ») ; l'ancienne image reste dans le
+  dépôt, car la description publiée de la 0.1.1 pointe encore vers elle.
 
 ## IA 0.41.3 / Magique 0.2.1 / Diag 0.14.2 / Météo 0.1.1 — identifiants des plugins sans nom personnel
 
