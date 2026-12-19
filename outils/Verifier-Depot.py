@@ -401,6 +401,19 @@ def verifier_versions_base(base):
         print(f"  {mod} : {avant or '(nouveau)'} -> {apres}")
         if tag(mod, apres) in tags:
             erreur(f"{mod} : le tag {tag(mod, apres)} existe déjà : cette version est déjà dans main, l'incrémenter")
+        if mod in DEPENDENT_DE_L_IA:
+            # Un mod republié dépend de l'IA du dépôt, comme l'exige Construire-Paquets.ps1 (sinon refus au moment
+            # de construire les zips, après la fusion dans main).
+            version_ia = version_au_commit("AI", "HEAD")
+            try:
+                deps = json.loads(lire(RACINE / "mods" / mod / "publication" / "manifest.json")).get("dependencies") or []
+            except Exception:
+                deps = []
+            attendu = f"KiwiSavage-CastleStoryRework_AI-{version_ia}"
+            ia = [str(d) for d in deps if str(d).startswith("KiwiSavage-CastleStoryRework_AI-")]
+            if version_ia and ia and ia[0] != attendu:
+                erreur(f"{mod} : republié en {apres} mais son manifest dépend de « {ia[0]} » : mettre « {attendu} » "
+                       f"(Construire-Paquets.ps1 le refuserait)")
         noms = {mod, NOM_AFFICHE[mod]}
         if not any(re.search(rf"^##\s.*\b{re.escape(n)}\s+{re.escape(apres)}\b", journal, re.M) for n in noms):
             erreur(f"{mod} : pas d'entrée « ## {mod} {apres} — … » dans docs/CHANGELOG.md")

@@ -69,6 +69,12 @@ un fichier inattendu se trouve dans `publication/`. Il ne publie rien. Résultat
    l'action officielle `Nexus-Mods/upload-action` (l'ancienne version est archivée). Une « pre-release » ne déclenche
    rien ; on peut relancer à la main (Actions > Publier > Run workflow, avec le tag et la plateforme). Thunderstore et
    Nexus sont deux jobs séparés : si l'un échoue, « Re-run failed jobs » ne relance que lui.
+4. **Complete Pack** : quand des mods du pack changent, le pack change dans le même cycle (la CI l'exige). Construire
+   aussi `Construire-Paquets.ps1 -Mod Pack`, puis créer sa release **en brouillon**, en même temps que celles des mods :
+   `gh release create pack-v<v> --draft --verify-tag dist\CastleStoryRework_CompletePack-<v>-*.zip <SHA256SUMS du pack> --notes-file dist\Pack\notes-de-version.md`.
+   Après chaque mod publié sur Thunderstore, le job « pack » de `publier.yml` vérifie les dépendances du manifest du
+   pack (sur `main`) par l'API Thunderstore ; quand elles sont toutes en ligne, il publie le brouillon et lance la
+   publication du pack (Thunderstore et Nexus). Rien à faire de plus : l'ordre des mods n'a pas d'importance.
 
 Réglages du dépôt GitHub (Settings > Secrets and variables > Actions). Une plateforme dont la variable est vide est
 sautée ; si la variable est remplie mais le secret absent, le job échoue avec un message clair :

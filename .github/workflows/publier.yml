@@ -9,6 +9,8 @@
 # ou pack-v<version> (Complete Pack) avec CastleStoryRework_CompletePack-<version>-thunderstore.zip et
 # ...-tout-en-un.zip (ce dernier va sur Nexus, à la place du zip manuel).
 # Une release marquée « pre-release » ne déclenche rien.
+# Complete Pack : sa release peut être créée en brouillon (--draft) ; le job « pack » la publie tout seul dès que
+# toutes ses dépendances sont en ligne sur Thunderstore (voir plus bas).
 #
 # Secrets à créer (Settings > Secrets and variables > Actions) :
 #   THUNDERSTORE_TOKEN   jeton d'un compte de service Thunderstore (Settings > Teams > <équipe> > Service Accounts)
@@ -184,3 +186,64 @@ jobs:
           category: main
           archive_existing_version: true
           update_mod_version: true
+
+  # Complete Pack automatique : sa release se prépare en brouillon (gh release create pack-v<v> --draft, avec ses
+  # zips), en même temps que celles des mods. Après chaque mod publié sur Thunderstore, ce job lit les dépendances du
+  # manifest du pack sur main ; si le brouillon pack-v<v> existe et que toutes ses dépendances sont en ligne sur
+  # Thunderstore, il publie le brouillon puis lance ce workflow sur pack-v<v> (une release publiée avec le jeton du
+  # workflow ne déclenche pas « release: published », d'où le lancement explicite). Sinon il ne fait rien : le
+  # dernier mod publié s'en chargera. Le groupe de concurrence évite deux lancements quand deux mods finissent ensemble.
+  pack:
+    needs: [preparer, thunderstore]
+    runs-on: ubuntu-latest
+    if: needs.preparer.outputs.mod != 'Pack' && needs.thunderstore.result == 'success'
+    permissions:
+      contents: write
+      actions: write
+    concurrency:
+      group: pack-automatique
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - name: Publier le brouillon du pack si toutes ses dépendances sont en ligne
+        run: |
+          VERSION=$(python3 -c "import json;print(json.load(open('mods/Pack/publication/manifest.json',encoding='utf-8-sig'))['version_number'])")
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Version du pack invalide"; exit 1; }
+          TAG="pack-v$VERSION"
+          BROUILLON=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft -q .isDraft 2>/dev/null || echo absent)
+          if [ "$BROUILLON" != "true" ]; then
+            echo "Pas de brouillon $TAG (état : $BROUILLON) : rien à faire."; exit 0
+          fi
+          # Dépendances Auteur-Nom-X.Y.Z, attendues jusqu'à 10 min (l'API Thunderstore met un moment à indexer).
+          DEPS=$(python3 -c "import json;print('\n'.join(json.load(open('mods/Pack/publication/manifest.json',encoding='utf-8-sig'))['dependencies']))")
+          for essai in $(seq 1 20); do
+            MANQUE=""
+            for DEP in $DEPS; do
+              [[ "$DEP" =~ ^([A-Za-z0-9_]+)-([A-Za-z0-9_]+)-([0-9]+\.[0-9]+\.[0-9]+)$ ]] || { echo "Dépendance mal formée : $DEP"; exit 1; }
+              CODE=$(curl -s -o /dev/null -w '%{http_code}' \
+                "https://thunderstore.io/api/experimental/package/${BASH_REMATCH[1]}/${BASH_REMATCH[2]}/${BASH_REMATCH[3]}/")
+              [ "$CODE" = 200 ] || MANQUE="$MANQUE $DEP"
+            done
+            [ -z "$MANQUE" ] && break
+            # Une dépendance d'un mod pas encore publié dans cette série : inutile d'attendre, son tour viendra.
+            echo "En attente (essai $essai) :$MANQUE"
+            if [ "$essai" = 1 ]; then
+              for DEP in $MANQUE; do
+                case "$DEP" in *"${{ needs.preparer.outputs.paquet }}-${{ needs.preparer.outputs.version }}") ;; *BepInEx*) ;; *)
+                  echo "Le mod $DEP n'est pas encore publié : le pack attend sa publication."; exit 0 ;;
+                esac
+              done
+            fi
+            sleep 30
+          done
+          [ -z "$MANQUE" ] || { echo "Toujours absentes de Thunderstore :$MANQUE"; exit 1; }
+          # Nouvelle lecture juste avant de publier : un autre job a pu le faire entre-temps.
+          [ "$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft -q .isDraft)" = "true" ] || { echo "Déjà publié."; exit 0; }
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false
+          gh workflow run publier.yml --repo "$GITHUB_REPOSITORY" --ref main -f tag="$TAG" -f plateformes=les-deux
+          echo "Brouillon $TAG publié, publication du pack lancée."
