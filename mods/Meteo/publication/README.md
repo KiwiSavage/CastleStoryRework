@@ -50,22 +50,91 @@ Weather plugin for **Castle Story v1.8.8** (BepInEx 5). It works alone or with t
 
 ## Settings
 `BepInEx\config\fr.kiwisavage.castlestoryrework.meteo.cfg`, or **F1** in game with
-[BepInEx.ConfigurationManager](https://github.com/BepInEx/BepInEx.ConfigurationManager). Setting names are in French:
-`MeteoActive` (on/off), one switch per game mode and per phenomenon, `Frequence`, `DureeMoyenneMinutes`,
-`RalentissementNeige` / `RalentissementOrage` / `RalentissementPluie` (%), `LanternesSousOrage`,
-`DensiteParticules`, `PluieArreteeParToits` (rain stopped by roofs), `Eclaboussures` (splashes, 0 to 2),
-`EclaboussuresPas` (footstep splashes, when footprints are off), `TracesDePas` (footprints), `TracesSurNeige` (footprints on snowy
-ground), `DureeTraces` (footprint duration), `Assombrissement`, `EclairsFlash` (turn off for photosensitivity), `EclairsRamifies` (branching lightning),
-`EclairsDansLesNuages` (lightning in the clouds), `EclairsProches` (share of close strikes, %),
-`PluieDevientNeigeSurNeige` (snow instead of rain on cold maps), `VolumeSons`, `Annonces`,
-the `Brume` section for low mist (`BrumeBasse` on/off, `ChanceBrumeMatin` morning chance, `ChanceBrumeApresPluie`
-chance after rain, `DureeBrumeApresPluieMinutes`, `HeureFinBrume` end hour, `DensiteBrume` density, `OpaciteBrume`
-opacity, `BrumeSousLesIles` mist below islands), `Vent` (wind on/off), `ForceVentMax` (wind strength), `Rafales`
-(gusts), `NuagesSelonMeteo` (clouds follow the weather) and `FumeesDansLeVent` (smoke in the wind),
-the `SolMouille` section for wet ground (`DureeSechageMinutes` drying time, `SurfacesMouillees` darker wet ground,
-`ForceSurfacesMouillees` its strength, `Flaques` puddles, `OpaciteFlaques` their strength, `RefletsReels` real reflections in puddles (off = lighter), `GouttesBordsDeToit` dripping roof edges),
-`AccepterDemandesOrage` (lets another mod ask for a storm), `IconeMeteo` (weather icon) with `IconeDecalageX` /
-`IconeDecalageY` (icon offset), and `ForcerMeteo` / `ForcerBrume` for testing.
+[BepInEx.ConfigurationManager](https://github.com/BepInEx/BepInEx.ConfigurationManager). Setting names are in French;
+the tables below give them by section, with their default value. "Local" settings only change your own screen.
+
+**Meteo** (general)
+| Setting | Default | Range | Effect |
+|---|---|---|---|
+| `MeteoActive` | on | | Turns the whole mod on or off. |
+| `ModeBacASable` / `ModeConquete` / `ModeInvasion` / `ModeAutres` | on | | Weather in sandbox, conquest, invasion and other modes. |
+| `Frequence` | 1 | 0.25 to 3 | How often episodes come (1 = one every 15 to 25 min of game time). |
+| `DureeMoyenneMinutes` | 5 | 1 to 20 | Average length of an episode at full strength, in minutes. |
+| `DelaiInitialMinutes` | 5 | 0 to 30 | Clear sky after loading a game, before the first episode. |
+| `TransitionSecondes` | 60 | 10 to 180 | Length of the fade in and fade out of an episode. |
+| `SelonBiome` | on | | Snow only on winter maps, no fog in the desert. |
+| `PluieDevientNeigeSurNeige` | on | | Snow instead of rain on cold, snowy maps. |
+| `AccepterDemandesOrage` | on | | Lets another mod ask for a storm. |
+
+**Phenomenes** (phenomena)
+| Setting | Default | Range | Effect |
+|---|---|---|---|
+| `Pluie` / `Orage` / `Neige` / `Brouillard` | on | | Rain, storm, snow and fog can each be turned off. |
+| `IntensiteMax` | 1 | 0.2 to 1 | Maximum strength of an episode. |
+
+**EffetsDeJeu** (gameplay effects)
+| Setting | Default | Range | Effect |
+|---|---|---|---|
+| `RalentissementNeige` | 15 | 0 to 50 % | Walking and running slowdown under snow. |
+| `RalentissementOrage` | 10 | 0 to 50 % | Slowdown under a storm. |
+| `RalentissementPluie` | 0 | 0 to 50 % | Slowdown under rain. |
+| `LanternesSousOrage` | on | | Allied lanterns light up during a strong storm. |
+
+**Rendu** (display, local)
+| Setting | Default | Range | Effect |
+|---|---|---|---|
+| `DensiteParticules` | 1 | 0 to 2 | Number of raindrops and snowflakes. |
+| `Assombrissement` | 1 | 0 to 1 | How much the sky and light darken (0 = game light unchanged). |
+| `PluieArreteeParToits` | on | | Rain and snow stop on roofs, trees and rocks. |
+| `Eclaboussures` | 1 | 0 to 2 | Splashes on the ground. |
+| `EclaboussuresPas` | on | | Footstep splashes, when footprints are off. |
+| `TracesDePas` / `TracesSurNeige` | on | | Wet footprints, footprints on snowy ground. |
+| `DureeTraces` | 6 | 2 to 15 s | How long footprints stay. |
+| `EclairsFlash` | on | | Lightning flash: **turn off for photosensitivity** (the bolt stays). |
+| `EclairsRamifies` / `EclairsDansLesNuages` | on | | Branching lightning, lightning inside the clouds. |
+| `EclairsProches` | 15 | 0 to 50 % | Share of close strikes. |
+| `VolumeSons` | 0.7 | 0 to 1 | Volume of rain and thunder. |
+| `Annonces` | on | | 5 s banner at the start and end of each episode. |
+
+**Interface** (local)
+| Setting | Default | Range | Effect |
+|---|---|---|---|
+| `IconeMeteo` | on | | Weather icon in a corner of the screen. |
+| `IconeDecalageX` / `IconeDecalageY` | 0 | pixels | Icon offset. |
+
+**Brume** (low mist)
+| Setting | Default | Range | Effect |
+|---|---|---|---|
+| `BrumeBasse` | on | | Mist between and below the islands. |
+| `ChanceBrumeMatin` | 60 | 0 to 100 % | Chance of morning mist. |
+| `ChanceBrumeApresPluie` | 50 | 0 to 100 % | Chance of light mist after rain. |
+| `DureeBrumeApresPluieMinutes` | 4 | 1 to 15 | Length of the mist after rain. |
+| `HeureFinBrume` | 10 | 8 to 12 | Game hour when the morning mist is gone. |
+| `DensiteBrume` / `OpaciteBrume` | 1 | 0 to 2 | Number and thickness of the mist banks (local). |
+| `BrumeSousLesIles` | on | | Sea of mist below the islands (local). |
+
+**CielEtVent** (sky and wind)
+| Setting | Default | Range | Effect |
+|---|---|---|---|
+| `Vent` | on | | Wind. |
+| `ForceVentMax` | 1 | 0 to 2 | Wind strength. |
+| `Rafales` | on | | Gusts during storms and heavy rain. |
+| `NuagesSelonMeteo` | on | | Clouds follow the weather. |
+| `FumeesDansLeVent` | on | | Smoke bends in the wind. |
+
+**SolMouille** (wet ground)
+| Setting | Default | Range | Effect |
+|---|---|---|---|
+| `DureeSechageMinutes` | 3 | 1 to 15 | Drying time after the rain. |
+| `SurfacesMouillees` | on | | Ground and blocks get darker when wet. |
+| `ForceSurfacesMouillees` | 1 | 0 to 1.5 | Strength of that darkening. |
+| `Flaques` | on | | Puddles on flat surfaces after a long rain. |
+| `OpaciteFlaques` | 1 | 0 to 1.5 | Strength of the puddles. |
+| `RefletsReels` | on | | Real reflections in puddles (off = lighter on the computer). |
+| `GouttesBordsDeToit` | on | | Water dripping from roof edges. |
+
+**Test**: `ForcerMeteo` and `ForcerBrume` force a weather or the mist, `ToucheMeteoSuivante` is the key for the next
+weather; the other settings of this section are for troubleshooting.
 
 ## Compatibility
 - **Castle Story v1.8.8** (Steam), Windows, **BepInEx 5.4.x**.
@@ -136,21 +205,91 @@ Plugin de météo pour **Castle Story v1.8.8** (BepInEx 5). Il s'utilise seul ou
 
 ### Réglages
 `BepInEx\config\fr.kiwisavage.castlestoryrework.meteo.cfg`, ou **F1** en jeu avec
-[BepInEx.ConfigurationManager](https://github.com/BepInEx/BepInEx.ConfigurationManager) : `MeteoActive`, un réglage
-par mode de jeu et par phénomène, `Frequence`, `DureeMoyenneMinutes`, `RalentissementNeige` / `RalentissementOrage` /
-`RalentissementPluie` (%), `LanternesSousOrage`, `DensiteParticules`, `PluieArreteeParToits` (pluie arrêtée par les
-toits), `Eclaboussures` (0 à 2), `EclaboussuresPas` (éclaboussures des pas, si les traces sont coupées), `TracesDePas` (traces de pas), `TracesSurNeige` (traces sur sol
-enneigé), `DureeTraces` (durée des traces), `Assombrissement`, `EclairsFlash` (à couper en
-cas de photosensibilité), `EclairsRamifies` (éclairs ramifiés), `EclairsDansLesNuages` (éclairs dans les nuages),
-`EclairsProches` (part des impacts proches, %), `PluieDevientNeigeSurNeige` (neige au lieu de pluie sur carte froide),
-`VolumeSons`, `Annonces`, la section `Brume` pour la brume basse (`BrumeBasse`, `ChanceBrumeMatin`, `ChanceBrumeApresPluie`,
-`DureeBrumeApresPluieMinutes`, `HeureFinBrume`, `DensiteBrume`, `OpaciteBrume`, `BrumeSousLesIles`), `Vent` (vent
-actif ou non), `ForceVentMax` (force du vent), `Rafales`, `NuagesSelonMeteo` (nuages selon la météo) et
-`FumeesDansLeVent` (fumées dans le vent), la section `SolMouille` pour le sol mouillé (`DureeSechageMinutes` durée du
-séchage, `SurfacesMouillees` sol plus foncé, `ForceSurfacesMouillees` sa force, `Flaques`, `OpaciteFlaques` leur intensité, `RefletsReels` reflets réels des flaques (désactivé = plus léger), `GouttesBordsDeToit` gouttes
-des bords de toit), `AccepterDemandesOrage` (laisse un autre mod demander un orage), `IconeMeteo` (icône de météo) avec `IconeDecalageX` /
-`IconeDecalageY` (décalage de l'icône), et
-`ForcerMeteo` / `ForcerBrume` pour tester.
+[BepInEx.ConfigurationManager](https://github.com/BepInEx/BepInEx.ConfigurationManager). Les tableaux donnent les
+réglages par section, avec leur valeur par défaut. Les réglages « locaux » ne changent que votre écran.
+
+**Meteo** (général)
+| Réglage | Défaut | Plage | Effet |
+|---|---|---|---|
+| `MeteoActive` | oui | | Active ou coupe tout le mod. |
+| `ModeBacASable` / `ModeConquete` / `ModeInvasion` / `ModeAutres` | oui | | Météo en bac à sable, conquête, invasion et autres modes. |
+| `Frequence` | 1 | 0,25 à 3 | Fréquence des épisodes (1 = un toutes les 15 à 25 min de jeu). |
+| `DureeMoyenneMinutes` | 5 | 1 à 20 | Durée moyenne d'un épisode à pleine intensité, en minutes. |
+| `DelaiInitialMinutes` | 5 | 0 à 30 | Ciel clair après le chargement d'une partie, avant le premier épisode. |
+| `TransitionSecondes` | 60 | 10 à 180 | Durée de la montée et de la descente d'un épisode. |
+| `SelonBiome` | oui | | Neige seulement sur les cartes d'hiver, pas de brouillard dans le désert. |
+| `PluieDevientNeigeSurNeige` | oui | | Neige au lieu de pluie sur les cartes froides et enneigées. |
+| `AccepterDemandesOrage` | oui | | Laisse un autre mod demander un orage. |
+
+**Phenomenes** (phénomènes)
+| Réglage | Défaut | Plage | Effet |
+|---|---|---|---|
+| `Pluie` / `Orage` / `Neige` / `Brouillard` | oui | | Chaque phénomène peut être coupé. |
+| `IntensiteMax` | 1 | 0,2 à 1 | Intensité maximale d'un épisode. |
+
+**EffetsDeJeu** (effets sur le jeu)
+| Réglage | Défaut | Plage | Effet |
+|---|---|---|---|
+| `RalentissementNeige` | 15 | 0 à 50 % | Ralentissement de la marche et de la course sous la neige. |
+| `RalentissementOrage` | 10 | 0 à 50 % | Ralentissement sous l'orage. |
+| `RalentissementPluie` | 0 | 0 à 50 % | Ralentissement sous la pluie. |
+| `LanternesSousOrage` | oui | | Les lanternes alliées s'allument pendant un orage fort. |
+
+**Rendu** (affichage, local)
+| Réglage | Défaut | Plage | Effet |
+|---|---|---|---|
+| `DensiteParticules` | 1 | 0 à 2 | Nombre de gouttes et de flocons. |
+| `Assombrissement` | 1 | 0 à 1 | Assombrissement du ciel et de la lumière (0 = lumière du jeu inchangée). |
+| `PluieArreteeParToits` | oui | | La pluie et la neige s'arrêtent sur les toits, les arbres et les rochers. |
+| `Eclaboussures` | 1 | 0 à 2 | Éclaboussures au sol. |
+| `EclaboussuresPas` | oui | | Éclaboussures des pas, si les traces sont coupées. |
+| `TracesDePas` / `TracesSurNeige` | oui | | Traces de pas mouillées, traces sur sol enneigé. |
+| `DureeTraces` | 6 | 2 à 15 s | Durée des traces de pas. |
+| `EclairsFlash` | oui | | Flash des éclairs : **à couper en cas de photosensibilité** (l'éclair reste visible). |
+| `EclairsRamifies` / `EclairsDansLesNuages` | oui | | Éclairs ramifiés, éclairs dans les nuages. |
+| `EclairsProches` | 15 | 0 à 50 % | Part des impacts proches. |
+| `VolumeSons` | 0,7 | 0 à 1 | Volume de la pluie et du tonnerre. |
+| `Annonces` | oui | | Bandeau de 5 s au début et à la fin de chaque épisode. |
+
+**Interface** (local)
+| Réglage | Défaut | Plage | Effet |
+|---|---|---|---|
+| `IconeMeteo` | oui | | Icône de météo dans un coin de l'écran. |
+| `IconeDecalageX` / `IconeDecalageY` | 0 | pixels | Décalage de l'icône. |
+
+**Brume** (brume basse)
+| Réglage | Défaut | Plage | Effet |
+|---|---|---|---|
+| `BrumeBasse` | oui | | Brume entre les îles et sous elles. |
+| `ChanceBrumeMatin` | 60 | 0 à 100 % | Chance de brume le matin. |
+| `ChanceBrumeApresPluie` | 50 | 0 à 100 % | Chance d'une brume légère après la pluie. |
+| `DureeBrumeApresPluieMinutes` | 4 | 1 à 15 | Durée de la brume d'après la pluie. |
+| `HeureFinBrume` | 10 | 8 à 12 | Heure du jeu où la brume du matin a disparu. |
+| `DensiteBrume` / `OpaciteBrume` | 1 | 0 à 2 | Nombre et épaisseur des nappes (local). |
+| `BrumeSousLesIles` | oui | | Mer de brume sous les îles (local). |
+
+**CielEtVent** (ciel et vent)
+| Réglage | Défaut | Plage | Effet |
+|---|---|---|---|
+| `Vent` | oui | | Vent. |
+| `ForceVentMax` | 1 | 0 à 2 | Force du vent. |
+| `Rafales` | oui | | Rafales pendant les orages et les fortes pluies. |
+| `NuagesSelonMeteo` | oui | | Les nuages suivent la météo. |
+| `FumeesDansLeVent` | oui | | Les fumées penchent dans le vent. |
+
+**SolMouille** (sol mouillé)
+| Réglage | Défaut | Plage | Effet |
+|---|---|---|---|
+| `DureeSechageMinutes` | 3 | 1 à 15 | Durée du séchage après la pluie. |
+| `SurfacesMouillees` | oui | | Le sol et les blocs foncent quand ils sont mouillés. |
+| `ForceSurfacesMouillees` | 1 | 0 à 1,5 | Force de cet assombrissement. |
+| `Flaques` | oui | | Flaques sur les surfaces planes après une longue pluie. |
+| `OpaciteFlaques` | 1 | 0 à 1,5 | Intensité des flaques. |
+| `RefletsReels` | oui | | Reflets réels dans les flaques (désactivé = plus léger pour l'ordinateur). |
+| `GouttesBordsDeToit` | oui | | Gouttes qui tombent des bords de toit. |
+
+**Test** : `ForcerMeteo` et `ForcerBrume` forcent une météo ou la brume, `ToucheMeteoSuivante` est la touche de la
+météo suivante ; les autres réglages de cette section servent au dépannage.
 
 ### Compatibilité
 - **Castle Story v1.8.8** (Steam), Windows, **BepInEx 5.4.x**.

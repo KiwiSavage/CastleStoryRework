@@ -1,9 +1,18 @@
 # Journal détaillé : Météo
 
 Page générée par `python outils/Generer-Versions.py` à partir de [docs/CHANGELOG.md](../CHANGELOG.md) (toutes les
-entrées dont le titre nomme Météo) : ne pas la modifier à la main. Version actuelle : **0.1.1**.
+entrées dont le titre nomme Météo) : ne pas la modifier à la main. Version actuelle : **0.1.2**.
 Résumé pour les joueurs : [CHANGELOG de publication](../../mods/Meteo/publication/CHANGELOG.md) ; versions et
 liens « comparer » : [VERSIONS.md](../../VERSIONS.md#météo).
+
+## Météo 0.1.2 — réglages présentés en tableaux dans la description
+
+- **Description du mod** (`mods/Meteo/publication/README.md`, aussi page Thunderstore et Nexus) : les longs paragraphes
+  « Settings » / « Réglages » sont remplacés par un tableau par section du fichier de réglages (Meteo, Phenomenes,
+  EffetsDeJeu, Rendu, Interface, Brume, CielEtVent, SolMouille), avec colonnes réglage, défaut, plage et effet, en
+  anglais puis en français ; la section Test est résumée en une phrase. Valeurs reprises des `Config.Bind` de
+  `Plugin.cs`. Demande de l'utilisateur : « la description du mode météo doit être plus clair au niveau des
+  paramètres, il faut que ce soit sous forme de tableau plutot ». Aucun changement de code.
 
 ## IA 0.41.3 / Magique 0.2.1 / Diag 0.14.2 / Météo 0.1.1 — identifiants des plugins sans nom personnel
 

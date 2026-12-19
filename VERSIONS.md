@@ -14,7 +14,7 @@ changé dans le dépôt entre deux versions d'un mod.
 | [Magique](#magique) | [0.2.1](https://github.com/KiwiSavage/CastleStoryRework/tree/magique-v0.2.1) | IA 0.41.3 ou plus récente | [joueurs](mods/Magique/publication/CHANGELOG.md) · [détaillé](docs/changelog/magique.md) | [README](mods/Magique/publication/README.md) |
 | [Perf](#perf) | [0.9.2](https://github.com/KiwiSavage/CastleStoryRework/tree/perf-v0.9.2) | — | [joueurs](mods/Perf/publication/CHANGELOG.md) · [détaillé](docs/changelog/perf.md) | [README](mods/Perf/publication/README.md) |
 | [Diag](#diag) | [0.14.2](https://github.com/KiwiSavage/CastleStoryRework/tree/diag-v0.14.2) | — | [joueurs](mods/Diag/publication/CHANGELOG.md) · [détaillé](docs/changelog/diag.md) | [README](mods/Diag/publication/README.md) |
-| [Météo](#météo) | [0.1.1](https://github.com/KiwiSavage/CastleStoryRework/tree/meteo-v0.1.1) | — | [joueurs](mods/Meteo/publication/CHANGELOG.md) · [détaillé](docs/changelog/meteo.md) | [README](mods/Meteo/publication/README.md) |
+| [Météo](#météo) | [0.1.2](https://github.com/KiwiSavage/CastleStoryRework/tree/meteo-v0.1.2) | — | [joueurs](mods/Meteo/publication/CHANGELOG.md) · [détaillé](docs/changelog/meteo.md) | [README](mods/Meteo/publication/README.md) |
 | [Agriculture](#agriculture) | [0.1.0](https://github.com/KiwiSavage/CastleStoryRework/tree/agriculture-v0.1.0) | IA 0.41.3 ou plus récente | [joueurs](mods/Agriculture/publication/CHANGELOG.md) · [détaillé](docs/changelog/agriculture.md) | [README](mods/Agriculture/publication/README.md) |
 | [Ennemis](#ennemis) | [0.1.0](https://github.com/KiwiSavage/CastleStoryRework/tree/ennemis-v0.1.0) | IA 0.41.3 ou plus récente | [joueurs](mods/Ennemis/publication/CHANGELOG.md) · [détaillé](docs/changelog/ennemis.md) | [README](mods/Ennemis/publication/README.md) |
 | [Rival](#rival) | [0.1.0](https://github.com/KiwiSavage/CastleStoryRework/tree/rival-v0.1.0) | IA 0.41.3 ou plus récente | [joueurs](mods/Rival/publication/CHANGELOG.md) · [détaillé](docs/changelog/rival.md) | [README](mods/Rival/publication/README.md) |
@@ -70,6 +70,7 @@ changé dans le dépôt entre deux versions d'un mod.
 
 | Version | Contenu | Dans le dépôt |
 |---|---|---|
+| 0.1.2 | Changed / Modifié | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/meteo-v0.1.2) · [comparer avec 0.1.1](https://github.com/KiwiSavage/CastleStoryRework/compare/meteo-v0.1.1...meteo-v0.1.2) |
 | 0.1.1 | Changed / Modifié | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/meteo-v0.1.1) · [comparer avec 0.1.0](https://github.com/KiwiSavage/CastleStoryRework/compare/meteo-v0.1.0...meteo-v0.1.1) |
 | 0.1.0 | Added / Ajouté, Fixed / Corrigé | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/meteo-v0.1.0) |
 

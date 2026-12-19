@@ -135,9 +135,9 @@ function Markdown-Vers-BBCode([string] $md, [int] $imagesMax = -1) {
         if (-not $estPuce -and $dansListe -and $l -notmatch '^\s{2,}\S') { $sortie.Add('[/list]'); $dansListe = $false }
 
         $t = $l
-        # Ligne de séparation de tableau : supprimée ; lignes de tableau : cellules séparées par « — ».
+        # Ligne de séparation de tableau : supprimée ; lignes de tableau : cellules non vides séparées par « — ».
         if ($t -match '^\s*\|?[\s:\-|]+\|[\s:\-|]*$') { continue }
-        if ($t -match '^\s*\|(.*)\|\s*$') { $t = (($Matches[1] -split '\|') | ForEach-Object { $_.Trim() }) -join ' — ' }
+        if ($t -match '^\s*\|(.*)\|\s*$') { $t = (($Matches[1] -split '\|') | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne '' }) -join ' — ' }
 
         $t = [regex]::Replace($t, '!\[([^\]]*)\]\(([^)]+)\)', '[img]$2[/img]')
         $t = [regex]::Replace($t, '\[([^\]]+)\]\(#[^)]*\)', '$1')   # ancre interne : sans objet sur Nexus

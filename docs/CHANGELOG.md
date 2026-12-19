@@ -1,5 +1,14 @@
 # Journal des modifications de work/
 
+## Météo 0.1.2 — réglages présentés en tableaux dans la description
+
+- **Description du mod** (`mods/Meteo/publication/README.md`, aussi page Thunderstore et Nexus) : les longs paragraphes
+  « Settings » / « Réglages » sont remplacés par un tableau par section du fichier de réglages (Meteo, Phenomenes,
+  EffetsDeJeu, Rendu, Interface, Brume, CielEtVent, SolMouille), avec colonnes réglage, défaut, plage et effet, en
+  anglais puis en français ; la section Test est résumée en une phrase. Valeurs reprises des `Config.Bind` de
+  `Plugin.cs`. Demande de l'utilisateur : « la description du mode météo doit être plus clair au niveau des
+  paramètres, il faut que ce soit sous forme de tableau plutot ». Aucun changement de code.
+
 ## Logistique 0.1.3 — brouette réservée aux ouvriers, ordres de roue de la brouette, chantier de brouette, déchargement visible, escaliers, échelles hautes, pont-levis et herse, rails et wagons
 
 Nécessite IA 0.41.2 (`SourceLiens.Pilote`) : dépendance relevée dans `Plugin.cs` et le manifeste.
