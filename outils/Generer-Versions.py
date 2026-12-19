@@ -10,6 +10,7 @@ mods/<Mod>/publication/CHANGELOG.md, et les entrées de docs/CHANGELOG.md dont l
 (« ## AI 0.41.0 / Logistique 0.1.0 — … », « ## 29/11/2026 – … (plugin IA 0.6) »). Le résultat ne dépend que des fichiers (ni date ni état de GitHub).
 """
 import argparse
+import json
 import re
 import sys
 from urllib.parse import quote
@@ -132,10 +133,18 @@ def versions_md():
     return "\n".join(l) + "\n"
 
 
+def mods_publies():
+    """Mods en ligne : « publie » vrai dans mods/Pack/composition.json, plus les exclus du pack (Diag). Les autres
+    (Agriculture, Ennemis, Rival, Garde-robe) n'ont pas de badge tant qu'ils ne sont pas publiés."""
+    compo = json.loads((RACINE / "mods" / "Pack" / "composition.json").read_text(encoding="utf-8"))
+    publies = {m["dossier"] for m in compo["mods"] if m.get("publie")} | set(compo.get("exclus", {}))
+    return [m for m in MODS if m in publies]
+
+
 def badges():
     return " ".join(
         f"[![{NOM_AFFICHE[m]} {version_actuelle(m)}](https://img.shields.io/badge/{quote(NOM_AFFICHE[m])}-{version_actuelle(m)}-{COULEUR[m]})]"
-        f"(VERSIONS.md#{ancre(m)})" for m in MODS)
+        f"(VERSIONS.md#{ancre(m)})" for m in mods_publies())
 
 
 def readme_avec_badges(texte):
