@@ -3,7 +3,7 @@
 **English** · [Français](README.fr.md)
 
 <!-- versions:debut -->
-[![IA 0.41.3](https://img.shields.io/badge/IA-0.41.3-2f6fb3)](VERSIONS.md#ia) [![Logistique 0.1.3](https://img.shields.io/badge/Logistique-0.1.3-a0703c)](VERSIONS.md#logistique) [![Magique 0.2.2](https://img.shields.io/badge/Magique-0.2.2-7b3fb3)](VERSIONS.md#magique) [![Perf 0.9.2](https://img.shields.io/badge/Perf-0.9.2-2e8b57)](VERSIONS.md#perf) [![Diag 0.14.2](https://img.shields.io/badge/Diag-0.14.2-6c757d)](VERSIONS.md#diag) [![Météo 0.1.2](https://img.shields.io/badge/M%C3%A9t%C3%A9o-0.1.2-4a90b8)](VERSIONS.md#météo) [![Complete Pack 0.1.1](https://img.shields.io/badge/Complete%20Pack-0.1.1-b8860b)](VERSIONS.md#complete-pack)
+[![IA 0.41.4](https://img.shields.io/badge/IA-0.41.4-2f6fb3)](VERSIONS.md#ia) [![Logistique 0.1.4](https://img.shields.io/badge/Logistique-0.1.4-a0703c)](VERSIONS.md#logistique) [![Magique 0.2.3](https://img.shields.io/badge/Magique-0.2.3-7b3fb3)](VERSIONS.md#magique) [![Perf 0.9.3](https://img.shields.io/badge/Perf-0.9.3-2e8b57)](VERSIONS.md#perf) [![Diag 0.14.2](https://img.shields.io/badge/Diag-0.14.2-6c757d)](VERSIONS.md#diag) [![Météo 0.1.3](https://img.shields.io/badge/M%C3%A9t%C3%A9o-0.1.3-4a90b8)](VERSIONS.md#météo) [![Complete Pack 0.1.2](https://img.shields.io/badge/Complete%20Pack-0.1.2-b8860b)](VERSIONS.md#complete-pack)
 <!-- versions:fin -->
 
 **Mods to bring Castle Story back to life**: smarter Bricktrons, a smoother game, new content.

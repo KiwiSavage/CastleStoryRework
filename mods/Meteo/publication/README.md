@@ -44,6 +44,7 @@ Weather plugin for **Castle Story v1.8.8** (BepInEx 5). It works alone or with t
 - **Ctrl+F7**: next weather (Clear → Rain → Storm → Snow → Fog → back to automatic), 5-second transition. Host only.
 
 ## Installation
+- **Want every mod at once?** The [Complete Pack](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_CompletePack/) installs all the published Castle Story Rework mods, with BepInEx, in one go.
 - **Mod manager** (r2modman, Gale, Thunderstore Mod Manager): install *CastleStoryRework_Meteo*.
 - **Manual**: install [BepInEx 5.4.x x64](https://github.com/BepInEx/BepInEx/releases) next to `Castle Story.exe`,
   run the game once, then extract the zip in the game folder.
@@ -199,6 +200,7 @@ Plugin de météo pour **Castle Story v1.8.8** (BepInEx 5). Il s'utilise seul ou
   Hôte seulement.
 
 ### Installation
+- **Tous les mods d'un coup ?** Le [Complete Pack](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_CompletePack/) installe en une fois tous les mods Castle Story Rework publiés, avec BepInEx.
 - **Gestionnaire de mods** (r2modman, Gale, Thunderstore Mod Manager) : installer *CastleStoryRework_Meteo*.
 - **À la main** : installer [BepInEx 5.4.x x64](https://github.com/BepInEx/BepInEx/releases) à côté de
   `Castle Story.exe`, lancer le jeu une fois, puis extraire le zip dans le dossier du jeu.

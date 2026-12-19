@@ -3,6 +3,13 @@
 Player-facing summary. Full technical log: `docs/CHANGELOG.md` in the GitHub repository.
 Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans le dépôt GitHub.
 
+## 0.2.3
+### Changed / Modifié
+- The description links to the Complete Pack, which installs every published Castle Story Rework mod at once.
+  Nothing changes in game.
+  La description renvoie au Complete Pack, qui installe d'un coup tous les mods Castle Story Rework publiés.
+  Rien ne change en jeu.
+
 ## 0.2.2
 ### Changed / Modifié
 - Description: the link to the required AI plugin now opens its page on the site you are browsing (Thunderstore or

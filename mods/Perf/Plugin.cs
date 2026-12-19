@@ -25,7 +25,7 @@ namespace CastleStoryRework.Perf
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "fr.kiwisavage.castlestoryrework.perf";
-        public const string Version = "0.9.2";
+        public const string Version = "0.9.3";
 
         ConfigEntry<bool> _luaHeapEnabled;
         ConfigEntry<int> _luaHeapInitial;

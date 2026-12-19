@@ -5,6 +5,13 @@ changed in it.
 Résumé pour les joueurs. Le pack change de version dès que l'un de ses mods change ; le journal de chaque mod dit ce
 qui a changé dans ce mod.
 
+## 0.1.2
+### Changed / Modifié
+- Updated mods: AI 0.41.4, Logistique 0.1.4, Magique 0.2.3, Meteo 0.1.3, Perf 0.9.3. Their descriptions now link to
+  this pack; nothing changes in game.
+  Mods mis à jour : IA 0.41.4, Logistique 0.1.4, Magique 0.2.3, Météo 0.1.3, Perf 0.9.3. Leurs descriptions renvoient
+  maintenant à ce pack ; rien ne change en jeu.
+
 ## 0.1.1
 ### Changed / Modifié
 - Same mods as 0.1.0. The description no longer mentions a Nexus Collection: there is none (collections are made
