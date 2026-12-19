@@ -1,0 +1,30 @@
+# Blocs du plugin Agriculture appliqués EN MÉMOIRE aux fichiers du jeu (moteur : mods/AI/Superpositions.cs).
+# Fichier source, modifié à la main : vérifier après chaque modification avec  python outils\Generer-Superpositions.py
+# Format : @FICHIER <chemin>, puis des blocs @BLOC / lignes « < » (origine) et « > » (modifié) / @FIN.
+# @DEJA <texte> : bloc considéré comme appliqué si le texte est déjà présent.
+# Les lignes sont sans fin de ligne : le plugin remet celle du fichier (CRLF ou LF).
+# Ordre d'application : IA, Logistique, Magique, puis Agriculture ; chaque plugin tout ou rien par fichier.
+# Plan « Champ » dans le menu des structures, groupe des ateliers, après le métier à tisser.
+@FICHIER Info/Lua/LUI/Meta/Meta_Structure.lua
+@BLOC 1
+@DEJA "Blueprints", "CsrChamp"
+<_t.Add(AssetKey.New("Blueprints", "Loom"),					{ Name = ||GetLocalized("##gamemenu_constructionwheel_loom"),					Icon = ||IconKeys._Loom:Get64(),				Hotkey = "project_Loom",	groupId = 2 })
+>_t.Add(AssetKey.New("Blueprints", "Loom"),					{ Name = ||GetLocalized("##gamemenu_constructionwheel_loom"),					Icon = ||IconKeys._Loom:Get64(),				Hotkey = "project_Loom",	groupId = 2 })
+>_t.Add(AssetKey.New("Blueprints", "CsrChamp"),				{ Name = ||GetLocalized("##gamemenu_constructionwheel_csr_champ"),				Icon = ||(CsrIcon and CsrIcon("champ")) or IconKeys._Plant:Get64(),				Hotkey = "",	groupId = 2 }) -- [CastleStoryRework] champ
+@FIN
+@FICHIER Info/Languages/English/language.csv
+@BLOC 1
+@DEJA ##gamemenu_constructionwheel_csr_champ,
+<##gamemenu_constructionwheel_loom_text,Used to create rope and fabric.,
+>##gamemenu_constructionwheel_loom_text,Used to create rope and fabric.,
+>##gamemenu_constructionwheel_csr_champ,Field,
+>##gamemenu_constructionwheel_csr_champ_text,"Builders sow one fibre here. The plant grows, then harvest it with a harvest zone.",
+@FIN
+@FICHIER Info/Languages/French/language.csv
+@BLOC 1
+@DEJA ##gamemenu_constructionwheel_csr_champ,
+<##gamemenu_constructionwheel_loom_text,Permet de fabriquer de la corde et du textile.,
+>##gamemenu_constructionwheel_loom_text,Permet de fabriquer de la corde et du textile.,
+>##gamemenu_constructionwheel_csr_champ,Champ,
+>##gamemenu_constructionwheel_csr_champ_text,Les bâtisseurs y sèment une fibre. La plante pousse puis se récolte avec une zone de récolte.,
+@FIN

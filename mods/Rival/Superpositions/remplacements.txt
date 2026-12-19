@@ -1,0 +1,458 @@
+# Blocs du plugin Rival appliqués EN MÉMOIRE aux fichiers du jeu (moteur : mods/AI/Superpositions.cs).
+# Fichier source, modifié à la main : vérifier après chaque modification avec  python outils\Generer-Superpositions.py
+# Format : @FICHIER <chemin>, puis des blocs @BLOC / lignes « < » (origine) et « > » (modifié) / @FIN.
+# @DEJA <texte> : bloc considéré comme appliqué si le texte est déjà présent.
+# Les lignes sont sans fin de ligne : le plugin remet celle du fichier (CRLF ou LF).
+# Ordre d'application : IA, Logistique, Magique, Agriculture, Ennemis, puis Rival ; chaque plugin tout ou rien par fichier.
+# Code Lua ajouté en ASCII (fichiers du jeu en Latin-1) ; chaque appel est gardé par « ~= nil » : sans le plugin, les
+# fonctions Csr... n'existent pas, et la conquête reste celle du jeu d'origine.
+# Le Rival ne vient que du mode « Rival » du menu (ModeRival.cs) : ses presets ajoutent sv_Settings.csrRival = true et
+# sv_Settings.csrRivalDifficulte ; la Conquête ordinaire n'a jamais de Rival. Le mode Rival réutilise les fichiers de
+# la conquête (serveur, solo) : une couleur libre devient le Rival (cristal maison, unités, base, budget, attaques).
+# Attaques : les soldats rivaux reçoivent des ordres d'attaque-déplacement (CsrRivalAssaut, CsrRivalEnvoyer, Attaque.cs).
+@FICHIER Info/Lua/Gamemodes/conquest/serverside.lua
+@BLOC 1
+@DEJA function CsrRivalChoisir()
+<dofile "RaidPresets.lua"
+>dofile "RaidPresets.lua"
+>
+>-- [CastleStoryRework] Rival : faction ordinaire (pas isAI) menee par un cerveau a budget virtuel (mods/Rival).
+>-- Etat sauve par SetSaveData("csr_rival", "Etat") ; sans le plugin, la faction reste inerte.
+>CsrRival = nil
+>CsrRivalGarnison = nil
+>CsrRivalBrut = nil -- etat lu au chargement sans reglages (ou en multijoueur), reecrit tel quel a la sauvegarde
+>
+>function CsrRivalFaction()
+>  if CsrRival == nil or CsrRival.faction == nil then return nil end
+>  return Faction.FindByName(CsrRival.faction)
+>end
+>
+>function CsrRivalEstRival(f)
+>  if CsrRival == nil or f == nil then return false end
+>  local r = CsrRivalFaction()
+>  return r ~= nil and f == r
+>end
+>
+>function CsrRivalFoyer(f)
+>  for x, c in pairs(fy_Crystal:GetAllOfFaction(f)) do
+>    if c.isFireflyHome then return c end
+>  end
+>  return nil
+>end
+>
+>function CsrRivalCibleJoueur()
+>  local autre = nil
+>  for x, c in pairs(fy_Crystal:GetAll()) do
+>    if c.faction:HasOwner() then
+>      if c.isFireflyHome then return c end
+>      if autre == nil then autre = c end
+>    end
+>  end
+>  return autre
+>end
+>
+>-- Garnison : projet de raid garde sur le cristal maison (foyer.CsrGarnison, comme crystal.AssignedRaid du jeu)
+>-- pour la retrouver apres un chargement.
+>function CsrRivalGarnisonDe(f, foyer)
+>  if CsrRivalGarnison == nil or IsNilOrReleased(CsrRivalGarnison) then
+>    if foyer.CsrGarnison ~= nil and not IsNilOrReleased(foyer.CsrGarnison) then
+>      CsrRivalGarnison = foyer.CsrGarnison
+>    else
+>      CsrRivalGarnison = fy_RaidProject:New(f, Vector3.zero)
+>      CsrRivalGarnison:SetBeaconPosition(foyer.position)
+>      CsrRivalGarnison.AutoDeleteDisabled = true
+>      foyer.CsrGarnison = CsrRivalGarnison
+>    end
+>  end
+>  return CsrRivalGarnison
+>end
+>
+>-- Apres DetermineCrystals : si le Rival a recu un point de depart, ne garder que "garder" points corrompus
+>-- (les autres deviennent des cristaux maison neutres, comme les points non attribues du jeu d'origine).
+>function CsrRivalRepartition(points, garder)
+>  local f = CsrRivalFaction()
+>  if f == nil then return end
+>  local place = false
+>  for x, p in pairs(points) do
+>    if p.desiredFaction == f then place = true end
+>  end
+>  if not place then return end
+>  local n = 0
+>  for x, p in pairs(points) do
+>    if p.desiredFaction == Faction.defaultEnemy then
+>      n = n + 1
+>      if n > garder then p.desiredFaction = Faction.defaultNeutral end
+>    end
+>  end
+>  CsrRivalNote("repartition", math.min(n, garder), n)
+>end
+>
+>function CsrRivalChoisir()
+>  if CsrRivalNote ~= nil then CsrRivalNote("partie") end
+>  CsrRival = nil
+>  CsrRivalGarnison = nil
+>  CsrRivalBrut = nil
+>  if CsrRivalReglages == nil then return nil end
+>  -- seul le mode Rival (preset csrRival) a un Rival : la Conquete ordinaire reste celle du jeu d'origine
+>  if sv_Settings == nil or sv_Settings.csrRival ~= true then return nil end
+>  if IsMultiplayer() then CsrRivalNote("solo") return nil end
+>  local d = sv_Settings.csrRivalDifficulte or "Normal"
+>  local r = CsrRivalReglages(d)
+>  if r == nil then return nil end
+>  if #Markers.GetGroup("Player Starting Point") < 2 then CsrRivalNote("points") return nil end
+>  for x, nom in ipairs({"Red", "Green", "Orange", "Blue"}) do
+>    local f = Faction.FindByName(nom)
+>    if f ~= nil and not f:HasOwner() and not f.isAI then
+>      local attente = -1
+>      if r.intervalle > 0 then attente = r.premiere end
+>      CsrRival = {faction = nom, budget = 0, attente = attente, alerte = false, attaques = 0,
+>        recrue = 60, bilan = 300, lance = false, fini = false, base = "", difficulte = d}
+>      CsrRivalDemarrer(nom)
+>      return f
+>    end
+>  end
+>  CsrRivalNote("couleur")
+>  return nil
+>end
+>
+>function CsrRivalApresDepart()
+>  local e = CsrRival
+>  local f = CsrRivalFaction()
+>  local foyer = nil
+>  if f ~= nil then foyer = CsrRivalFoyer(f) end
+>  if foyer == nil then
+>    CsrRival = nil
+>    CsrRivalNote("sans_cristal")
+>    return
+>  end
+>  local r = CsrRivalReglages(e.difficulte)
+>  if r == nil then CsrRival = nil return end
+>  CsrRivalDemarrer(e.faction)
+>  if r.vision then
+>    f.hasGlobalFogVision = true
+>    CsrRivalNote("vision")
+>  end
+>  local ouvriers = 0
+>  local chevaliers = 0
+>  local archers = 0
+>  for i = 1, 4 do
+>    local u = Spawner.Around(fy_Bricktron, foyer.position, f, nil)
+>    if u ~= nil then
+>      CsrRivalLibre(u)
+>      ouvriers = ouvriers + 1
+>    end
+>  end
+>  local g = CsrRivalGarnisonDe(f, foyer)
+>  for i = 1, 4 do
+>    local occ = Occupations.Knight
+>    if i > 2 then occ = Occupations.Archer end
+>    local u = Spawner.Around(fy_Bricktron, foyer.position, f, occ)
+>    if u ~= nil then
+>      CsrRivalLibre(u)
+>      Project.AssignLabor(g, u)
+>      if i > 2 then archers = archers + 1 else chevaliers = chevaliers + 1 end
+>    end
+>  end
+>  local p = foyer.position
+>  local cible = CsrRivalCibleJoueur()
+>  local q = p
+>  if cible ~= nil then q = cible.position end
+>  CsrRivalBase(e.faction, p.x, p.y, p.z, q.x, q.y, q.z + 0.01)
+>  local corrompus = fy_Crystal:GetAllOfFaction(Faction.FindByName("Corruptrons"))
+>  if corrompus == nil or #corrompus == 0 then
+>    sv_Settings.hasRaidMissions = false
+>    CsrRivalNote("corrompus")
+>  end
+>  CsrRivalNote("depart", ouvriers, chevaliers, archers, e.attente)
+>end
+>
+>function CsrRivalAttaque(f, r)
+>  local e = CsrRival
+>  e.attaques = e.attaques + 1
+>  e.alerte = false
+>  e.attente = -1
+>  if r.intervalle > 0 then e.attente = r.intervalle end
+>  local cible = CsrRivalCibleJoueur()
+>  if cible == nil then return end
+>  local foyer = CsrRivalFoyer(f)
+>  local fp = cible.position
+>  if foyer ~= nil then fp = foyer.position end
+>  -- seuls les soldats a moins de 30 blocs du cristal rival comptent (ceux encore dehors ne sont ni gardes ni renvoyes)
+>  local soldats = {}
+>  for x, b in pairs(fy_Bricktron:GetAllOfFaction(f)) do
+>    local m = CsrRivalMetier(b)
+>    if (m == 1 or m == 2) and (foyer == nil or CsrRivalDistance(b, fp.x, fp.y, fp.z) <= 30) then table.insert(soldats, b) end
+>  end
+>  local garder = math.ceil(#soldats * r.defense / 100)
+>  local envoyes = #soldats - garder
+>  if envoyes <= 0 then
+>    CsrRivalNote("attaque_vide", e.attaques, math.floor(e.budget))
+>    return
+>  end
+>  -- ordre "attaquer en se deplacant" du joueur, donne par le plugin (Attaque.cs) : un projet de raid n'est jamais
+>  -- consulte par des soldats Bricktrons ("instinct seulement"), ils restaient chez eux
+>  -- le plugin verifie d'abord qu'un chemin existe (regions de chemin du jeu) : sinon il renvoie le delai avant de retenter
+>  local cp = cible.position
+>  local reessai = CsrRivalAssaut(e.attaques, cp.x, cp.y, cp.z, fp.x, fp.y, fp.z)
+>  if reessai ~= nil and reessai > 0 then
+>    e.attaques = e.attaques - 1
+>    e.attente = reessai
+>    -- attaque reportee : pas de nouvelle alerte "attaque imminente" pendant le report (le plugin note le report)
+>    e.alerte = true
+>    return
+>  end
+>  e.assaut = e.attaques
+>  local chevaliers = 0
+>  local archers = 0
+>  for i = 1, envoyes do
+>    local u = soldats[i]
+>    if CsrRivalEnvoyer(u, 0) then
+>      if CsrRivalMetier(u) == 1 then chevaliers = chevaliers + 1 else archers = archers + 1 end
+>    end
+>  end
+>  CsrRivalNote("attaque", math.floor(e.budget), e.attaques, chevaliers, archers)
+>end
+>
+>function CsrRivalCerveau()
+>  local e = CsrRival
+>  if e == nil or not e.lance or e.fini then return end
+>  local dt = CsrRivalPas()
+>  if dt <= 0 then return end
+>  local r = CsrRivalReglages(e.difficulte)
+>  if r == nil then return end
+>  local f = CsrRivalFaction()
+>  if f == nil then return end
+>  local foyer = CsrRivalFoyer(f)
+>  if foyer == nil then
+>    e.fini = true
+>    CsrRivalNote("fin")
+>    return
+>  end
+>  e.budget = math.min(r.budgetMax, e.budget + r.revenu * dt / 60)
+>  local ouvriers = 0
+>  local chevaliers = 0
+>  local archers = 0
+>  local total = 0
+>  for x, b in pairs(fy_Bricktron:GetAllOfFaction(f)) do
+>    local m = CsrRivalMetier(b)
+>    if m == 0 then ouvriers = ouvriers + 1 elseif m == 1 then chevaliers = chevaliers + 1 elseif m == 2 then archers = archers + 1 end
+>    total = total + 1
+>  end
+>  e.recrue = e.recrue - dt
+>  if e.recrue <= 0 then
+>    e.recrue = 60
+>    if ouvriers < r.ouvriers and total < r.plafond then
+>      local u = Spawner.Around(fy_Bricktron, foyer.position, f, nil)
+>      if u ~= nil then
+>        CsrRivalLibre(u)
+>        ouvriers = ouvriers + 1
+>        total = total + 1
+>      end
+>    end
+>  end
+>  local achats = 0
+>  while achats < 2 and e.budget >= r.cout and total < r.plafond do
+>    local occ = Occupations.Knight
+>    if archers * 3 < chevaliers * 2 then occ = Occupations.Archer end
+>    local u = Spawner.Around(fy_Bricktron, foyer.position, f, occ)
+>    if u == nil then break end
+>    e.budget = e.budget - r.cout
+>    achats = achats + 1
+>    total = total + 1
+>    if occ == Occupations.Archer then archers = archers + 1 else chevaliers = chevaliers + 1 end
+>    CsrRivalLibre(u)
+>    Project.AssignLabor(CsrRivalGarnisonDe(f, foyer), u)
+>  end
+>  if e.attente >= 0 then
+>    e.attente = e.attente - dt
+>    if not e.alerte and e.attente <= 30 then
+>      e.alerte = true
+>      CsrRivalNote("alerte", e.attaques + 1)
+>    end
+>    if e.attente <= 0 then CsrRivalAttaque(f, r) end
+>  end
+>  e.bilan = e.bilan - dt
+>  if e.bilan <= 0 then
+>    e.bilan = 300
+>    CsrRivalNote("bilan", math.floor(e.budget), ouvriers, chevaliers, archers, e.attente)
+>  end
+>end
+>
+>function CsrRivalSauver()
+>  if CsrRival == nil then
+>    if CsrRivalBrut ~= nil then SetSaveData("csr_rival", "Etat", CsrRivalBrut) end
+>    return
+>  end
+>  CsrRival.base = CsrRivalBaseTexte()
+>  -- attaque finie (bilan fait) : pas de reprise au chargement
+>  if CsrRivalAttaqueEnCours ~= nil and CsrRivalAttaqueEnCours() == 0 then CsrRival.assaut = nil end
+>  SetSaveData("csr_rival", "Etat", CsrRival)
+>end
+>
+>function CsrRivalCharger()
+>  if CsrRivalNote ~= nil then CsrRivalNote("partie") end
+>  local e = GetSaveData("csr_rival", "Etat")
+>  if e == nil or e.faction == nil then return end
+>  if CsrRivalReglages == nil then
+>    CsrRivalBrut = e
+>    if CsrRivalNote ~= nil then CsrRivalNote("inactif") end
+>    return
+>  end
+>  -- mode solo uniquement : une partie Rival chargee en multijoueur garde son etat mais le Rival ne fait rien
+>  if IsMultiplayer() then
+>    CsrRivalBrut = e
+>    CsrRivalNote("solo")
+>    return
+>  end
+>  CsrRivalBrut = nil
+>  e.difficulte = e.difficulte or (sv_Settings ~= nil and sv_Settings.csrRivalDifficulte) or "Normal"
+>  e.budget = e.budget or 0
+>  e.attente = e.attente or -1
+>  e.attaques = e.attaques or 0
+>  e.recrue = e.recrue or 60
+>  e.bilan = e.bilan or 300
+>  CsrRival = e
+>  CsrRivalGarnison = nil
+>  local f = CsrRivalFaction()
+>  if f == nil then CsrRival = nil return end
+>  CsrRivalDemarrer(e.faction)
+>  if e.fini then return end
+>  -- sauvegarde faite avant StartTimers (intro pas encore fermee) : la partie chargee tourne, le cerveau aussi
+>  e.lance = true
+>  local r = CsrRivalReglages(e.difficulte)
+>  if r ~= nil and r.vision then
+>    f.hasGlobalFogVision = true
+>    CsrRivalNote("vision")
+>  end
+>  CsrRivalBaseCharger(e.faction, e.base or "")
+>  local foyer = CsrRivalFoyer(f)
+>  local retrouvee = 0
+>  if foyer ~= nil then
+>    if foyer.CsrGarnison ~= nil and not IsNilOrReleased(foyer.CsrGarnison) then retrouvee = 1 end
+>    local g = CsrRivalGarnisonDe(f, foyer)
+>    for x, b in pairs(fy_Bricktron:GetAllOfFaction(f)) do
+>      CsrRivalLibre(b)
+>      local m = CsrRivalMetier(b)
+>      -- garnison perdue : les soldats y retournent (un raid en cours est alors abandonne)
+>      if retrouvee == 0 and (m == 1 or m == 2) then Project.AssignLabor(g, b) end
+>    end
+>    -- attaque en cours a la sauvegarde : les soldats loin du cristal rival (en route ou sur place) repartent
+>    local cible = CsrRivalCibleJoueur()
+>    if e.assaut ~= nil and e.assaut > 0 and cible ~= nil then
+>      local cp = cible.position
+>      local fp = foyer.position
+>      CsrRivalAssaut(e.assaut, cp.x, cp.y, cp.z, fp.x, fp.y, fp.z)
+>      for x, b in pairs(fy_Bricktron:GetAllOfFaction(f)) do
+>        local m = CsrRivalMetier(b)
+>        if m == 1 or m == 2 then CsrRivalEnvoyer(b, 1) end
+>      end
+>    end
+>  end
+>  CsrRivalNote("charge", math.floor(e.budget or 0), e.attaques or 0, e.attente or -1, retrouvee)
+>end
+@FIN
+@BLOC 2
+@DEJA local csrRivalF = nil -- [CastleStoryRework]
+<	for i = 1, sv_Settings.startingCorruptCrystals do
+>	local csrRivalF = nil -- [CastleStoryRework] Rival : une couleur libre (placee avant les corrompus)
+>	if CsrRivalChoisir ~= nil then csrRivalF = CsrRivalChoisir() end
+>	local csrCorrompusGardes = math.ceil(sv_Settings.startingCorruptCrystals / 2) -- moitie, retiree apres DetermineCrystals
+>	if csrRivalF ~= nil then table.insert(factionsToSpawn, csrRivalF) end
+>	for i = 1, sv_Settings.startingCorruptCrystals do
+@FIN
+@BLOC 2 bis
+@DEJA then CsrRivalRepartition(spawnPoints, csrCorrompusGardes) end
+<    DetermineCrystals(factionsToSpawn)
+>    DetermineCrystals(factionsToSpawn)
+>    if csrRivalF ~= nil and CsrRivalRepartition ~= nil then CsrRivalRepartition(spawnPoints, csrCorrompusGardes) end -- [CastleStoryRework] Rival
+@FIN
+@BLOC 3
+@DEJA local csrEstRival = CsrRivalEstRival ~= nil
+<      local spawnCrystal = NewCrystal(spawn.desiredFaction, spawn.position, spawn.desiredFaction:HasOwner())
+>      local csrEstRival = CsrRivalEstRival ~= nil and CsrRivalEstRival(spawn.desiredFaction) -- [CastleStoryRework] Rival
+>      local spawnCrystal = NewCrystal(spawn.desiredFaction, spawn.position, spawn.desiredFaction:HasOwner() or csrEstRival)
+@FIN
+@BLOC 4
+@DEJA then CsrRivalApresDepart() end -- [CastleStoryRework]
+<    -- Spawn neutrals
+>    if CsrRival ~= nil and CsrRivalApresDepart ~= nil then CsrRivalApresDepart() end -- [CastleStoryRework] Rival
+>    -- Spawn neutrals
+@FIN
+@BLOC 5
+@DEJA then CsrRivalCharger() end -- [CastleStoryRework]
+<  Registry = GetSaveData("conquest", "Registry") or Registry
+>  Registry = GetSaveData("conquest", "Registry") or Registry
+>  if CsrRivalCharger ~= nil then CsrRivalCharger() end -- [CastleStoryRework] Rival
+@FIN
+@BLOC 6
+@DEJA CsrRival.lance = true
+<function StartTimers()
+>function StartTimers()
+>  if CsrRival ~= nil then CsrRival.lance = true end -- [CastleStoryRework] Rival : le cerveau part avec la partie
+@FIN
+@BLOC 7
+@DEJA then CsrRivalCerveau() end -- [CastleStoryRework]
+<    Raid.ProcessSpawnStack()
+>    Raid.ProcessSpawnStack()
+>    if CsrRivalCerveau ~= nil then CsrRivalCerveau() end -- [CastleStoryRework] Rival
+@FIN
+@BLOC 8
+@DEJA then CsrRivalSauver() end -- [CastleStoryRework]
+<  SetSaveData("conquest", "sv_Settings", sv_Settings)
+>  SetSaveData("conquest", "sv_Settings", sv_Settings)
+>  if CsrRivalSauver ~= nil then CsrRivalSauver() end -- [CastleStoryRework] Rival
+@FIN
+# Panneau des factions (en haut de l'écran) : la ligne neutre portait « Conquête » en dur ; elle suit le nom du mode
+# rendu par UIGame.GetModeName() (« Rival » en partie Rival, NomMode.cs). Sans le plugin, GetModeName ne rend jamais
+# « ##mode_rival » : texte d'origine.
+@FICHIER Info/Lua/Gamemodes/conquest/Menu/ConquestFactionPlayersPanel.lua
+@BLOC 1
+@DEJA UIGame.GetModeName() == "##mode_rival" then _name = GetLocalized("##mode_rival") end
+<			_name = GetLocalized("##mode_conquest")
+>			_name = GetLocalized("##mode_conquest")
+>			if UIGame ~= nil and UIGame.GetModeName ~= nil and UIGame.GetModeName() == "##mode_rival" then _name = GetLocalized("##mode_rival") end -- [CastleStoryRework] Rival
+@FIN
+# Raid.lua : le cristal du Rival est une cible des Corrompus comme un cristal de joueur, et ne reçoit pas de
+# défenseurs corrompus (son raid d'origine est celui des Corrompus).
+@FICHIER Info/Lua/Gamemodes/conquest/Raid.lua
+@BLOC 1
+@DEJA CsrRivalEstRival(crystal.faction)) then
+<    if crystal.faction:HasOwner() then
+>    if crystal.faction:HasOwner() or (CsrRivalEstRival ~= nil and CsrRivalEstRival(crystal.faction)) then -- [CastleStoryRework] Rival
+@FIN
+@BLOC 2
+@DEJA if CsrRivalEstRival ~= nil and CsrRivalEstRival(crystal.faction) then return end
+<function Raid.SpawnDefenders(crystal)
+>function Raid.SpawnDefenders(crystal)
+>  if CsrRivalEstRival ~= nil and CsrRivalEstRival(crystal.faction) then return end -- [CastleStoryRework] Rival
+@FIN
+# Textes du mode Rival au menu (ModeRival.cs) : nom, description et presets, en anglais et en français.
+# Fichiers language.csv en UTF-8 ; un champ qui contient une virgule est entre guillemets.
+@FICHIER Info/Languages/English/language.csv
+@BLOC 1
+@DEJA ##mode_rival,
+<##mode_conquest_info,Hordes of marauding corruptrons roam the land. Can you muster enough forces to kick them off your island?,
+>##mode_conquest_info,Hordes of marauding corruptrons roam the land. Can you muster enough forces to kick them off your island?,
+>##mode_rival,Rival,
+>##mode_rival_info,"Single player only. Another castle rises on the island. Its Bricktrons gather, build and attack while corruptrons still roam the land. Will yours be the last castle standing?",
+>##mode_rival_preset_facile,Easy,
+>##mode_rival_preset_facile_info,A slow rival that rarely attacks.,
+>##mode_rival_preset_normal,Normal,
+>##mode_rival_preset_normal_info,A rival your own size.,
+>##mode_rival_preset_difficile,Hard,
+>##mode_rival_preset_difficile_info,"A rich, watchful rival that attacks often.",
+@FIN
+@FICHIER Info/Languages/French/language.csv
+@BLOC 1
+@DEJA ##mode_rival,
+<##mode_conquest_info,Des troupeaux de corruptrons parcourent le paysage. Pouvez-vous amasser une force assez puissante pour les éjecter?,
+>##mode_conquest_info,Des troupeaux de corruptrons parcourent le paysage. Pouvez-vous amasser une force assez puissante pour les éjecter?,
+>##mode_rival,Rival,
+>##mode_rival_info,"Solo uniquement. Un autre château s'élève sur l'île. Ses Bricktrons récoltent, bâtissent et attaquent, pendant que les corruptrons rôdent toujours. Serez-vous le dernier château debout ?",
+>##mode_rival_preset_facile,Facile,
+>##mode_rival_preset_facile_info,"Un rival lent, qui attaque rarement.",
+>##mode_rival_preset_normal,Normal,
+>##mode_rival_preset_normal_info,Un rival à votre mesure.,
+>##mode_rival_preset_difficile,Difficile,
+>##mode_rival_preset_difficile_info,"Un rival riche et vigilant, qui attaque souvent.",
+@FIN

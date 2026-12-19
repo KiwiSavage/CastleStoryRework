@@ -1,0 +1,73 @@
+# Blocs du plugin Ennemis appliqués EN MÉMOIRE aux fichiers du jeu (moteur : mods/AI/Superpositions.cs).
+# Fichier source, modifié à la main : vérifier après chaque modification avec  python outils\Generer-Superpositions.py
+# Format : @FICHIER <chemin>, puis des blocs @BLOC / lignes « < » (origine) et « > » (modifié) / @FIN.
+# @DEJA <texte> : bloc considéré comme appliqué si le texte est déjà présent.
+# Les lignes sont sans fin de ligne : le plugin remet celle du fichier (CRLF ou LF).
+# Ordre d'application : IA, Logistique, Magique, Agriculture, puis Ennemis ; chaque plugin tout ou rien par fichier.
+# Code Lua ajouté en ASCII (fichiers du jeu en Latin-1) ; chaque appel est gardé par « ~= nil » : sans le plugin,
+# les fonctions Csr… n'existent pas et la vague reste celle du jeu d'origine.
+# Invasion (serveur) : DoWaveSpawns retire la part des volants du budget de la vague, puis les fait apparaître
+# après les presets, dans le même raid (balise sur le cristal visé).
+@FICHIER Info/Lua/Gamemodes/invasion/invasion.lua
+@BLOC 1
+@DEJA local csrVolants = 0 -- [CastleStoryRework]
+<		local budgetForWave = Registry.waveBudget / corruptronLevel
+>		local budgetForWave = Registry.waveBudget / corruptronLevel
+>		local csrVolants = 0 -- [CastleStoryRework] Ennemis : part du budget de la vague reservee aux volants
+>		if CsrEnnemisVolants ~= nil then
+>			csrVolants = CsrEnnemisVolants(Registry.waveNumber, budgetForWave)
+>			budgetForWave = budgetForWave - csrVolants * CsrEnnemisCout()
+>		end
+@FIN
+@BLOC 2
+@DEJA CsrVoltron(newguy, crystal)
+<		if raid ~= nil then
+<			if(Registry.waveSurvived == nil)then Registry.waveSurvived = 0 end
+>		if csrVolants > 0 and CsrVoltron ~= nil then -- [CastleStoryRework] Ennemis : volants de la vague
+>			if raid == nil then
+>				raid = fy_RaidProject:New(CorruptedFaction, Vector3.zero)
+>				raid:SetBeaconPosition(crystal.position)
+>				raid.name = "##gamemenu_invasion_wave" .. tostring(Registry.waveNumber)
+>				raid.waveNumber = Registry.waveNumber
+>			end
+>			for csrI = 1, csrVolants do
+>				local newguy = Characters.Corruptron.Ref:New(CorruptedFaction, Random.VoxelAround(spawnPosition))
+>				newguy:SetOccupation(Characters.Corruptron.Occupation, true)
+>				newguy.waveNumber = Registry.waveNumber
+>				newguy.CharacterLevel = corruptronLevel
+>				Project.AssignLabor(raid, newguy)
+>				CsrVoltron(newguy, crystal)
+>			end
+>			CsrEnnemisBilan(Registry.waveNumber, csrVolants, #Project.GetCrew(raid))
+>		end
+>		if raid ~= nil then
+>			if(Registry.waveSurvived == nil)then Registry.waveSurvived = 0 end
+@FIN
+# Conquête (serveur) : attaque d'un cristal joueur ; un compteur d'attaques (Registry.CsrAttaques, sauvegardé)
+# tient lieu de numéro de vague pour PremiereVague.
+@FICHIER Info/Lua/Gamemodes/conquest/Raid.lua
+@BLOC 1
+@DEJA CsrVoltron(newguy, randomPlayer)
+<    if targetAggro - squadAggro > 3 then -- hardcoded corruptron aggro
+<      local randomCorrupted = corruptedCrystals[math.random(#corruptedCrystals)]
+<      Raid.SpawnWithAggro(randomCorrupted, targetAggro - squadAggro, randomPlayer.AssignedRaid)
+<    end
+>    if targetAggro - squadAggro > 3 then -- hardcoded corruptron aggro
+>      local randomCorrupted = corruptedCrystals[math.random(#corruptedCrystals)]
+>      local csrAggro = targetAggro - squadAggro -- [CastleStoryRework] Ennemis : part de l'attaque reservee aux volants
+>      local csrVolants = 0
+>      if CsrEnnemisVolants ~= nil and CsrVoltron ~= nil then
+>        Registry.CsrAttaques = (Registry.CsrAttaques or 0) + 1
+>        csrVolants = CsrEnnemisVolants(Registry.CsrAttaques, csrAggro)
+>        csrAggro = csrAggro - csrVolants * CsrEnnemisCout()
+>        for csrI = 1, csrVolants do
+>          local newguy = Spawner.Around(Characters.Corruptron.Ref, randomCorrupted.position, corFaction, Characters.Corruptron.Occupation)
+>          newguy.OriginalSpawnCrystal = randomCorrupted
+>          Project.AssignLabor(randomPlayer.AssignedRaid, newguy)
+>          CsrVoltron(newguy, randomPlayer)
+>        end
+>      end
+>      Raid.SpawnWithAggro(randomCorrupted, csrAggro, randomPlayer.AssignedRaid)
+>      if csrVolants > 0 then CsrEnnemisBilan(Registry.CsrAttaques, csrVolants, #Project.GetCrew(randomPlayer.AssignedRaid)) end
+>    end
+@FIN

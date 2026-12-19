@@ -12,6 +12,9 @@ namespace CastleStoryRework.Logistique
             Icones.Enregistrer("echelle", Echelle.Icon);
             Icones.Enregistrer("demiechelle", HalfLadder);
             Icones.Enregistrer("brouette", () => Icones.Draw("CsrBrouetteIcon", BarrowPx));
+            // outils améliorés : la sacoche du jeu, gris acier / acier bleui (halo pour la renforcée)
+            Icones.Enregistrer("trousseFer", () => Icones.Tinted("_Satchel", new Color(0.55f, 0.6f, 0.68f), new Color(0.12f, 0.12f, 0.14f), false));
+            Icones.Enregistrer("trousseRenforcee", () => Icones.Tinted("_Satchel", new Color(0.4f, 0.5f, 0.8f), new Color(0.05f, 0.08f, 0.15f), true));
         }
 
         // demi-échelle : l'échelle dessinée, coupée à mi-hauteur

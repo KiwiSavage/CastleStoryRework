@@ -13,7 +13,7 @@ plus lecture des réglages et scripts Lua. Outil : `notes/tools/dotnet_map.py`, 
 Gros blocs de firstpass : RakNet (réseau), Brix.Game.AI (IA des Bricktrons), UI, Steamworks, Brix.Lua (pont Lua).
 Le moteur voxel est dans Brix.Core : `Brix.Engine.FlatWorld` (+ `Layers`, `SoftAlgos`) et `Brix.Pathfinding`.
 
-## PRIORITÉ : lenteur de réflexion des Bricktrons (signalé par Ben)
+## PRIORITÉ : lenteur de réflexion des Bricktrons (signalé par KiwiSavage)
 Le ressenti principal n'est pas l'affichage mais l'IA : les Bricktrons mettent longtemps à choisir et lancer une action.
 
 Chaîne de décision identifiée (Brix.Game.AI, firstpass) :
@@ -84,7 +84,7 @@ Pistes : (1) tas initial plus grand pour éviter les GC au chargement (test `Lan
   `FreeCircularReferences` est boguée (libérerait des valeurs vivantes) : ne jamais l'appeler.
 - Le recensement (racines statiques + composants) n'explique que ~300 Mo sur 1,9 Go → il faut un comptage par type.
 
-## (hypothèses initiales) freezes de quelques secondes, fréquents (signalé par Ben)
+## (hypothèses initiales) freezes de quelques secondes, fréquents (signalé par KiwiSavage)
 Hypothèses à vérifier, dans l'ordre :
 1. **Sauvegarde auto** : les sauvegardes sont en JSON (Newtonsoft.Json, fichiers volumineux comme
    TerrainDamage/PlacedBlocks/gameobjects) → sérialisation sur le thread principal. Signe : freeze à intervalle régulier.

@@ -10,11 +10,16 @@ changé dans le dépôt entre deux versions d'un mod.
 | Mod | Version | Nécessite | Journaux | Présentation |
 |---|---|---|---|---|
 | [IA](#ia) | [0.41.3](https://github.com/KiwiSavage/CastleStoryRework/tree/ia-v0.41.3) | — | [joueurs](mods/AI/publication/CHANGELOG.md) · [détaillé](docs/changelog/ai.md) | [README](mods/AI/publication/README.md) |
-| [Logistique](#logistique) | [0.1.2](https://github.com/KiwiSavage/CastleStoryRework/tree/logistique-v0.1.2) | IA 0.41.3 ou plus récente | [joueurs](mods/Logistique/publication/CHANGELOG.md) · [détaillé](docs/changelog/logistique.md) | [README](mods/Logistique/publication/README.md) |
-| [Magique](#magique) | [0.2.1](https://github.com/KiwiSavage/CastleStoryRework/tree/magique-v0.2.1) | IA 0.41.3 ou plus récente | [joueurs](mods/Magique/publication/CHANGELOG.md) · [détaillé](docs/changelog/magique.md) | [README](mods/Magique/publication/README.md) |
+| [Logistique](#logistique) | [0.1.3](https://github.com/KiwiSavage/CastleStoryRework/tree/logistique-v0.1.3) | IA 0.41.3 ou plus récente | [joueurs](mods/Logistique/publication/CHANGELOG.md) · [détaillé](docs/changelog/logistique.md) | [README](mods/Logistique/publication/README.md) |
+| [Magique](#magique) | [0.2.2](https://github.com/KiwiSavage/CastleStoryRework/tree/magique-v0.2.2) | IA 0.41.3 ou plus récente | [joueurs](mods/Magique/publication/CHANGELOG.md) · [détaillé](docs/changelog/magique.md) | [README](mods/Magique/publication/README.md) |
 | [Perf](#perf) | [0.9.2](https://github.com/KiwiSavage/CastleStoryRework/tree/perf-v0.9.2) | — | [joueurs](mods/Perf/publication/CHANGELOG.md) · [détaillé](docs/changelog/perf.md) | [README](mods/Perf/publication/README.md) |
 | [Diag](#diag) | [0.14.2](https://github.com/KiwiSavage/CastleStoryRework/tree/diag-v0.14.2) | — | [joueurs](mods/Diag/publication/CHANGELOG.md) · [détaillé](docs/changelog/diag.md) | [README](mods/Diag/publication/README.md) |
-| [Météo](#météo) | [0.1.1](https://github.com/KiwiSavage/CastleStoryRework/tree/meteo-v0.1.1) | — | [joueurs](mods/Meteo/publication/CHANGELOG.md) · [détaillé](docs/changelog/meteo.md) | [README](mods/Meteo/publication/README.md) |
+| [Météo](#météo) | [0.1.2](https://github.com/KiwiSavage/CastleStoryRework/tree/meteo-v0.1.2) | — | [joueurs](mods/Meteo/publication/CHANGELOG.md) · [détaillé](docs/changelog/meteo.md) | [README](mods/Meteo/publication/README.md) |
+| [Agriculture](#agriculture) | [0.1.0](https://github.com/KiwiSavage/CastleStoryRework/tree/agriculture-v0.1.0) | IA 0.41.3 ou plus récente | [joueurs](mods/Agriculture/publication/CHANGELOG.md) · [détaillé](docs/changelog/agriculture.md) | [README](mods/Agriculture/publication/README.md) |
+| [Ennemis](#ennemis) | [0.1.0](https://github.com/KiwiSavage/CastleStoryRework/tree/ennemis-v0.1.0) | IA 0.41.3 ou plus récente | [joueurs](mods/Ennemis/publication/CHANGELOG.md) · [détaillé](docs/changelog/ennemis.md) | [README](mods/Ennemis/publication/README.md) |
+| [Rival](#rival) | [0.1.0](https://github.com/KiwiSavage/CastleStoryRework/tree/rival-v0.1.0) | IA 0.41.3 ou plus récente | [joueurs](mods/Rival/publication/CHANGELOG.md) · [détaillé](docs/changelog/rival.md) | [README](mods/Rival/publication/README.md) |
+| [Garderobe](#garderobe) | [0.1.0](https://github.com/KiwiSavage/CastleStoryRework/tree/garderobe-v0.1.0) | IA 0.41.3 ou plus récente | [joueurs](mods/Garderobe/publication/CHANGELOG.md) · [détaillé](docs/changelog/garderobe.md) | [README](mods/Garderobe/publication/README.md) |
+| [Complete Pack](#complete-pack) | [0.1.0](https://github.com/KiwiSavage/CastleStoryRework/tree/pack-v0.1.0) | mods publiés ([composition](mods/Pack/composition.json)) | [joueurs](mods/Pack/publication/CHANGELOG.md) | [README](mods/Pack/publication/README.md) |
 
 ## IA
 
@@ -31,6 +36,7 @@ changé dans le dépôt entre deux versions d'un mod.
 
 | Version | Contenu | Dans le dépôt |
 |---|---|---|
+| 0.1.3 | brouette réservée aux ouvriers, ordres de roue de la brouette, chantier de brouette, déchargement visible, escaliers, échelles hautes, pont-levis et herse, rails et wagons (version d'essai seulement) | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/logistique-v0.1.3) · [comparer avec 0.1.2](https://github.com/KiwiSavage/CastleStoryRework/compare/logistique-v0.1.2...logistique-v0.1.3) |
 | 0.1.2 | nouvel identifiant du plugin | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/logistique-v0.1.2) · [comparer avec 0.1.1](https://github.com/KiwiSavage/CastleStoryRework/compare/logistique-v0.1.1...logistique-v0.1.2) |
 | 0.1.1 | brouettes vidées au stockage, échelles en hauteur, moins de mémoire | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/logistique-v0.1.1) · [comparer avec 0.1.0](https://github.com/KiwiSavage/CastleStoryRework/compare/logistique-v0.1.0...logistique-v0.1.1) |
 | 0.1.0 | l'IA découpée en trois plugins | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/logistique-v0.1.0) |
@@ -39,6 +45,7 @@ changé dans le dépôt entre deux versions d'un mod.
 
 | Version | Contenu | Dans le dépôt |
 |---|---|---|
+| 0.2.2 | lien vers l'IA selon la plateforme | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/magique-v0.2.2) · [comparer avec 0.2.1](https://github.com/KiwiSavage/CastleStoryRework/compare/magique-v0.2.1...magique-v0.2.2) |
 | 0.2.1 | identifiants des plugins sans nom personnel | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/magique-v0.2.1) · [comparer avec 0.2.0](https://github.com/KiwiSavage/CastleStoryRework/compare/magique-v0.2.0...magique-v0.2.1) |
 | 0.2.0 | mage bâtisseur, délai de passage du portail, effets vus par tous, cristaux terminés sur l'autel | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/magique-v0.2.0) · [comparer avec 0.1.1](https://github.com/KiwiSavage/CastleStoryRework/compare/magique-v0.1.1...magique-v0.2.0) |
 | 0.1.1 | ateliers validés, autel de cristal et portail en arche | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/magique-v0.1.1) · [comparer avec 0.1.0](https://github.com/KiwiSavage/CastleStoryRework/compare/magique-v0.1.0...magique-v0.1.1) |
@@ -64,5 +71,36 @@ changé dans le dépôt entre deux versions d'un mod.
 
 | Version | Contenu | Dans le dépôt |
 |---|---|---|
+| 0.1.2 | Changed / Modifié | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/meteo-v0.1.2) · [comparer avec 0.1.1](https://github.com/KiwiSavage/CastleStoryRework/compare/meteo-v0.1.1...meteo-v0.1.2) |
 | 0.1.1 | Changed / Modifié | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/meteo-v0.1.1) · [comparer avec 0.1.0](https://github.com/KiwiSavage/CastleStoryRework/compare/meteo-v0.1.0...meteo-v0.1.1) |
 | 0.1.0 | Added / Ajouté, Fixed / Corrigé | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/meteo-v0.1.0) |
+
+## Agriculture
+
+| Version | Contenu | Dans le dépôt |
+|---|---|---|
+| 0.1.0 | nouveau plugin : champs de fibre (semis, pousse, récolte, resemis) | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/agriculture-v0.1.0) |
+
+## Ennemis
+
+| Version | Contenu | Dans le dépôt |
+|---|---|---|
+| 0.1.0 | nouveau plugin : le Voltron, Corruptron volant des vagues | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/ennemis-v0.1.0) |
+
+## Rival
+
+| Version | Contenu | Dans le dépôt |
+|---|---|---|
+| 0.1.0 | nouveau plugin : une faction rivale en Conquête solo | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/rival-v0.1.0) |
+
+## Garderobe
+
+| Version | Contenu | Dans le dépôt |
+|---|---|---|
+| 0.1.0 | nouveau plugin : une garde-robe pour les Bricktrons, gagnée en jouant | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/garderobe-v0.1.0) |
+
+## Complete Pack
+
+| Version | Contenu | Dans le dépôt |
+|---|---|---|
+| 0.1.0 | mod pack complet : outillage (non publié) | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/pack-v0.1.0) |

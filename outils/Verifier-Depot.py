@@ -143,6 +143,11 @@ def verifier_paquets():
             erreur(f"{mod} : version « {version} » pas au format X.Y.Z")
             continue
 
+        # Liens vers les pages des mods : Thunderstore dans le README (Construire-Paquets.ps1 les change en pages
+        # Nexus pour la description Nexus), pour que chaque joueur reste sur sa plateforme.
+        if re.search(r"nexusmods\.com/castlestory/mods/\d", lire(pub / "README.md")):
+            avertir(f"{mod} : le README lie une page Nexus de mod ; lier la page Thunderstore (convertie pour Nexus)")
+
         # manifest.json
         try:
             man = json.loads(lire(pub / "manifest.json"))

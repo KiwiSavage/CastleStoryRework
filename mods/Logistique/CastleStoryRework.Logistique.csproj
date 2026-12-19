@@ -13,6 +13,18 @@
     <GameDir>$(MSBuildThisFileDirectory)..\..\work\Castle Story\</GameDir>
   </PropertyGroup>
 
+  <!-- Version d'essai (-p:Essai=true, utilisée par build.bat pour work\) : pont-levis, herse, rails et wagons, pas encore
+       testés en jeu. Par défaut (dotnet build, Construire-Paquets.ps1) : version publiable, sans ces fichiers. -->
+  <PropertyGroup>
+    <Essai Condition="'$(Essai)' == ''">false</Essai>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Essai)' == 'true'">
+    <DefineConstants>$(DefineConstants);CSR_ESSAI</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(Essai)' != 'true'">
+    <Compile Remove="Passages.cs;PassageCsr.cs;PassageVisuel.cs;PassagesRoue.cs;Rails.cs;Wagon.cs" />
+  </ItemGroup>
+
   <ItemGroup>
     <!-- Permet de compiler pour .NET 3.5 sans l'installer (téléchargé une fois depuis NuGet) -->
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />

@@ -3,7 +3,7 @@
 **English** · [Français](README.fr.md)
 
 <!-- versions:debut -->
-[![IA 0.41.3](https://img.shields.io/badge/IA-0.41.3-2f6fb3)](VERSIONS.md#ia) [![Logistique 0.1.2](https://img.shields.io/badge/Logistique-0.1.2-a0703c)](VERSIONS.md#logistique) [![Magique 0.2.1](https://img.shields.io/badge/Magique-0.2.1-7b3fb3)](VERSIONS.md#magique) [![Perf 0.9.2](https://img.shields.io/badge/Perf-0.9.2-2e8b57)](VERSIONS.md#perf) [![Diag 0.14.2](https://img.shields.io/badge/Diag-0.14.2-6c757d)](VERSIONS.md#diag) [![Météo 0.1.1](https://img.shields.io/badge/M%C3%A9t%C3%A9o-0.1.1-4a90b8)](VERSIONS.md#météo)
+[![IA 0.41.3](https://img.shields.io/badge/IA-0.41.3-2f6fb3)](VERSIONS.md#ia) [![Logistique 0.1.3](https://img.shields.io/badge/Logistique-0.1.3-a0703c)](VERSIONS.md#logistique) [![Magique 0.2.2](https://img.shields.io/badge/Magique-0.2.2-7b3fb3)](VERSIONS.md#magique) [![Perf 0.9.2](https://img.shields.io/badge/Perf-0.9.2-2e8b57)](VERSIONS.md#perf) [![Diag 0.14.2](https://img.shields.io/badge/Diag-0.14.2-6c757d)](VERSIONS.md#diag) [![Météo 0.1.2](https://img.shields.io/badge/M%C3%A9t%C3%A9o-0.1.2-4a90b8)](VERSIONS.md#météo) [![Agriculture 0.1.0](https://img.shields.io/badge/Agriculture-0.1.0-6b8e23)](VERSIONS.md#agriculture) [![Ennemis 0.1.0](https://img.shields.io/badge/Ennemis-0.1.0-8b2e2e)](VERSIONS.md#ennemis) [![Rival 0.1.0](https://img.shields.io/badge/Rival-0.1.0-c0392b)](VERSIONS.md#rival) [![Garderobe 0.1.0](https://img.shields.io/badge/Garderobe-0.1.0-b5527f)](VERSIONS.md#garderobe)
 <!-- versions:fin -->
 
 **Mods to bring Castle Story back to life**: smarter Bricktrons, a smoother game, new content.
@@ -39,11 +39,12 @@ are welcome.
 | <img src="mods/Magique/publication/icon.png" width="64"> | **[Magique](mods/Magique/publication/README.md)** | All players (requires AI) | New content: **blue crystals**, **magic furnace**, **teleportation portals**, glowing pallets. |
 | <img src="mods/Meteo/publication/icon.png" width="64"> | **[Météo](mods/Meteo/publication/README.md)** (weather) | All players | **Rain**, **thunderstorms** with lightning, **snow** on winter maps, **fog** and low mist, wet footprints and **puddles that reflect the scene**, layered on the day/night cycle. Snow and storms slow characters a little. Standalone, does not need AI. |
 | ![Coming soon](https://img.shields.io/badge/-Coming%20soon-e0a800) | **Logistique: wheelbarrow orders** | All players (requires AI) | Planned: a right-click wheel for the wheelbarrow with three orders: **wait until it is full before emptying**, **leave it here** and **empty it now**. Not available yet. |
-| ![Coming soon](https://img.shields.io/badge/-Coming%20soon-e0a800) | **Agriculture** (farming) | All players (requires AI) | Planned: **fields** and **crops** that grow in stages, sown and harvested by the Bricktrons, with growth affected by the weather. Not available yet. |
-| ![Coming soon](https://img.shields.io/badge/-Coming%20soon-e0a800) | **Enemies** | All players (requires AI) | Planned: new enemies, including **flying monsters** that attack from the air. Not available yet. |
-| ![Coming soon](https://img.shields.io/badge/-Coming%20soon-e0a800) | **Rival** | All players (requires AI) | Planned: a new game mode against a **rival Bricktron faction run by the AI**, which grows its base like you do; destroy its crystal before it destroys yours. Not available yet. |
+| <img src="mods/Agriculture/publication/icon.png" width="64"> | **[Agriculture](mods/Agriculture/publication/README.md)** (farming) | All players (requires AI) | **Fields** on grass or dirt: Bricktrons sow fibre, the plants grow in stages (faster in the rain, frozen under snow), are harvested when ripe and sown again. |
+| <img src="mods/Ennemis/publication/icon.png" width="64"> | **[Ennemis](mods/Ennemis/publication/README.md)** (enemies) | All players (requires AI) | **Flying enemies** in Invasion and Conquest attacks: they fly over walls, dive on Bricktrons in the open and damage exposed top blocks. Roofs protect. |
+| <img src="mods/Rival/publication/icon.png" width="64"> | **[Rival](mods/Rival/publication/README.md)** | Solo (requires AI) | A **Rival faction** in solo Conquest: another Bricktron color with its own stone castle, workers, knights and archers, which builds up an army and attacks your crystal every few minutes. |
+| <img src="mods/Garderobe/publication/icon.png" width="64"> | **[Garderobe](mods/Garderobe/publication/README.md)** | Solo and multiplayer, local look (requires AI) | A **wardrobe** for your Bricktrons: earn points by building, gathering, surviving days and repelling waves, unlock hats, tints, bags and names (game assets) and pick them from the action wheel. Cosmetic only. |
 | <img src="mods/Perf/publication/icon.png" width="64"> | **[Perf](mods/Perf/publication/README.md)** | All players | Fewer freezes and faster loading, without changing gameplay: better Lua memory management, GameAnalytics statistics turned off. |
-| <img src="mods/Diag/publication/icon.png" width="64"> | **[Diag](mods/Diag/publication/README.md)** | To help hunt down a bug | Measures freezes and memory (F10, F11, F8). Install it only for the duration of an investigation. |
+| <img src="mods/Diag/publication/icon.png" width="64"> | **[Diag](mods/Diag/publication/README.md)** | Troubleshooting tool | Measures freezes and memory (F10, F11, F8). **Install it only if asked to in a bug report**, then remove it. |
 
 The mods install separately: you can take Perf alone, AI + Perf, or AI + Logistique + Magique + Perf.
 Logistique and Magique need AI; AI alone does not change the game's content. Each one has its own page (in English,
@@ -53,12 +54,12 @@ then French) with its features, its settings (F1 in game) and its compatibility 
 
 > **Available** on [Thunderstore](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_AI/), [Nexus Mods](https://www.nexusmods.com/castlestory/mods/5) and the [Releases](../../releases) page:
 > AI ([Nexus](https://www.nexusmods.com/castlestory/mods/5)), Logistique ([Nexus](https://www.nexusmods.com/castlestory/mods/6)), Magique ([Nexus](https://www.nexusmods.com/castlestory/mods/7)),
-> Perf ([Nexus](https://www.nexusmods.com/castlestory/mods/8)), Diag ([Nexus](https://www.nexusmods.com/castlestory/mods/9)).
+> Perf ([Nexus](https://www.nexusmods.com/castlestory/mods/8)), Diag ([Nexus](https://www.nexusmods.com/castlestory/mods/9)), Météo ([Nexus](https://www.nexusmods.com/castlestory/mods/10)). *Agriculture*, *Ennemis*, *Rival* and *Garderobe* are in development and not online yet.
 
 - **With a mod manager** (the easiest): [r2modman](https://thunderstore.io/c/castle-story/p/ebkr/r2modman/)
   or [Gale](https://thunderstore.io/c/castle-story/p/Kesomannen/GaleModManager/), *Castle Story* community on
-  Thunderstore, then install *CastleStoryRework_AI*, *_Logistique*, *_Magique*, *_Perf* or *_Diag*. BepInEx (and AI for
-  Logistique and Magique) is installed along with it.
+  Thunderstore, then install *CastleStoryRework_AI*, *_Logistique*, *_Magique*, *_Meteo*, *_Agriculture*, *_Ennemis*, *_Rival*, *_Garderobe*, *_Perf* or *_Diag*. BepInEx (and AI for
+  Logistique, Magique, Agriculture, Ennemis, Rival and Garderobe) is installed along with it.
 - **By hand**: install [BepInEx 5.4.x x64](https://github.com/BepInEx/BepInEx/releases) in the game folder, launch
   the game once, then extract the mod's zip ([Releases](../../releases) page or Nexus Mods) into the game folder. For
   Logistique or Magique, also extract the AI zip (same version or newer), otherwise BepInEx refuses to load them.
@@ -85,8 +86,8 @@ Reading the game's code, we found among other things:
 - the High / Medium / Low priorities weighed almost nothing;
 - the freezes come from Unity 5.6's garbage collector, which scans nearly 2 GB of data on every pass.
 
-Details, version by version (in French): [docs/CHANGELOG.md](docs/CHANGELOG.md) (technical log) and
-[notes/analyse-perf.md](notes/analyse-perf.md).
+Details, version by version (in French), one log per mod: [AI](docs/changelog/ai.md), [Logistique](docs/changelog/logistique.md), [Magique](docs/changelog/magique.md), [Météo](docs/changelog/meteo.md), [Agriculture](docs/changelog/agriculture.md), [Ennemis](docs/changelog/ennemis.md), [Rival](docs/changelog/rival.md), [Garderobe](docs/changelog/garderobe.md), [Perf](docs/changelog/perf.md), [Diag](docs/changelog/diag.md)
+(all mods together: [docs/CHANGELOG.md](docs/CHANGELOG.md)), and [notes/analyse-perf.md](notes/analyse-perf.md).
 
 ---
 
@@ -117,7 +118,7 @@ described in [`.claude/agents/`](.claude/agents/) (in French).
 
 | I want to… | Where |
 |---|---|
-| Know what changes from one version to the next | Each mod's `CHANGELOG.md` (players), [VERSIONS.md](VERSIONS.md) and [docs/CHANGELOG.md](docs/CHANGELOG.md) (technical, in French) |
+| Know what changes from one version to the next | Each mod's `CHANGELOG.md` (players), [VERSIONS.md](VERSIONS.md) and the detailed log of each mod in [docs/changelog/](docs/changelog/) (technical, in French) |
 | See how packages are built and published | [docs/PUBLICATION.md](docs/PUBLICATION.md), [outils/Construire-Paquets.ps1](outils/Construire-Paquets.ps1), [.github/workflows/](.github/workflows/) |
 | Verify a download | `SHA256SUMS.txt`, attached to each release |
 | Report a bug or follow its fix | [Issues](../../issues) |
@@ -139,7 +140,7 @@ outils\Construire-Paquets.ps1                   # Thunderstore / Nexus / GitHub 
 
 | Folder | Contents |
 |---|---|
-| `mods/AI`, `mods/Logistique`, `mods/Magique`, `mods/Perf`, `mods/Diag` | The plugins (Logistique and Magique depend on AI); `publication/` holds each package's manifest, README, player changelog and icon. |
+| `mods/AI`, `mods/Logistique`, `mods/Magique`, `mods/Meteo`, `mods/Agriculture`, `mods/Ennemis`, `mods/Rival`, `mods/Garderobe`, `mods/Perf`, `mods/Diag` | The plugins (Logistique, Magique, Agriculture, Ennemis, Rival and Garderobe depend on AI); `publication/` holds each package's manifest, README, player changelog and icon. |
 | `mods/Commun` | Code compiled into every plugin: version line in the log, Ctrl+F12 report. |
 | `mods/ConfigManager` | Copy of BepInEx.ConfigurationManager (LGPL) with setting names in French: F1 menu. |
 | `patches/` | Old method (modifying game files on disk), replaced by AI's in-memory overlays; kept for already-patched copies. |

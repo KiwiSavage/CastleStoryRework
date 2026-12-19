@@ -1,7 +1,8 @@
 # Génère les icônes 256x256 des paquets (Thunderstore exige un PNG 256x256) dans mods/<Mod>/publication/icon.png.
 # Fond commun (pierre, bandeau du nom du mod). Depuis IA 0.41.0 : l'échelle (docs/img/echelle-icone.png) passe à
 # Logistique, IA dessine un engrenage, Magique un cristal bleu, Météo un nuage d'orage. Le Complete Pack
-# (mods/Pack/publication/icon.png) dessine un château doré sur une caisse.
+# (mods/Pack/publication/icon.png) reprend en tuiles les icônes des mods publiés de mods/Pack/composition.json.
+# Chaque icône est aussi écrite en 64x64 dans docs/img/icones/<Mod>-64.png (tableau du README du Complete Pack).
 # Usage : python outils\Generer-Icones.py [Mod ...]   (sans argument : toutes les icônes)
 import math, os, sys
 from PIL import Image, ImageDraw, ImageFont
@@ -192,25 +193,38 @@ def garderobe():
     return img
 
 def pack():
+    # Miniature du Complete Pack : les icônes des mods qu'il contient (publie = true dans mods/Pack/composition.json),
+    # sans leur bandeau, en tuiles arrondies (3 par ligne au plus), sur le fond brun et le bandeau PACK.
+    import json
+    with open(os.path.join(RACINE, "mods", "Pack", "composition.json"), encoding="utf-8") as f:
+        mods = [m["dossier"] for m in json.load(f)["mods"] if m.get("publie")]
+    dessins = dict(ICONES)
+    mods = [m for m in mods if m in dessins and m != "Pack"]
     img = fond((96, 74, 48, 255))
-    d = ImageDraw.Draw(img)
-    # château doré : deux tours crénelées, mur et porte, sur une caisse (tout le contenu en un paquet)
-    or_, bord = (214, 170, 90), (40, 34, 24)
-    d.rounded_rectangle((30, 150, 226, 186), radius=6, fill=(150, 104, 60), outline=bord, width=4)
-    for x in (70, 128, 186):
-        d.line((x, 152, x, 184), fill=bord, width=3)
-    d.rectangle((60, 82, 196, 150), fill=or_, outline=bord, width=4)
-    for x0 in (36, 164):
-        d.rectangle((x0, 46, x0 + 56, 150), fill=or_, outline=bord, width=4)
-        for i in range(3):
-            cx = x0 + 4 + i * 18
-            d.rectangle((cx, 30, cx + 12, 48), fill=or_, outline=bord, width=3)
-    for i in range(4):
-        cx = 96 + i * 18
-        d.rectangle((cx, 68, cx + 12, 84), fill=or_, outline=bord, width=3)
-    d.rounded_rectangle((110, 108, 146, 150), radius=16, fill=(70, 50, 30), outline=bord, width=4)
-    for x0 in (52, 180):
-        d.rectangle((x0, 76, x0 + 24, 100), fill=(62, 92, 120), outline=bord, width=3)
+    n = len(mods)
+    cols = n if n <= 3 else (2 if n == 4 else 3)
+    lignes = -(-n // cols)
+    zone_l, zone_h, ecart = 228, 172, 6                  # zone x 14..242, y 14..186 (au-dessus du bandeau)
+    cadre = (24, 12, 232, 186)                           # partie dessinée d'une icône, sans son bandeau
+    rapport = (cadre[3] - cadre[1]) / (cadre[2] - cadre[0])
+    tl = (zone_l - (cols - 1) * ecart) / cols
+    th = tl * rapport
+    if lignes * th + (lignes - 1) * ecart > zone_h:
+        th = (zone_h - (lignes - 1) * ecart) / lignes
+        tl = th / rapport
+    tl, th = int(tl), int(th)
+    haut = 14 + (zone_h - (lignes * th + (lignes - 1) * ecart)) // 2
+    for k, mod in enumerate(mods):
+        ligne, col = divmod(k, cols)
+        dans_ligne = min(cols, n - ligne * cols)          # dernière ligne incomplète : centrée
+        gauche = 14 + (zone_l - (dans_ligne * tl + (dans_ligne - 1) * ecart)) // 2
+        x, y = gauche + col * (tl + ecart), haut + ligne * (th + ecart)
+        tuile = dessins[mod]().crop(cadre).resize((tl, th), Image.LANCZOS)
+        masque = Image.new("L", (tl, th), 0)
+        ImageDraw.Draw(masque).rounded_rectangle((0, 0, tl - 1, th - 1), radius=12, fill=255)
+        ImageDraw.Draw(img).rounded_rectangle((x - 3, y - 3, x + tl + 2, y + th + 2), radius=14, fill=(25, 28, 36))
+        img.paste(tuile, (x, y), masque)
+        ImageDraw.Draw(img).rounded_rectangle((x, y, x + tl - 1, y + th - 1), radius=12, outline=(214, 170, 90), width=2)
     bandeau(img, "PACK")
     return img
 
@@ -224,5 +238,10 @@ for mod, f in ICONES:
     if demandes and mod.lower() not in demandes:
         continue
     chemin = os.path.join(RACINE, "mods", mod, "publication", "icon.png")
-    f().save(chemin)
+    icone = f()
+    icone.save(chemin)
     print("écrit :", chemin)
+    # Version 64x64 pour le tableau du README du Complete Pack (une image Markdown ne se redimensionne pas).
+    petite = os.path.join(RACINE, "docs", "img", "icones", mod + "-64.png")
+    os.makedirs(os.path.dirname(petite), exist_ok=True)
+    icone.resize((64, 64), Image.LANCZOS).save(petite, optimize=True)

@@ -3,7 +3,7 @@
 [English](README.md) · **Français**
 
 <!-- versions:debut -->
-[![IA 0.41.3](https://img.shields.io/badge/IA-0.41.3-2f6fb3)](VERSIONS.md#ia) [![Logistique 0.1.2](https://img.shields.io/badge/Logistique-0.1.2-a0703c)](VERSIONS.md#logistique) [![Magique 0.2.1](https://img.shields.io/badge/Magique-0.2.1-7b3fb3)](VERSIONS.md#magique) [![Perf 0.9.2](https://img.shields.io/badge/Perf-0.9.2-2e8b57)](VERSIONS.md#perf) [![Diag 0.14.2](https://img.shields.io/badge/Diag-0.14.2-6c757d)](VERSIONS.md#diag) [![Météo 0.1.1](https://img.shields.io/badge/M%C3%A9t%C3%A9o-0.1.1-4a90b8)](VERSIONS.md#météo)
+[![IA 0.41.3](https://img.shields.io/badge/IA-0.41.3-2f6fb3)](VERSIONS.md#ia) [![Logistique 0.1.3](https://img.shields.io/badge/Logistique-0.1.3-a0703c)](VERSIONS.md#logistique) [![Magique 0.2.2](https://img.shields.io/badge/Magique-0.2.2-7b3fb3)](VERSIONS.md#magique) [![Perf 0.9.2](https://img.shields.io/badge/Perf-0.9.2-2e8b57)](VERSIONS.md#perf) [![Diag 0.14.2](https://img.shields.io/badge/Diag-0.14.2-6c757d)](VERSIONS.md#diag) [![Météo 0.1.2](https://img.shields.io/badge/M%C3%A9t%C3%A9o-0.1.2-4a90b8)](VERSIONS.md#météo) [![Agriculture 0.1.0](https://img.shields.io/badge/Agriculture-0.1.0-6b8e23)](VERSIONS.md#agriculture) [![Ennemis 0.1.0](https://img.shields.io/badge/Ennemis-0.1.0-8b2e2e)](VERSIONS.md#ennemis) [![Rival 0.1.0](https://img.shields.io/badge/Rival-0.1.0-c0392b)](VERSIONS.md#rival) [![Garderobe 0.1.0](https://img.shields.io/badge/Garderobe-0.1.0-b5527f)](VERSIONS.md#garderobe)
 <!-- versions:fin -->
 
 **Des mods pour redonner vie à Castle Story** : des Bricktrons plus malins, un jeu plus fluide, du nouveau contenu.
@@ -36,11 +36,12 @@ dans [Transparence](#transparence)). Il faut posséder Castle Story sur Steam ; 
 | <img src="mods/Magique/publication/icon.png" width="64"> | **[Magique](mods/Magique/publication/README.md)** | Tous les joueurs (nécessite IA) | Nouveau contenu : **cristaux bleus**, **fournaise magique**, **portails de téléportation**, palettes lumineuses. |
 | <img src="mods/Meteo/publication/icon.png" width="64"> | **[Météo](mods/Meteo/publication/README.md)** | Tous les joueurs | **Pluie**, **orages** avec éclairs, **neige** sur les cartes d'hiver, **brouillard** et brume basse, traces de pas mouillées et **flaques qui reflètent la scène**, posés sur le cycle jour/nuit. La neige et l'orage ralentissent un peu les personnages. Autonome, ne nécessite pas IA. |
 | ![Bientôt](https://img.shields.io/badge/-Bient%C3%B4t-e0a800) | **Logistique : ordres de la brouette** | Tous les joueurs (nécessite IA) | Prévu : une roue du clic droit pour la brouette avec trois ordres : **attendre qu'elle soit pleine pour vider**, **laisser ici** et **vider maintenant**. Pas encore disponible. |
-| ![Bientôt](https://img.shields.io/badge/-Bient%C3%B4t-e0a800) | **Agriculture** | Tous les joueurs (nécessite IA) | Prévu : **champs** et **cultures** qui poussent par étapes, semées et récoltées par les Bricktrons, avec une pousse qui dépend de la météo. Pas encore disponible. |
-| ![Bientôt](https://img.shields.io/badge/-Bient%C3%B4t-e0a800) | **Enemies** (ennemis) | Tous les joueurs (nécessite IA) | Prévu : nouveaux ennemis, dont des **monstres volants** qui attaquent par les airs. Pas encore disponible. |
-| ![Bientôt](https://img.shields.io/badge/-Bient%C3%B4t-e0a800) | **Rival** | Tous les joueurs (nécessite IA) | Prévu : un mode de jeu contre une **faction de Bricktrons dirigée par l'IA**, qui développe sa base comme vous ; détruisez son cristal avant qu'elle ne détruise le vôtre. Pas encore disponible. |
+| <img src="mods/Agriculture/publication/icon.png" width="64"> | **[Agriculture](mods/Agriculture/publication/README.md)** | Tous les joueurs (nécessite IA) | Des **champs** sur l'herbe ou la terre : les Bricktrons sèment de la fibre, les plantes poussent par étapes (plus vite sous la pluie, figées sous la neige), sont récoltées mûres puis ressemées. |
+| <img src="mods/Ennemis/publication/icon.png" width="64"> | **[Ennemis](mods/Ennemis/publication/README.md)** | Tous les joueurs (nécessite IA) | Des **ennemis volants** dans les vagues d'Invasion et les attaques de Conquête : ils survolent les murs, piquent sur les Bricktrons à découvert et abîment les blocs exposés du sommet. Les toits protègent. |
+| <img src="mods/Rival/publication/icon.png" width="64"> | **[Rival](mods/Rival/publication/README.md)** | Solo (nécessite IA) | Une **faction rivale** en Conquête solo : une autre couleur de Bricktrons, avec son château de pierre, ses ouvriers, chevaliers et archers, qui lève une armée et attaque votre cristal toutes les quelques minutes. |
+| <img src="mods/Garderobe/publication/icon.png" width="64"> | **[Garderobe](mods/Garderobe/publication/README.md)** | Solo et multijoueur, apparence locale (nécessite IA) | Une **garde-robe** pour vos Bricktrons : des points gagnés en construisant, en récoltant, en passant les jours et en repoussant les vagues débloquent chapeaux, teintes, sacs et prénoms (assets du jeu), choisis depuis la roue. Purement visuel. |
 | <img src="mods/Perf/publication/icon.png" width="64"> | **[Perf](mods/Perf/publication/README.md)** | Tous les joueurs | Moins de freezes et un chargement plus rapide, sans rien changer au gameplay : mémoire Lua mieux gérée, statistiques GameAnalytics coupées. |
-| <img src="mods/Diag/publication/icon.png" width="64"> | **[Diag](mods/Diag/publication/README.md)** | Pour aider à chasser un bug | Mesure les freezes et la mémoire (F10, F11, F8). À installer seulement le temps d'une enquête. |
+| <img src="mods/Diag/publication/icon.png" width="64"> | **[Diag](mods/Diag/publication/README.md)** | Outil de dépannage | Mesure les freezes et la mémoire (F10, F11, F8). **À n'installer que si on vous le demande dans un rapport de bug**, puis à retirer. |
 
 Les mods s'installent séparément : on peut prendre Perf seul, IA + Perf, ou IA + Logistique + Magique + Perf.
 Logistique et Magique ont besoin d'IA ; IA seule ne change pas le contenu du jeu. Chacun a sa page avec ses fonctions, ses
@@ -50,12 +51,12 @@ réglages (F1 en jeu) et sa compatibilité (multijoueur, sauvegardes).
 
 > **Disponibles** sur [Thunderstore](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_AI/), [Nexus Mods](https://www.nexusmods.com/castlestory/mods/5) et la page [Releases](../../releases) :
 > IA ([Nexus](https://www.nexusmods.com/castlestory/mods/5)), Logistique ([Nexus](https://www.nexusmods.com/castlestory/mods/6)), Magique ([Nexus](https://www.nexusmods.com/castlestory/mods/7)),
-> Perf ([Nexus](https://www.nexusmods.com/castlestory/mods/8)), Diag ([Nexus](https://www.nexusmods.com/castlestory/mods/9)).
+> Perf ([Nexus](https://www.nexusmods.com/castlestory/mods/8)), Diag ([Nexus](https://www.nexusmods.com/castlestory/mods/9)), Météo ([Nexus](https://www.nexusmods.com/castlestory/mods/10)). *Agriculture*, *Ennemis*, *Rival* et *Garderobe* sont en cours de développement, pas encore en ligne.
 
 - **Avec un gestionnaire de mods** (le plus simple) : [r2modman](https://thunderstore.io/c/castle-story/p/ebkr/r2modman/)
   ou [Gale](https://thunderstore.io/c/castle-story/p/Kesomannen/GaleModManager/), communauté *Castle Story* sur
-  Thunderstore, puis installer *CastleStoryRework_AI*, *_Logistique*, *_Magique*, *_Perf* ou *_Diag*. BepInEx (et l'IA pour
-  Logistique et Magique) est installé avec.
+  Thunderstore, puis installer *CastleStoryRework_AI*, *_Logistique*, *_Magique*, *_Meteo*, *_Agriculture*, *_Ennemis*, *_Rival*, *_Garderobe*, *_Perf* ou *_Diag*. BepInEx (et l'IA pour
+  Logistique, Magique, Agriculture, Ennemis, Rival et Garderobe) est installé avec.
 - **À la main** : installer [BepInEx 5.4.x x64](https://github.com/BepInEx/BepInEx/releases) dans le dossier du jeu,
   lancer le jeu une fois, puis extraire le zip du mod (page [Releases](../../releases) ou Nexus Mods) dans le dossier
   du jeu. Pour Logistique ou Magique, extraire aussi le zip de l'IA (même version ou plus récente), sinon BepInEx refuse
@@ -83,8 +84,8 @@ En lisant le code du jeu, on a trouvé entre autres :
 - les priorités Haute / Moyenne / Basse ne pesaient presque rien ;
 - les freezes viennent du ramasse-miettes de Unity 5.6, qui parcourt près de 2 Go de données à chaque passage.
 
-Le détail, version par version : [docs/CHANGELOG.md](docs/CHANGELOG.md) (journal technique) et
-[notes/analyse-perf.md](notes/analyse-perf.md).
+Le détail, version par version, un journal par mod : [IA](docs/changelog/ai.md), [Logistique](docs/changelog/logistique.md), [Magique](docs/changelog/magique.md), [Météo](docs/changelog/meteo.md), [Agriculture](docs/changelog/agriculture.md), [Ennemis](docs/changelog/ennemis.md), [Rival](docs/changelog/rival.md), [Garderobe](docs/changelog/garderobe.md), [Perf](docs/changelog/perf.md), [Diag](docs/changelog/diag.md)
+(tous les mods ensemble : [docs/CHANGELOG.md](docs/CHANGELOG.md)), et [notes/analyse-perf.md](notes/analyse-perf.md).
 
 ---
 
@@ -116,7 +117,7 @@ utilisés sont décrits dans [`.claude/agents/`](.claude/agents/).
 
 | Je veux… | Où |
 |---|---|
-| Savoir ce qui change d'une version à l'autre | `CHANGELOG.md` de chaque mod (joueurs), [VERSIONS.md](VERSIONS.md) et [docs/CHANGELOG.md](docs/CHANGELOG.md) (technique) |
+| Savoir ce qui change d'une version à l'autre | `CHANGELOG.md` de chaque mod (joueurs), [VERSIONS.md](VERSIONS.md) et le journal détaillé de chaque mod dans [docs/changelog/](docs/changelog/) (technique) |
 | Voir comment les paquets sont construits et publiés | [docs/PUBLICATION.md](docs/PUBLICATION.md), [outils/Construire-Paquets.ps1](outils/Construire-Paquets.ps1), [.github/workflows/](.github/workflows/) |
 | Vérifier un téléchargement | `SHA256SUMS.txt`, joint à chaque release |
 | Signaler un bug ou suivre sa correction | [Tickets](../../issues) |
@@ -138,7 +139,7 @@ outils\Construire-Paquets.ps1                   # paquets Thunderstore / Nexus /
 
 | Dossier | Contenu |
 |---|---|
-| `mods/AI`, `mods/Logistique`, `mods/Magique`, `mods/Perf`, `mods/Diag` | Les plugins (Logistique et Magique dépendent de l'IA) ; `publication/` contient le manifest, le README, le changelog joueur et l'icône de chaque paquet. |
+| `mods/AI`, `mods/Logistique`, `mods/Magique`, `mods/Meteo`, `mods/Agriculture`, `mods/Ennemis`, `mods/Rival`, `mods/Garderobe`, `mods/Perf`, `mods/Diag` | Les plugins (Logistique, Magique, Agriculture, Ennemis, Rival et Garderobe dépendent de l'IA) ; `publication/` contient le manifest, le README, le changelog joueur et l'icône de chaque paquet. |
 | `mods/Commun` | Code compilé dans chaque plugin : ligne de versions dans le journal, rapport Ctrl+F12. |
 | `mods/ConfigManager` | Copie de BepInEx.ConfigurationManager (LGPL) avec les noms de réglages en français : menu F1. |
 | `patches/` | Ancienne méthode (modification des fichiers du jeu sur disque), remplacée par les superpositions en mémoire de l'IA ; gardée pour les copies déjà patchées. |

@@ -1,0 +1,190 @@
+# Blocs du plugin Garderobe appliqués EN MÉMOIRE aux fichiers du jeu (moteur : mods/AI/Superpositions.cs).
+# Fichier source, modifié à la main : vérifier après chaque modification avec  python outils\Generer-Superpositions.py
+# Format : @FICHIER <chemin>, puis des blocs @BLOC / lignes « < » (origine) et « > » (modifié) / @FIN.
+# @DEJA <texte> : bloc considéré comme appliqué si le texte est déjà présent.
+# Les lignes sont sans fin de ligne : le plugin remet celle du fichier (CRLF ou LF).
+# Ordre d'application : IA, Logistique, Magique, Agriculture, Ennemis, Rival, puis Garderobe ; chaque plugin tout ou rien par fichier.
+# Code Lua ajouté en ASCII (fichiers du jeu en Latin-1) ; appel gardé par « ~= nil » : sans le plugin, la vague reste celle du jeu.
+# Invasion (serveur, solo) : une vague repoussée donne des points de garde-robe (CsrGarderobeVague, publiée par Sources.cs).
+@FICHIER Info/Lua/Gamemodes/invasion/invasion.lua
+@BLOC 1
+@DEJA CsrGarderobeVague
+<function _OnRemoveRaid(raid)
+<	Registry.waveSurvived = Registry.waveSurvived + 1
+>function _OnRemoveRaid(raid)
+>	Registry.waveSurvived = Registry.waveSurvived + 1
+>	if CsrGarderobeVague ~= nil then CsrGarderobeVague() end -- [CastleStoryRework] Garderobe : points de vague
+@FIN
+# Roue du Bricktron sur lui-même (bâtisseur, chevalier, archer) : premier emplacement vide → sous-menu « Garde-robe »,
+# montré seulement si la condition est vraie (plugin actif, Bricktron à soi, mode autorisé), sinon l'emplacement reste vide.
+# Une condition par menu : chaque @DEJA reste propre à son bloc.
+@FICHIER Info/Livre/PieMenu_Menus.txt
+@BLOC 1
+@DEJA If: Condition_CsrGarderobe_Archer
+<MENU ArcherSelf
+<	Hole
+>MENU ArcherSelf
+>	If: Condition_CsrGarderobe_Archer
+>		Submenu: CsrGarderobe
+>		Button: CsrGarderobeChapeauPrec
+>		Button: CsrGarderobeChapeauSuiv
+>		Button: CsrGarderobeTeinte
+>		Button: CsrGarderobeSac
+>		Button: CsrGarderobePrenom
+>		Button: CsrGarderobeTous
+>		Button: CsrGarderobeRetirer
+>		Button: CsrGarderobeDebloquer
+>		End
+>	Else:
+>		Hole
+>	End
+@FIN
+@BLOC 2
+@DEJA If: Condition_CsrGarderobe_Batisseur
+<MENU BuilderSelf
+<	Hole
+>MENU BuilderSelf
+>	If: Condition_CsrGarderobe_Batisseur
+>		Submenu: CsrGarderobe
+>		Button: CsrGarderobeChapeauPrec
+>		Button: CsrGarderobeChapeauSuiv
+>		Button: CsrGarderobeTeinte
+>		Button: CsrGarderobeSac
+>		Button: CsrGarderobePrenom
+>		Button: CsrGarderobeTous
+>		Button: CsrGarderobeRetirer
+>		Button: CsrGarderobeDebloquer
+>		End
+>	Else:
+>		Hole
+>	End
+@FIN
+@BLOC 3
+@DEJA If: Condition_CsrGarderobe_Chevalier
+<MENU KnightSelf
+<	Hole
+>MENU KnightSelf
+>	If: Condition_CsrGarderobe_Chevalier
+>		Submenu: CsrGarderobe
+>		Button: CsrGarderobeChapeauPrec
+>		Button: CsrGarderobeChapeauSuiv
+>		Button: CsrGarderobeTeinte
+>		Button: CsrGarderobeSac
+>		Button: CsrGarderobePrenom
+>		Button: CsrGarderobeTous
+>		Button: CsrGarderobeRetirer
+>		Button: CsrGarderobeDebloquer
+>		End
+>	Else:
+>		Hole
+>	End
+@FIN
+# Boutons du sous-menu ; titres et infobulles réécrits à l'ouverture de la roue (GarderobeRoue.cs), textes ci-dessous en repli.
+@FICHIER Info/Livre/PieMenu_Buttons.txt
+@BLOC 1
+@DEJA BUTTON CsrGarderobe
+<	BUTTON Cleanup Now
+>	BUTTON CsrGarderobe
+>	Name : ##gamemenu_csr_wardrobe
+>	Icon : _Fabric
+>	Tooltip : ##gamemenu_csr_wardrobe_text
+>
+>	BUTTON CsrGarderobeChapeauPrec
+>	Name : ##gamemenu_csr_wardrobe_hat_prev
+>	Effect: Event_CsrGarderobe_ChapeauPrec
+>	Icon : _Bricktron_TurnAround
+>	Tooltip : ##gamemenu_csr_wardrobe_hat_prev_text
+>
+>	BUTTON CsrGarderobeChapeauSuiv
+>	Name : ##gamemenu_csr_wardrobe_hat_next
+>	Effect: Event_CsrGarderobe_ChapeauSuiv
+>	Icon : _Bricktron
+>	Tooltip : ##gamemenu_csr_wardrobe_hat_next_text
+>
+>	BUTTON CsrGarderobeTeinte
+>	Name : ##gamemenu_csr_wardrobe_tint
+>	Effect: Event_CsrGarderobe_Teinte
+>	Icon : _Fabric
+>	Tooltip : ##gamemenu_csr_wardrobe_tint_text
+>
+>	BUTTON CsrGarderobeSac
+>	Name : ##gamemenu_csr_wardrobe_bag
+>	Effect: Event_CsrGarderobe_Sac
+>	Icon : _Take_Here
+>	Tooltip : ##gamemenu_csr_wardrobe_bag_text
+>
+>	BUTTON CsrGarderobePrenom
+>	Name : ##gamemenu_csr_wardrobe_name
+>	Effect: Event_CsrGarderobe_Prenom
+>	Icon : _Bricktron_Jump
+>	Tooltip : ##gamemenu_csr_wardrobe_name_text
+>
+>	BUTTON CsrGarderobeTous
+>	Name : ##gamemenu_csr_wardrobe_all
+>	Effect: Event_CsrGarderobe_Tous
+>	Icon : _Recall_Workers
+>	Tooltip : ##gamemenu_csr_wardrobe_all_text
+>
+>	BUTTON CsrGarderobeRetirer
+>	Name : ##gamemenu_csr_wardrobe_remove
+>	Effect: Event_CsrGarderobe_Retirer
+>	Icon : _Cleanup
+>	Tooltip : ##gamemenu_csr_wardrobe_remove_text
+>
+>	BUTTON CsrGarderobeDebloquer
+>	Name : ##gamemenu_csr_wardrobe_unlock
+>	Effect: Event_CsrGarderobe_Debloquer
+>	Condition : Condition_CsrGarderobe_Abordable
+>	Icon : _Altar
+>	Tooltip : ##gamemenu_csr_wardrobe_unlock_text
+>
+>	BUTTON Cleanup Now
+@FIN
+@FICHIER Info/Languages/English/language.csv
+@BLOC 1
+@DEJA ##gamemenu_csr_wardrobe,
+<##gamemenu_actionwheel_cleanup,Cleanup Now,
+>##gamemenu_actionwheel_cleanup,Cleanup Now,
+>##gamemenu_csr_wardrobe,Wardrobe,
+>##gamemenu_csr_wardrobe_text,Dress this Bricktron with items earned by playing.,
+>##gamemenu_csr_wardrobe_hat_prev,Previous hat,
+>##gamemenu_csr_wardrobe_hat_prev_text,Shows the previous hat.,
+>##gamemenu_csr_wardrobe_hat_next,Next hat,
+>##gamemenu_csr_wardrobe_hat_next_text,Shows the next hat.,
+>##gamemenu_csr_wardrobe_tint,Hat tint,
+>##gamemenu_csr_wardrobe_tint_text,Changes the hat color.,
+>##gamemenu_csr_wardrobe_bag,Bag or scarf,
+>##gamemenu_csr_wardrobe_bag_text,Shows the next bag or scarf.,
+>##gamemenu_csr_wardrobe_name,Name,
+>##gamemenu_csr_wardrobe_name_text,Gives this Bricktron a name.,
+>##gamemenu_csr_wardrobe_all,Apply to all,
+>##gamemenu_csr_wardrobe_all_text,Copies this appearance to your Bricktrons of the same profession that have none yet.,
+>##gamemenu_csr_wardrobe_remove,Remove all,
+>##gamemenu_csr_wardrobe_remove_text,Removes this Bricktron appearance.,
+>##gamemenu_csr_wardrobe_unlock,Unlock next tier,
+>##gamemenu_csr_wardrobe_unlock_text,Spends wardrobe points to unlock the next tier.,
+@FIN
+@FICHIER Info/Languages/French/language.csv
+@BLOC 1
+@DEJA ##gamemenu_csr_wardrobe,
+<##gamemenu_actionwheel_cleanup,Nettoyer,
+>##gamemenu_actionwheel_cleanup,Nettoyer,
+>##gamemenu_csr_wardrobe,Garde-robe,
+>##gamemenu_csr_wardrobe_text,Habiller ce Bricktron avec des objets gagnés en jouant.,
+>##gamemenu_csr_wardrobe_hat_prev,Chapeau précédent,
+>##gamemenu_csr_wardrobe_hat_prev_text,Montre le chapeau précédent.,
+>##gamemenu_csr_wardrobe_hat_next,Chapeau suivant,
+>##gamemenu_csr_wardrobe_hat_next_text,Montre le chapeau suivant.,
+>##gamemenu_csr_wardrobe_tint,Teinte du chapeau,
+>##gamemenu_csr_wardrobe_tint_text,Change la couleur du chapeau.,
+>##gamemenu_csr_wardrobe_bag,Sac ou écharpe,
+>##gamemenu_csr_wardrobe_bag_text,Montre le sac ou l'écharpe suivant.,
+>##gamemenu_csr_wardrobe_name,Prénom,
+>##gamemenu_csr_wardrobe_name_text,Donne un prénom à ce Bricktron.,
+>##gamemenu_csr_wardrobe_all,Appliquer à tous,
+>##gamemenu_csr_wardrobe_all_text,Copie cette apparence sur vos Bricktrons du même métier qui n'en ont pas encore.,
+>##gamemenu_csr_wardrobe_remove,Tout retirer,
+>##gamemenu_csr_wardrobe_remove_text,Retire l'apparence de ce Bricktron.,
+>##gamemenu_csr_wardrobe_unlock,Débloquer le palier suivant,
+>##gamemenu_csr_wardrobe_unlock_text,Dépense des points de garde-robe pour débloquer le palier suivant.,
+@FIN

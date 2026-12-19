@@ -3,6 +3,13 @@
 Player-facing summary. Full technical log: `docs/CHANGELOG.md` in the GitHub repository.
 Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans le dépôt GitHub.
 
+## 0.1.2
+### Changed / Modifié
+- Clearer description: the settings are now listed in tables, by section, with their default value and range.
+  Description plus claire : les réglages sont présentés en tableaux, par section, avec leur valeur par défaut et leur plage.
+- New picture at the top of the description: Bricktrons around their crystal in the rain.
+  Nouvelle image en tête de la description : des Bricktrons autour de leur cristal sous la pluie.
+
 ## 0.1.1
 ### Changed / Modifié
 - Shared code update (bug report and settings carry-over used by all Castle Story Rework plugins).

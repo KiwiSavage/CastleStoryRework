@@ -1,0 +1,86 @@
+// Bandeau de la garde-robe : messages de 4 s en haut de l'écran, dans le style du bandeau de la Météo, placé en
+// dessous de lui (y = 86) pour ne pas le recouvrir. Deux sortes de messages :
+//  - réponses des boutons de la garde-robe (« Chapeau de pirate : verrouillé, 500 points ») : affichées tout de suite ;
+//  - gains de points (« +25 points : vague repoussée ») : au plus un toutes les 10 s, les gains se cumulent entre deux ;
+//    coupés par BandeauGains = false.
+// Les deux langues sont gardées et le texte est choisi au dessin (Commun/Langue) : un changement de langue est suivi.
+using CastleStoryRework.Commun;
+using UnityEngine;
+
+namespace CastleStoryRework.Garderobe
+{
+    internal static class Bandeau
+    {
+        const float Duree = 4f, IntervalleGains = 10f;
+
+        static string _fr, _en;
+        static GUIContent _contenu;
+        static int _versionLangue = -1;
+        static float _largeur = -1f, _jusqua, _prochainGain;
+        static GUIStyle _style;
+
+        // gains en attente du prochain bandeau, par source (Points.Source)
+        static readonly int[] _enAttente = new int[4];
+
+        internal static void Message(string fr, string en)
+        {
+            _fr = fr; _en = en;
+            _versionLangue = -1;
+            _jusqua = Time.realtimeSinceStartup + Duree;
+        }
+
+        internal static void Gain(int source, int n)
+        {
+            if (n <= 0 || source < 0 || source >= _enAttente.Length) return;
+            _enAttente[source] += n;
+        }
+
+        internal static void ViderGains()
+        {
+            for (int i = 0; i < _enAttente.Length; i++) _enAttente[i] = 0;
+        }
+
+        // appelé par Points.Tick (une fois par image, sans allocation sauf au moment d'afficher)
+        internal static void Tick()
+        {
+            float t = Time.realtimeSinceStartup;
+            if (t < _prochainGain) return;
+            int total = 0, principale = -1, max = 0;
+            for (int i = 0; i < _enAttente.Length; i++)
+            {
+                total += _enAttente[i];
+                if (_enAttente[i] > max) { max = _enAttente[i]; principale = i; }
+            }
+            if (total <= 0) return;
+            ViderGains();
+            if (!Plugin.BandeauGains.Value) return;
+            // un message de bouton encore affiché passe avant : le gain attend le bandeau suivant
+            if (_fr != null && t < _jusqua) { _enAttente[principale] += total; _prochainGain = _jusqua; return; }
+            _prochainGain = t + IntervalleGains;
+            Message("+" + total + " points : " + Points.RaisonFr(principale), "+" + total + " points: " + Points.RaisonEn(principale));
+        }
+
+        // Appelé depuis Plugin.OnGUI : sortie immédiate sans bandeau
+        internal static void Dessiner()
+        {
+            if (_fr == null) return;
+            if (Time.realtimeSinceStartup > _jusqua) { _fr = _en = null; return; }
+            int v = Langue.Version;
+            if (_versionLangue != v || _contenu == null)
+            {
+                _versionLangue = v;
+                if (_contenu == null) _contenu = new GUIContent();
+                _contenu.text = Langue.T(_fr, _en);
+                _largeur = -1f;
+            }
+            if (_style == null)
+            {
+                _style = new GUIStyle(GUI.skin.button) { fontSize = 16, fontStyle = FontStyle.Bold };
+                _style.normal.textColor = new Color(1f, 0.85f, 0.3f);
+                _style.hover.textColor = _style.normal.textColor;
+            }
+            if (_largeur < 0f) _largeur = Mathf.Max(260f, _style.CalcSize(_contenu).x + 40f);
+            GUI.Box(new Rect((Screen.width - _largeur) / 2f, 86f, _largeur, 34f), _contenu, _style);
+        }
+    }
+}
