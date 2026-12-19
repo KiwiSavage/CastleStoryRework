@@ -122,6 +122,7 @@ function Markdown-Vers-BBCode([string] $md, [int] $imagesMax = -1) {
     $dansCode = $false
     $images = 0
     $sauterVide = $false
+    $grasOuvert = $false
     foreach ($l in ($md -split "`r?`n")) {
         # Image seule sur sa ligne au-delà de la limite : retirée, avec la ligne vide qui la suit.
         if ($sauterVide) { $sauterVide = $false; if ($l -match '^\s*$') { continue } }
@@ -158,7 +159,15 @@ function Markdown-Vers-BBCode([string] $md, [int] $imagesMax = -1) {
         $t = [regex]::Replace($t, '\[([^\]]+)\]\(#[^)]*\)', '$1')   # ancre interne : sans objet sur Nexus
         $t = [regex]::Replace($t, '\[([^\]]+)\]\(([^)]+)\)', '[url=$2]$1[/url]')
         # Gras : peut contenir un italique *…* (ex. « **nécessite le plugin *X*** »).
+        # Un gras ouvert à la ligne précédente (« **Vider dès que » / « possible** ») se ferme au premier « ** ».
+        if ($grasOuvert) {
+            $i = $t.IndexOf('**')
+            if ($i -ge 0) { $t = $t.Substring(0, $i) + '[/b]' + $t.Substring($i + 2); $grasOuvert = $false }
+        }
         $t = [regex]::Replace($t, '\*\*((?:[^*]|\*[^*]+\*)+)\*\*', '[b]$1[/b]')
+        # « ** » restant seul : gras qui continue sur la ligne suivante.
+        $i = $t.IndexOf('**')
+        if ($i -ge 0) { $t = $t.Substring(0, $i) + '[b]' + $t.Substring($i + 2); $grasOuvert = $true }
         $t = [regex]::Replace($t, '(?<![\w*])\*([^*\s][^*]*)\*(?![\w*])', '[i]$1[/i]')
         $t = [regex]::Replace($t, '`([^`]+)`', '[font=Courier New]$1[/font]')
 
