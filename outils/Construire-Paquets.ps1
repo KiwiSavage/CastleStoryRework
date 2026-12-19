@@ -107,11 +107,23 @@ function Entree-Changelog([string] $texte, [string] $version) {
 }
 
 # Conversion Markdown -> BBCode Nexus (titres, gras, italique, code, liens, listes, tableaux simples).
-function Markdown-Vers-BBCode([string] $md) {
+# Nombre d'images gardées sur la page Nexus (le README Thunderstore les garde toutes) ; absent = toutes.
+# Magique : seulement le portail (choix de l'utilisateur du 19/12/2026).
+$ImagesNexus = @{ Magique = 1 }
+
+function Markdown-Vers-BBCode([string] $md, [int] $imagesMax = -1) {
     $sortie = New-Object System.Collections.Generic.List[string]
     $dansListe = $false
     $dansCode = $false
+    $images = 0
+    $sauterVide = $false
     foreach ($l in ($md -split "`r?`n")) {
+        # Image seule sur sa ligne au-delà de la limite : retirée, avec la ligne vide qui la suit.
+        if ($sauterVide) { $sauterVide = $false; if ($l -match '^\s*$') { continue } }
+        if (-not $dansCode -and $l -match '^\s*!\[[^\]]*\]\([^)]+\)\s*$') {
+            $images++
+            if ($imagesMax -ge 0 -and $images -gt $imagesMax) { $sauterVide = $true; continue }
+        }
         if ($l -match '^\s*```') {
             if ($dansCode) { $sortie.Add('[/code]'); $dansCode = $false } else { $sortie.Add('[code]'); $dansCode = $true }
             continue
@@ -290,7 +302,7 @@ foreach ($m in $ModsSeuls) {
 
     $dossierTextes = Join-Path $Dist $m
     if (-not (Test-Path $dossierTextes)) { New-Item -ItemType Directory -Path $dossierTextes | Out-Null }
-    [System.IO.File]::WriteAllText((Join-Path $dossierTextes 'nexus-description.txt'), (Markdown-Vers-BBCode (Lire-Texte (Join-Path $pub 'README.md'))), $Utf8)
+    [System.IO.File]::WriteAllText((Join-Path $dossierTextes 'nexus-description.txt'), (Markdown-Vers-BBCode (Lire-Texte (Join-Path $pub 'README.md')) $(if ($ImagesNexus.ContainsKey($m)) { $ImagesNexus[$m] } else { -1 })), $Utf8)
     [System.IO.File]::WriteAllText((Join-Path $dossierTextes 'notes-de-version.md'), (Entree-Changelog $changelog $version), $Utf8)
 
     Write-Host "  $(Split-Path -Leaf $zipTs)"

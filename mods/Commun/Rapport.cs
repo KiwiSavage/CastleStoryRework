@@ -19,13 +19,23 @@ namespace CastleStoryRework.Commun
     internal static class Rapport
     {
         const string Marqueur = "CastleStoryRework.Rapport.Proprietaire";
-        internal const string PrefixeGuid = "fr.ben.castlestoryrework";
+        internal const string PrefixeGuid = "fr.kiwisavage.castlestoryrework.";
+        // Préfixe des GUID jusqu'aux versions publiées le 17/12/2026 (IA 0.41.2, Logistique 0.1.1, Magique 0.2.0,
+        // Perf 0.9.1, Diag 0.14.1) : sert seulement à reprendre les anciens fichiers de réglages.
+        internal const string AncienPrefixeGuid = "fr.ben.castlestoryrework.";
+
+        /// <summary>Plugin Castle Story Rework, nouvel ou ancien identifiant (paquets mis à jour un par un).</summary>
+        internal static bool EstGuidCsr(string guid)
+        {
+            return guid != null && (guid.StartsWith(PrefixeGuid) || guid.StartsWith(AncienPrefixeGuid));
+        }
 
         /// <summary>À appeler au début d'Awake() de chaque plugin.</summary>
         internal static void Initialiser(BaseUnityPlugin plugin, ManualLogSource log, string nomMod, string version)
         {
             try { log.LogInfo(EnTete(nomMod, version)); }
             catch (Exception e) { log.LogWarning("En-tête du journal : " + e.Message); }
+            ReprendreAncienFichier(plugin, log);
 
             try
             {
@@ -44,6 +54,36 @@ namespace CastleStoryRework.Commun
                 log.LogInfo("Rapport de bug : touche " + touche.Value + " (BepInEx\\rapports).");
             }
             catch (Exception e) { log.LogWarning("Rapport de bug indisponible : " + e.Message); }
+        }
+
+        // Changement de GUID (ancien préfixe → fr.kiwisavage, 19/12/2026) : au premier lancement, si l'ancien fichier de réglages existe et
+        // pas le nouveau, on le recopie sous le nouveau nom puis on recharge la configuration (avant tout Bind : à appeler
+        // au tout début d'Awake), et l'ancien est renommé en .ancien. Le texte entier est repris, y compris les entrées que
+        // le plugin ne déclare plus (BepInEx les garde) : la migration IA → Logistique/Magique sait aussi les y lire.
+        static void ReprendreAncienFichier(BaseUnityPlugin plugin, ManualLogSource log)
+        {
+            try
+            {
+                string guid = MetadataHelper.GetMetadata(plugin).GUID;
+                if (guid == null || !guid.StartsWith(PrefixeGuid)) return;
+                string nouveau = plugin.Config.ConfigFilePath;
+                string ancien = Path.Combine(Paths.ConfigPath, AncienPrefixeGuid + guid.Substring(PrefixeGuid.Length) + ".cfg");
+                if (!File.Exists(ancien)) return;
+                if (File.Exists(nouveau))
+                {
+                    log.LogInfo("Ancien fichier de réglages " + Path.GetFileName(ancien) + " ignoré : "
+                                + Path.GetFileName(nouveau) + " existe déjà.");
+                    return;
+                }
+                File.Copy(ancien, nouveau);
+                plugin.Config.Reload();
+                string garde = ancien + ".ancien";
+                if (File.Exists(garde)) File.Delete(garde);
+                File.Move(ancien, garde);
+                log.LogInfo("Réglages repris de l'ancien fichier " + Path.GetFileName(ancien) + " (gardé sous "
+                            + Path.GetFileName(garde) + ") vers " + Path.GetFileName(nouveau) + ".");
+            }
+            catch (Exception e) { log.LogWarning("Reprise de l'ancien fichier de réglages impossible : " + e.Message); }
         }
 
         internal static string VersionDuJeu()
@@ -162,7 +202,7 @@ namespace CastleStoryRework.Commun
             Copier(Path.Combine(Application.dataPath, "output_log.txt"), dossier, erreurs);
             try
             {
-                foreach (string f in Directory.GetFiles(Paths.ConfigPath, Rapport.PrefixeGuid + "*.cfg"))
+                foreach (string f in Directory.GetFiles(Paths.ConfigPath, "*.castlestoryrework.*.cfg"))
                     Copier(f, dossier, erreurs);
             }
             catch (Exception e) { erreurs.Add("réglages : " + e.Message); }
@@ -215,7 +255,7 @@ namespace CastleStoryRework.Commun
             int nb = 0;
             foreach (var kv in Chainloader.PluginInfos.OrderBy(p => p.Key))
             {
-                if (!kv.Key.StartsWith(Rapport.PrefixeGuid) || kv.Value.Instance == null) continue;
+                if (!Rapport.EstGuidCsr(kv.Key) || kv.Value.Instance == null) continue;
                 foreach (var e in kv.Value.Instance.Config)
                 {
                     string valeur, defaut;

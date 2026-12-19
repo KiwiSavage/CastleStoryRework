@@ -1,6 +1,6 @@
 // CastleStoryRework.Logistique — échelles et brouette (BepInEx 5 + Harmony). Nécessite le plugin IA (Castle Story Rework),
 // qui fournit les outils communs (Fabrique, LiensChemin, Icones, Portage, Superpositions).
-// Réglages : BepInEx\config\fr.ben.castlestoryrework.logistique.cfg (repris une fois de l'ancien fichier de l'IA).
+// Réglages : BepInEx\config\fr.kiwisavage.castlestoryrework.logistique.cfg (repris une fois de l'ancien fichier de l'IA).
 using System;
 using BepInEx;
 using BepInEx.Configuration;
@@ -12,11 +12,11 @@ using CastleStoryRework.AI;
 namespace CastleStoryRework.Logistique
 {
     [BepInPlugin(Guid, "Castle Story Rework - Logistique", Version)]
-    [BepInDependency(CastleStoryRework.AI.Plugin.Guid, "0.41.1")] // version minimale : une IA 0.40.x contient encore ce contenu (identifiants Csr en double) ; 0.41.1 : correctifs GetGoalCount et Icones
+    [BepInDependency(CastleStoryRework.AI.Plugin.Guid, "0.41.3")] // version minimale : une IA 0.40.x contient encore ce contenu (identifiants Csr en double) ; 0.41.1 : correctifs GetGoalCount et Icones ; 0.41.3 : nouveaux GUID, Migration lit aussi la copie des anciens réglages
     public class Plugin : BaseUnityPlugin
     {
-        public const string Guid = "fr.ben.castlestoryrework.logistique";
-        public const string Version = "0.1.1";
+        public const string Guid = "fr.kiwisavage.castlestoryrework.logistique";
+        public const string Version = "0.1.2";
 
         internal static ConfigEntry<bool> LadderEnabled;
         internal static ConfigEntry<float> LadderClimbSpeed;

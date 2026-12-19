@@ -3,7 +3,7 @@
 Fiche du 18/12/2026, rédigée à la demande « lancer la roadmap pour la météo ». Elle prolonge, sans les contredire :
 `docs/design/meteo.md` (fiche de base, V1), `docs/design/meteo-effets-pluie.md` (toits, éclaboussures, traces de pas :
 **un développeur y travaille, cette fiche n'y touche pas**) et `docs/design/meteo-brume.md` (brume basse).
-Plugin concerné : `mods/Meteo` (autonome, `fr.ben.castlestoryrework.meteo`, 0.1.0 non publiée).
+Plugin concerné : `mods/Meteo` (autonome, `fr.kiwisavage.castlestoryrework.meteo`, 0.1.0 non publiée).
 
 Quatre chantiers, dans l'ordre proposé par l'utilisateur :
 1. surfaces mouillées (sol et toits plus sombres et plus brillants sous la pluie, puis qui sèchent) ;

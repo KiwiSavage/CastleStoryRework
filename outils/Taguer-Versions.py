@@ -14,12 +14,14 @@ Un tag qui existe déjà n'est jamais déplacé.
 import argparse
 import sys
 
-from versions_mods import MODS, NOM_AFFICHE, PACK, entrees_changelog, git, tag, version_au_commit
+from versions_mods import MODS, NOM_AFFICHE, PACK, RACINE, entrees_changelog, git, tag, version_au_commit
 
 
 def tags_manquants(ref):
     existants = set((git("tag", "--list") or "").split())
-    paquets = MODS + [PACK]   # le Complete Pack : tag pack-v<version>, version lue dans son manifest.json
+    # le Complete Pack (tag pack-v<version>, version lue dans son manifest.json), seulement s'il est présent
+    avec_pack = (RACINE / "mods" / PACK / "publication" / "CHANGELOG.md").exists()
+    paquets = MODS + ([PACK] if avec_pack else [])
     changelogs = {m: {v: (st, corps) for v, st, corps in entrees_changelog(m)} for m in paquets}
     vus = set()
     a_creer = []

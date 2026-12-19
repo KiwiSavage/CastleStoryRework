@@ -23,5 +23,5 @@ if not exist "%GAME%\BepInEx\plugins" mkdir "%GAME%\BepInEx\plugins"
 copy /Y "bin\Release\CastleStoryRework.Meteo.dll" "%GAME%\BepInEx\plugins\" >nul
 echo.
 echo OK : plugin installe dans work\Castle Story\BepInEx\plugins
-echo Lance work\Castle Story\Castle Story.exe, reglages : work\Castle Story\BepInEx\config\fr.ben.castlestoryrework.meteo.cfg
+echo Lance work\Castle Story\Castle Story.exe, reglages : work\Castle Story\BepInEx\config\fr.kiwisavage.castlestoryrework.meteo.cfg
 pause

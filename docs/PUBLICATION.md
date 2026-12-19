@@ -9,7 +9,7 @@ Toutes les plateformes renvoient les bugs vers un seul endroit : les issues GitH
 elles doivent exister dans le dépôt (Issues > Labels), sinon `gh issue edit` échoue.
 
 **Dépendances (depuis IA 0.41.0).** Logistique (échelles, brouette) et Magique (cristal bleu, fournaise, portails)
-dépendent de l'IA : `[BepInDependency("fr.ben.castlestoryrework.ai")]` dans le code et
+dépendent de l'IA : `[BepInDependency("fr.kiwisavage.castlestoryrework.ai")]` dans le code et
 `KiwiSavage-CastleStoryRework_AI-<version>` dans leur `manifest.json` (le préfixe doit être l'équipe Thunderstore,
 `THUNDERSTORE_NAMESPACE`). Publier l'IA **avant** eux quand la version requise change ; `Construire-Paquets.ps1` refuse
 un paquet dont la dépendance ne correspond pas à `Plugin.Version` de l'IA.

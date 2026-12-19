@@ -4,7 +4,7 @@ Statut : **effets 1 et 4 implémentés** (arrêt par les toits + éclaboussures,
 jeu ; validés par l'utilisateur (« ok vas-y pour les éclaboussures »), questions tranchées selon les recommandations
 (voir « Décisions et mise en œuvre » en fin de fiche). Surfaces mouillées (2) et bords de toit / flaques (3) : non faits.
 **Traces de pas mouillées** (demande du 18/12/2026) : proposition, section en fin de fiche. Plugin **Meteo**
-(`fr.ben.castlestoryrework.meteo`, autonome, version 0.1.0 du cycle en cours : cette fiche complète la même version,
+(`fr.kiwisavage.castlestoryrework.meteo`, autonome, version 0.1.0 du cycle en cours : cette fiche complète la même version,
 sans nouveau numéro). Suite de `docs/design/meteo.md`. Demande de l'utilisateur du 13/12/2026 : « tu penses pouvoir
 ajouter des effets visuels sur les objets sous pluie ? ».
 

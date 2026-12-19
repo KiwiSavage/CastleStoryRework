@@ -1,7 +1,7 @@
 # Météo : pluie, orage, neige, brouillard (proposition)
 
 Statut : **proposition** à valider par l'utilisateur (voir « Questions ouvertes »). Nouveau plugin de contenu **Meteo**
-(`fr.ben.castlestoryrework.meteo`, version 0.1.0). Choix validé à l'implémentation : le plugin est **autonome**, sans
+(`fr.kiwisavage.castlestoryrework.meteo`, version 0.1.0). Choix validé à l'implémentation : le plugin est **autonome**, sans
 dépendance à l'IA (ni `[BepInDependency]` ni référence à sa DLL) ; il s'installe seul ou avec les autres mods. Demande de l'utilisateur du 13/12/2026 (`docs/ROADMAP.md`, « Nouveau mod : météo »).
 
 ## Problème / objectif joueur
@@ -492,8 +492,8 @@ avant les deux-points.
 - **Météo sauvegardée** (épisode en cours repris au chargement), si l'utilisateur la demande.
 
 ## Points techniques (pour le développeur)
-- Nouveau dossier `mods/Meteo/` sur le modèle de `mods/Magique/` : `Plugin.cs` (GUID `fr.ben.castlestoryrework.meteo`,
-  `[BepInDependency("fr.ben.castlestoryrework.ai")]`), `build.bat`, `publication/` (manifest, README EN puis FR,
+- Nouveau dossier `mods/Meteo/` sur le modèle de `mods/Magique/` : `Plugin.cs` (GUID `fr.kiwisavage.castlestoryrework.meteo`,
+  `[BepInDependency("fr.kiwisavage.castlestoryrework.ai")]`), `build.bat`, `publication/` (manifest, README EN puis FR,
   CHANGELOG, icône). Ajouter le sixième paquet dans `outils/Verifier-Depot.py`, `outils/Construire-Paquets.ps1`,
   `outils/Taguer-Versions.py` (préfixe de tag `meteo-`), `outils/Generer-Versions.py`, `Exporter-MAJ.bat` et
   `docs/PUBLICATION.md`. À planifier par le chef de projet.

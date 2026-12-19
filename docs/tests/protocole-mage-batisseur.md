@@ -14,7 +14,7 @@ passage du portail, cristaux sur l'autel) et Logistique 0.1.2 ne sont pas couver
   **écrase** `LogOutput.log` (il n'écrit dans `LogOutput.log.1` que si le premier est verrouillé). Ce protocole demande **deux relancements** (étapes 19 et 20).
   **Avant chaque relancement, copier** `LogOutput.log` vers `csr_debug\mage-partie1.log` (puis `mage-partie2.log`),
   sinon la partie principale sera perdue.
-- `fr.ben.castlestoryrework.magique.cfg` n'a pas encore de section `[Mage bâtisseur]` : elle sera créée au lancement
+- `fr.kiwisavage.castlestoryrework.magique.cfg` n'a pas encore de section `[Mage bâtisseur]` : elle sera créée au lancement
   avec les valeurs par défaut.
 
 ### Différences avec la fiche, voulues par le développeur (ce ne sont pas des échecs)

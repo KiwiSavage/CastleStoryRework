@@ -38,13 +38,13 @@ Their settings are copied once from this plugin's old settings file when they ar
   `Castle Story.exe`, otherwise the game starts without Steam (no Workshop, no multiplayer).
 
 ## Settings
-All settings are in `BepInEx\config\fr.ben.castlestoryrework.ai.cfg` (text file, edit it with the game closed).
+All settings are in `BepInEx\config\fr.kiwisavage.castlestoryrework.ai.cfg` (text file, edit it with the game closed).
 With [BepInEx.ConfigurationManager](https://github.com/BepInEx/BepInEx.ConfigurationManager) installed, press **F1**
 in game. Each setting describes the original game value; 0 or −1 usually means "disabled / original behaviour".
 Setting names and descriptions are in French.
-Since 0.41.0 the ladder, wheelbarrow and crystal settings are in `fr.ben.castlestoryrework.logistique.cfg` and
-`fr.ben.castlestoryrework.magique.cfg` (copied automatically the first time those plugins start). The old `[Echelle]`
-and `[Cristaux]` sections stay in `fr.ben.castlestoryrework.ai.cfg` but no longer do anything.
+Since 0.41.0 the ladder, wheelbarrow and crystal settings are in `fr.kiwisavage.castlestoryrework.logistique.cfg` and
+`fr.kiwisavage.castlestoryrework.magique.cfg` (copied automatically the first time those plugins start). The old `[Echelle]`
+and `[Cristaux]` sections stay in `fr.kiwisavage.castlestoryrework.ai.cfg` but no longer do anything.
 
 ## Compatibility
 - **Castle Story v1.8.8** (Steam), Windows, **BepInEx 5.4.x**. The plugin warns in the log if the version differs.
@@ -109,12 +109,12 @@ Magique en 0.41.0. Leurs réglages sont repris une fois de l'ancien fichier de r
   `227860` à côté de `Castle Story.exe`, sinon le jeu démarre sans Steam (ni Workshop, ni multijoueur).
 
 ### Réglages
-Tous les réglages sont dans `BepInEx\config\fr.ben.castlestoryrework.ai.cfg` (fichier texte, à modifier jeu fermé).
+Tous les réglages sont dans `BepInEx\config\fr.kiwisavage.castlestoryrework.ai.cfg` (fichier texte, à modifier jeu fermé).
 Avec [BepInEx.ConfigurationManager](https://github.com/BepInEx/BepInEx.ConfigurationManager) installé : **F1** en jeu.
 Chaque réglage indique la valeur du jeu d'origine ; 0 ou −1 veut en général dire « désactivé / comportement d'origine ».
-Depuis 0.41.0, les réglages des échelles, brouettes et cristaux sont dans `fr.ben.castlestoryrework.logistique.cfg` et
-`fr.ben.castlestoryrework.magique.cfg` (repris automatiquement au premier lancement de ces plugins). Les anciennes
-sections `[Echelle]` et `[Cristaux]` restent dans `fr.ben.castlestoryrework.ai.cfg` mais n'ont plus d'effet.
+Depuis 0.41.0, les réglages des échelles, brouettes et cristaux sont dans `fr.kiwisavage.castlestoryrework.logistique.cfg` et
+`fr.kiwisavage.castlestoryrework.magique.cfg` (repris automatiquement au premier lancement de ces plugins). Les anciennes
+sections `[Echelle]` et `[Cristaux]` restent dans `fr.kiwisavage.castlestoryrework.ai.cfg` mais n'ont plus d'effet.
 
 ### Compatibilité
 - **Castle Story v1.8.8** (Steam), Windows, **BepInEx 5.4.x**. Le plugin prévient dans le journal si la version diffère.

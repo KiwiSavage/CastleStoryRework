@@ -48,13 +48,13 @@ Pas de tests automatisés du jeu : la validation se fait en jeu. Seule vérifica
 manifests et icônes, forme des `remplacements.txt`, syntaxe Python/JSON), relancée avec YAML et PowerShell par
 `.github/workflows/verifications.yml` à chaque push. Le journal BepInEx
 (`work\Castle Story\BepInEx\LogOutput.log`) contient les lignes `Patch OK : …` de chaque patch Harmony appliqué et les
-diagnostics des plugins ; les réglages sont dans `work\Castle Story\BepInEx\config\fr.ben.castlestoryrework.<mod>.cfg`
+diagnostics des plugins ; les réglages sont dans `work\Castle Story\BepInEx\config\fr.kiwisavage.castlestoryrework.<mod>.cfg`
 (F1 en jeu via ConfigurationManager).
 
 ## Architecture
 
 ### Plugins (`mods/`)
-- **AI** (`fr.ben.castlestoryrework.ai`) : le gros du travail. `Plugin.cs` déclare tous les `ConfigEntry` dans `Awake()`
+- **AI** (`fr.kiwisavage.castlestoryrework.ai`) : le gros du travail. `Plugin.cs` déclare tous les `ConfigEntry` dans `Awake()`
   (sections françaises, description détaillée avec la valeur « jeu d'origine », 0/-1 = désactivé), puis applique les
   patchs Harmony à la main (`h.Patch(AccessTools.Method(...), prefix/postfix: new HarmonyMethod(typeof(X).GetMethod("…")))`),
   chacun dans son `try` avec une ligne `Patch OK`. Chaque fonctionnalité vit dans sa propre classe statique
@@ -64,11 +64,11 @@ diagnostics des plugins ; les réglages sont dans `work\Castle Story\BepInEx\con
     de contenu : `Fabrique` (outils de clonage d'assets, `BoisRepris`, `PreparerBois`, `Tick`), `LiensChemin` (sources de
     liens de chemin `SourceLiens`, triées par `Ordre`), `Icones.Enregistrer/Get`, `Portage.MainsVides` /
     `AjouterObjetTenu`, `Minage.Bruts`, `Superpositions.Enregistrer(assemblage, mod, ordre)` / `Superpositions.Sauter`,
-    `Migration.Reprendre` (reprise unique des réglages depuis l'ancien `fr.ben.castlestoryrework.ai.cfg`).
+    `Migration.Reprendre` (reprise unique des réglages depuis l'ancien `fr.kiwisavage.castlestoryrework.ai.cfg`).
   - Pont C# → Lua : enregistrement de fonctions/globales MoonSharp (ex. `ProjectLabels` ajoute `Project.CsrSummary`).
   - Le numéro `Version` de `Plugin.cs` est incrémenté **une fois par cycle** (voir « Branches et versions ») et repris
     dans `docs/CHANGELOG.md`.
-- **Logistique** (`fr.ben.castlestoryrework.logistique`) et **Magique** (`fr.ben.castlestoryrework.magique`) : plugins de
+- **Logistique** (`fr.kiwisavage.castlestoryrework.logistique`) et **Magique** (`fr.kiwisavage.castlestoryrework.magique`) : plugins de
   contenu qui **dépendent de l'IA** (`[BepInDependency]`, référence à `mods\AI\bin\Release\CastleStoryRework.AI.dll` ;
   l'IA ne les référence jamais). Logistique : échelles (`Echelle`, `EchelleChemin`), brouette et son abri (`Brouette`,
   `BrouetteNet`). Magique : cristal bleu (`Cristaux`, `CristauxLueur`, `PaletteBleue`, `PaletteCristaux`), fournaise

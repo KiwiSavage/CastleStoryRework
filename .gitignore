@@ -30,3 +30,6 @@ dist/
 
 # Cache Python des outils
 __pycache__/
+
+# Captures brutes déposées par l'utilisateur (triées ensuite dans docs/captures/)
+/captures/

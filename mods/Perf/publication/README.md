@@ -22,7 +22,7 @@ alone or with the other Castle Story Rework mods.
   run the game once, then extract the zip in the game folder. Remove any older `CastleStoryRework.*.dll` copied directly into `BepInEx\plugins\`.
 
 ## Settings
-`BepInEx\config\fr.ben.castlestoryrework.perf.cfg`, or **F1** in game with
+`BepInEx\config\fr.kiwisavage.castlestoryrework.perf.cfg`, or **F1** in game with
 [BepInEx.ConfigurationManager](https://github.com/BepInEx/BepInEx.ConfigurationManager). Every feature can be turned
 off. Setting names are in French; −1 means "automatic".
 
@@ -62,7 +62,7 @@ ou avec les autres mods Castle Story Rework.
   `Castle Story.exe`, lancer le jeu une fois, puis extraire le zip dans le dossier du jeu. Supprimer une ancienne `CastleStoryRework.*.dll` copiée directement dans `BepInEx\plugins\`.
 
 ### Réglages
-`BepInEx\config\fr.ben.castlestoryrework.perf.cfg`, ou **F1** en jeu avec
+`BepInEx\config\fr.kiwisavage.castlestoryrework.perf.cfg`, ou **F1** en jeu avec
 [BepInEx.ConfigurationManager](https://github.com/BepInEx/BepInEx.ConfigurationManager). Chaque fonction peut être
 désactivée ; −1 veut dire « automatique ».
 

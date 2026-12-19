@@ -3,6 +3,14 @@
 Player-facing summary. Full technical log: `docs/CHANGELOG.md` in the GitHub repository.
 Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans le dépôt GitHub.
 
+## 0.2.1
+### Changed / Modifié
+- New plugin identifier `fr.kiwisavage.castlestoryrework.magique`: your settings are carried over automatically at the
+  first launch (the old file is kept with the `.ancien` extension). Update all Castle Story Rework mods together.
+  Nouvel identifiant du plugin `fr.kiwisavage.castlestoryrework.magique` : vos réglages sont repris automatiquement au
+  premier lancement (l'ancien fichier est gardé avec l'extension `.ancien`). Mettez à jour tous les mods Castle Story
+  Rework ensemble.
+
 ## 0.2.0
 ### Added / Ajouté
 - Builder mage: a builder mage kit (wand, cape, pointed hat) made at the magic workshop. The Bricktron who puts it on

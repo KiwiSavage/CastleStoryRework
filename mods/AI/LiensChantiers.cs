@@ -34,7 +34,7 @@ namespace CastleStoryRework.AI
         {
             try
             {
-                var h = new Harmony("fr.ben.castlestoryrework.ai.liens.chantiers");
+                var h = new Harmony("fr.kiwisavage.castlestoryrework.ai.liens.chantiers");
                 var visit = AccessTools.Method(typeof(BuildGoalFinder.Accepter), "Visit", new[] { typeof(PathNode) });
                 if (visit == null)
                 {
