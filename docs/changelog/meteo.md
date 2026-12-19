@@ -13,6 +13,9 @@ liens « comparer » : [VERSIONS.md](../../VERSIONS.md#météo).
   anglais puis en français ; la section Test est résumée en une phrase. Valeurs reprises des `Config.Bind` de
   `Plugin.cs`. Demande de l'utilisateur : « la description du mode météo doit être plus clair au niveau des
   paramètres, il faut que ce soit sous forme de tableau plutot ». Aucun changement de code.
+- **Captures de la neige et du brouillard** (`docs/captures/weather-neige.jpg`, `weather-brouillard.jpg`, captures de
+  l'utilisateur du 19/12/2026) recadrées sans l'interface du jeu, pour la **galerie d'images** du mod seulement (pas dans
+  la description, à la demande de l'utilisateur). `outils/Convertir-Capture.py` reçoit l'option `--recadrage`.
 
 ## IA 0.41.3 / Magique 0.2.1 / Diag 0.14.2 / Météo 0.1.1 — identifiants des plugins sans nom personnel
 

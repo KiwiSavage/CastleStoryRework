@@ -2,6 +2,8 @@
 
   Image  -> JPEG, 1600 px de large au plus, qualité 85 :
       python outils\\Convertir-Capture.py captures\\Capture1.png weather-orage
+  Recadrage (pixels de l'image d'origine, pour retirer l'interface) :
+      python outils\\Convertir-Capture.py captures\\Capture1.png weather-orage --recadrage 330,0,3330,1280
   Vidéo  -> GIF animé, 480 px de large, 12 images/s, palette optimisée (ffmpeg requis) :
       python outils\\Convertir-Capture.py captures\\clip.mp4 weather-orage --debut 3.5 --duree 6
 
@@ -24,9 +26,11 @@ VIDEOS = {".mp4", ".mkv", ".mov", ".avi", ".webm"}
 ESSAIS_GIF = [(480, 12), (420, 10), (360, 10), (320, 8)]
 
 
-def image(src: Path, dest: Path):
+def image(src: Path, dest: Path, recadrage=None):
     from PIL import Image
     im = Image.open(src).convert("RGB")
+    if recadrage:
+        im = im.crop(recadrage)
     if im.width > 1600:
         im = im.resize((1600, round(im.height * 1600 / im.width)), Image.LANCZOS)
     for q in (85, 78, 70, 62):
@@ -67,7 +71,11 @@ def main():
     ap.add_argument("nom", help="<mod>-<sujet>, minuscules sans accent (ex. weather-orage)")
     ap.add_argument("--debut", type=float, default=0.0, help="vidéo : début du clip en secondes")
     ap.add_argument("--duree", type=float, default=6.0, help="vidéo : durée du clip en secondes (défaut 6)")
+    ap.add_argument("--recadrage", help="image : gauche,haut,droite,bas en pixels de l'image d'origine")
     a = ap.parse_args()
+    rec = tuple(int(v) for v in a.recadrage.split(",")) if a.recadrage else None
+    if rec and (len(rec) != 4 or rec[0] >= rec[2] or rec[1] >= rec[3]):
+        raise SystemExit("--recadrage attendu : gauche,haut,droite,bas (gauche < droite, haut < bas)")
     if not a.source.is_file():
         raise SystemExit(f"{a.source} introuvable")
     if not a.nom.isascii() or a.nom != a.nom.lower() or " " in a.nom:
@@ -79,7 +87,7 @@ def main():
         print(f"{dest.relative_to(RACINE)} : {dest.stat().st_size // 1024} Kio ({largeur} px, {fps} images/s)")
     else:
         dest = SORTIE / f"{a.nom}.jpg"
-        q = image(a.source, dest)
+        q = image(a.source, dest, rec)
         print(f"{dest.relative_to(RACINE)} : {dest.stat().st_size // 1024} Kio (qualité {q})")
 
 
