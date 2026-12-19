@@ -1,11 +1,13 @@
 [[English|Mod-Logistique]] · **Français**
 
-# Logistique — échelles, brouettes, trousses d'outils
+# Logistics — échelles, brouettes, trousses d'outils
 
-Du nouveau contenu créé au lancement à partir des assets du jeu. **Nécessite le mod [[IA|FR-Mod-IA]]** (0.41.3 ou plus
+*Anciennement **Logistique** (`CastleStoryRework.Logistique.dll`, paquet `CastleStoryRework_Logistique`), renommé le 19 décembre 2026. Réglages et parties sont conservés.*
+
+Du nouveau contenu créé au lancement à partir des assets du jeu. **Nécessite le mod [[Smarter Bricktrons|FR-Mod-IA]]** (0.42.0 ou plus
 récent) : sans lui, BepInEx ne charge pas ce mod.
 
-Téléchargements : [Thunderstore](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_Logistique/) ·
+Téléchargements : [Thunderstore](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_Logistics/) ·
 [Nexus Mods](https://www.nexusmods.com/castlestory/mods/6) ·
 [Releases](https://github.com/KiwiSavage/CastleStoryRework/releases) — [[Tous les réglages|FR-Reglages-Logistique]]
 

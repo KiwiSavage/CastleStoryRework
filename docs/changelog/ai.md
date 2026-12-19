@@ -1,11 +1,19 @@
-# Journal détaillé : IA
+# Journal détaillé : Smarter Bricktrons
 
 Page générée par `python outils/Generer-Versions.py` à partir de [docs/CHANGELOG.md](../CHANGELOG.md) (toutes les
-entrées dont le titre nomme IA) : ne pas la modifier à la main. Version actuelle : **0.41.4**.
+entrées dont le titre nomme Smarter Bricktrons) : ne pas la modifier à la main. Version actuelle : **0.42.0**.
 Résumé pour les joueurs : [CHANGELOG de publication](../../mods/AI/publication/CHANGELOG.md) ; versions et
-liens « comparer » : [VERSIONS.md](../../VERSIONS.md#ia).
+liens « comparer » : [VERSIONS.md](../../VERSIONS.md#smarter-bricktrons).
 
 Avant la 0.41.0, l'IA contenait aussi la brouette, les échelles, le cristal bleu et les portails, repris depuis par Logistique et Magique.
+
+## Smarter Bricktrons 0.42.0 — renommage anglais (anciennement IA)
+
+Demande de l'utilisateur du 18/12 (« lance le cycle du renommage des mods ») : les mods prennent des noms anglais publics. Rien ne change en jeu ; réglages (GUID BepInEx inchangé) et sauvegardes (clés `Csr…` inchangées) sont gardés.
+
+- **Nom** : paquet `CastleStoryRework_SmarterBricktrons` (ancien `CastleStoryRework_AI`), DLL `CastleStoryRework.SmarterBricktrons.dll` (`AssemblyName` du csproj) ; dossier, namespace et GUID inchangés. `build.bat` supprime l'ancienne `CastleStoryRework.AI.dll` de `BepInEx\plugins` après la copie.
+- **Ancienne DLL** : l'en-tête du journal (`mods/Commun/Rapport.cs`, tableau `AnciennesDll`) écrit « ATTENTION : ancienne(s) DLL… » si une DLL d'avant le renommage traîne dans `BepInEx\plugins` (BepInEx ne charge que la version la plus haute d'un même GUID, mais l'ancien fichier reste en trop).
+- **Publication** : nom affiché, README (titre, bandeau « Renamed » / « Renommé » en tête des deux langues), CHANGELOG de publication, manifest. Tags `smarter-v<version>` (les anciens `ia-v…` restent valables pour les versions antérieures, `outils/versions_mods.py` : `ANCIEN_PREFIXE_TAG`, `RENOMMAGE`). Les messages de démarrage qui parlent de Logistique et Magique donnent leurs nouveaux noms.
 
 ## AI 0.41.4 — lien vers le Complete Pack dans la description
 

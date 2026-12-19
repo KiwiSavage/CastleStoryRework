@@ -12,14 +12,14 @@ Téléchargements : [Thunderstore](https://thunderstore.io/c/castle-story/p/Kiwi
 [Releases](https://github.com/KiwiSavage/CastleStoryRework/releases)
 
 ## Contenu
-- [[IA|FR-Mod-IA]] — des Bricktrons plus malins (requis par les mods de contenu) ;
-- [[Logistique|FR-Mod-Logistique]] — échelles, brouettes, trousses d'outils améliorées ;
-- [[Magique|FR-Mod-Magique]] — cristaux bleus, fournaise magique, portails, mage bâtisseur ;
-- [[Météo|FR-Mod-Meteo]] — pluie, orage, neige, brouillard ;
-- [[Perf|FR-Mod-Perf]] — moins de gels, chargements plus rapides ;
+- [[Smarter Bricktrons|FR-Mod-IA]] — des Bricktrons plus malins (requis par les mods de contenu) ;
+- [[Logistics|FR-Mod-Logistique]] — échelles, brouettes, trousses d'outils améliorées ;
+- [[Arcane|FR-Mod-Magique]] — cristaux bleus, fournaise magique, portails, mage bâtisseur ;
+- [[Weather|FR-Mod-Meteo]] — pluie, orage, neige, brouillard ;
+- [[Performance|FR-Mod-Perf]] — moins de gels, chargements plus rapides ;
 - ConfigurationManager, le menu des réglages **F1** avec les noms en français — **dans le zip tout-en-un seulement**.
 
-[[Diag|FR-Mod-Diag]] est laissé de côté exprès : ne l'installer que si un rapport de bug le demande. Les mods encore en
+[[Diagnostics|FR-Mod-Diag]] est laissé de côté exprès : ne l'installer que si un rapport de bug le demande. Les mods encore en
 test rejoindront le pack à leur publication (voir la [[Feuille de route|FR-Feuille-de-route]]).
 
 ## Installation

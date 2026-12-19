@@ -32,8 +32,6 @@ NOM_PAGE = {"AI": ("AI", "IA"), "Logistique": ("Logistique", "Logistique"), "Mag
             "Meteo": ("Meteo", "Meteo"), "Perf": ("Perf", "Perf"), "Diag": ("Diag", "Diag"),
             "Agriculture": ("Agriculture", "Agriculture"), "Ennemis": ("Ennemis", "Ennemis"),
             "Rival": ("Rival", "Rival"), "Garderobe": ("Garderobe", "Garderobe")}
-NOM_ANGLAIS = {"AI": "AI", "Logistique": "Logistique", "Magique": "Magique", "Meteo": "Météo (weather)",
-               "Perf": "Perf", "Diag": "Diag"}
 
 
 def page_reglages(mod, francais):
@@ -214,7 +212,7 @@ def cellule(t):
 
 def contenu_page(mod, liste, traductions, francais, avertissements):
     version = vm.version_actuelle(mod)
-    nom = vm.NOM_AFFICHE[mod] if francais else NOM_ANGLAIS[mod]
+    nom = vm.NOM_ANGLAIS[mod]  # noms anglais dans les deux langues depuis le renommage
     autre = page_reglages(mod, not francais)
     l = []
     if francais:

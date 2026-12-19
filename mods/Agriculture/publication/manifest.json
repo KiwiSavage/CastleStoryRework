@@ -1,10 +1,10 @@
 {
-  "name": "CastleStoryRework_Agriculture",
-  "version_number": "0.1.0",
+  "name": "CastleStoryRework_Farming",
+  "version_number": "0.1.1",
   "website_url": "https://github.com/KiwiSavage/CastleStoryRework",
-  "description": "Fibre fields for Castle Story v1.8.8: builders sow a Field plot with one fibre, the plant grows (faster in the rain with Meteo), then a harvest zone gathers it and the plot is sown again. Requires CastleStoryRework_AI.",
+  "description": "Fibre fields for Castle Story v1.8.8: builders sow a Field plot with one fibre, the plant grows (faster in the rain with Weather), then a harvest zone gathers it and the plot is sown again. Requires Smarter Bricktrons.",
   "dependencies": [
     "BepInEx-BepInExPack-5.4.2305",
-    "KiwiSavage-CastleStoryRework_AI-0.41.3"
+    "KiwiSavage-CastleStoryRework_SmarterBricktrons-0.42.0"
   ]
 }

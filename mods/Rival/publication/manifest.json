@@ -1,10 +1,10 @@
 {
   "name": "CastleStoryRework_Rival",
-  "version_number": "0.1.0",
+  "version_number": "0.1.1",
   "website_url": "https://github.com/KiwiSavage/CastleStoryRework",
-  "description": "A Rival for solo Conquest in Castle Story v1.8.8: another Bricktron color with its own castle, workers and soldiers, which builds up an army and attacks your crystal. Requires CastleStoryRework_AI.",
+  "description": "A Rival for solo Conquest in Castle Story v1.8.8: another Bricktron color with its own castle, workers and soldiers, which builds up an army and attacks your crystal. Requires Smarter Bricktrons.",
   "dependencies": [
     "BepInEx-BepInExPack-5.4.2305",
-    "KiwiSavage-CastleStoryRework_AI-0.41.3"
+    "KiwiSavage-CastleStoryRework_SmarterBricktrons-0.42.0"
   ]
 }

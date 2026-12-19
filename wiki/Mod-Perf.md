@@ -1,10 +1,12 @@
 **English** · [[Français|FR-Mod-Perf]]
 
-# Perf — memory and loading
+# Performance — memory and loading
+
+*Formerly **Perf** (`CastleStoryRework.Perf.dll`, package `CastleStoryRework_Perf`), renamed on 19 December 2026. Settings and saves are kept.*
 
 A performance mod. It changes **nothing in the gameplay** and works alone or with the other Castle Story Rework mods.
 
-Downloads: [Thunderstore](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_Perf/) ·
+Downloads: [Thunderstore](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_Performance/) ·
 [Nexus Mods](https://www.nexusmods.com/castlestory/mods/8) ·
 [Releases](https://github.com/KiwiSavage/CastleStoryRework/releases) — [[All settings|Settings-Perf]]
 
@@ -24,4 +26,4 @@ Every feature can be turned off in the settings; −1 means "automatic".
 ## Compatibility
 - **Multiplayer**: no network change; players do not need the same mods.
 - **Saves**: nothing is stored in saves; uninstalling is safe.
-- Still getting freezes? See [[Reporting a bug|Reporting-a-bug]]; you may be asked to install [[Diag|Mod-Diag]].
+- Still getting freezes? See [[Reporting a bug|Reporting-a-bug]]; you may be asked to install [[Diagnostics|Mod-Diag]].

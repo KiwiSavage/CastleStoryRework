@@ -1,10 +1,10 @@
 [[English|Settings-Diag]] · **Français**
 
-# Réglages — Diag 0.14.2
+# Réglages — Diagnostics 0.15.0
 
-<!-- Page générée par outils/Generer-Wiki.py depuis mods/Diag/Plugin.cs (Diag 0.14.2) : ne pas modifier à la main. -->
+<!-- Page générée par outils/Generer-Wiki.py depuis mods/Diag/Plugin.cs (Diag 0.15.0) : ne pas modifier à la main. -->
 
-Mod : [[Diag|FR-Mod-Diag]]
+Mod : [[Diagnostics|FR-Mod-Diag]]
 
 Ces réglages se changent en jeu avec **F1** (menu de configuration), ou dans le fichier `BepInEx/config/fr.kiwisavage.castlestoryrework.diag.cfg`. La plupart s'appliquent tout de suite. Les descriptions indiquent la valeur du jeu d'origine ; « 0 » ou « -1 » veut souvent dire « désactivé ».
 

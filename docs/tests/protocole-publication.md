@@ -60,9 +60,9 @@ https://github.com/BepInEx/BepInEx/releases et l'extraire dans `E:\CSR-test\manu
 
 **A5. Installer les trois zips `-manuel`.** Jeu fermé, extraire dans `E:\CSR-test\manuel\Castle Story` (clic droit >
 Extraire tout, en choisissant le dossier du jeu, ou `Expand-Archive <zip> -DestinationPath <dossier du jeu>`) :
-`dist\CastleStoryRework_AI-0.40.0-manuel.zip`, `dist\CastleStoryRework_Perf-0.9.0-manuel.zip`,
-`dist\CastleStoryRework_Diag-0.14.0-manuel.zip`.
-- Attendu : trois dossiers `BepInEx\plugins\CastleStoryRework.AI\`, `…Perf\`, `…Diag\`, chacun avec sa DLL, `README.md`
+`dist\CastleStoryRework_SmarterBricktrons-0.42.0-manuel.zip`, `dist\CastleStoryRework_Performance-0.10.0-manuel.zip`,
+`dist\CastleStoryRework_Diagnostics-0.15.0-manuel.zip`.
+- Attendu : trois dossiers `BepInEx\plugins\CastleStoryRework.SmarterBricktrons\`, `…Performance\`, `…Diagnostics\`, chacun avec sa DLL, `README.md`
   et `CHANGELOG.md`. Aucune DLL directement dans `BepInEx\plugins\`.
 - Pas de ConfigurationManager (F1) : un joueur ne l'a pas ; les réglages se modifieront dans les `.cfg`.
 
@@ -73,7 +73,7 @@ Extraire tout, en choisissant le dossier du jeu, ou `Expand-Archive <zip> -Desti
 **B1. Lancer le jeu, rester au menu principal 30 s, quitter.** Ouvrir `BepInEx\LogOutput.log` dans le Bloc-notes et
 chercher (Ctrl+F) :
 - `=== Castle Story Rework -` : **trois** lignes (IA 0.40.0, Perf 0.9.0, Diag 0.14.0), chacune avec `jeu v1.8.8`,
-  `BepInEx 5.4…` et la liste des trois DLL (`CastleStoryRework.AI\CastleStoryRework.AI.dll`, …).
+  `BepInEx 5.4…` et la liste des trois DLL (`CastleStoryRework.SmarterBricktrons\CastleStoryRework.SmarterBricktrons.dll`, …).
 - **Aucune** ligne `ATTENTION`.
 - `Rapport de bug : touche` : **une seule** ligne (le premier mod chargé).
 - `Superpositions : 38 bloc(s) dans 12 fichier(s), 5 fichier(s) ajouté(s).`
@@ -149,10 +149,10 @@ Si l'explorateur ne s'ouvre pas en plein écran, réessayer en mode fenêtré et
   valeur par défaut.
 - Remettre ensuite `Actives = true`, `AttenteMaxTicks = 45`, `SelecteurParEchantillon = true`.
 
-**E2. Avertissement « DLL en double ».** Jeu fermé, copier `BepInEx\plugins\CastleStoryRework.Perf\CastleStoryRework.Perf.dll`
+**E2. Avertissement « DLL en double ».** Jeu fermé, copier `BepInEx\plugins\CastleStoryRework.Performance\CastleStoryRework.Performance.dll`
 aussi directement dans `BepInEx\plugins\`. Lancer jusqu'au menu, quitter.
 - Attendu : dans le journal, sous les lignes `=== Castle Story Rework`, `ATTENTION : DLL installée(s) en double :
-  CastleStoryRework.Perf.dll`. BepInEx ne charge qu'une copie (message de BepInEx sur le doublon).
+  CastleStoryRework.Performance.dll`. BepInEx ne charge qu'une copie (message de BepInEx sur le doublon).
 - Supprimer ensuite la copie en trop.
 
 **E3. Avertissement « version du jeu ».** Jeu fermé, ouvrir le fichier `version` (sans extension) de la copie de test,
@@ -163,12 +163,12 @@ remplacer `v1.8.8` par `v1.8.7`. Lancer jusqu'au menu, quitter.
 
 **E4. Sauvegarde contenant des objets Csr chargée sans le mod IA** (question ouverte de `docs/PUBLICATION.md`).
 1. Jeu fermé : copier le dossier `Info\Saves\test-csr…` dans `E:\CSR-test\sauvegarde-test-csr` (sécurité).
-2. Déplacer le dossier `BepInEx\plugins\CastleStoryRework.AI` hors du jeu (par ex. dans `E:\CSR-test\`).
+2. Déplacer le dossier `BepInEx\plugins\CastleStoryRework.SmarterBricktrons` hors du jeu (par ex. dans `E:\CSR-test\`).
 3. Lancer, charger `test-csr`.
 4. À noter : la partie se charge-t-elle (oui / non / plantage) ? Que deviennent l'échelle, la brouette, le portail,
    la fournaise magique (invisibles, cubes, à leur place) ? Les Bricktrons travaillent-ils ? Faire **Ctrl+F12** : le
    rapport doit fonctionner sans l'IA (repris par Diag ou Perf).
-5. Quitter **sans sauvegarder**. Remettre le dossier `CastleStoryRework.AI`, relancer, recharger `test-csr` : les
+5. Quitter **sans sauvegarder**. Remettre le dossier `CastleStoryRework.SmarterBricktrons`, relancer, recharger `test-csr` : les
    objets sont-ils toujours là ?
 
 **E5. Copie déjà patchée (`work\Castle Story`, 3 min).** Ses DLL sont déjà celles des zips. Lancer
@@ -195,7 +195,7 @@ dossier du jeu).
      BepInExPack est reconnue.
 5. Lancer depuis le gestionnaire, aller en partie, vérifier C1, C5 et C8, puis **Ctrl+F12**.
    - Attendu : rapport créé dans le dossier `BepInEx` **du profil** (l'explorateur l'ouvre), en-têtes avec des chemins
-     `CastleStoryRework_AI\…` ou équivalents, sans `ATTENTION`.
+     `CastleStoryRework_SmarterBricktrons\…` ou équivalents, sans `ATTENTION`.
    - À noter : où le plan AbriBrouettes a été copié (`Info\Blueprints` de la copie `gestionnaire`).
 
 ---

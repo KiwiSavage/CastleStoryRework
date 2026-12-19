@@ -8,12 +8,12 @@
 - [[Roadmap|Roadmap]]
 
 **Mods** (settings)
-- [[AI|Mod-AI]] ([[⚙|Settings-AI]])
-- [[Logistique|Mod-Logistique]] ([[⚙|Settings-Logistique]])
-- [[Magique|Mod-Magique]] ([[⚙|Settings-Magique]])
-- [[Météo|Mod-Meteo]] ([[⚙|Settings-Meteo]])
-- [[Perf|Mod-Perf]] ([[⚙|Settings-Perf]])
-- [[Diag|Mod-Diag]] ([[⚙|Settings-Diag]])
+- [[Smarter Bricktrons|Mod-AI]] ([[⚙|Settings-AI]])
+- [[Logistics|Mod-Logistique]] ([[⚙|Settings-Logistique]])
+- [[Arcane|Mod-Magique]] ([[⚙|Settings-Magique]])
+- [[Weather|Mod-Meteo]] ([[⚙|Settings-Meteo]])
+- [[Performance|Mod-Perf]] ([[⚙|Settings-Perf]])
+- [[Diagnostics|Mod-Diag]] ([[⚙|Settings-Diag]])
 
 **Developers**
 - [[Developers|Developers]]
@@ -26,8 +26,8 @@
 - [[Accueil|Accueil]] · [[Installer|Installer]] · [[FAQ|FR-FAQ]]
 - [[Complete Pack|FR-Complete-Pack]] · [[Signaler un bug|FR-Signaler-un-bug]]
 - [[Feuille de route|FR-Feuille-de-route]]
-- Mods : [[IA|FR-Mod-IA]] · [[Logistique|FR-Mod-Logistique]] · [[Magique|FR-Mod-Magique]] · [[Météo|FR-Mod-Meteo]] ·
-  [[Perf|FR-Mod-Perf]] · [[Diag|FR-Mod-Diag]]
-- Réglages : [[IA|FR-Reglages-IA]] · [[Logistique|FR-Reglages-Logistique]] · [[Magique|FR-Reglages-Magique]] ·
-  [[Météo|FR-Reglages-Meteo]] · [[Perf|FR-Reglages-Perf]] · [[Diag|FR-Reglages-Diag]]
+- Mods : [[Smarter Bricktrons|FR-Mod-IA]] · [[Logistics|FR-Mod-Logistique]] · [[Arcane|FR-Mod-Magique]] · [[Weather|FR-Mod-Meteo]] ·
+  [[Performance|FR-Mod-Perf]] · [[Diagnostics|FR-Mod-Diag]]
+- Réglages : [[Smarter Bricktrons|FR-Reglages-IA]] · [[Logistics|FR-Reglages-Logistique]] · [[Arcane|FR-Reglages-Magique]] ·
+  [[Weather|FR-Reglages-Meteo]] · [[Performance|FR-Reglages-Perf]] · [[Diagnostics|FR-Reglages-Diag]]
 - [[Développeurs|FR-Developpeurs]] · [[Architecture|FR-Architecture]] · [[Ajouter du contenu|FR-Ajouter-du-contenu]]

@@ -2,7 +2,7 @@
 
 # Ajouter du contenu
 
-Comment Logistique et Magique ajoutent des blocs, des structures et des objets sans aucun asset externe. Voir aussi
+Comment Logistics et Arcane ajoutent des blocs, des structures et des objets sans aucun asset externe. Voir aussi
 [[Architecture|FR-Architecture]].
 
 ## Principe : cloner, jamais importer
@@ -14,8 +14,8 @@ code.
 
 ## Étapes
 1. **Fiche de design** dans `docs/design/`, avec des critères d'acceptation (ce que le joueur doit voir en jeu).
-2. **Plugin** : un mod de contenu qui dépend de l'IA (`[BepInDependency]` sur `fr.kiwisavage.castlestoryrework.ai`,
-   référence à `mods\AI\bin\Release\CastleStoryRework.AI.dll`).
+2. **Plugin** : un mod de contenu qui dépend de Smarter Bricktrons (`[BepInDependency]` sur `fr.kiwisavage.castlestoryrework.ai`,
+   référence à `mods\AI\bin\Release\CastleStoryRework.SmarterBricktrons.dll`).
 3. **Assets** : cloner avec les outils `Fabrique` de l'IA ; enregistrer les icônes avec `Icones.Enregistrer`, les liens
    de chemin avec `LiensChemin` (triés par `Ordre`), les objets tenus avec `Portage`, les ressources brutes avec
    `Minage.Bruts`.
@@ -34,5 +34,5 @@ code.
 
 ## Contenu inachevé
 Le contenu pas encore testé en jeu peut n'être compilé qu'à la demande (par exemple le pont-levis, les rails et les
-wagons de Logistique utilisent la constante `CSR_ESSAI`, compilée avec `-p:Essai=true`) ; la construction des paquets
+wagons de Logistics utilisent la constante `CSR_ESSAI`, compilée avec `-p:Essai=true`) ; la construction des paquets
 refuse une telle DLL.

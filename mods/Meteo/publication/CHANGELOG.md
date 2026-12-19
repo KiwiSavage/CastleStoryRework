@@ -1,7 +1,18 @@
-# Changelog — Castle Story Rework Meteo
+# Changelog — Castle Story Rework – Weather
 
 Player-facing summary. Full technical log: `docs/CHANGELOG.md` in the GitHub repository.
 Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans le dépôt GitHub.
+
+## 0.2.0
+### Changed / Modifié
+- The mod is renamed **Weather** (package `CastleStoryRework_Weather`, file `CastleStoryRework.Weather.dll`).
+  Your settings and saves are kept. **Installing by hand? Delete the old `CastleStoryRework.Meteo.dll`** from
+  `BepInEx\plugins` (BepInEx ignores it, and the log now points it out). Mod managers: the old package
+  `CastleStoryRework_Meteo` is deprecated, install this one instead.
+  Le mod s'appelle désormais **Weather** (paquet `CastleStoryRework_Weather`, fichier `CastleStoryRework.Weather.dll`).
+  Vos réglages et vos sauvegardes sont gardés. **Installation à la main ? Supprimez l'ancien `CastleStoryRework.Meteo.dll`**
+  de `BepInEx\plugins` (BepInEx l'ignore, et le journal le signale désormais). Gestionnaires de mods : l'ancien
+  paquet `CastleStoryRework_Meteo` est abandonné, installez celui-ci à la place.
 
 ## 0.1.3
 ### Changed / Modifié

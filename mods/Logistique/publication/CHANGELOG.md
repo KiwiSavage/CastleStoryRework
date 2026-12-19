@@ -1,7 +1,20 @@
-# Changelog — Castle Story Rework Logistique
+# Changelog — Castle Story Rework – Logistics
 
 Player-facing summary. Full technical log: `docs/CHANGELOG.md` in the GitHub repository.
 Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans le dépôt GitHub.
+
+## 0.2.0
+### Changed / Modifié
+- The mod is renamed **Logistics** (package `CastleStoryRework_Logistics`, file `CastleStoryRework.Logistics.dll`).
+  Your settings and saves are kept. **Installing by hand? Delete the old `CastleStoryRework.Logistique.dll`** from
+  `BepInEx\plugins` (BepInEx ignores it, and the log now points it out). Mod managers: the old package
+  `CastleStoryRework_Logistique` is deprecated, install this one instead.
+  Le mod s'appelle désormais **Logistics** (paquet `CastleStoryRework_Logistics`, fichier `CastleStoryRework.Logistics.dll`).
+  Vos réglages et vos sauvegardes sont gardés. **Installation à la main ? Supprimez l'ancien `CastleStoryRework.Logistique.dll`**
+  de `BepInEx\plugins` (BepInEx l'ignore, et le journal le signale désormais). Gestionnaires de mods : l'ancien
+  paquet `CastleStoryRework_Logistique` est abandonné, installez celui-ci à la place.
+- Requires Smarter Bricktrons 0.42.0 (the AI mod under its new name).
+  Demande Smarter Bricktrons 0.42.0 (le mod d'IA sous son nouveau nom).
 
 ## 0.1.4
 ### Changed / Modifié

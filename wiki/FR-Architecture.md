@@ -5,17 +5,17 @@
 Voir aussi : [[Développeurs|FR-Developpeurs]] · [[Ajouter du contenu|FR-Ajouter-du-contenu]]
 
 ## Les plugins
-| Plugin | GUID | Rôle |
-|---|---|---|
-| AI | `fr.kiwisavage.castlestoryrework.ai` | Corrections de l'IA des Bricktrons, et **points d'extension** des mods de contenu. |
-| Logistique | `…logistique` | Échelles, brouettes, trousses. Dépend de l'IA. |
-| Magique | `…magique` | Cristaux bleus, fournaise, portails, mage bâtisseur. Dépend de l'IA. |
-| Meteo | `…meteo` | Météo. **Autonome**. |
-| Perf | `…perf` | Mémoire, ramasse-miettes, chargements. Autonome. |
-| Diag | `…diag` | Diagnostic des gels (outil de dépannage). Autonome. |
-| ConfigManager | | Copie de BepInEx.ConfigurationManager (LGPL) avec les noms des réglages en français. |
+| Dossier | Nom (paquet) | GUID | Rôle |
+|---|---|---|---|
+| AI | Smarter Bricktrons | `fr.kiwisavage.castlestoryrework.ai` | Corrections de l'IA des Bricktrons, et **points d'extension** des mods de contenu. |
+| Logistique | Logistics | `…logistique` | Échelles, brouettes, trousses. Dépend de Smarter Bricktrons. |
+| Magique | Arcane | `…magique` | Cristaux bleus, fournaise, portails, mage bâtisseur. Dépend de Smarter Bricktrons. |
+| Meteo | Weather | `…meteo` | Météo. **Autonome**. |
+| Perf | Performance | `…perf` | Mémoire, ramasse-miettes, chargements. Autonome. |
+| Diag | Diagnostics | `…diag` | Diagnostic des gels (outil de dépannage). Autonome. |
+| ConfigManager | | | Copie de BepInEx.ConfigurationManager (LGPL) avec les noms des réglages en français. |
 
-Les mods de contenu dépendent de l'IA (`[BepInDependency]`, référence à sa DLL) ; l'IA ne les référence jamais.
+Les mods de contenu dépendent de Smarter Bricktrons (dossier `mods/AI` : `[BepInDependency]`, référence à sa DLL) ; lui ne les référence jamais.
 
 ## Dans un plugin
 - `Plugin.cs` déclare tous les `ConfigEntry` dans `Awake()` (sections en français, description détaillée qui donne la
@@ -39,8 +39,8 @@ Les mods de contenu dépendent de l'IA (`[BepInDependency]`, référence à sa D
 ## Superpositions en mémoire
 Les fichiers du jeu (scripts Lua, textes, tables) ne sont jamais réécrits sur le disque. Chaque plugin incorpore un
 `Superpositions/remplacements.txt` (remplacements de texte ancrés sur de courts extraits) et un dossier `fichiers/`
-(fichiers ajoutés). Le moteur `Superpositions` de l'IA les applique quand le jeu lit le fichier, dans l'ordre IA →
-Logistique → Magique. Retirer un plugin retire ses modifications.
+(fichiers ajoutés). Le moteur `Superpositions` de l'IA les applique quand le jeu lit le fichier, dans l'ordre Smarter Bricktrons →
+Logistics → Arcane. Retirer un plugin retire ses modifications.
 
 ## Réseau
 Le nouveau contenu reçoit des identifiants réseau dérivés de son nom : le multijoueur marche si tous les joueurs ont les

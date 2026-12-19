@@ -1,6 +1,9 @@
-# Castle Story Rework — Perf
+# Castle Story Rework — Performance
 
 *English below · [Français plus bas](#français)*
+
+> **Renamed in 0.10.0:** formerly *CastleStoryRework_Perf*. Settings and saves are kept. Mod manager: uninstall the old *CastleStoryRework_Perf* package and install *CastleStoryRework_Performance*.
+> Manual install: delete the old `CastleStoryRework.Perf.dll`.
 
 Performance plugin for **Castle Story v1.8.8** (BepInEx 5). It changes **nothing in the gameplay** and can be used
 alone or with the other Castle Story Rework mods.
@@ -18,7 +21,7 @@ alone or with the other Castle Story Rework mods.
 
 ## Installation
 - **Want every mod at once?** The [Complete Pack](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_CompletePack/) installs all the published Castle Story Rework mods, with BepInEx, in one go.
-- **Mod manager** (r2modman, Gale, Thunderstore Mod Manager): install *CastleStoryRework_Perf*.
+- **Mod manager** (r2modman, Gale, Thunderstore Mod Manager): install *CastleStoryRework_Performance*.
 - **Manual**: install [BepInEx 5.4.x x64](https://github.com/BepInEx/BepInEx/releases) next to `Castle Story.exe`,
   run the game once, then extract the zip in the game folder. Remove any older `CastleStoryRework.*.dll` copied directly into `BepInEx\plugins\`.
 
@@ -34,7 +37,7 @@ off. Setting names are in French; −1 means "automatic".
 
 ## Reporting a bug
 Press **Ctrl+F12** in game (left or right Ctrl): a folder `BepInEx\rapports\<date>` opens. Compress it and attach it to an issue:
-https://github.com/KiwiSavage/CastleStoryRework/issues. For freezes, also install *CastleStoryRework_Diag*.
+https://github.com/KiwiSavage/CastleStoryRework/issues. For freezes, also install *CastleStoryRework_Diagnostics*.
 
 ## License
 MIT. Castle Story and its files belong to their owners (Sauropod Studio); this package contains none of them.
@@ -42,6 +45,9 @@ MIT. Castle Story and its files belong to their owners (Sauropod Studio); this p
 ---
 
 ## Français
+
+> **Renommé en 0.10.0 :** anciennement *CastleStoryRework_Perf*. Réglages et sauvegardes sont gardés. Gestionnaire de mods : désinstallez l'ancien
+> paquet *CastleStoryRework_Perf* et installez *CastleStoryRework_Performance*. Installation à la main : supprimez l'ancienne `CastleStoryRework.Perf.dll`.
 
 Plugin de performances pour **Castle Story v1.8.8** (BepInEx 5). Il ne change **rien au gameplay** et s'utilise seul
 ou avec les autres mods Castle Story Rework.
@@ -59,7 +65,7 @@ ou avec les autres mods Castle Story Rework.
 
 ### Installation
 - **Tous les mods d'un coup ?** Le [Complete Pack](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_CompletePack/) installe en une fois tous les mods Castle Story Rework publiés, avec BepInEx.
-- **Gestionnaire de mods** (r2modman, Gale, Thunderstore Mod Manager) : installer *CastleStoryRework_Perf*.
+- **Gestionnaire de mods** (r2modman, Gale, Thunderstore Mod Manager) : installer *CastleStoryRework_Performance*.
 - **À la main** : installer [BepInEx 5.4.x x64](https://github.com/BepInEx/BepInEx/releases) à côté de
   `Castle Story.exe`, lancer le jeu une fois, puis extraire le zip dans le dossier du jeu. Supprimer une ancienne `CastleStoryRework.*.dll` copiée directement dans `BepInEx\plugins\`.
 
@@ -75,7 +81,7 @@ désactivée ; −1 veut dire « automatique ».
 
 ### Signaler un bug
 **Ctrl+F12** en jeu (Ctrl gauche ou droit) : un dossier `BepInEx\rapports\<date>` s'ouvre. Le compresser et le joindre à un ticket :
-https://github.com/KiwiSavage/CastleStoryRework/issues. Pour les gels, installer aussi *CastleStoryRework_Diag*.
+https://github.com/KiwiSavage/CastleStoryRework/issues. Pour les gels, installer aussi *CastleStoryRework_Diagnostics*.
 
 ### Licence
 MIT. Castle Story et ses fichiers appartiennent à leurs ayants droit (Sauropod Studio) ; ce paquet n'en contient aucun.

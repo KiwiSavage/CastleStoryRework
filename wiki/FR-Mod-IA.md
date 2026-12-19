@@ -1,12 +1,14 @@
 [[English|Mod-AI]] · **Français**
 
-# IA — des Bricktrons plus malins
+# Smarter Bricktrons — des Bricktrons plus malins
+
+*Anciennement **IA** (`CastleStoryRework.AI.dll`, paquet `CastleStoryRework_AI`), renommé le 19 décembre 2026. Réglages et parties sont conservés.*
 
 Corrige l'IA des Bricktrons, sans modifier les fichiers du jeu. C'est aussi la base des deux mods de contenu,
-[[Logistique|FR-Mod-Logistique]] et [[Magique|FR-Mod-Magique]]. Seul, il n'ajoute ni construction ni objet : le
+[[Logistics|FR-Mod-Logistique]] et [[Arcane|FR-Mod-Magique]]. Seul, il n'ajoute ni construction ni objet : le
 contenu du jeu reste celui d'origine.
 
-Téléchargements : [Thunderstore](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_AI/) ·
+Téléchargements : [Thunderstore](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_SmarterBricktrons/) ·
 [Nexus Mods](https://www.nexusmods.com/castlestory/mods/5) ·
 [Releases](https://github.com/KiwiSavage/CastleStoryRework/releases) — [[Tous les réglages|FR-Reglages-IA]]
 
@@ -24,7 +26,7 @@ Moyenne / Basse ne pesaient presque rien.
 - **Zones accessibles** recalculées après chaque changement, au lieu de toutes les ~6,7 s.
 - **Bricktrons bloqués repérés** : un bandeau s'affiche, **F7** déplace la caméra vers le suivant.
 - **Trajets plus rapides** : moins de zigzags et d'arrêts, Bricktrons coincés remis au sol.
-- **Logistique** : démolition remboursée ; les Bricktrons livrent ce qu'ils portent et ne ramassent que le nécessaire ;
+- **Logistique (transport)** : démolition remboursée ; les Bricktrons livrent ce qu'ils portent et ne ramassent que le nécessaire ;
   les palettes réservées à une ressource sont vidées des autres.
 - **Soldats et râteliers** : râteliers remplis et regroupés, soldats qui ciblent leurs attaquants, réparation sur toute
   la carte.
@@ -44,6 +46,6 @@ Moyenne / Basse ne pesaient presque rien.
 - **Multijoueur** : tous les joueurs ont besoin de la même version. Certaines fonctions ne tournent que chez l'hôte.
   Tous les joueurs doivent avoir la même *LimiteChantiers*.
 - **Sauvegardes** : rien de particulier n'est enregistré ; mais une partie qui contient des échelles, brouettes,
-  cristaux ou portails a aussi besoin de Logistique ou de Magique.
+  cristaux ou portails a aussi besoin de Logistics ou d'Arcane.
 - **Conflits** : les autres mods qui modifient les mêmes fichiers Lua du jeu (liste des tâches, menu de construction,
   boutons de vitesse) ; le journal affiche `Patch Lua ÉCHEC` pour chaque fichier non modifié.

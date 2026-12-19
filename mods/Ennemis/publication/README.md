@@ -2,11 +2,11 @@
 
 *English below · [Français plus bas](#français)*
 
-**⚠ REQUIRES the [CastleStoryRework_AI](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_AI/) plugin: install it first, without it this mod does not load.**
+**⚠ REQUIRES the [CastleStoryRework_SmarterBricktrons](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_SmarterBricktrons/) plugin: install it first, without it this mod does not load.**
 
 Flying enemies for **Castle Story v1.8.8**: walls alone no longer stop a wave, your Bricktrons need roofs. The flyers
 are Corruptrons of the game given a new way of moving; nothing in the game files is modified. Part of Castle Story
-Rework: **requires the *CastleStoryRework_AI* plugin** (0.41.3 or later).
+Rework: **requires the *CastleStoryRework_SmarterBricktrons* plugin** (0.42.0 or later).
 
 ## Features
 - **Voltrons**, flying Corruptrons, join the **Invasion** waves from wave 4 and the corrupted attacks of **Conquest**
@@ -18,17 +18,17 @@ Rework: **requires the *CastleStoryRework_AI* plugin** (0.41.3 or later).
 - With no Bricktron in the open, a flyer **lands on an exposed top block** of your castle and damages it, like a
   Corruptron hitting a wall. It leaves as soon as it is hit.
 - They have **60 % of a Corruptron's health**. Archers and crossbowmen can shoot them; when they land, knights can hit them.
-- With the **Meteo** plugin, there are more flyers during a storm (×1.5).
+- With the **Weather** plugin, there are more flyers during a storm (×1.5).
 - A message warns you of the first flyers of the session.
 - Settings (section `[Ennemis]`): `Volants` (on/off), `PremiereVague`, `PartVolants` (% of the wave budget),
   `CoutVolant`, `VitesseVol`, `AltitudeVol`, `RayonCible`, `DegatsBlocs`, `BonusOrage` (0 = ignore the weather),
   `MaxVolants` (0 = unlimited), `PVVolants` (% of a Corruptron's health).
 
 ## Installation
-- **Mod manager** (r2modman, Gale, Thunderstore Mod Manager): install *CastleStoryRework_Ennemis*; the AI plugin and BepInEx are installed with it.
-- **Manual**: install BepInEx 5.4.x x64 and the *CastleStoryRework_AI* plugin (0.41.3 or later) first, then extract
+- **Mod manager** (r2modman, Gale, Thunderstore Mod Manager): install *CastleStoryRework_Enemies*; the Smarter Bricktrons plugin and BepInEx are installed with it.
+- **Manual**: install BepInEx 5.4.x x64 and the *CastleStoryRework_SmarterBricktrons* plugin (0.42.0 or later) first, then extract
   the zip in the game folder (the DLL goes to `BepInEx\plugins\`).
-- Without the AI plugin, BepInEx does not load this plugin and says so in `BepInEx\LogOutput.log`.
+- Without the Smarter Bricktrons plugin, BepInEx does not load this plugin and says so in `BepInEx\LogOutput.log`.
 
 ## Settings
 `BepInEx\config\fr.kiwisavage.castlestoryrework.ennemis.cfg` (text file, edit it with the game closed), or **F1** in game
@@ -36,7 +36,7 @@ with BepInEx.ConfigurationManager. Setting names and descriptions are in French.
 wave; `Volants` = false gives the waves of the original game.
 
 ## Compatibility
-- **Castle Story v1.8.8** (Steam), Windows, **BepInEx 5.4.x**, *CastleStoryRework_AI* 0.41.3 or later. *Meteo* is optional.
+- **Castle Story v1.8.8** (Steam), Windows, **BepInEx 5.4.x**, *CastleStoryRework_SmarterBricktrons* 0.42.0 or later. *Weather* is optional.
 - **Multiplayer**: every player must have the same plugins and versions. The host moves the flyers; the other players
   see the positions sent by the game.
 - **Saves**: a flyer is saved as an ordinary Corruptron with a marker and flies again after loading. Without this
@@ -54,11 +54,11 @@ this package contains none of them.
 
 ## Français
 
-**⚠ NÉCESSITE le plugin [CastleStoryRework_AI](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_AI/) : installez-le d'abord, sans lui ce mod ne se charge pas.**
+**⚠ NÉCESSITE le plugin [CastleStoryRework_SmarterBricktrons](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_SmarterBricktrons/) : installez-le d'abord, sans lui ce mod ne se charge pas.**
 
 Des ennemis volants pour **Castle Story v1.8.8** : les murs ne suffisent plus à arrêter une vague, vos Bricktrons ont
 besoin de toits. Les volants sont des Corruptrons du jeu qui se déplacent autrement ; aucun fichier du jeu n'est
-modifié. Fait partie de Castle Story Rework : **nécessite le plugin *CastleStoryRework_AI*** (0.41.3 ou plus récent).
+modifié. Fait partie de Castle Story Rework : **nécessite le plugin *CastleStoryRework_SmarterBricktrons*** (0.42.0 ou plus récent).
 
 ### Fonctions
 - Des **Voltrons**, Corruptrons volants, rejoignent les vagues d'**Invasion** à partir de la vague 4 et les attaques
@@ -71,17 +71,17 @@ modifié. Fait partie de Castle Story Rework : **nécessite le plugin *CastleSto
 - Sans Bricktron à découvert, un volant **se pose sur un bloc exposé du sommet** de votre château et l'abîme, comme un
   Corruptron qui frappe un mur. Il repart dès qu'il est touché.
 - Ils ont **60 % des PV d'un Corruptron**. Archers et arbalétriers peuvent les abattre ; posés, les chevaliers les frappent.
-- Avec le plugin **Météo**, les volants sont plus nombreux pendant un orage (×1,5).
+- Avec le plugin **Weather**, les volants sont plus nombreux pendant un orage (×1,5).
 - Un message prévient des premiers volants de la session.
 - Réglages (section `[Ennemis]`) : `Volants` (activé ou non), `PremiereVague`, `PartVolants` (% du budget de la vague),
   `CoutVolant`, `VitesseVol`, `AltitudeVol`, `RayonCible`, `DegatsBlocs`, `BonusOrage` (0 = ignorer la météo),
   `MaxVolants` (0 = illimité), `PVVolants` (% des PV d'un Corruptron).
 
 ### Installation
-- **Gestionnaire de mods** (r2modman, Gale, Thunderstore Mod Manager) : installer *CastleStoryRework_Ennemis* ; le plugin IA et BepInEx s'installent avec.
-- **À la main** : installer d'abord BepInEx 5.4.x x64 et le plugin *CastleStoryRework_AI* (0.41.3 ou plus récent),
+- **Gestionnaire de mods** (r2modman, Gale, Thunderstore Mod Manager) : installer *CastleStoryRework_Enemies* ; le plugin Smarter Bricktrons et BepInEx s'installent avec.
+- **À la main** : installer d'abord BepInEx 5.4.x x64 et le plugin *CastleStoryRework_SmarterBricktrons* (0.42.0 ou plus récent),
   puis extraire le zip dans le dossier du jeu (la DLL va dans `BepInEx\plugins\`).
-- Sans le plugin IA, BepInEx ne charge pas ce plugin et l'écrit dans `BepInEx\LogOutput.log`.
+- Sans le plugin Smarter Bricktrons, BepInEx ne charge pas ce plugin et l'écrit dans `BepInEx\LogOutput.log`.
 
 ### Réglages
 `BepInEx\config\fr.kiwisavage.castlestoryrework.ennemis.cfg` (fichier texte, à modifier jeu fermé), ou **F1** en jeu avec
@@ -89,7 +89,7 @@ BepInEx.ConfigurationManager. Les réglages de vague s'appliquent à la vague su
 vagues du jeu d'origine.
 
 ### Compatibilité
-- **Castle Story v1.8.8** (Steam), Windows, **BepInEx 5.4.x**, *CastleStoryRework_AI* 0.41.3 ou plus récent. *Météo* est facultatif.
+- **Castle Story v1.8.8** (Steam), Windows, **BepInEx 5.4.x**, *CastleStoryRework_SmarterBricktrons* 0.42.0 ou plus récent. *Weather* est facultatif.
 - **Multijoueur** : tous les joueurs doivent avoir les mêmes plugins dans les mêmes versions. L'hôte fait voler les
   volants ; les autres joueurs voient les positions transmises par le jeu.
 - **Sauvegardes** : un volant est sauvegardé comme un Corruptron ordinaire avec un marqueur, et revole au chargement.

@@ -13,12 +13,12 @@ using CastleStoryRework.AI;
 
 namespace CastleStoryRework.Logistique
 {
-    [BepInPlugin(Guid, "Castle Story Rework - Logistique", Version)]
-    [BepInDependency(CastleStoryRework.AI.Plugin.Guid, "0.41.3")] // version minimale : une IA 0.40.x contient encore ce contenu (identifiants Csr en double) ; 0.41.1 : correctifs GetGoalCount et Icones ; 0.41.2 : SourceLiens.Pilote, Ouvriers.Exclus (rails et wagons) ; 0.41.3 : nouveaux GUID, Migration lit aussi la copie des anciens réglages
+    [BepInPlugin(Guid, "Castle Story Rework - Logistics", Version)]
+    [BepInDependency(CastleStoryRework.AI.Plugin.Guid, "0.42.0")] // 0.42.0 : nouveau nom de DLL (CastleStoryRework.SmarterBricktrons), référencée par ce plugin ; version minimale : une IA 0.40.x contient encore ce contenu (identifiants Csr en double) ; 0.41.1 : correctifs GetGoalCount et Icones ; 0.41.2 : SourceLiens.Pilote, Ouvriers.Exclus (rails et wagons) ; 0.41.3 : nouveaux GUID, Migration lit aussi la copie des anciens réglages
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "fr.kiwisavage.castlestoryrework.logistique";
-        public const string Version = "0.1.4";
+        public const string Version = "0.2.0";
 
         internal static ConfigEntry<bool> LadderEnabled;
         internal static ConfigEntry<float> LadderClimbSpeed;
@@ -41,7 +41,7 @@ namespace CastleStoryRework.Logistique
         void Awake()
         {
             Log = Logger;
-            Commun.Rapport.Initialiser(this, Logger, "Logistique", Version);
+            Commun.Rapport.Initialiser(this, Logger, "Logistics", Version);
             LadderEnabled = Config.Bind("Echelle", "Activer", true,
                 "Ajoute la structure « Échelle » (menu Structures, à poser contre un mur). À côté d'une échelle, " +
                 "un Bricktron peut grimper même en portant des matériaux. Jeu d'origine : pas d'échelle. " +

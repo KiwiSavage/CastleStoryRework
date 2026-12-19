@@ -14,11 +14,11 @@ using CastleStoryRework.AI;
 namespace CastleStoryRework.Ennemis
 {
     [BepInPlugin(Guid, "Castle Story Rework - Enemies", Version)]
-    [BepInDependency(CastleStoryRework.AI.Plugin.Guid, "0.41.3")] // outils communs (Fabrique.TypeEntrePlugins, Superpositions)
+    [BepInDependency(CastleStoryRework.AI.Plugin.Guid, "0.42.0")] // 0.42.0 : nouveau nom de DLL (CastleStoryRework.SmarterBricktrons), référencée par ce plugin ; outils communs (Fabrique.TypeEntrePlugins, Superpositions)
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "fr.kiwisavage.castlestoryrework.ennemis";
-        public const string Version = "0.1.0";
+        public const string Version = "0.1.1";
 
         internal static ConfigEntry<bool> Volants;
         internal static ConfigEntry<int> PremiereVague, PartVolants, CoutVolant, RayonCible, MaxVolants, AltitudeVol, PVVolants;
@@ -30,7 +30,7 @@ namespace CastleStoryRework.Ennemis
         void Awake()
         {
             Log = Logger;
-            Commun.Rapport.Initialiser(this, Logger, "Ennemis", Version);
+            Commun.Rapport.Initialiser(this, Logger, "Enemies", Version);
             Volants = Config.Bind("Ennemis", "Volants", true,
                 "Ajoute des Voltrons (Corruptrons volants) aux vagues d'Invasion et aux attaques de Conquête. Ils passent " +
                 "au-dessus des murs, piquent sur les Bricktrons sans toit et abîment les blocs exposés du sommet. Pris en " +

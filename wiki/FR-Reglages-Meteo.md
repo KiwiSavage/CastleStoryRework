@@ -1,10 +1,10 @@
 [[English|Settings-Meteo]] · **Français**
 
-# Réglages — Météo 0.1.3
+# Réglages — Weather 0.2.0
 
-<!-- Page générée par outils/Generer-Wiki.py depuis mods/Meteo/Plugin.cs (Meteo 0.1.3) : ne pas modifier à la main. -->
+<!-- Page générée par outils/Generer-Wiki.py depuis mods/Meteo/Plugin.cs (Meteo 0.2.0) : ne pas modifier à la main. -->
 
-Mod : [[Météo|FR-Mod-Meteo]]
+Mod : [[Weather|FR-Mod-Meteo]]
 
 Ces réglages se changent en jeu avec **F1** (menu de configuration), ou dans le fichier `BepInEx/config/fr.kiwisavage.castlestoryrework.meteo.cfg`. La plupart s'appliquent tout de suite. Les descriptions indiquent la valeur du jeu d'origine ; « 0 » ou « -1 » veut souvent dire « désactivé ».
 
@@ -23,7 +23,7 @@ Ces réglages se changent en jeu avec **F1** (menu de configuration), ou dans le
 | `TransitionSecondes` | décimal | `60` | 10 – 180 | Durée de la montée et de la descente d'un épisode, en secondes de jeu. En multijoueur, c'est la valeur de l'hôte qui compte. |
 | `SelonBiome` | booléen | `true` |  | Phénomènes selon le biome de la carte : neige seulement en hiver, pas de brouillard dans le désert. Désactivé : mêmes chances partout (neige possible sur une carte verte). En multijoueur, c'est la valeur de l'hôte qui compte. |
 | `PluieDevientNeigeSurNeige` | booléen | `true` |  | Carte froide (biome hiver, ou sol enneigé vu au point visé par la caméra, même si le biome se dit vert) : au tirage, la pluie devient de la neige et l'orage une neige forte (même intensité, pas d'éclairs sur la neige) ; chances de l'hiver. Sans effet si la neige est désactivée. Une pluie en cours se termine normalement ; l'épisode suivant est tiré en neige. Les forçages (F1, touche) et les orages demandés par un autre mod ne sont pas convertis. Jeu d'origine : pas de météo. Désactivé : pluie et orage possibles sur la neige. En multijoueur, c'est la valeur de l'hôte qui compte. |
-| `AccepterDemandesOrage` | booléen | `true` |  | Laisse un autre mod (Ennemis, nuits d'orage) demander un orage : il arrive par la transition normale et dure 2 à 15 min. Refusé si la météo est forcée, si l'orage est désactivé ou chez un invité. Jeu d'origine : jamais. En multijoueur, c'est la valeur de l'hôte qui compte. |
+| `AccepterDemandesOrage` | booléen | `true` |  | Laisse un autre mod (Enemies, nuits d'orage) demander un orage : il arrive par la transition normale et dure 2 à 15 min. Refusé si la météo est forcée, si l'orage est désactivé ou chez un invité. Jeu d'origine : jamais. En multijoueur, c'est la valeur de l'hôte qui compte. |
 
 ## Phenomenes
 

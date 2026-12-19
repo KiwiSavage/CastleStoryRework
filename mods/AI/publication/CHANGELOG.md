@@ -1,7 +1,18 @@
-# Changelog — Castle Story Rework AI
+# Changelog — Castle Story Rework – Smarter Bricktrons
 
 Player-facing summary. Full technical log: `docs/CHANGELOG.md` in the GitHub repository.
 Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans le dépôt GitHub.
+
+## 0.42.0
+### Changed / Modifié
+- The mod is renamed **Smarter Bricktrons** (package `CastleStoryRework_SmarterBricktrons`, file `CastleStoryRework.SmarterBricktrons.dll`).
+  Your settings and saves are kept. **Installing by hand? Delete the old `CastleStoryRework.AI.dll`** from
+  `BepInEx\plugins` (BepInEx ignores it, and the log now points it out). Mod managers: the old package
+  `CastleStoryRework_AI` is deprecated, install this one instead.
+  Le mod s'appelle désormais **Smarter Bricktrons** (paquet `CastleStoryRework_SmarterBricktrons`, fichier `CastleStoryRework.SmarterBricktrons.dll`).
+  Vos réglages et vos sauvegardes sont gardés. **Installation à la main ? Supprimez l'ancien `CastleStoryRework.AI.dll`**
+  de `BepInEx\plugins` (BepInEx l'ignore, et le journal le signale désormais). Gestionnaires de mods : l'ancien
+  paquet `CastleStoryRework_AI` est abandonné, installez celui-ci à la place.
 
 ## 0.41.4
 ### Changed / Modifié

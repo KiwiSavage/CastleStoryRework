@@ -10,29 +10,29 @@ No. Castle Story Rework is an unofficial, fan-made revival of a game its studio 
 files belong to Sauropod Studio; the mods contain no game files.
 
 ### Which mods do I need?
-[[AI|Mod-AI]] is the base: [[Logistique|Mod-Logistique]] and [[Magique|Mod-Magique]] need it. [[Météo|Mod-Meteo]] and
-[[Perf|Mod-Perf]] work alone. The simplest is the [[Complete Pack|Complete-Pack]]. [[Diag|Mod-Diag]] is only for
+[[Smarter Bricktrons|Mod-AI]] is the base: [[Logistics|Mod-Logistique]] and [[Arcane|Mod-Magique]] need it. [[Weather|Mod-Meteo]] and
+[[Performance|Mod-Perf]] work alone. The simplest is the [[Complete Pack|Complete-Pack]]. [[Diagnostics|Mod-Diag]] is only for
 troubleshooting.
 
 ### Do the mods change my game files?
 Almost never: everything is changed in memory while the game runs, and removing a DLL gives the original game back. Two
-exceptions: Logistique writes one blueprint (*AbriBrouettes*) to `Info\Blueprints`, and Perf writes the save thumbnail
+exceptions: Logistics writes one blueprint (*AbriBrouettes*) to `Info\Blueprints`, and Performance writes the save thumbnail
 itself, at a smaller size. Logs, settings and bug reports go to the `BepInEx` folder.
 
 ### Do the mods send data over the Internet?
 No. The code contains no network access. The Ctrl+F12 bug report stays on your disk until you choose to attach it to an
-issue. Perf even turns off the game's statistics, which went to a server that no longer exists.
+issue. Performance even turns off the game's statistics, which went to a server that no longer exists.
 
 ### Are my saves safe?
-- [[AI|Mod-AI]], [[Météo|Mod-Meteo]], [[Perf|Mod-Perf]] and [[Diag|Mod-Diag]] store nothing special in saves:
+- [[Smarter Bricktrons|Mod-AI]], [[Weather|Mod-Meteo]], [[Performance|Mod-Perf]] and [[Diagnostics|Mod-Diag]] store nothing special in saves:
   uninstalling them is safe.
-- A save that contains content from [[Logistique|Mod-Logistique]] (ladders, wheelbarrows, toolkits) or
-  [[Magique|Mod-Magique]] (crystals, furnace, portals, mage kits) needs that mod to load.
+- A save that contains content from [[Logistics|Mod-Logistique]] (ladders, wheelbarrows, toolkits) or
+  [[Arcane|Mod-Magique]] (crystals, furnace, portals, mage kits) needs that mod to load.
 - Before uninstalling a content mod, back up `Castle Story\Info\Saves`.
 
 ### Multiplayer?
 Every player must have the same mods at the same versions. Some actions are host only (moving a wheelbarrow, clicking
-a portal, Ctrl+F7 for the weather). Perf and Diag change nothing on the network.
+a portal, Ctrl+F7 for the weather). Performance and Diagnostics change nothing on the network.
 
 ### How do I change the settings?
 In the file `BepInEx\config\fr.kiwisavage.castlestoryrework.<mod>.cfg` (game closed), or with **F1** in game if
@@ -44,7 +44,7 @@ The project is developed in French. The settings pages of this wiki give each se
 the in-game texts added by the mods follow English or French.
 
 ### The game still freezes.
-Install [[Perf|Mod-Perf]] if it is not already there. If it still happens, see [[Reporting a bug|Reporting-a-bug]].
+Install [[Performance|Mod-Perf]] if it is not already there. If it still happens, see [[Reporting a bug|Reporting-a-bug]].
 
 ### How do I uninstall?
 Delete the `CastleStoryRework.*.dll` files from `BepInEx\plugins` (or disable the mods in your mod manager). To remove

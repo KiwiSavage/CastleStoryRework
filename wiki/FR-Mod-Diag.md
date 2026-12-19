@@ -1,12 +1,14 @@
 [[English|Mod-Diag]] · **Français**
 
-# Diag — diagnostic des gels
+# Diagnostics — diagnostic des gels
+
+*Anciennement **Diag** (`CastleStoryRework.Diag.dll`, paquet `CastleStoryRework_Diag`), renommé le 19 décembre 2026. Réglages et parties sont conservés.*
 
 Un outil de dépannage. **À n'installer que si on vous le demande**, pour aider à trouver un gel ou un bug, puis à
 retirer : les mesures coûtent un peu de performances. Il ne change pas le jeu (sauf le nettoyage Lua expérimental,
 facultatif) : il le mesure.
 
-Téléchargements : [Thunderstore](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_Diag/) ·
+Téléchargements : [Thunderstore](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_Diagnostics/) ·
 [Nexus Mods](https://www.nexusmods.com/castlestory/mods/9) ·
 [Releases](https://github.com/KiwiSavage/CastleStoryRework/releases) — [[Tous les réglages|FR-Reglages-Diag]]
 

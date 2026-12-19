@@ -21,11 +21,11 @@ using UnityEngine;
 
 namespace CastleStoryRework.Perf
 {
-    [BepInPlugin(Guid, "Castle Story Rework - Perf", Version)]
+    [BepInPlugin(Guid, "Castle Story Rework - Performance", Version)]
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "fr.kiwisavage.castlestoryrework.perf";
-        public const string Version = "0.9.3";
+        public const string Version = "0.10.0";
 
         ConfigEntry<bool> _luaHeapEnabled;
         ConfigEntry<int> _luaHeapInitial;
@@ -53,7 +53,7 @@ namespace CastleStoryRework.Perf
 
         void Awake()
         {
-            Commun.Rapport.Initialiser(this, Logger, "Perf", Version);
+            Commun.Rapport.Initialiser(this, Logger, "Performance", Version);
             _luaHeapEnabled = Config.Bind("ReserveLua", "Activer", true,
                 "Remplace la réserve Lua fixe de 10,5 millions de cases (~200 Mo) par une réserve extensible.");
             _luaHeapInitial = Config.Bind("ReserveLua", "TailleInitiale", 1048576,

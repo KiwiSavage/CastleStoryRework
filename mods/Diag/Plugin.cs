@@ -21,11 +21,11 @@ using UnityEngine;
 
 namespace CastleStoryRework.Diag
 {
-    [BepInPlugin(Guid, "Castle Story Rework - Diagnostic", Version)]
+    [BepInPlugin(Guid, "Castle Story Rework - Diagnostics", Version)]
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "fr.kiwisavage.castlestoryrework.diag";
-        public const string Version = "0.14.2";
+        public const string Version = "0.15.0";
 
         internal static Plugin Instance;
         internal static ConfigEntry<float> FreezeThresholdMs;
@@ -150,7 +150,7 @@ namespace CastleStoryRework.Diag
         void Awake()
         {
             Instance = this;
-            Commun.Rapport.Initialiser(this, Logger, "Diag", Version);
+            Commun.Rapport.Initialiser(this, Logger, "Diagnostics", Version);
             FreezeThresholdMs = Config.Bind("Diagnostic", "SeuilFreezeMs", 150f,
                 "Une image plus longue que ce seuil (ms) est notée comme freeze.");
             SlowCallThresholdMs = Config.Bind("Diagnostic", "SeuilAppelLentMs", 20f,
@@ -434,7 +434,7 @@ namespace CastleStoryRework.Diag
                 _gKeys = CensusKey.Value + " : recensement mémoire, " + TypeCensusKey.Value + " : types";
                 _gLua = LuaHeapKey.Value.MainKey == KeyCode.None ? "Nettoyage réserve Lua : sans touche" : LuaHeapKey.Value + " : nettoyage réserve Lua (expérimental)";
             }
-            GUI.Box(new Rect(10, 10, 300, 131), "Castle Story Rework - Diagnostic");
+            GUI.Box(new Rect(10, 10, 300, 131), "Castle Story Rework - Diagnostics");
             GUI.Label(new Rect(20, 32, 250, 20), _gFps);
             GUI.Label(new Rect(20, 50, 250, 20), _gMem);
             GUI.Label(new Rect(20, 68, 250, 20), _gFrz);

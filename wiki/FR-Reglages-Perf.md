@@ -1,10 +1,10 @@
 [[English|Settings-Perf]] · **Français**
 
-# Réglages — Perf 0.9.3
+# Réglages — Performance 0.10.0
 
-<!-- Page générée par outils/Generer-Wiki.py depuis mods/Perf/Plugin.cs (Perf 0.9.3) : ne pas modifier à la main. -->
+<!-- Page générée par outils/Generer-Wiki.py depuis mods/Perf/Plugin.cs (Perf 0.10.0) : ne pas modifier à la main. -->
 
-Mod : [[Perf|FR-Mod-Perf]]
+Mod : [[Performance|FR-Mod-Perf]]
 
 Ces réglages se changent en jeu avec **F1** (menu de configuration), ou dans le fichier `BepInEx/config/fr.kiwisavage.castlestoryrework.perf.cfg`. La plupart s'appliquent tout de suite. Les descriptions indiquent la valeur du jeu d'origine ; « 0 » ou « -1 » veut souvent dire « désactivé ».
 

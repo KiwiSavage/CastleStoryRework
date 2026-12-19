@@ -1,12 +1,15 @@
-# Castle Story Rework — Magique
+# Castle Story Rework — Arcane
 
 *English below · [Français plus bas](#français)*
 
-**⚠ REQUIRES the [CastleStoryRework_AI](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_AI/) plugin: install it first, without it this mod does not load.**
+**⚠ REQUIRES the [CastleStoryRework_SmarterBricktrons](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_SmarterBricktrons/) plugin: install it first, without it this mod does not load.**
+
+> **Renamed in 0.3.0:** formerly *CastleStoryRework_Magique*. Settings and saves are kept. Mod manager: uninstall the old *CastleStoryRework_Magique* package and install *CastleStoryRework_Arcane*.
+> Manual install: delete the old `CastleStoryRework.Magique.dll`.
 
 Blue magic crystals for **Castle Story v1.8.8**, created at runtime from the game's own assets, without modifying the
-game files. Part of Castle Story Rework: **requires the *CastleStoryRework_AI* plugin** (0.41.3 or later).
-Until AI 0.40.1, this content was inside the AI plugin. Without this plugin, the game has no blue crystal at all.
+game files. Part of Castle Story Rework: **requires the *CastleStoryRework_SmarterBricktrons* plugin** (0.42.0 or later).
+Until 0.40.1, this content was inside the AI plugin (now Smarter Bricktrons). Without this plugin, the game has no blue crystal at all.
 
 ![Magic portal / Portail magique](https://raw.githubusercontent.com/KiwiSavage/CastleStoryRework/main/docs/captures/arcane-portail.jpg)
 
@@ -46,20 +49,20 @@ Until AI 0.40.1, this content was inside the AI plugin. Without this plugin, the
 
 ## Installation
 - **Want every mod at once?** The [Complete Pack](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_CompletePack/) installs all the published Castle Story Rework mods, with BepInEx, in one go.
-- **Mod manager** (r2modman, Gale, Thunderstore Mod Manager): install *CastleStoryRework_Magique*; the AI plugin and BepInEx are installed with it.
-- **Manual**: install BepInEx 5.4.x x64 and the *CastleStoryRework_AI* plugin (0.41.3 or later) first, then extract
+- **Mod manager** (r2modman, Gale, Thunderstore Mod Manager): install *CastleStoryRework_Arcane*; the Smarter Bricktrons plugin and BepInEx are installed with it.
+- **Manual**: install BepInEx 5.4.x x64 and the *CastleStoryRework_SmarterBricktrons* plugin (0.42.0 or later) first, then extract
   the zip in the game folder (the DLL goes to `BepInEx\plugins\`).
-- Without the AI plugin, BepInEx does not load this plugin and says so in `BepInEx\LogOutput.log`.
+- Without the Smarter Bricktrons plugin, BepInEx does not load this plugin and says so in `BepInEx\LogOutput.log`.
 
 ## Settings
 `BepInEx\config\fr.kiwisavage.castlestoryrework.magique.cfg` (text file, edit it with the game closed), or **F1** in game with
-BepInEx.ConfigurationManager. On first launch, the settings you had changed in the AI plugin's file
+BepInEx.ConfigurationManager. On first launch, the settings you had changed in the Smarter Bricktrons plugin's file
 (before 0.41.0) are copied once; the log lists them (`Migration : …`).
-Setting names and descriptions are in French. The AI plugin setting *Fichiers du jeu (en memoire) / Actives* also
+Setting names and descriptions are in French. The Smarter Bricktrons plugin setting *Fichiers du jeu (en memoire) / Actives* also
 applies to this plugin.
 
 ## Compatibility
-- **Castle Story v1.8.8** (Steam), Windows, **BepInEx 5.4.x**, *CastleStoryRework_AI* 0.41.3 or later.
+- **Castle Story v1.8.8** (Steam), Windows, **BepInEx 5.4.x**, *CastleStoryRework_SmarterBricktrons* 0.42.0 or later.
 - **Multiplayer**: every player must have the same plugins and versions. Portals now take 3 cells in height (the cell
   above the arch can no longer be built on). The *PortailArche* setting also decides this volume: use the same value for
   every player (changes take effect at the next game start).
@@ -78,11 +81,14 @@ this package contains none of them.
 
 ## Français
 
-**⚠ NÉCESSITE le plugin [CastleStoryRework_AI](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_AI/) : installez-le d'abord, sans lui ce mod ne se charge pas.**
+**⚠ NÉCESSITE le plugin [CastleStoryRework_SmarterBricktrons](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_SmarterBricktrons/) : installez-le d'abord, sans lui ce mod ne se charge pas.**
+
+> **Renommé en 0.3.0 :** anciennement *CastleStoryRework_Magique*. Réglages et sauvegardes sont gardés. Gestionnaire de mods : désinstallez l'ancien
+> paquet *CastleStoryRework_Magique* et installez *CastleStoryRework_Arcane*. Installation à la main : supprimez l'ancienne `CastleStoryRework.Magique.dll`.
 
 Cristaux magiques bleus pour **Castle Story v1.8.8**, créés au lancement à partir des assets du jeu, sans modifier les
-fichiers du jeu. Fait partie de Castle Story Rework : **nécessite le plugin *CastleStoryRework_AI*** (0.41.3 ou plus
-récent). Jusqu'à l'IA 0.40.1, ce contenu était dans le plugin IA. Sans ce plugin, le jeu n'a aucun cristal bleu.
+fichiers du jeu. Fait partie de Castle Story Rework : **nécessite le plugin *CastleStoryRework_SmarterBricktrons*** (0.42.0 ou plus
+récent). Jusqu'à la version 0.40.1, ce contenu était dans le plugin IA (aujourd'hui Smarter Bricktrons). Sans ce plugin, le jeu n'a aucun cristal bleu.
 
 ### Fonctions
 - **Filons de cristal bleu** en profondeur (prévus par le studio, désactivés dans le jeu), lâchés aussi par les ennemis
@@ -116,19 +122,19 @@ récent). Jusqu'à l'IA 0.40.1, ce contenu était dans le plugin IA. Sans ce plu
 
 ### Installation
 - **Tous les mods d'un coup ?** Le [Complete Pack](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_CompletePack/) installe en une fois tous les mods Castle Story Rework publiés, avec BepInEx.
-- **Gestionnaire de mods** (r2modman, Gale, Thunderstore Mod Manager) : installer *CastleStoryRework_Magique* ; le plugin IA et BepInEx s'installent avec.
-- **À la main** : installer d'abord BepInEx 5.4.x x64 et le plugin *CastleStoryRework_AI* (0.41.3 ou plus récent),
+- **Gestionnaire de mods** (r2modman, Gale, Thunderstore Mod Manager) : installer *CastleStoryRework_Arcane* ; le plugin Smarter Bricktrons et BepInEx s'installent avec.
+- **À la main** : installer d'abord BepInEx 5.4.x x64 et le plugin *CastleStoryRework_SmarterBricktrons* (0.42.0 ou plus récent),
   puis extraire le zip dans le dossier du jeu (la DLL va dans `BepInEx\plugins\`).
-- Sans le plugin IA, BepInEx ne charge pas ce plugin et l'écrit dans `BepInEx\LogOutput.log`.
+- Sans le plugin Smarter Bricktrons, BepInEx ne charge pas ce plugin et l'écrit dans `BepInEx\LogOutput.log`.
 
 ### Réglages
 `BepInEx\config\fr.kiwisavage.castlestoryrework.magique.cfg` (fichier texte, à modifier jeu fermé), ou **F1** en jeu avec
-BepInEx.ConfigurationManager. Au premier lancement, les réglages que vous aviez modifiés dans le fichier de l'IA
+BepInEx.ConfigurationManager. Au premier lancement, les réglages que vous aviez modifiés dans le fichier de Smarter Bricktrons
 (avant 0.41.0) sont repris une fois ; le journal les liste (`Migration : …`).
-Le réglage de l'IA *Fichiers du jeu (en memoire) / Actives* s'applique aussi à ce plugin.
+Le réglage de Smarter Bricktrons *Fichiers du jeu (en memoire) / Actives* s'applique aussi à ce plugin.
 
 ### Compatibilité
-- **Castle Story v1.8.8** (Steam), Windows, **BepInEx 5.4.x**, *CastleStoryRework_AI* 0.41.3 ou plus récent.
+- **Castle Story v1.8.8** (Steam), Windows, **BepInEx 5.4.x**, *CastleStoryRework_SmarterBricktrons* 0.42.0 ou plus récent.
 - **Multijoueur** : tous les joueurs doivent avoir les mêmes plugins dans les mêmes versions. Les portails occupent
   désormais 3 cases de haut (la case au-dessus de l'arche ne peut plus être construite). Le réglage *PortailArche*
   décide aussi de ce volume : même valeur pour tous les joueurs (le changement prend effet au prochain lancement du jeu).

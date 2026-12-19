@@ -1,7 +1,14 @@
-# Changelog — Castle Story Rework Rival
+# Changelog — Castle Story Rework – Rival
 
 Player-facing summary. Full technical log: `docs/CHANGELOG.md` in the GitHub repository.
 Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans le dépôt GitHub.
+
+## 0.1.1
+### Changed / Modifié
+- Requires Smarter Bricktrons 0.42.0 (the AI mod, renamed). The log warns about DLLs left over from before the
+  renaming of the mods.
+  Demande Smarter Bricktrons 0.42.0 (le mod d'IA, renommé). Le journal signale les DLL restées d'avant le
+  renommage des mods.
 
 ## 0.1.0
 ### Added / Ajouté

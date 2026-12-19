@@ -33,11 +33,11 @@ namespace CastleStoryRework.Meteo
 {
     public enum ForcageMeteo { Auto, Clair, Pluie, Orage, Neige, Brouillard }
 
-    [BepInPlugin(Guid, "Castle Story Rework - Meteo", Version)]
+    [BepInPlugin(Guid, "Castle Story Rework - Weather", Version)]
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "fr.kiwisavage.castlestoryrework.meteo";
-        public const string Version = "0.1.3";
+        public const string Version = "0.2.0";
 
         internal static BepInEx.Logging.ManualLogSource Log;
 
@@ -81,7 +81,7 @@ namespace CastleStoryRework.Meteo
 
         void Awake()
         {
-            Commun.Rapport.Initialiser(this, Logger, "Meteo", Version);
+            Commun.Rapport.Initialiser(this, Logger, "Weather", Version);
             Log = Logger;
             useGUILayout = false;   // bandeau dessiné par GUI.Box seul : pas de passe de mise en page IMGUI
 
@@ -119,7 +119,7 @@ namespace CastleStoryRework.Meteo
                 "pas de météo. Désactivé : pluie et orage possibles sur la neige." + H);
 
             AccepterDemandesOrage = Config.Bind("Meteo", "AccepterDemandesOrage", true,
-                "Laisse un autre mod (Ennemis, nuits d'orage) demander un orage : il arrive par la transition normale et dure " +
+                "Laisse un autre mod (Enemies, nuits d'orage) demander un orage : il arrive par la transition normale et dure " +
                 "2 à 15 min. Refusé si la météo est forcée, si l'orage est désactivé ou chez un invité. Jeu d'origine : jamais." + H);
 
             Pluie = Config.Bind("Phenomenes", "Pluie", true, "Autorise la pluie. Jeu d'origine : jamais." + H);

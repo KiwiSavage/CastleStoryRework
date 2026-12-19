@@ -9,8 +9,8 @@ gestionnaires de mods et le zip tout-en-un installent pour vous.
 1. Installer [r2modman](https://thunderstore.io/c/castle-story/p/ebkr/r2modman/) ou
    [Gale](https://thunderstore.io/c/castle-story/p/Kesomannen/GaleModManager/) et choisir la communauté *Castle Story*.
 2. Installer **CastleStoryRework_CompletePack** pour tout avoir, ou les mods voulus un par un :
-   *CastleStoryRework_AI*, *_Logistique*, *_Magique*, *_Meteo*, *_Perf* (et *_Diag* seulement si on vous le demande).
-   BepInEx, et l'IA pour Logistique et Magique, s'installent avec.
+   *CastleStoryRework_SmarterBricktrons*, *_Logistics*, *_Arcane*, *_Weather*, *_Performance* (et *_Diagnostics* seulement si on vous le demande).
+   BepInEx, et Smarter Bricktrons pour Logistics et Arcane, s'installent avec.
 3. Lancer le jeu depuis le gestionnaire de mods.
 
 Le menu des réglages F1 (ConfigurationManager) ne fait pas partie du pack Thunderstore : prenez le zip tout-en-un si vous le voulez,
@@ -25,7 +25,7 @@ français. L'extraire dans le dossier du jeu, à côté de `Castle Story.exe`. R
 1. Installer [BepInEx 5.4.x x64](https://github.com/BepInEx/BepInEx/releases) dans le dossier du jeu et lancer le jeu
    une fois.
 2. Extraire le zip du mod dans le dossier du jeu (sa DLL va dans `BepInEx\plugins\`).
-3. Pour Logistique ou Magique, installer aussi l'IA (la version demandée sur leur page, ou plus récente), sinon BepInEx
+3. Pour Logistics ou Arcane, installer aussi Smarter Bricktrons (la version demandée sur leur page, ou plus récente), sinon BepInEx
    refuse de les charger et l'écrit dans `BepInEx\LogOutput.log`.
 
 Des mods déjà installés séparément et vous passez au pack ? **Supprimer d'abord leurs anciennes DLL**

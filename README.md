@@ -3,14 +3,14 @@
 **English** · [Français](README.fr.md)
 
 <!-- versions:debut -->
-[![IA 0.41.4](https://img.shields.io/badge/IA-0.41.4-2f6fb3)](VERSIONS.md#ia) [![Logistique 0.1.4](https://img.shields.io/badge/Logistique-0.1.4-a0703c)](VERSIONS.md#logistique) [![Magique 0.2.3](https://img.shields.io/badge/Magique-0.2.3-7b3fb3)](VERSIONS.md#magique) [![Perf 0.9.3](https://img.shields.io/badge/Perf-0.9.3-2e8b57)](VERSIONS.md#perf) [![Diag 0.14.2](https://img.shields.io/badge/Diag-0.14.2-6c757d)](VERSIONS.md#diag) [![Météo 0.1.3](https://img.shields.io/badge/M%C3%A9t%C3%A9o-0.1.3-4a90b8)](VERSIONS.md#météo) [![Complete Pack 0.1.2](https://img.shields.io/badge/Complete%20Pack-0.1.2-b8860b)](VERSIONS.md#complete-pack)
+[![Smarter Bricktrons 0.42.0](https://img.shields.io/badge/Smarter%20Bricktrons-0.42.0-2f6fb3)](VERSIONS.md#smarter-bricktrons) [![Logistics 0.2.0](https://img.shields.io/badge/Logistics-0.2.0-a0703c)](VERSIONS.md#logistics) [![Arcane 0.3.0](https://img.shields.io/badge/Arcane-0.3.0-7b3fb3)](VERSIONS.md#arcane) [![Performance 0.10.0](https://img.shields.io/badge/Performance-0.10.0-2e8b57)](VERSIONS.md#performance) [![Diagnostics 0.15.0](https://img.shields.io/badge/Diagnostics-0.15.0-6c757d)](VERSIONS.md#diagnostics) [![Weather 0.2.0](https://img.shields.io/badge/Weather-0.2.0-4a90b8)](VERSIONS.md#weather) [![Complete Pack 0.2.0](https://img.shields.io/badge/Complete%20Pack-0.2.0-b8860b)](VERSIONS.md#complete-pack)
 <!-- versions:fin -->
 
 **Mods to bring Castle Story back to life**: smarter Bricktrons, a smoother game, new content.
 
 > [!TIP]
-> **Want everything at once?** The **Complete Pack** installs all the published mods (AI, Logistique, Magique,
-> Météo, Perf) with BepInEx and the F1 settings menu, in one download: [Thunderstore](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_CompletePack/) ·
+> **Want everything at once?** The **Complete Pack** installs all the published mods (Smarter Bricktrons, Logistics, Arcane,
+> Weather, Performance) with BepInEx and the F1 settings menu, in one download: [Thunderstore](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_CompletePack/) ·
 > [Nexus Mods](https://www.nexusmods.com/castlestory/mods/11) · [Releases](../../releases).
 
 > **The game:** [Castle Story on Steam](https://store.steampowered.com/app/227860/Castle_Story/) ·
@@ -39,34 +39,38 @@ are welcome.
 
 | | Mod | For whom | In short |
 |---|---|---|---|
-| <img src="mods/Pack/publication/icon.png" width="64"> | **[Complete Pack](mods/Pack/publication/README.md)** | All players | **Everything below in one install** (except Diag): AI, Logistique, Magique, Météo and Perf, with BepInEx and the F1 menu. The simplest way to start: [Thunderstore](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_CompletePack/), [Nexus Mods](https://www.nexusmods.com/castlestory/mods/11). |
-| <img src="mods/AI/publication/icon.png" width="64"> | **[AI](mods/AI/publication/README.md)** | All players | Bricktrons that get back to work, tasks chosen by distance and access, priorities ×10, stuck Bricktrons detected (F7), speeds up to ×4. Base of the two content mods below. |
-| <img src="mods/Logistique/publication/icon.png" width="64"> | **[Logistique](mods/Logistique/publication/README.md)** | All players (requires AI) | New content: **ladders** and half-ladders you can climb while carrying, **wheelbarrows** and their shelter. |
-| <img src="mods/Magique/publication/icon.png" width="64"> | **[Magique](mods/Magique/publication/README.md)** | All players (requires AI) | New content: **blue crystals**, **magic furnace**, **teleportation portals**, glowing pallets. |
-| <img src="mods/Meteo/publication/icon.png" width="64"> | **[Météo](mods/Meteo/publication/README.md)** (weather) | All players | **Rain**, **thunderstorms** with lightning, **snow** on winter maps, **fog** and low mist, wet footprints and **puddles that reflect the scene**, layered on the day/night cycle. Snow and storms slow characters a little. Standalone, does not need AI. |
-| ![Coming soon](https://img.shields.io/badge/-Coming%20soon-e0a800) | **Logistique: wheelbarrow orders** | All players (requires AI) | Planned: a right-click wheel for the wheelbarrow with three orders: **wait until it is full before emptying**, **leave it here** and **empty it now**. Not available yet. |
-| <img src="mods/Perf/publication/icon.png" width="64"> | **[Perf](mods/Perf/publication/README.md)** | All players | Fewer freezes and faster loading, without changing gameplay: better Lua memory management, GameAnalytics statistics turned off. |
-| <img src="mods/Diag/publication/icon.png" width="64"> | **[Diag](mods/Diag/publication/README.md)** | Troubleshooting tool | Measures freezes and memory (F10, F11, F8). **Install it only if asked to in a bug report**, then remove it. |
+| <img src="mods/Pack/publication/icon.png" width="64"> | **[Complete Pack](mods/Pack/publication/README.md)** | All players | **Everything below in one install** (except Diagnostics): Smarter Bricktrons, Logistics, Arcane, Weather and Performance, with BepInEx and the F1 menu. The simplest way to start: [Thunderstore](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_CompletePack/), [Nexus Mods](https://www.nexusmods.com/castlestory/mods/11). |
+| <img src="mods/AI/publication/icon.png" width="64"> | **[Smarter Bricktrons](mods/AI/publication/README.md)** | All players | Bricktrons that get back to work, tasks chosen by distance and access, priorities ×10, stuck Bricktrons detected (F7), speeds up to ×4. Base of the two content mods below. |
+| <img src="mods/Logistique/publication/icon.png" width="64"> | **[Logistics](mods/Logistique/publication/README.md)** | All players (requires Smarter Bricktrons) | New content: **ladders** and half-ladders you can climb while carrying, **wheelbarrows** and their shelter. |
+| <img src="mods/Magique/publication/icon.png" width="64"> | **[Arcane](mods/Magique/publication/README.md)** | All players (requires Smarter Bricktrons) | New content: **blue crystals**, **magic furnace**, **teleportation portals**, glowing pallets. |
+| <img src="mods/Meteo/publication/icon.png" width="64"> | **[Weather](mods/Meteo/publication/README.md)** | All players | **Rain**, **thunderstorms** with lightning, **snow** on winter maps, **fog** and low mist, wet footprints and **puddles that reflect the scene**, layered on the day/night cycle. Snow and storms slow characters a little. Standalone, does not need Smarter Bricktrons. |
+| ![Coming soon](https://img.shields.io/badge/-Coming%20soon-e0a800) | **Logistics: wheelbarrow orders** | All players (requires Smarter Bricktrons) | Planned: a right-click wheel for the wheelbarrow with three orders: **wait until it is full before emptying**, **leave it here** and **empty it now**. Not available yet. |
+| <img src="mods/Perf/publication/icon.png" width="64"> | **[Performance](mods/Perf/publication/README.md)** | All players | Fewer freezes and faster loading, without changing gameplay: better Lua memory management, GameAnalytics statistics turned off. |
+| <img src="mods/Diag/publication/icon.png" width="64"> | **[Diagnostics](mods/Diag/publication/README.md)** | Troubleshooting tool | Measures freezes and memory (F10, F11, F8). **Install it only if asked to in a bug report**, then remove it. |
 
-The mods install separately: you can take Perf alone, AI + Perf, or AI + Logistique + Magique + Perf, or all
+The mods install separately: you can take Performance alone, Smarter Bricktrons + Performance, or Smarter Bricktrons + Logistics + Arcane + Performance, or all
 of them at once with the Complete Pack.
-Logistique and Magique need AI; AI alone does not change the game's content. Each one has its own page (in English,
+Logistics and Arcane need Smarter Bricktrons; Smarter Bricktrons alone does not change the game's content. Each one has its own page (in English,
 then French) with its features, its settings (F1 in game) and its compatibility (multiplayer, saves).
+
+> **Renamed in December 2026:** AI → Smarter Bricktrons, Logistique → Logistics, Magique → Arcane, Météo → Weather,
+> Perf → Performance, Diag → Diagnostics. Settings and saves are kept; when updating by hand, delete the old
+> `CastleStoryRework.<old name>.dll` (the log warns you if one is left).
 
 ## Installing
 
-> **Available** on [Thunderstore](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_AI/), [Nexus Mods](https://www.nexusmods.com/castlestory/mods/5) and the [Releases](../../releases) page:
-> AI ([Nexus](https://www.nexusmods.com/castlestory/mods/5)), Logistique ([Nexus](https://www.nexusmods.com/castlestory/mods/6)), Magique ([Nexus](https://www.nexusmods.com/castlestory/mods/7)),
-> Perf ([Nexus](https://www.nexusmods.com/castlestory/mods/8)), Diag ([Nexus](https://www.nexusmods.com/castlestory/mods/9)), Météo ([Nexus](https://www.nexusmods.com/castlestory/mods/10)). *Agriculture*, *Ennemis*, *Rival* and *Garderobe* are in development and not online yet.
-> **Complete Pack** (all the published mods except Diag, BepInEx and the F1 menu included, in one download): [Thunderstore](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_CompletePack/), [Nexus Mods](https://www.nexusmods.com/castlestory/mods/11).
+> **Available** on [Thunderstore](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_SmarterBricktrons/), [Nexus Mods](https://www.nexusmods.com/castlestory/mods/5) and the [Releases](../../releases) page:
+> Smarter Bricktrons ([Nexus](https://www.nexusmods.com/castlestory/mods/5)), Logistics ([Nexus](https://www.nexusmods.com/castlestory/mods/6)), Arcane ([Nexus](https://www.nexusmods.com/castlestory/mods/7)),
+> Performance ([Nexus](https://www.nexusmods.com/castlestory/mods/8)), Diagnostics ([Nexus](https://www.nexusmods.com/castlestory/mods/9)), Weather ([Nexus](https://www.nexusmods.com/castlestory/mods/10)). *Farming*, *Enemies*, *Rival* and *Wardrobe* are in development and not online yet.
+> **Complete Pack** (all the published mods except Diagnostics, BepInEx and the F1 menu included, in one download): [Thunderstore](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_CompletePack/), [Nexus Mods](https://www.nexusmods.com/castlestory/mods/11).
 
 - **With a mod manager** (the easiest): [r2modman](https://thunderstore.io/c/castle-story/p/ebkr/r2modman/)
   or [Gale](https://thunderstore.io/c/castle-story/p/Kesomannen/GaleModManager/), *Castle Story* community on
-  Thunderstore, then install *CastleStoryRework_AI*, *_Logistique*, *_Magique*, *_Meteo*, *_Perf* or *_Diag*, or everything at once with *CastleStoryRework_CompletePack*. BepInEx (and AI for
-  Logistique and Magique) is installed along with it.
+  Thunderstore, then install *CastleStoryRework_SmarterBricktrons*, *_Logistics*, *_Arcane*, *_Weather*, *_Performance* or *_Diagnostics*, or everything at once with *CastleStoryRework_CompletePack*. BepInEx (and Smarter Bricktrons for
+  Logistics and Arcane) is installed along with it.
 - **By hand**: install [BepInEx 5.4.x x64](https://github.com/BepInEx/BepInEx/releases) in the game folder, launch
   the game once, then extract the mod's zip ([Releases](../../releases) page or Nexus Mods) into the game folder. For
-  Logistique or Magique, also extract the AI zip (same version or newer), otherwise BepInEx refuses to load them.
+  Logistics or Arcane, also extract the Smarter Bricktrons zip (same version or newer), otherwise BepInEx refuses to load them.
 - **Copy of the game outside the Steam folder** (to test without touching the Steam install): add a
   `steam_appid.txt` file containing `227860` next to `Castle Story.exe`. Without it, the game starts but without Steam
   (no Workshop, no multiplayer).
@@ -100,14 +104,14 @@ Details, version by version (in French), one log per mod: [AI](docs/changelog/ai
 **What the mods change.** Everything happens in memory, while the game runs: game code (Harmony patches), Lua
 scripts, texts and tables are modified at load time, without rewriting the original files. Removing the DLL restores
 the original game. Two exceptions, written to the game folder:
-- Logistique adds **one blueprint** (*AbriBrouettes*) to `Info\Blueprints`, once. The game only reads blueprints from
+- Logistics adds **one blueprint** (*AbriBrouettes*) to `Info\Blueprints`, once. The game only reads blueprints from
   disk. It is an ordinary blueprint: it stays if you uninstall the mod, and you can delete it;
-- Perf saves the **save-game thumbnail** itself, at a smaller size, instead of the game.
+- Performance saves the **save-game thumbnail** itself, at a smaller size, instead of the game.
 
-Everything else (logs, settings, bug reports, Diag measurements) is written to the `BepInEx` folder.
+Everything else (logs, settings, bug reports, Diagnostics measurements) is written to the `BepInEx` folder.
 
 **Data.** No mod sends anything over the Internet: the code contains no network access. The Ctrl+F12 report stays on
-your disk, and you choose whether to attach it to an issue. Perf even turns off the GameAnalytics statistics the game
+your disk, and you choose whether to attach it to an issue. Performance even turns off the GameAnalytics statistics the game
 used to send, to a server that no longer exists.
 
 **Method.** The fixes come from reading the game's decompiled code, on the developer's machine. That decompiled code,

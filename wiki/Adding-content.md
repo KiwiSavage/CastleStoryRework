@@ -2,7 +2,7 @@
 
 # Adding content
 
-How Logistique and Magique add new blocks, structures and items without any external asset. See also
+How Logistics and Arcane add new blocks, structures and items without any external asset. See also
 [[Architecture|Architecture]].
 
 ## Principle: clone, never import
@@ -14,7 +14,7 @@ mods only use what the game already has, plus what they generate in code.
 ## Steps
 1. **Design sheet** in `docs/design/` with acceptance criteria (what the player must see in game).
 2. **Plugin**: a content mod that depends on AI (`[BepInDependency]` on `fr.kiwisavage.castlestoryrework.ai`, reference
-   to `mods\AI\bin\Release\CastleStoryRework.AI.dll`).
+   to `mods\AI\bin\Release\CastleStoryRework.SmarterBricktrons.dll`).
 3. **Assets**: clone with AI's `Fabrique` helpers; register icons with `Icones.Enregistrer`, path links with
    `LiensChemin` (sorted by `Ordre`), held objects with `Portage`, raw resources with `Minage.Bruts`.
 4. **Game files**: changes to Lua scripts, texts and tables go in the plugin's `Superpositions/remplacements.txt`
@@ -30,5 +30,5 @@ mods only use what the game already has, plus what they generate in code.
 8. **Version and changelogs**, then test in game.
 
 ## Unfinished content
-Content not yet tested in game can be compiled only on demand (for example Logistique's drawbridge, rails and wagons
+Content not yet tested in game can be compiled only on demand (for example Logistics' drawbridge, rails and wagons
 use the `CSR_ESSAI` constant, built with `-p:Essai=true`); the package build refuses such a DLL.

@@ -11,30 +11,30 @@ Non. Castle Story Rework est une reprise non officielle, faite par des joueurs, 
 jour. Castle Story et ses fichiers appartiennent à Sauropod Studio ; les mods ne contiennent aucun fichier du jeu.
 
 ### Quels mods me faut-il ?
-[[IA|FR-Mod-IA]] est la base : [[Logistique|FR-Mod-Logistique]] et [[Magique|FR-Mod-Magique]] en ont besoin.
-[[Météo|FR-Mod-Meteo]] et [[Perf|FR-Mod-Perf]] marchent seuls. Le plus simple est le
-[[Complete Pack|FR-Complete-Pack]]. [[Diag|FR-Mod-Diag]] ne sert qu'au dépannage.
+[[Smarter Bricktrons|FR-Mod-IA]] est la base : [[Logistics|FR-Mod-Logistique]] et [[Arcane|FR-Mod-Magique]] en ont besoin.
+[[Weather|FR-Mod-Meteo]] et [[Performance|FR-Mod-Perf]] marchent seuls. Le plus simple est le
+[[Complete Pack|FR-Complete-Pack]]. [[Diagnostics|FR-Mod-Diag]] ne sert qu'au dépannage.
 
 ### Les mods modifient-ils mes fichiers du jeu ?
 Presque jamais : tout est modifié en mémoire pendant que le jeu tourne, et retirer une DLL rend le jeu d'origine. Deux
-exceptions : Logistique écrit un plan (*AbriBrouettes*) dans `Info\Blueprints`, et Perf écrit lui-même la miniature de
+exceptions : Logistics écrit un plan (*AbriBrouettes*) dans `Info\Blueprints`, et Performance écrit lui-même la miniature de
 sauvegarde, en plus petit. Journaux, réglages et rapports de bug vont dans le dossier `BepInEx`.
 
 ### Les mods envoient-ils des données sur Internet ?
 Non. Le code ne contient aucun accès réseau. Le rapport de bug Ctrl+F12 reste sur votre disque tant que vous ne
-choisissez pas de le joindre à un ticket. Perf coupe même les statistiques du jeu, qui partaient vers un serveur qui
+choisissez pas de le joindre à un ticket. Performance coupe même les statistiques du jeu, qui partaient vers un serveur qui
 n'existe plus.
 
 ### Mes sauvegardes sont-elles en sécurité ?
-- [[IA|FR-Mod-IA]], [[Météo|FR-Mod-Meteo]], [[Perf|FR-Mod-Perf]] et [[Diag|FR-Mod-Diag]] n'enregistrent rien de
+- [[Smarter Bricktrons|FR-Mod-IA]], [[Weather|FR-Mod-Meteo]], [[Performance|FR-Mod-Perf]] et [[Diagnostics|FR-Mod-Diag]] n'enregistrent rien de
   particulier dans les parties : les désinstaller est sans risque.
-- Une partie qui contient du contenu de [[Logistique|FR-Mod-Logistique]] (échelles, brouettes, trousses) ou de
-  [[Magique|FR-Mod-Magique]] (cristaux, fournaise, portails, kits de mage) a besoin de ce mod pour se charger.
+- Une partie qui contient du contenu de [[Logistics|FR-Mod-Logistique]] (échelles, brouettes, trousses) ou de
+  [[Arcane|FR-Mod-Magique]] (cristaux, fournaise, portails, kits de mage) a besoin de ce mod pour se charger.
 - Avant de désinstaller un mod de contenu, sauvegardez `Castle Story\Info\Saves`.
 
 ### Multijoueur ?
 Tous les joueurs doivent avoir les mêmes mods aux mêmes versions. Certaines actions sont réservées à l'hôte (déplacer
-une brouette, cliquer sur un portail, Ctrl+F7 pour la météo). Perf et Diag ne changent rien au réseau.
+une brouette, cliquer sur un portail, Ctrl+F7 pour la météo). Performance et Diagnostics ne changent rien au réseau.
 
 ### Comment changer les réglages ?
 Dans le fichier `BepInEx\config\fr.kiwisavage.castlestoryrework.<mod>.cfg` (jeu fermé), ou avec **F1** en jeu si
@@ -46,7 +46,7 @@ Le projet est développé en français. Les pages de réglages du wiki existent 
 jeu par les mods suivent l'anglais ou le français.
 
 ### Le jeu gèle encore.
-Installez [[Perf|FR-Mod-Perf]] s'il n'y est pas déjà. Si cela continue, voir [[Signaler un bug|FR-Signaler-un-bug]].
+Installez [[Performance|FR-Mod-Perf]] s'il n'y est pas déjà. Si cela continue, voir [[Signaler un bug|FR-Signaler-un-bug]].
 
 ### Comment désinstaller ?
 Supprimez les fichiers `CastleStoryRework.*.dll` de `BepInEx\plugins` (ou désactivez les mods dans votre gestionnaire).

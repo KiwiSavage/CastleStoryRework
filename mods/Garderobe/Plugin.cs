@@ -19,12 +19,12 @@ using CastleStoryRework.AI;
 
 namespace CastleStoryRework.Garderobe
 {
-    [BepInPlugin(Guid, "Castle Story Rework - Garderobe", Version)]
-    [BepInDependency(CastleStoryRework.AI.Plugin.Guid, "0.41.3")] // outils communs (Superpositions)
+    [BepInPlugin(Guid, "Castle Story Rework - Wardrobe", Version)]
+    [BepInDependency(CastleStoryRework.AI.Plugin.Guid, "0.42.0")] // 0.42.0 : nouveau nom de DLL (CastleStoryRework.SmarterBricktrons), référencée par ce plugin ; outils communs (Superpositions)
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "fr.kiwisavage.castlestoryrework.garderobe";
-        public const string Version = "0.1.0";
+        public const string Version = "0.1.1";
         const string Section = "Garde-robe";
 
         internal static ConfigEntry<bool> Activer, PointsBacASable, BandeauGains, ApparencesAuHasard, JournalDetaille,
@@ -41,7 +41,7 @@ namespace CastleStoryRework.Garderobe
         void Awake()
         {
             Log = Logger;
-            Commun.Rapport.Initialiser(this, Logger, "Garderobe", Version);
+            Commun.Rapport.Initialiser(this, Logger, "Wardrobe", Version);
             DossierConfig = Paths.ConfigPath;
 
             Activer = Config.Bind(Section, "Activer", true,

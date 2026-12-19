@@ -41,7 +41,7 @@ Exporter-MAJ.bat
 ```
 
 Les `build.bat` se terminent par `pause` : pour un usage non interactif, préférer `dotnet build` puis copier la DLL
-`bin\Release\CastleStoryRework.<Mod>.dll` à la main. Le jeu doit être fermé pour remplacer une DLL.
+`bin\Release\CastleStoryRework.<Ident>.dll` à la main (nom anglais, voir « Noms publics »). Le jeu doit être fermé pour remplacer une DLL.
 
 Pas de tests automatisés du jeu : la validation se fait en jeu. Seule vérification automatique, sans le jeu :
 `python outils\Verifier-Depot.py` (aucun fichier du jeu suivi, versions Plugin.cs = manifest = CHANGELOG de publication,
@@ -52,6 +52,14 @@ diagnostics des plugins ; les réglages sont dans `work\Castle Story\BepInEx\con
 (F1 en jeu via ConfigurationManager).
 
 ## Architecture
+
+### Noms publics (renommage du 18/12/2026)
+Dossier → nom anglais (paquet `CastleStoryRework_<Ident>`, DLL `CastleStoryRework.<Ident>.dll`) : AI → Smarter Bricktrons
+(`SmarterBricktrons`), Logistique → Logistics, Magique → Arcane, Meteo → Weather, Perf → Performance, Diag → Diagnostics,
+Agriculture → Farming, Ennemis → Enemies, Rival → Rival, Garderobe → Wardrobe, Pack → Complete Pack (`CompletePack`).
+Source unique : `outils/versions_mods.py` (`NOM_ANGLAIS`, `IDENT`, `PREFIXE_TAG`, `ANCIEN_PREFIXE_TAG`, `RENOMMAGE`).
+Dossiers, namespaces, csproj, GUID (réglages), clés `Csr…` (sauvegardes) et noms des pages du wiki gardent leur nom français.
+Dans ce fichier, « l'IA » désigne le plugin du dossier `mods/AI` (Smarter Bricktrons).
 
 ### Plugins (`mods/`)
 - **AI** (`fr.kiwisavage.castlestoryrework.ai`) : le gros du travail. `Plugin.cs` déclare tous les `ConfigEntry` dans `Awake()`
@@ -69,7 +77,7 @@ diagnostics des plugins ; les réglages sont dans `work\Castle Story\BepInEx\con
   - Le numéro `Version` de `Plugin.cs` est incrémenté **une fois par cycle** (voir « Branches et versions ») et repris
     dans `docs/CHANGELOG.md`.
 - **Logistique** (`fr.kiwisavage.castlestoryrework.logistique`) et **Magique** (`fr.kiwisavage.castlestoryrework.magique`) : plugins de
-  contenu qui **dépendent de l'IA** (`[BepInDependency]`, référence à `mods\AI\bin\Release\CastleStoryRework.AI.dll` ;
+  contenu qui **dépendent de l'IA** (`[BepInDependency]`, référence à `mods\AI\bin\Release\CastleStoryRework.SmarterBricktrons.dll` ;
   l'IA ne les référence jamais). Logistique : échelles (`Echelle`, `EchelleChemin`), brouette et son abri (`Brouette`,
   `BrouetteNet`). Magique : cristal bleu (`Cristaux`, `CristauxLueur`, `PaletteBleue`, `PaletteCristaux`), fournaise
   magique, cristal purifié (`PortagePurifie`), portails (`Portail`), `Capacites`. Sans Magique, aucune trace du cristal bleu.
@@ -133,8 +141,8 @@ Pour une recherche de fichiers, la lecture d'un journal, un résumé de code ou 
   en haut de `docs/CHANGELOG.md` (`## <Mod> <version> — titre`) et de `publication/CHANGELOG.md` ; les modifications
   suivantes du cycle complètent ces entrées sans changer le numéro (`git diff origin/main --stat -- mods/<Mod>` dit si le
   mod a déjà changé). Modifier un fichier de `mods/Commun/` compte pour les six mods, sauf Diag (facultatif) ; en ajouter un nouveau ne donne qu'un avertissement.
-- À la fusion, `.github/workflows/tags.yml` pose le tag `<mod>-v<version>` (`ia-`, `logistique-`, `magique-`, `meteo-`, `perf-`,
-  `diag-`) de chaque nouvelle version (`outils/Taguer-Versions.py`) ; une release se crée ensuite sur ce tag. Si le
+- À la fusion, `.github/workflows/tags.yml` pose le tag `<préfixe>-v<version>` (`smarter-`, `logistics-`, `arcane-`, `weather-`,
+  `performance-`, `diagnostics-`… ; `ia-`, `logistique-`… pour les versions d'avant le renommage) de chaque nouvelle version (`outils/Taguer-Versions.py`) ; une release se crée ensuite sur ce tag. Si le
   commit de fusion modifie `.github/workflows/`, GitHub refuse ce tag au jeton du workflow : le poser depuis le poste
   (`git fetch origin --tags` puis `python outils\Taguer-Versions.py --ref origin/main --pousser`).
 - `VERSIONS.md` (versions, historique, liens « comparer » entre tags) et les badges en tête du README sont générés par
@@ -142,12 +150,12 @@ Pour une recherche de fichiers, la lecture d'un journal, un résumé de code ou 
 - `python outils\Verifier-Depot.py --base origin/main` contrôle tout cela (la CI le lance sur chaque pull request).
 
 ## Publication
-- Six paquets (IA, Logistique, Magique, Météo, Perf, Diag) pour Thunderstore, GitHub Releases et Nexus Mods ; checklist et questions ouvertes dans
+- Six paquets (Smarter Bricktrons, Logistics, Arcane, Weather, Performance, Diagnostics) pour Thunderstore, GitHub Releases et Nexus Mods ; checklist et questions ouvertes dans
   `docs/PUBLICATION.md`. Aucune mise en ligne ni `git push` sans l'accord explicite de l'utilisateur.
 - `mods/<Mod>/publication/` : `manifest.json` (Thunderstore), `README.md` anglais puis français, `CHANGELOG.md` court pour
   les joueurs (même version que `Plugin.Version`), `icon.png` (`python outils\Generer-Icones.py`).
 - `outils\Construire-Paquets.ps1 [-Mod AI|Perf|Diag|Logistique|Magique|Meteo] [-SansCompiler]` : vérifications et zips dans `dist\` (ne publie rien).
-  Une release GitHub au tag `ia-v<v>`/`logistique-v<v>`/`magique-v<v>`/`meteo-v<v>`/`perf-v<v>`/`diag-v<v>` avec ces zips déclenche `.github/workflows/publier.yml`
+  Une release GitHub au tag `smarter-v<v>`/`logistics-v<v>`/`arcane-v<v>`/`weather-v<v>`/`performance-v<v>`/`diagnostics-v<v>` avec ces zips déclenche `.github/workflows/publier.yml`
   (Thunderstore par tcli, Nexus par `Nexus-Mods/upload-action`) : pas de compilation en CI, faute de DLL du jeu.
   La release du Complete Pack (`pack-v<v>`) se crée **en brouillon** avec ses zips : le job `pack` de `publier.yml` la
   publie tout seul dès que toutes ses dépendances sont en ligne sur Thunderstore (voir `docs/PUBLICATION.md`).

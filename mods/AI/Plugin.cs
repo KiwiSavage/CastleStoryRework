@@ -13,11 +13,11 @@ using UnityEngine;
 
 namespace CastleStoryRework.AI
 {
-    [BepInPlugin(Guid, "Castle Story Rework - IA", Version)]
+    [BepInPlugin(Guid, "Castle Story Rework - Smarter Bricktrons", Version)]
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "fr.kiwisavage.castlestoryrework.ai";
-        public const string Version = "0.41.4";
+        public const string Version = "0.42.0";
 
         internal static ConfigEntry<float> IdleResetSeconds;
         internal static ConfigEntry<int> CrowdPenalty;
@@ -81,7 +81,7 @@ namespace CastleStoryRework.AI
         void Awake()
         {
             Log = Logger;
-            Commun.Rapport.Initialiser(this, Logger, "IA", Version);
+            Commun.Rapport.Initialiser(this, Logger, "Smarter Bricktrons", Version);
             IdleResetSeconds = Config.Bind("Inactivite", "SecondesAvantNouvelEssai", 6f,
                 "Un Bricktron disponible mais inactif depuis ce nombre de secondes oublie ses « cibles inaccessibles » " +
                 "et réessaie. Sans succès, le délai de ce Bricktron double à chaque essai (6, 12, 24… jusqu'à 120 s) et " +
@@ -118,10 +118,10 @@ namespace CastleStoryRework.AI
             SuperpositionsActives = Config.Bind("Fichiers du jeu (en memoire)", "Actives", true,
                 "Applique en mémoire, au chargement, les modifications des scripts Lua, du Livre et des langues " +
                 "(liste des tâches, nouveau chantier, vitesse x4, budgets de chemins…), pour ce plugin ET pour les plugins " +
-                "Logistique et Magique s'ils sont installés (échelle, brouette, cristal bleu…). " +
+                "Logistics et Arcane s'ils sont installés (échelle, brouette, cristal bleu…). " +
                 "Les fichiers du jeu sur le disque ne sont pas modifiés. Un fichier déjà patché par Appliquer-Patchs.ps1 est reconnu. " +
                 "false = fichiers du jeu d'origine, et rien n'est publié pour eux dans le Lua : ni noms de chantiers " +
-                "(Project.CsrSummary, CsrSpeedLabel, icônes), ni, avec Logistique et Magique, recette de la fournaise magique " +
+                "(Project.CsrSummary, CsrSpeedLabel, icônes), ni, avec Logistics et Arcane, recette de la fournaise magique " +
                 "(CsrOperableType), commandes de menu (Déplacer la brouette, garder le cristal bleu/purifié) ou copie du plan de l'abri. " +
                 "Les structures de ces plugins restent créées (pour charger une sauvegarde qui en contient) mais n'apparaissent " +
                 "plus dans les menus. Nécessite de relancer le jeu.");
@@ -574,9 +574,9 @@ namespace CastleStoryRework.AI
             {
                 var infos = BepInEx.Bootstrap.Chainloader.PluginInfos;
                 if (!infos.ContainsKey(Commun.Rapport.PrefixeGuid + "logistique"))
-                    Logger.LogWarning("Plugin Logistique absent ou trop ancien (avant 0.1.2, ancien identifiant : il ne se charge pas) : les échelles et brouettes des sauvegardes ne seront pas chargées. Installez ou mettez à jour CastleStoryRework_Logistique.");
+                    Logger.LogWarning("Plugin Logistique absent ou trop ancien (avant 0.1.2, ancien identifiant : il ne se charge pas) : les échelles et brouettes des sauvegardes ne seront pas chargées. Installez ou mettez à jour CastleStoryRework_Logistics (anciennement CastleStoryRework_Logistique).");
                 if (!infos.ContainsKey(Commun.Rapport.PrefixeGuid + "magique"))
-                    Logger.LogWarning("Plugin Magique absent ou trop ancien (avant 0.2.1, ancien identifiant : il ne se charge pas) : les cristaux, la fournaise magique et les portails des sauvegardes ne seront pas chargés. Installez ou mettez à jour CastleStoryRework_Magique.");
+                    Logger.LogWarning("Plugin Magique absent ou trop ancien (avant 0.2.1, ancien identifiant : il ne se charge pas) : les cristaux, la fournaise magique et les portails des sauvegardes ne seront pas chargés. Installez ou mettez à jour CastleStoryRework_Arcane (anciennement CastleStoryRework_Magique).");
             }
             catch (Exception e) { Logger.LogWarning("Vérification des plugins Logistique/Magique impossible : " + e.Message); }
         }

@@ -679,3 +679,13 @@ La fiche partira des valeurs recommandées :
 5. Barre de vie à l'écran et bandeau d'annonce à son arrivée — *recommandé : oui*.
 6. Récompense à sa mort (ressources rares, points de Garde-robe) — *recommandé : oui*.
 7. Un seul type de boss en V1, d'autres plus tard — *recommandé*.
+
+## Renommage anglais des mods (19/12) — cycle « lance le cycle du renommage des mods »
+Noms décidés par l'utilisateur ; choix restants, appliqués avec la valeur recommandée :
+1. Préfixes de tag : `smarter-` (donné par l'utilisateur), puis **`logistics-`, `arcane-`, `weather-`, `performance-`, `diagnostics-`, `farming-`, `enemies-`, `rival-`, `wardrobe-`** ; `pack-` inchangé ; les anciens tags (`ia-v…`…) restent tels quels pour les versions d'avant (appliqué).
+2. Versions : changement de version mineure pour les mods publiés (Smarter Bricktrons 0.42.0, Logistics 0.2.0, Arcane 0.3.0, Weather 0.2.0, Performance 0.10.0, Diagnostics 0.15.0, pack 0.2.0) et correctif pour les mods non publiés (0.1.1) (appliqué).
+3. Ancienne DLL laissée par une installation à la main : **avertissement dans l'en-tête du journal**, sans suppression automatique par le plugin ; `build.bat` la supprime dans `work` (appliqué).
+4. Les GUID, les dossiers, les namespaces, les clés `Csr…` et les noms des pages du wiki **ne changent pas** : réglages, sauvegardes et liens gardés (appliqué).
+5. Paquets Thunderstore : publier les nouveaux noms, puis marquer les anciens paquets comme obsolètes (« deprecated ») avec un renvoi — *recommandé*, à faire avec l'accord de l'utilisateur à la publication.
+6. Pages Nexus : garder les mêmes pages (mods/5 à 11) et changer leurs titres — *recommandé*, avec accord.
+7. Noms affichés en anglais **aussi dans les textes français** (README, wiki, badges, titres des releases) (appliqué).
