@@ -85,7 +85,7 @@ Chaque image a une légende d'une ligne en anglais, puis en français.
 |---|---|---|
 | Captures et vidéos brutes en jeu (`captures\`, liste dans `docs/captures/README.md`) | utilisateur | prochaine partie de test |
 | GIF et images finales dans `docs/captures/` | Claude (`Convertir-Capture.py`) | après les captures |
-| Icônes avec les noms anglais | Claude (`Generer-Icones.py`) | **fait le 19/12/2026** (à mettre en ligne avec la prochaine publication) |
+| Icônes avec les noms anglais | Claude (`Generer-Icones.py`) | générateur prêt le 19/12/2026 (versions 64 px du README déjà à jour) ; les `icon.png` des paquets se régénèrent (`python outils\Generer-Icones.py`) dans le cycle du renommage, qui monte les versions |
 | Gabarit de vignette 16:9 (écusson, titre, liseré coloré) : script `outils/Generer-Vignettes.py` qui assemble une capture et l'icône | Claude | avec les premières captures |
 | Image d'aperçu du dépôt (1280×640) | Claude, réglage sur GitHub par l'utilisateur | renommage |
 | Galeries Nexus, vignettes Thunderstore, profil Nexus | Claude avec l'accord de l'utilisateur | prochaine publication |
