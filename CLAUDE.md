@@ -149,6 +149,8 @@ Pour une recherche de fichiers, la lecture d'un journal, un résumé de code ou 
 - `outils\Construire-Paquets.ps1 [-Mod AI|Perf|Diag|Logistique|Magique|Meteo] [-SansCompiler]` : vérifications et zips dans `dist\` (ne publie rien).
   Une release GitHub au tag `ia-v<v>`/`logistique-v<v>`/`magique-v<v>`/`meteo-v<v>`/`perf-v<v>`/`diag-v<v>` avec ces zips déclenche `.github/workflows/publier.yml`
   (Thunderstore par tcli, Nexus par `Nexus-Mods/upload-action`) : pas de compilation en CI, faute de DLL du jeu.
+  La release du Complete Pack (`pack-v<v>`) se crée **en brouillon** avec ses zips : le job `pack` de `publier.yml` la
+  publie tout seul dès que toutes ses dépendances sont en ligne sur Thunderstore (voir `docs/PUBLICATION.md`).
 - `mods/Commun/*.cs` est compilé dans chaque plugin : ligne d'en-tête dans le journal et rapport de bug Ctrl+F12
   (`BepInEx\rapports\<date>`), pris en charge par le premier plugin CSR chargé (marqueur dans l'AppDomain).
 - Les modifications des fichiers du jeu sont appliquées en mémoire par le moteur de l'IA (`Superpositions.cs`) : chaque

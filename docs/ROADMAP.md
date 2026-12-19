@@ -230,6 +230,28 @@ de `docs/design/` avant d'être codée.
   - petits bonus (fiche : coupés par défaut) ; autres sources de points (ennemis vaincus) ;
   - écran de garde-robe dédié (aperçu, total de points) au lieu des boutons de la roue.
 
+### Nouveau mod : sauvegarde automatique (« Autosave », demande de l'utilisateur, 19/12/2026)
+- Demande de l'utilisateur : « un système d'autosave dans un mod à part ».
+- Constat dans le code du jeu : `Asset_Map.SaveType` déclare `Autosave` et `Quicksave`, mais rien ne s'en sert ;
+  une sauvegarde chargée n'est jamais que `Map` ou `Manualsave` (`Asset_Map.cs`, l.882). Le jeu ne sauvegarde donc
+  jamais seul, et un plantage ou un freeze fait perdre toute la partie depuis la dernière sauvegarde manuelle.
+- Plugin à part, **autonome** comme Météo (ne dépend pas de l'IA), nom provisoire `CastleStoryRework_Autosave`,
+  GUID `fr.kiwisavage.castlestoryrework.autosave`, tag `autosave-v<v>`.
+- À concevoir (game-designer, fiche `docs/design/autosave.md`) :
+  - **déclencheur** : intervalle réglable (F1, 10 min par défaut, 0 = désactivé), plus éventuellement avant une vague
+    d'invasion et à l'aube ; jamais pendant un menu, un chargement ou un combat en cours si le jeu le permet ;
+  - **méthode** : passer par la sauvegarde du jeu (`Asset_Map` → `GetJsonGameState("save")`, chemin du menu « Sauvegarder »)
+    pour garder des fichiers lisibles sans le mod ; repérer le point d'appel Lua (`GameMenu.lua`, `GS_TopMenu*.lua`) ;
+  - **rotation** : N emplacements tournants (3 par défaut), nommés « Autosave 1…N » ou marqués `SaveType.Autosave`
+    s'il s'affiche proprement dans la liste des sauvegardes, sans écraser les sauvegardes manuelles ;
+  - **gel** : mesurer la durée d'une sauvegarde (Diag) ; si elle fige le jeu plusieurs secondes, bandeau « Sauvegarde
+    automatique… » avant, et report si l'utilisateur est en train de construire ;
+  - **multijoueur** : hôte seulement (les invités ne sauvegardent pas), aucun message réseau a priori ;
+  - **cohérence avec les autres mods** : Météo remet les vitesses d'origine pendant `GetJsonGameState` (déjà fait),
+    vérifier que la Garde-robe et la brouette n'écrivent rien d'incohérent pendant une sauvegarde déclenchée en jeu.
+- Questions ouvertes : `docs/QUESTIONS.md`, section « Sauvegarde automatique ».
+- Publication : page Nexus et paquet Thunderstore à créer, ajout au Complete Pack une fois validé en jeu.
+
 ## Textes anglais et français selon la langue du jeu (demande de l'utilisateur, 13/12/2026)
 
 - Tous les textes vus par le joueur, dans **tous les mods** (Météo en premier, puis IA, Logistique, Magique, Perf,

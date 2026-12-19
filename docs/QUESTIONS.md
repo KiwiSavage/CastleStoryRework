@@ -649,3 +649,14 @@ Fiche : `docs/design/meteo.md`, § 7 bis.
      `IconeDecalageX` / `IconeDecalageY` en attendant)
   2. Pendant la montée, un invité ne connaît pas la durée du plateau : ajouter cette durée au message 9432 pour afficher
      la fin dès le début de l'épisode ? (non pour l'instant : la durée s'affiche dès le plateau, soit après 60 s)
+
+## Sauvegarde automatique (19/12) — nouveau mod, `docs/ROADMAP.md`
+Questions posées avant la fiche ; la fiche partira des valeurs recommandées :
+1. Mod **autonome** (installable sans l'IA), comme Météo — *recommandé*. Ou dépendant de l'IA ?
+2. Intervalle par défaut : **10 min**, réglable dans F1 (0 = désactivé) — *recommandé*. Plus court ou plus long ?
+3. Nombre d'emplacements tournants : **3** (« Autosave 1 » à « Autosave 3 »), sans jamais toucher aux sauvegardes manuelles — *recommandé*.
+4. Sauvegarder aussi juste avant chaque vague d'invasion — *recommandé : oui, désactivable*.
+5. Bandeau discret « Sauvegarde automatique… » pendant la sauvegarde — *recommandé : oui*.
+6. Multijoueur : sauvegarde chez l'hôte seulement — *recommandé*.
+7. Nom affiché : « Castle Story Rework Autosave » (anglais, comme les noms des autres nouveaux mods) — *recommandé*.
+8. Ajout au Complete Pack après validation en jeu — *recommandé : oui*.
