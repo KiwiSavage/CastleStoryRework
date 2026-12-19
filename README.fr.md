@@ -121,6 +121,7 @@ utilisés sont décrits dans [`.claude/agents/`](.claude/agents/).
 
 | Je veux… | Où |
 |---|---|
+| Lire le guide des joueurs, tous les réglages, la FAQ | Le [wiki](https://github.com/KiwiSavage/CastleStoryRework/wiki/Accueil) (français et anglais) |
 | Savoir ce qui change d'une version à l'autre | `CHANGELOG.md` de chaque mod (joueurs), [VERSIONS.md](VERSIONS.md) et le journal détaillé de chaque mod dans [docs/changelog/](docs/changelog/) (technique) |
 | Voir comment les paquets sont construits et publiés | [docs/PUBLICATION.md](docs/PUBLICATION.md), [outils/Construire-Paquets.ps1](outils/Construire-Paquets.ps1), [.github/workflows/](.github/workflows/) |
 | Vérifier un téléchargement | `SHA256SUMS.txt`, joint à chaque release |

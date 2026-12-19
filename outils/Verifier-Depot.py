@@ -360,6 +360,42 @@ def verifier_page_versions():
         erreur(f"{chemin.relative_to(RACINE).as_posix()} n'est pas à jour : lancer python outils/Generer-Versions.py")
 
 
+RE_LIEN_WIKI = re.compile(r"\[\[(?:[^\]|]*\|)?([^\]|]+)\]\]")
+RE_ADRESSE = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")
+
+
+def verifier_wiki():
+    """Pages du wiki (wiki/*.md, recopiées dans le wiki GitHub par .github/workflows/wiki.yml)."""
+    print("== Wiki")
+    dossier = RACINE / "wiki"
+    if not dossier.is_dir():
+        return
+    for nom in charger_outil("Generer-Wiki").ecarts():
+        erreur(f"wiki/{nom} n'est pas à jour : lancer python outils/Generer-Wiki.py")
+    pages = {p.stem: lire(p) for p in sorted(dossier.glob("*.md"))}
+    langue = {}
+    for nom, texte in pages.items():
+        for cible in RE_LIEN_WIKI.findall(texte):
+            if cible.strip() not in pages:
+                erreur(f"wiki/{nom}.md : le lien [[…|{cible}]] ne mène à aucune page de wiki/")
+        if "notes/decompiled" in texte.replace("\\", "/").lower():
+            erreur(f"wiki/{nom}.md : chemin du code décompilé (notes/decompiled)")
+        for adresse in RE_ADRESSE.findall(texte):
+            if not adresse.endswith("users.noreply.github.com"):
+                erreur(f"wiki/{nom}.md : adresse électronique {adresse}")
+        if nom.startswith("_"):
+            continue
+        premiere = texte.lstrip("﻿").split("\n", 1)[0]
+        liens = RE_LIEN_WIKI.findall(premiere)
+        if len(liens) != 1:
+            erreur(f"wiki/{nom}.md : la première ligne doit donner le lien vers la page dans l'autre langue")
+        else:
+            langue[nom] = liens[0].strip()
+    for nom, autre in langue.items():
+        if autre in langue and langue[autre] != nom:
+            erreur(f"wiki/{nom}.md mène à {autre}, qui mène à {langue[autre]} : paire anglais / français à revoir")
+
+
 # ---------------------------------------------------------------- 6. versions par rapport à une base
 def verifier_versions_base(base):
     from versions_mods import NOM_AFFICHE, git, tag, version_au_commit, version_tuple
@@ -450,6 +486,7 @@ def main():
     verifier_superpositions()
     verifier_syntaxe(suivis)
     verifier_page_versions()
+    verifier_wiki()
     if args.base:
         verifier_versions_base(args.base)
     print()

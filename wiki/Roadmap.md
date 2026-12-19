@@ -1,0 +1,30 @@
+**English** · [[Français|FR-Feuille-de-route]]
+
+# Roadmap
+
+What is planned for Castle Story Rework, in short. Nothing here has a date: a mod is published once it has been
+tested in game. The detailed roadmap, in French, is in
+[docs/ROADMAP.md](https://github.com/KiwiSavage/CastleStoryRework/blob/main/docs/ROADMAP.md).
+
+## Published
+[[AI|Mod-AI]], [[Logistique|Mod-Logistique]], [[Magique|Mod-Magique]], [[Météo|Mod-Meteo]], [[Perf|Mod-Perf]],
+[[Diag|Mod-Diag]] and the [[Complete Pack|Complete-Pack]].
+
+## Written, waiting for in-game testing
+- **Farming**: a *Field* blueprint on grass or dirt; plants grow in about 8 minutes (faster in the rain, not under
+  snow), harvested and sown again by the Bricktrons.
+- **Enemies**: the *Voltron*, a flying Corruptron, in Invasion waves and Conquest attacks; roofs protect Bricktrons.
+- **Rival**: a new game mode against an AI-led Bricktron faction that grows like you and tries to destroy your crystal.
+- **Wardrobe**: points earned by playing unlock looks for your Bricktrons (hats and accessories from the game's own
+  assets).
+- **Logistique**: drawbridge and portcullis, rails and wagons.
+
+## Planned
+- **Autosave**: regular saves in separate slots, delayed while you are placing a build or during a wave, and one save
+  just before a wave.
+- **Wave boss**: a single, much stronger enemy leading some Invasion waves, with a health bar and a reward.
+- **Magique**: more building pieces made with purified crystal.
+- **Iron toolkit, level 2**: more uses for the improved toolkits.
+
+## Ideas welcome
+Open an issue: https://github.com/KiwiSavage/CastleStoryRework/issues

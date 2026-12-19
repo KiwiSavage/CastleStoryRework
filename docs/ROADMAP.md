@@ -99,6 +99,23 @@ de `docs/design/` avant d'être codée.
   découvert (les toits protègent), pose sur les blocs exposés du sommet. Hôte seulement, sans message réseau en V1.
   Prochaine étape : code-reviewer puis game-tester (10 critères) ; choix du codage en fin de `docs/QUESTIONS.md`.
   V2 : Crawler en vague, porteur, baliste.
+- **Boss de vague** (demande de l'utilisateur, 19/12/2026) : un ennemi unique, bien plus fort, qui mène certaines
+  vagues d'Invasion (et peut-être les grosses attaques de Conquête). Accueil prévu : le mod Ennemis, après la
+  validation en jeu de sa V1 (Voltron). À concevoir (game-designer, puis character-designer pour l'apparence ;
+  fiche `docs/design/boss-de-vague.md`) :
+  - **apparence** à partir des assets du jeu seulement : Corruptron agrandi, teinté, avec une aura ou des particules
+    (rien d'externe), reconnaissable de loin ; nom et courte annonce à son arrivée (bandeau, son du jeu) ;
+  - **rythme** : une vague sur N (par exemple toutes les 5 vagues), coût pris sur le budget de la vague, et la vague
+    elle-même un peu allégée pour rester jouable ;
+  - **capacités** : beaucoup de PV, coups qui cassent plusieurs blocs, une ou deux capacités spéciales (renfort de
+    Corruptrons, charge contre les murs, onde qui projette les Bricktrons), faiblesses lisibles pour le joueur
+    (archers, pièges, pont-levis et herse de Logistique) ;
+  - **interface** : barre de vie à l'écran tant qu'il est en vie ;
+  - **récompense** à sa mort : ressources rares (cristal, fer), lien possible avec Magique (cristal bleu) et avec
+    les points de la Garde-robe ;
+  - réglages F1 (activé, fréquence, puissance), hôte seulement en multijoueur (message réseau à réserver s'il faut
+    montrer la barre de vie aux invités), sauvegarde en pleine vague, mode Rival (la faction IA n'en a pas en V1).
+- Questions ouvertes : `docs/QUESTIONS.md`, section « Boss de vague ».
 
 ### Nouveau mode de jeu : contre une faction IA (demande de l'utilisateur, 13/12/2026)
 - Une **faction de Bricktrons adverse dirigée par l'IA**, qui se développe comme le joueur (récolte, stockage,
@@ -232,9 +249,10 @@ de `docs/design/` avant d'être codée.
 
 ### Nouveau mod : sauvegarde automatique (« Autosave », demande de l'utilisateur, 19/12/2026)
 - Demande de l'utilisateur : « un système d'autosave dans un mod à part ».
-- Constat dans le code du jeu : `Asset_Map.SaveType` déclare `Autosave` et `Quicksave`, mais rien ne s'en sert ;
-  une sauvegarde chargée n'est jamais que `Map` ou `Manualsave` (`Asset_Map.cs`, l.882). Le jeu ne sauvegarde donc
-  jamais seul, et un plantage ou un freeze fait perdre toute la partie depuis la dernière sauvegarde manuelle.
+- Constat dans le code du jeu : `Asset_Map.SaveType` déclare `Autosave` et `Quicksave`, mais le jeu ne s'en sert
+  jamais lui-même. Le type d'une sauvegarde est relu depuis son `meta.json` (`Asset_Map.cs`, l.422-425) ; la l.882
+  ne vaut que pour les anciennes sauvegardes (`SetMapInfoFromLegacy`). Le jeu ne sauvegarde donc jamais seul, et un
+  plantage ou un freeze fait perdre toute la partie depuis la dernière sauvegarde manuelle.
 - Plugin à part, **autonome** comme Météo (ne dépend pas de l'IA), nom provisoire `CastleStoryRework_Autosave`,
   GUID `fr.kiwisavage.castlestoryrework.autosave`, tag `autosave-v<v>`.
 - À concevoir (game-designer, fiche `docs/design/autosave.md`) :
@@ -249,7 +267,21 @@ de `docs/design/` avant d'être codée.
   - **multijoueur** : hôte seulement (les invités ne sauvegardent pas), aucun message réseau a priori ;
   - **cohérence avec les autres mods** : Météo remet les vitesses d'origine pendant `GetJsonGameState` (déjà fait),
     vérifier que la Garde-robe et la brouette n'écrivent rien d'incohérent pendant une sauvegarde déclenchée en jeu.
-- Questions ouvertes : `docs/QUESTIONS.md`, section « Sauvegarde automatique ».
+- **Existant : un autre mod d'autosave sur Thunderstore** (non maintenu depuis 2022). Il écrase **un seul** emplacement (`SaveType.Autosave` « --Auto Quicksave-- » ou
+  `Quicksave`) toutes les N secondes de temps réel, par `Asset_Map.CreateShellFrom(GameParam.Map, MapType.Save)` +
+  `Disk_WriteAsNew`, puis `Disk_Overwrite`, qui sont les méthodes de sauvegarde du jeu lui-même. **Notre code est écrit indépendamment, à
+  partir du code du jeu** (décision de l'utilisateur, 19/12/2026 : on ne cite pas ce mod). Limites qu'il faut éviter :
+  - le minuteur continue au menu principal : la première sauvegarde ratée arrête l'autosave jusqu'à la partie suivante ;
+  - il compte aussi pendant la pause, et ne vérifie ni l'hôte en multijoueur, ni un combat ou un chargement en cours ;
+  - les réglages se font dans un fichier Lua à écrire soi-même (`Info/Lua/modconf/auto_qsave.lua`), relu par un
+    `FileSystemWatcher` recréé à chaque chargement, qui appelle Lua hors du fil principal ;
+  - pas de rotation, pas de bandeau, pas de mesure du gel.
+  Notre mod garde donc sa raison d'être : réglages F1, rotation, hôte seulement, minuteur en temps de jeu et seulement
+  en partie, sauvegarde avant les vagues.
+- **Fiche rédigée** : `docs/design/autosave.md` (19/12) : `CreateShellFrom` + `Disk_WriteAsNew` sous
+  `Info/UGC/Saves/Autosave N`, marqueur `csr_autosave.json`, minuteur en temps réel de jeu actif, report pendant un
+  placement ou une vague, sauvegarde 60 s avant une vague, hôte seulement ; diagnostic `il_find.py` sur
+  `BaseMapSaverMenu.OnSave` et `MenuCalls.QuickSave` avant de coder. Questions 10 à 17 dans `docs/QUESTIONS.md`.
 - Publication : page Nexus et paquet Thunderstore à créer, ajout au Complete Pack une fois validé en jeu.
 
 ## Textes anglais et français selon la langue du jeu (demande de l'utilisateur, 13/12/2026)
@@ -306,9 +338,10 @@ de `docs/design/` avant d'être codée.
   `Verifier-Depot.py` (section « Complete Pack »), tag `pack-` dans `Taguer-Versions.py` / `Generer-Versions.py`.
   Contient seulement les mods déjà publiés : Météo, Agriculture, Ennemis, Rival et Garde-robe y entreront à leur
   publication (`publie: true` dans `composition.json`).
-- **Reste à faire** : test du zip tout-en-un sur une copie propre du jeu ; publication (page Nexus, Collection,
-  Thunderstore, catégorie « modpacks ») ; `publier.yml` ne gère pas encore le tag `pack-v` ; questions dans
-  `docs/QUESTIONS.md` (« Mod pack : outillage (18/12) »).
+- **Publié** (pack 0.1.2 le 19/12/2026) : page Nexus mods/11, Thunderstore `KiwiSavage/CastleStoryRework_CompletePack` ;
+  `publier.yml` publie seul le brouillon `pack-v<v>` (job `pack`). **Pas de Collection Nexus** : elle ne se crée que
+  depuis Vortex, qui n'a pas d'extension Castle Story (constat du 19/12/2026). Reste : test du zip tout-en-un sur une
+  copie propre du jeu.
 - **À la sortie** : `docs/nexus-profil.md` (anglais et français), README du dépôt (tableau des dossiers, avec
   `mods/Pack`), `docs/PUBLICATION.md`, et retirer « (non publié) » du titre de l'entrée « Pack 0.1.0 » de
   `docs/CHANGELOG.md`.

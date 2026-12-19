@@ -165,4 +165,12 @@ Pour une recherche de fichiers, la lecture d'un journal, un résumé de code ou 
 - `docs/CHANGELOG.md` : journal détaillé par version de plugin (le plus récent en haut) — à compléter à chaque changement.
   `docs/changelog/<mod>.md` (un journal par mod, affiché sur le dépôt) en est extrait par `outils\Generer-Versions.py` :
   ne jamais le modifier à la main, relancer le script après chaque entrée.
+- `wiki/` : pages du wiki GitHub, en anglais et en français (première ligne = lien vers la page dans l'autre langue,
+  pages françaises préfixées `FR-`), relues par PR comme le reste et recopiées dans le wiki par
+  `.github/workflows/wiki.yml` à chaque arrivée sur `main` (ne jamais modifier le wiki dans le navigateur ; repli :
+  `python outils\Generer-Wiki.py --publier`, action publique). Les pages `Settings-<Mod>` / `FR-Reglages-<Mod>` sont
+  générées depuis les `Config.Bind` de `Plugin.cs` par `python outils\Generer-Wiki.py` (descriptions anglaises dans
+  `wiki/sources/reglages-en.json`) : relancer après tout changement de réglage ou de version. Revoir la page du mod et
+  `Roadmap` / `FR-Feuille-de-route` quand une fonction visible des joueurs change. `Verifier-Depot.py` contrôle les
+  pages générées, les liens `[[…|Page]]` et les paires de langues.
 - `notes/CHANGELOG.md` : historique des premiers patchs (octets, Lua) ; `notes/analyse-perf.md`, `notes/inventaire.md`.

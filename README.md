@@ -122,6 +122,7 @@ described in [`.claude/agents/`](.claude/agents/) (in French).
 
 | I want to… | Where |
 |---|---|
+| Read the player guide, every setting, the FAQ | The [wiki](https://github.com/KiwiSavage/CastleStoryRework/wiki) (English and French) |
 | Know what changes from one version to the next | Each mod's `CHANGELOG.md` (players), [VERSIONS.md](VERSIONS.md) and the detailed log of each mod in [docs/changelog/](docs/changelog/) (technical, in French) |
 | See how packages are built and published | [docs/PUBLICATION.md](docs/PUBLICATION.md), [outils/Construire-Paquets.ps1](outils/Construire-Paquets.ps1), [.github/workflows/](.github/workflows/) |
 | Verify a download | `SHA256SUMS.txt`, attached to each release |

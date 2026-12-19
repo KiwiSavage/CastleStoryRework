@@ -1,5 +1,5 @@
 # Génère les icônes 256x256 des paquets (Thunderstore exige un PNG 256x256) dans mods/<Mod>/publication/icon.png.
-# Fond commun (pierre, bandeau du nom du mod). Depuis IA 0.41.0 : l'échelle (docs/img/echelle-icone.png) passe à
+# Fond commun (pierre, bandeau du nom anglais du mod). Depuis IA 0.41.0 : l'échelle (docs/img/echelle-icone.png) passe à
 # Logistique, IA dessine un engrenage, Magique un cristal bleu, Météo un nuage d'orage. Le Complete Pack
 # (mods/Pack/publication/icon.png) reprend en tuiles les icônes des mods publiés de mods/Pack/composition.json.
 # Chaque icône est aussi écrite en 64x64 dans docs/img/icones/<Mod>-64.png (tableau du README du Complete Pack).
@@ -32,15 +32,19 @@ def fond(couleur):
     return img
 
 def bandeau(img, texte):
+    # Nom anglais du mod (décisions des 13/12 et 18/12/2026) ; « \n » coupe un nom long sur deux lignes.
     d = ImageDraw.Draw(img)
     d.rounded_rectangle((18, 192, T - 19, 240), radius=14, fill=(30, 33, 42), outline=(214, 170, 90), width=3)
-    taille = 34
+    lignes = texte.split("\n")
+    taille = 34 if len(lignes) == 1 else 19
     f = police(taille)
-    while d.textlength(texte, font=f) > T - 56 and taille > 18:   # noms longs (LOGISTIQUE) : police réduite
-        taille -= 2
+    while max(d.textlength(l, font=f) for l in lignes) > T - 56 and taille > 14:   # noms longs : police réduite
+        taille -= 1
         f = police(taille)
-    l = d.textlength(texte, font=f)
-    d.text(((T - l) / 2, 196 + (34 - taille) // 2), texte, font=f, fill=(245, 228, 190))
+    pas = taille + 2
+    haut = 216 - (pas * len(lignes)) // 2
+    for i, l in enumerate(lignes):
+        d.text(((T - d.textlength(l, font=f)) / 2, haut + i * pas), l, font=f, fill=(245, 228, 190))
 
 def ia():
     img = fond((62, 92, 120, 255))
@@ -56,14 +60,14 @@ def ia():
         d.polygon(pts, fill=(214, 170, 90), outline=(40, 34, 24))
     d.ellipse((cx - 62, cy - 62, cx + 62, cy + 62), fill=(214, 170, 90), outline=(40, 34, 24), width=4)
     d.ellipse((cx - 24, cy - 24, cx + 24, cy + 24), fill=(62, 92, 120), outline=(40, 34, 24), width=4)
-    bandeau(img, "AI")
+    bandeau(img, "SMARTER\nBRICKTRONS")
     return img
 
 def logistique():
     img = fond((112, 92, 64, 255))
     ech = Image.open(os.path.join(RACINE, "docs", "img", "echelle-icone.png")).convert("RGBA").resize((176, 176), Image.LANCZOS)
     img.alpha_composite(ech, (40, 12))
-    bandeau(img, "LOGISTIQUE")
+    bandeau(img, "LOGISTICS")
     return img
 
 def magique():
@@ -78,7 +82,7 @@ def magique():
     d.polygon([(cx - 10, 84), (cx + 12, 84), (cx + 8, 168), (cx, bas)], fill=(90, 170, 245))
     d.polygon([(cx + 12, 84), (dr, 70), (dr, 140), (cx, bas)], fill=(45, 110, 200))
     d.line([(cx, haut), (g, 70), (g, 140), (cx, bas), (dr, 140), (dr, 70), (cx, haut)], fill=(20, 30, 60), width=4)
-    bandeau(img, "MAGIQUE")
+    bandeau(img, "ARCANE")
     return img
 
 def perf():
@@ -93,7 +97,7 @@ def perf():
     d.line((cx, cy, cx + 62 * math.cos(a), cy + 62 * math.sin(a)), fill=(30, 30, 30), width=8)
     d.ellipse((cx - 10, cy - 10, cx + 10, cy + 10), fill=(30, 30, 30))
     d.rectangle((cx - r, cy, cx + r, cy + 6), fill=(40, 40, 40))
-    bandeau(img, "PERF")
+    bandeau(img, "PERFORMANCE")
     return img
 
 def diag():
@@ -103,7 +107,7 @@ def diag():
     d.line(pts, fill=(250, 220, 120), width=9, joint="curve")
     d.ellipse((120, 40, 200, 120), outline=(240, 240, 240), width=9)
     d.line((190, 112, 222, 150), fill=(240, 240, 240), width=14)
-    bandeau(img, "DIAG")
+    bandeau(img, "DIAGNOSTICS")
     return img
 
 def meteo():
@@ -121,7 +125,7 @@ def meteo():
     for x0, y0, x1, y1 in ((44, 70, 112, 126), (84, 36, 170, 118), (140, 60, 214, 126)):
         d.ellipse((x0, y0, x1, y1), fill=gris)
     d.rounded_rectangle((50, 95, 208, 126), radius=16, fill=gris)
-    bandeau(img, "METEO")
+    bandeau(img, "WEATHER")
     return img
 
 def agriculture():
@@ -136,7 +140,7 @@ def agriculture():
         d.line((x, 146, x, 40), fill=vert, width=5)
         for dx, y in ((-26, 62), (24, 52), (-22, 92), (22, 84), (-16, 118), (16, 112)):
             d.ellipse((x + min(0, dx) - 2, y - 9, x + max(0, dx) + 2, y + 9), fill=vert, outline=bord, width=3)
-    bandeau(img, "AGRICULTURE")
+    bandeau(img, "FARMING")
     return img
 
 def ennemis():

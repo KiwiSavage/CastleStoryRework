@@ -85,11 +85,12 @@ Chaque image a une légende d'une ligne en anglais, puis en français.
 |---|---|---|
 | Captures et vidéos brutes en jeu (`captures\`, liste dans `docs/captures/README.md`) | utilisateur | prochaine partie de test |
 | GIF et images finales dans `docs/captures/` | Claude (`Convertir-Capture.py`) | après les captures |
-| Icônes avec les noms anglais | Claude (`Generer-Icones.py`) | renommage |
+| Icônes avec les noms anglais | Claude (`Generer-Icones.py`) | **fait le 19/12/2026** (à mettre en ligne avec la prochaine publication) |
 | Gabarit de vignette 16:9 (écusson, titre, liseré coloré) : script `outils/Generer-Vignettes.py` qui assemble une capture et l'icône | Claude | avec les premières captures |
 | Image d'aperçu du dépôt (1280×640) | Claude, réglage sur GitHub par l'utilisateur | renommage |
 | Galeries Nexus, vignettes Thunderstore, profil Nexus | Claude avec l'accord de l'utilisateur | prochaine publication |
 | Messages sur le hub Steam et les communautés | utilisateur (ou Claude avec accord pour chaque message) | après la publication |
+| Guide Steam et sujet Discussions qui mettent en avant le Complete Pack (brouillons dans `docs/steam.md`) | utilisateur (ou Claude avec accord pour chaque message) | après la mise en ligne des nouvelles icônes |
 
 ## 7. Ce qu'on ne fait pas
 
