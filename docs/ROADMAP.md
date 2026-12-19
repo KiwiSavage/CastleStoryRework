@@ -9,6 +9,8 @@ de `docs/design/` avant d'être codée.
   brouette, coups accélérés au palier 2 (trousse de fer), multijoueur.
   Le pont-levis et la herse, les rails et wagons ne sont compilés que dans la version d'essai (`build.bat`,
   `-p:Essai=true`) : ils restent hors des paquets publiés tant qu'ils n'ont pas été testés en jeu (décision du 19/12/2026).
+- Météo 0.1.2 : **validée en jeu le 19/12/2026** (pluie, orage, brume, ralentissement ; `docs/tests/protocole-meteo.md`).
+  Magique 0.2.2 : description seulement, aucun changement de code.
 
 ## Prochaine mise à jour
 
