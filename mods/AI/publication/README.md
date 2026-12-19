@@ -30,6 +30,7 @@ Ladders, wheelbarrows, crystals, the magic furnace and portals moved to the Logi
 Their settings are copied once from this plugin's old settings file when they are first started.
 
 ## Installation
+- **Want every mod at once?** The [Complete Pack](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_CompletePack/) installs all the published Castle Story Rework mods, with BepInEx, in one go.
 - **Mod manager** (r2modman, Gale, Thunderstore Mod Manager): install *CastleStoryRework_AI*, BepInEx is installed with it.
 - **Manual**: install [BepInEx 5.4.x x64](https://github.com/BepInEx/BepInEx/releases) next to `Castle Story.exe`,
   run the game once, then extract the zip in the game folder (the DLL goes to `BepInEx\plugins\`). Remove any older `CastleStoryRework.*.dll` copied directly into `BepInEx\plugins\`.
@@ -101,6 +102,7 @@ Les échelles, brouettes, cristaux, la fournaise magique et les portails sont pa
 Magique en 0.41.0. Leurs réglages sont repris une fois de l'ancien fichier de réglages de ce plugin à leur premier lancement.
 
 ### Installation
+- **Tous les mods d'un coup ?** Le [Complete Pack](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_CompletePack/) installe en une fois tous les mods Castle Story Rework publiés, avec BepInEx.
 - **Gestionnaire de mods** (r2modman, Gale, Thunderstore Mod Manager) : installer *CastleStoryRework_AI*, BepInEx s'installe avec.
 - **À la main** : installer [BepInEx 5.4.x x64](https://github.com/BepInEx/BepInEx/releases) à côté de
   `Castle Story.exe`, lancer le jeu une fois, puis extraire le zip dans le dossier du jeu (la DLL va dans `BepInEx\plugins\`). Supprimer une ancienne `CastleStoryRework.*.dll` copiée directement dans `BepInEx\plugins\`.

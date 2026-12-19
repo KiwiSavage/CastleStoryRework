@@ -17,6 +17,7 @@ alone or with the other Castle Story Rework mods.
 - **Save thumbnail**: smaller screenshot when saving (640 px wide by default).
 
 ## Installation
+- **Want every mod at once?** The [Complete Pack](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_CompletePack/) installs all the published Castle Story Rework mods, with BepInEx, in one go.
 - **Mod manager** (r2modman, Gale, Thunderstore Mod Manager): install *CastleStoryRework_Perf*.
 - **Manual**: install [BepInEx 5.4.x x64](https://github.com/BepInEx/BepInEx/releases) next to `Castle Story.exe`,
   run the game once, then extract the zip in the game folder. Remove any older `CastleStoryRework.*.dll` copied directly into `BepInEx\plugins\`.
@@ -57,6 +58,7 @@ ou avec les autres mods Castle Story Rework.
 - **Miniature de sauvegarde** : capture plus petite à l'enregistrement (640 px de large par défaut).
 
 ### Installation
+- **Tous les mods d'un coup ?** Le [Complete Pack](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_CompletePack/) installe en une fois tous les mods Castle Story Rework publiés, avec BepInEx.
 - **Gestionnaire de mods** (r2modman, Gale, Thunderstore Mod Manager) : installer *CastleStoryRework_Perf*.
 - **À la main** : installer [BepInEx 5.4.x x64](https://github.com/BepInEx/BepInEx/releases) à côté de
   `Castle Story.exe`, lancer le jeu une fois, puis extraire le zip dans le dossier du jeu. Supprimer une ancienne `CastleStoryRework.*.dll` copiée directement dans `BepInEx\plugins\`.

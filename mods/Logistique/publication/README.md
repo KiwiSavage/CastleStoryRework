@@ -28,6 +28,7 @@ Until AI 0.40.1, this content was inside the AI plugin.
   `MultiplicateurFer`, `MultiplicateurRenforce`, `AccelererConstruction`.
 
 ## Installation
+- **Want every mod at once?** The [Complete Pack](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_CompletePack/) installs all the published Castle Story Rework mods, with BepInEx, in one go.
 - **Mod manager** (r2modman, Gale, Thunderstore Mod Manager): install *CastleStoryRework_Logistique*; the AI plugin and BepInEx are installed with it.
 - **Manual**: install BepInEx 5.4.x x64 and the *CastleStoryRework_AI* plugin (0.41.3 or later) first, then extract
   the zip in the game folder (the DLL goes to `BepInEx\plugins\`).
@@ -81,6 +82,7 @@ récent). Jusqu'à l'IA 0.40.1, ce contenu était dans le plugin IA.
   `AccelererConstruction`.
 
 ### Installation
+- **Tous les mods d'un coup ?** Le [Complete Pack](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_CompletePack/) installe en une fois tous les mods Castle Story Rework publiés, avec BepInEx.
 - **Gestionnaire de mods** (r2modman, Gale, Thunderstore Mod Manager) : installer *CastleStoryRework_Logistique* ; le plugin IA et BepInEx s'installent avec.
 - **À la main** : installer d'abord BepInEx 5.4.x x64 et le plugin *CastleStoryRework_AI* (0.41.3 ou plus récent),
   puis extraire le zip dans le dossier du jeu (la DLL va dans `BepInEx\plugins\`).

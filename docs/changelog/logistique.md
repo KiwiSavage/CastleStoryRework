@@ -1,9 +1,15 @@
 # Journal détaillé : Logistique
 
 Page générée par `python outils/Generer-Versions.py` à partir de [docs/CHANGELOG.md](../CHANGELOG.md) (toutes les
-entrées dont le titre nomme Logistique) : ne pas la modifier à la main. Version actuelle : **0.1.3**.
+entrées dont le titre nomme Logistique) : ne pas la modifier à la main. Version actuelle : **0.1.4**.
 Résumé pour les joueurs : [CHANGELOG de publication](../../mods/Logistique/publication/CHANGELOG.md) ; versions et
 liens « comparer » : [VERSIONS.md](../../VERSIONS.md#logistique).
+
+## Logistique 0.1.4 — lien vers le Complete Pack dans la description
+
+Demande de l'utilisateur du 19/12 (« ajoute le lien vers le pack dans les descriptions des mods »). Aucun changement de code ni en jeu : la version monte parce que le README de publication change (règle du cycle).
+
+- **README de publication** : une puce « Want every mod at once? » / « Tous les mods d'un coup ? » en tête de l'installation renvoie au Complete Pack (page Thunderstore ; `Construire-Paquets.ps1` la remplace par la page Nexus mods/11 dans la description Nexus, grâce à `CompletePack = 11` ajouté à `$PagesNexus`).
 
 ## Logistique 0.1.3 — brouette réservée aux ouvriers, ordres de roue de la brouette, chantier de brouette, déchargement visible, escaliers, échelles hautes, pont-levis et herse, rails et wagons (version d'essai seulement)
 

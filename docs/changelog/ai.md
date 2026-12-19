@@ -1,11 +1,17 @@
 # Journal détaillé : IA
 
 Page générée par `python outils/Generer-Versions.py` à partir de [docs/CHANGELOG.md](../CHANGELOG.md) (toutes les
-entrées dont le titre nomme IA) : ne pas la modifier à la main. Version actuelle : **0.41.3**.
+entrées dont le titre nomme IA) : ne pas la modifier à la main. Version actuelle : **0.41.4**.
 Résumé pour les joueurs : [CHANGELOG de publication](../../mods/AI/publication/CHANGELOG.md) ; versions et
 liens « comparer » : [VERSIONS.md](../../VERSIONS.md#ia).
 
 Avant la 0.41.0, l'IA contenait aussi la brouette, les échelles, le cristal bleu et les portails, repris depuis par Logistique et Magique.
+
+## AI 0.41.4 — lien vers le Complete Pack dans la description
+
+Demande de l'utilisateur du 19/12 (« ajoute le lien vers le pack dans les descriptions des mods »). Aucun changement de code ni en jeu : la version monte parce que le README de publication change (règle du cycle).
+
+- **README de publication** : une puce « Want every mod at once? » / « Tous les mods d'un coup ? » en tête de l'installation renvoie au Complete Pack (page Thunderstore ; `Construire-Paquets.ps1` la remplace par la page Nexus mods/11 dans la description Nexus, grâce à `CompletePack = 11` ajouté à `$PagesNexus`).
 
 ## IA 0.41.3 / Magique 0.2.1 / Diag 0.14.2 / Météo 0.1.1 — identifiants des plugins sans nom personnel
 

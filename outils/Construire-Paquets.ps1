@@ -114,7 +114,7 @@ $ImagesNexus = @{ Magique = 1 }
 # Pages Nexus des mods (castlestory/mods/<n>). Les README de publication lient les pages Thunderstore, pour que le
 # joueur Thunderstore reste sur Thunderstore ; la description Nexus remplace ces liens par la page Nexus du même mod
 # (décision de l'utilisateur du 19/12/2026). Un mod absent d'ici garde son lien Thunderstore (avertissement).
-$PagesNexus = @{ AI = 5; Logistique = 6; Magique = 7; Perf = 8; Diag = 9; Meteo = 10 }
+$PagesNexus = @{ AI = 5; Logistique = 6; Magique = 7; Perf = 8; Diag = 9; Meteo = 10; CompletePack = 11 }
 
 function Markdown-Vers-BBCode([string] $md, [int] $imagesMax = -1) {
     $sortie = New-Object System.Collections.Generic.List[string]
