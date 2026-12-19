@@ -1,5 +1,12 @@
 # Journal des modifications de work/
 
+## Pack 0.1.1 — description sans la Collection Nexus
+
+- **Description du pack** (`mods/Pack/publication/README.md`, aussi page Thunderstore et Nexus) : la ligne « Nexus Collection »
+  est retirée. Il n'y a pas de collection : sur Nexus, une collection se crée depuis Vortex, qui n'a pas d'extension Castle Story.
+  La page Nexus (mods/11) est déjà corrigée ; la page Thunderstore le sera à la publication de cette version. Mêmes mods que la 0.1.0.
+- **README du dépôt** : le Complete Pack est mis en avant (encadré sous l'accroche, première ligne du tableau des mods, badge de version).
+
 ## Magique 0.2.2 — lien vers l'IA selon la plateforme
 
 Demande de l'utilisateur du 19/12 (« l'utilisateur Thunderstore reste sur Thunderstore et idem pour Nexus », puis « tu peux corriger Magique tout de suite ? »). Aucun changement de code ni en jeu : la version monte parce que le README de publication change (règle du cycle).

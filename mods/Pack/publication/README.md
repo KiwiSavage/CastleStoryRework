@@ -35,7 +35,7 @@ Every player needs the same mods, at the same versions. Some features work for t
 ## Licences
 BepInEx 5.4.23.6, Unity Doorstop 4.6.0 (LGPL-2.1), HarmonyX, MonoMod and Mono.Cecil (MIT) are included unmodified.
 ConfigurationManager (LGPL-3.0) is a **modified** copy (French setting names, December 2026); its exact source is
-https://github.com/KiwiSavage/CastleStoryRework/tree/pack-v0.1.0/mods/ConfigManager. Licence texts and source links are
+https://github.com/KiwiSavage/CastleStoryRework/tree/pack-v0.1.1/mods/ConfigManager. Licence texts and source links are
 in `BepInEx\licences` in the all-in-one zip. Source code of the mods: https://github.com/KiwiSavage/CastleStoryRework.
 Castle Story belongs to Sauropod Studio. This pack contains no game files.
 
@@ -77,7 +77,7 @@ la page de chaque mod.
 ## Licences
 BepInEx 5.4.23.6, Unity Doorstop 4.6.0 (LGPL-2.1), HarmonyX, MonoMod et Mono.Cecil (MIT) sont inclus sans modification.
 ConfigurationManager (LGPL-3.0) est une copie **modifiée** (noms des réglages en français, décembre 2026) ; sa source
-exacte : https://github.com/KiwiSavage/CastleStoryRework/tree/pack-v0.1.0/mods/ConfigManager. Les textes des licences
+exacte : https://github.com/KiwiSavage/CastleStoryRework/tree/pack-v0.1.1/mods/ConfigManager. Les textes des licences
 et les liens vers les sources sont dans `BepInEx\licences` du zip tout-en-un. Code source des mods :
 https://github.com/KiwiSavage/CastleStoryRework.
 Castle Story appartient à Sauropod Studio. Ce pack ne contient aucun fichier du jeu.
