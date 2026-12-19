@@ -14,14 +14,6 @@ Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans 
   seulement ; le mode n'est pas sauvegardé).
 - Multiplayer: the host only sends wheelbarrow positions to players who have the plugin, and warns about the others.
   Multijoueur : l'hôte n'envoie les positions des brouettes qu'aux joueurs qui ont le plugin et signale les autres.
-- Drawbridge and portcullis, next to the heavy door in the build menu: raise or lower them from their wheel; a raised
-  drawbridge or a lowered portcullis lets no one through (state not saved: lowered drawbridge, raised portcullis on load).
-  Pont-levis et herse, à côté de la porte lourde dans le menu de construction : on les lève ou les abaisse depuis leur
-  roue ; pont relevé ou herse baissée, personne ne passe (état non sauvegardé : pont abaissé, herse levée au chargement).
-- Rails, sloped rails and mine carts: a worker pushes the cart along the track from the loading end to the unloading
-  end; wheel orders Leave now / Wait until full / Empty (host only).
-  Rails, rails en pente et wagons : un ouvrier pousse le wagon le long de la voie du bout de chargement au bout de
-  déchargement ; ordres de roue Partir maintenant / Attendre qu'il soit plein / Vider (hôte seulement).
 ### Changed / Modifié
 - Requires AI 0.41.2. / Nécessite l'IA 0.41.2.
 - Wheelbarrow unloading is visible: small loads (4 items), round trips to the storage. / Le déchargement de la brouette
@@ -47,8 +39,8 @@ Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans 
 - A toolkit carrier who took a soldier kit can unequip again; the toolkit goes back to a rack when the kit is taken.
   Un porteur de trousse qui a pris un kit de soldat peut de nouveau se déséquiper ; la trousse retourne au râtelier
   quand il prend le kit.
-- Hovering a wheelbarrow or a mine cart shows all its contents, one line per type with its quantity. / Le survol
-  d'une brouette ou d'un wagon affiche tout son contenu, une ligne par sorte avec sa quantité.
+- Hovering a wheelbarrow shows all its contents, one line per type with its quantity. / Le survol
+  d'une brouette affiche tout son contenu, une ligne par sorte avec sa quantité.
 - Only free workers push wheelbarrows; a player order makes the Bricktron drop it. / Seuls les ouvriers libres poussent
   une brouette ; un ordre du joueur la lui fait poser.
 - Wheelbarrow building sites get their cost right and are finished. / Les chantiers de brouette ont le bon coût et sont terminés.

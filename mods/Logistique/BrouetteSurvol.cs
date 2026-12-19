@@ -56,7 +56,11 @@ namespace CastleStoryRework.Logistique
             try
             {
                 if (__instance == null) return true;
+                #if CSR_ESSAI
                 if (__instance.GetComponent<BrouetteObjet>() == null && __instance.GetComponent<WagonCsr>() == null) return true;
+#else
+                if (__instance.GetComponent<BrouetteObjet>() == null) return true;
+#endif
                 return !Reconstruire(__instance);
             }
             catch (Exception e)

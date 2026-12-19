@@ -197,6 +197,15 @@ function Compiler-Projet([string] $projet, [string[]] $extra = @()) {
 }
 
 # Source .cs la plus récente d'un dossier (bin et obj exclus), pour repérer une DLL périmée.
+# Une DLL compilée avec -p:Essai=true (contenu non testé en jeu : pont-levis, herse, rails, wagons) porte
+# ce marqueur dans ses chaînes (UTF-16) : elle ne doit jamais partir dans un paquet.
+function Est-VersionEssai([string] $dll) {
+    $octets = [System.IO.File]::ReadAllBytes($dll)
+    $motif = [System.Text.Encoding]::Unicode.GetBytes("version d'essai")
+    $texte = [System.BitConverter]::ToString($octets)
+    return $texte.Contains([System.BitConverter]::ToString($motif))
+}
+
 function Source-PlusRecente([string] $dossier) {
     Get-ChildItem -LiteralPath $dossier -Recurse -File -Filter '*.cs' | Where-Object { $_.FullName -notmatch '\\(bin|obj)\\' } |
         Sort-Object LastWriteTime -Descending | Select-Object -First 1
@@ -232,6 +241,7 @@ foreach ($m in $ModsSeuls) {
     if ($plusRecent -and $plusRecent.LastWriteTime -gt (Get-Item -LiteralPath $dll).LastWriteTime) {
         Ajouter-Erreur "$m : la DLL est plus ancienne que $($plusRecent.Name) : recompiler (sans -SansCompiler)"; continue
     }
+    if (Est-VersionEssai $dll) { Ajouter-Erreur "$m : la DLL est une version d'essai (compilée avec -p:Essai=true) : recompiler sans -SansCompiler"; continue }
 
     # 2. Version (source unique : Plugin.cs)
     $plugin = Lire-Texte (Join-Path $dossierMod 'Plugin.cs')
@@ -383,6 +393,7 @@ if ($Mod -contains 'Pack') {
             if ($recent -and $recent.LastWriteTime -gt (Get-Item -LiteralPath $dllMod).LastWriteTime) {
                 Ajouter-Erreur "Pack : $($mb.dll) est plus ancienne que $($recent.Name) : recompiler (sans -SansCompiler)"; continue
             }
+            if (Est-VersionEssai $dllMod) { Ajouter-Erreur "Pack : $($mb.dll) est une version d'essai (compilée avec -p:Essai=true) : recompiler sans -SansCompiler"; continue }
             $prefixe = "BepInEx/plugins/CastleStoryRework.$d"
             $entreesMods.Add(@{ Nom = "$prefixe/$($mb.dll)"; Source = $dllMod })
             $entreesMods.Add(@{ Nom = "$prefixe/README.md"; Source = (Join-Path $dossierMod 'publication\README.md') })

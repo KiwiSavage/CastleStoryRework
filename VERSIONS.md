@@ -36,7 +36,7 @@ changé dans le dépôt entre deux versions d'un mod.
 
 | Version | Contenu | Dans le dépôt |
 |---|---|---|
-| 0.1.3 | brouette réservée aux ouvriers, ordres de roue de la brouette, chantier de brouette, déchargement visible, escaliers, échelles hautes, pont-levis et herse, rails et wagons | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/logistique-v0.1.3) · [comparer avec 0.1.2](https://github.com/KiwiSavage/CastleStoryRework/compare/logistique-v0.1.2...logistique-v0.1.3) |
+| 0.1.3 | brouette réservée aux ouvriers, ordres de roue de la brouette, chantier de brouette, déchargement visible, escaliers, échelles hautes, pont-levis et herse, rails et wagons (version d'essai seulement) | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/logistique-v0.1.3) · [comparer avec 0.1.2](https://github.com/KiwiSavage/CastleStoryRework/compare/logistique-v0.1.2...logistique-v0.1.3) |
 | 0.1.2 | nouvel identifiant du plugin | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/logistique-v0.1.2) · [comparer avec 0.1.1](https://github.com/KiwiSavage/CastleStoryRework/compare/logistique-v0.1.1...logistique-v0.1.2) |
 | 0.1.1 | brouettes vidées au stockage, échelles en hauteur, moins de mémoire | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/logistique-v0.1.1) · [comparer avec 0.1.0](https://github.com/KiwiSavage/CastleStoryRework/compare/logistique-v0.1.0...logistique-v0.1.1) |
 | 0.1.0 | l'IA découpée en trois plugins | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/logistique-v0.1.0) |

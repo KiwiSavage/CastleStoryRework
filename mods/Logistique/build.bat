@@ -19,8 +19,9 @@ if errorlevel 1 (
   exit /b 1
 )
 
-echo Compilation du plugin Logistique...
-dotnet build -c Release -nologo
+echo Compilation du plugin Logistique (version d'essai : pont-levis, herse, rails et wagons)...
+rem Essai=true : fonctions non publiees, pour les tests dans work\. Construire-Paquets.ps1 compile sans.
+dotnet build -c Release -nologo -p:Essai=true
 if errorlevel 1 (
   echo [ERREUR] La compilation a echoue. Copie le texte ci-dessus a Claude.
   pause

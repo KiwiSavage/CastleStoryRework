@@ -37,7 +37,11 @@ namespace CastleStoryRework.Logistique
         static float _nextSend;
         static readonly HashSet<NetworkClient> _registered = new HashSet<NetworkClient>();
         static readonly Dictionary<BrouetteObjet, Vector3> _sent = new Dictionary<BrouetteObjet, Vector3>();
+#if CSR_ESSAI   // rails et wagons : version d'essai seulement
         static readonly Dictionary<WagonCsr, Vector3> _sentW = new Dictionary<WagonCsr, Vector3>();   // 0.1.2 : wagons
+#else
+        static readonly Dictionary<MonoBehaviour, Vector3> _sentW = new Dictionary<MonoBehaviour, Vector3>();   // toujours vide
+#endif
         static readonly BrouetteNetMsg _msg = new BrouetteNetMsg();   // réutilisé : pas d'allocation par brouette envoyée
         static readonly UnityEngine.Networking.NetworkSystem.EmptyMessage _annonce = new UnityEngine.Networking.NetworkSystem.EmptyMessage();
         static bool _logged, _errLogged;
@@ -156,6 +160,7 @@ namespace CastleStoryRework.Logistique
                     if (c != null && c.isConnected) c.Send(MsgId, _msg);
                 }
             }
+#if CSR_ESSAI
             // 0.1.2 : wagons (même message, roue à 0) ; relecture : un wagon désactivé (pool, chargement) quitte Tous,
             // sa position mémorisée est oubliée (tout repart une fois, sans allocation)
             if (_sentW.Count > WagonCsr.Tous.Count) _sentW.Clear();
@@ -175,6 +180,7 @@ namespace CastleStoryRework.Logistique
                     if (c != null && c.isConnected) c.Send(MsgId, _msg);
                 }
             }
+#endif
         }
 
         // ---------------------------------------------------------------- invité
@@ -270,11 +276,13 @@ namespace CastleStoryRework.Logistique
                 BrouetteObjet b = go.GetComponent<BrouetteObjet>();
                 if (b == null)
                 {
+#if CSR_ESSAI
                     // 0.1.2 : wagon (rails et wagons), même message
                     WagonCsr w = go.GetComponent<WagonCsr>();
                     if (w == null) return;
                     if (w.netTime <= 0f || (w.transform.position - msg.pos).sqrMagnitude > 25f) { go.transform.position = msg.pos; go.transform.rotation = msg.rot; }
                     w.netPos = msg.pos; w.netRot = msg.rot; w.netTime = Time.realtimeSinceStartup;
+#endif
                     return;
                 }
                 if (b.netTime <= 0f || (b.transform.position - msg.pos).sqrMagnitude > 25f) { go.transform.position = msg.pos; go.transform.rotation = msg.rot; }

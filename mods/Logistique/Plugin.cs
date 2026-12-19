@@ -2,6 +2,8 @@
 // qui fournit les outils communs (Fabrique, LiensChemin, Icones, Portage, Superpositions).
 // Réglages : BepInEx\config\fr.kiwisavage.castlestoryrework.logistique.cfg (repris une fois de l'ancien fichier de l'IA).
 using System;
+using System.Reflection;
+using MoonSharp.Interpreter;
 using BepInEx;
 using BepInEx.Configuration;
 using Brix.Game.AI;
@@ -26,12 +28,14 @@ namespace CastleStoryRework.Logistique
         internal static ConfigEntry<bool> OrdresBrouette, AttendrePleineDefaut;
         internal static ConfigEntry<bool> OutilsActiver, AccelererConstruction;
         internal static ConfigEntry<float> MultiplicateurFer, MultiplicateurRenforce;
+#if CSR_ESSAI   // pont-levis, herse, rails et wagons : version d'essai seulement (non testés en jeu, pas publiés)
         internal static ConfigEntry<bool> PassagesActiver;
         internal static ConfigEntry<float> PassagesDuree, PassagesAttente;
         internal static ConfigEntry<int> SoliditeHerse;
         internal static ConfigEntry<bool> RailsActiver;
         internal static ConfigEntry<int> CapaciteWagon, SeuilWagon, DistanceStockage;
         internal static ConfigEntry<float> DelaiDepart, VitessePoussee;
+#endif
         internal static BepInEx.Logging.ManualLogSource Log;
 
         void Awake()
@@ -83,6 +87,7 @@ namespace CastleStoryRework.Logistique
             AccelererConstruction = Config.Bind("Outils améliorés", "AccelererConstruction", true,
                 "Accélère aussi les coups de marteau (construction, réparation) et le travail aux engins de siège. " +
                 "false = seulement la hache et la pioche. Jeu d'origine : false ; Logistique 0.1.1 : pas d'outils améliorés.");
+#if CSR_ESSAI
             PassagesActiver = Config.Bind("Pont-levis et herse", "Activer", true,
                 "Ajoute deux structures au menu, à côté de la porte lourde : le pont-levis (franchit un fossé, se lève depuis sa " +
                 "roue pour couper l'accès) et la herse (grille de fer, baissée = personne ne passe). false = absents du menu au " +
@@ -120,6 +125,7 @@ namespace CastleStoryRework.Logistique
                 new ConfigDescription("Au bout de la voie, le wagon est vidé dans le stockage le plus proche à moins de ce " +
                 "nombre de cases ; sans stockage à cette distance, il attend. Jeu d'origine : pas de rails.",
                 new AcceptableValueRange<int>(4, 40)));
+#endif
 
             // Blocs Lua/Livre/langues (menus de l'échelle et de la brouette, plan de l'abri) : avant le chargement des Lua
             try { Superpositions.Enregistrer(typeof(Plugin).Assembly, "Logistique", 1, Logger); }
@@ -127,7 +133,9 @@ namespace CastleStoryRework.Logistique
 
             Fabrique.BoisRepris += Echelle.RefaireUv;
             Fabrique.BoisRepris += Brouette.RefreshUv;
+#if CSR_ESSAI
             Fabrique.BoisRepris += PassageVisuel.RefaireUv;
+#endif
             // celui qui pousse une brouette n'a rien dans les mains : sa charge est montrée dans la caisse
             Portage.MainsVides.Add(r => Brouette.IsPushing(r.GetComponent<Labor>()));
             try { IconesLogistique.Enregistrer(); }
@@ -139,8 +147,24 @@ namespace CastleStoryRework.Logistique
             try { BrouetteOrdres.Init(h); } catch (Exception e) { Logger.LogError("Brouette : ordres de la roue, initialisation échouée : " + e.Message); }   // 0.1.2 : commandes de la roue enregistrées au plus tard au test du tag « Brouette »
             gameObject.AddComponent<BrouetteBandeau>();   // 0.1.2 : messages des ordres de la roue (BrouetteOrdres)
             try { OutilsAmeliores.Init(h); } catch (Exception e) { Logger.LogError("Outils améliorés : initialisation échouée : " + e.Message); }
+#if CSR_ESSAI
+            // Marqueur lu par outils\Construire-Paquets.ps1, qui refuse de mettre cette DLL dans un paquet.
+            Logger.LogWarning("Logistique : version d'essai (pont-levis, herse, rails et wagons compilés, non publiés)");
             try { Passages.Init(h); } catch (Exception e) { Logger.LogError("Pont-levis et herse : initialisation échouée : " + e.Message); }
             try { Rails.Init(h); } catch (Exception e) { Logger.LogError("Rails et wagons : initialisation échouée : " + e.Message); }
+#else
+            // Version publiée : les entrées du menu ajoutées par les blocs 5 et 6 de Superpositions/remplacements.txt
+            // (pont-levis, herse, rails, wagon) n'apparaissent que si la globale Lua ne vaut pas true.
+            try
+            {
+                Type lc = AccessTools.TypeByName("Brix.Lua.LuaCrafting");
+                MethodInfo reg = lc == null ? null : AccessTools.Method(lc, "Register");
+                if (reg == null) throw new Exception("LuaCrafting.Register introuvable");
+                h.Patch(reg, postfix: new HarmonyMethod(typeof(Plugin).GetMethod("SansEssaiLuaPostfix")) { priority = Priority.Low });
+                Logger.LogInfo("Patch OK : LuaCrafting.Register (pont-levis, herse, rails et wagons absents du menu)");
+            }
+            catch (Exception e) { Logger.LogError("Menu sans pont-levis ni rails : patch échoué : " + e.Message); }
+#endif
             if (LadderEnabled.Value)
             {
                 try
@@ -158,13 +182,29 @@ namespace CastleStoryRework.Logistique
             }
         }
 
+#if !CSR_ESSAI
+        public static void SansEssaiLuaPostfix(object[] __args)
+        {
+            try
+            {
+                Script script = __args != null && __args.Length > 0 ? __args[0] as Script : null;
+                if (script == null) return;
+                script.Globals.Set("CsrPassagesInactifs", DynValue.True);
+                script.Globals.Set("CsrRailsInactifs", DynValue.True);
+            }
+            catch { }
+        }
+#endif
+
         void Update()
         {
             Echelle.Tick();
             Brouette.Tick();
             OutilsAmeliores.Tick();
+#if CSR_ESSAI
             Passages.Tick();
             Rails.Tick();
+#endif
         }
     }
 }

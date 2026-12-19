@@ -1715,7 +1715,7 @@ namespace CastleStoryRework.Logistique
             }
             catch (Exception e) { if (Jrn("stockage-err", 3)) Plugin.Log.LogWarning("[Brouette] recherche du stockage : " + e.Message); }
             // rapport du 18/12 : ni brouette ni chantier (plan copié d'une palette, avec un Recepteur) comme cible de vidage
-            if (g != null && g.GetComponent<BrouetteObjet>() == null && g.GetComponent<Blueprint>() == null && g.GetComponent<WagonCsr>() == null && g.GetComponent<RailCsr>() == null && !Inaccessible(g)) return g;
+            if (g != null && g.GetComponent<BrouetteObjet>() == null && g.GetComponent<Blueprint>() == null && !EstVoieOuWagon(g) && !Inaccessible(g)) return g;
             return StockageScan(b, w, item.GameObject);   // le jeu propose une brouette (copie de palette) ou rien : on cherche nous-mêmes
         }
 
@@ -1730,7 +1730,7 @@ namespace CastleStoryRework.Logistique
             {
                 try
                 {
-                    if (r == null || !r.isActiveAndEnabled || r.Fonction != FonctionDeContenant.entrepot || r.GetComponent<BrouetteObjet>() != null || r.GetComponent<Blueprint>() != null || r.GetComponent<WagonCsr>() != null || r.GetComponent<RailCsr>() != null) continue;
+                    if (r == null || !r.isActiveAndEnabled || r.Fonction != FonctionDeContenant.entrepot || r.GetComponent<BrouetteObjet>() != null || r.GetComponent<Blueprint>() != null || EstVoieOuWagon(r.gameObject)) continue;
                     if (r.faction != w.faction || item == null || Inaccessible(r.gameObject) || !r.HasRoomFor(item)) continue;
                     float d = Vector3.Distance(r.transform.position, bp);
                     if (d < bd) { bd = d; best = r.gameObject; }
@@ -3123,6 +3123,16 @@ namespace CastleStoryRework.Logistique
         // vitesse mesurée (journal toutes les 2 min)
         static float _rawDist, _slowDist, _pushTime, _nextSpeedLog, _walkDist, _walkTime, _nextWorkers;
         static Labor[] _workers = new Labor[0];
+        // Rails et wagons : version d'essai seulement (CSR_ESSAI) ; jamais une cible de vidage
+        static bool EstVoieOuWagon(GameObject g)
+        {
+#if CSR_ESSAI
+            return g.GetComponent<WagonCsr>() != null || g.GetComponent<RailCsr>() != null;
+#else
+            return false;
+#endif
+        }
+
         internal static Labor[] Travailleurs { get { return _workers; } }   // 0.1.2 : aussi lu par les wagons (Wagons.Pousseur)
         static readonly Dictionary<Labor, Vector3> _walkPrev = new Dictionary<Labor, Vector3>();
         // comparaison : pas des ouvriers qui marchent SANS brouette (même mesure, image par image)
