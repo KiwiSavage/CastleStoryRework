@@ -38,6 +38,36 @@ namespace CastleStoryRework.AI
             _noRackCalls++;
         }
 
+        /// <summary>Point d'extension : un râtelier qui contient un de ces objets n'est ni vidé ni rempli par le regroupement
+        /// (Magique : pièces du kit de mage, qu'un regroupement séparait sur des râteliers d'artificier).</summary>
+        public static readonly List<Func<GameObject, bool>> ObjetsFixes = new List<Func<GameObject, bool>>();
+
+        /// <summary>Point d'extension : objets de râtelier hors du kit ordinaire (arme, accessoire, chapeau d'une même classe).
+        /// Les plugins de contenu qui recalculent <c>ToolRack.GetKit</c> / <c>HasFullKit</c> les ignorent tous de la même façon
+        /// (Magique : pièces du kit de mage, clones de l'artificier ; Logistique : calcul du kit sans la trousse).</summary>
+        public static readonly List<Func<GameObject, bool>> HorsKit = new List<Func<GameObject, bool>>();
+
+        /// <summary>true si un plugin a déclaré cet objet hors du kit ordinaire ; une erreur d'un délégué est ignorée.</summary>
+        public static bool EstHorsKit(GameObject go)
+        {
+            if (go == null) return false;
+            for (int i = 0; i < HorsKit.Count; i++)
+            {
+                try { if (HorsKit[i](go)) return true; }
+                catch { }
+            }
+            return false;
+        }
+
+        static bool Fixe(ToolRack r)
+        {
+            if (ObjetsFixes.Count == 0) return false;
+            foreach (GameObject go in r.recepteur.StoredGameObjectsSlinq.ToList())
+                for (int i = 0; i < ObjetsFixes.Count; i++)
+                    if (ObjetsFixes[i](go)) return true;
+            return false;
+        }
+
         static int Count(ToolRack r)
         {
             ToolRack.KitCount k = ToolRack.KitCount.FromDescription(r.recepteur.ContentDescription);
@@ -54,7 +84,13 @@ namespace CastleStoryRework.AI
             ToolRack[] racks = UnityEngine.Object.FindObjectsOfType<ToolRack>();
             if (racks.Length < 2) return;
             var sorted = new List<ToolRack>();
-            foreach (ToolRack r in racks) if (r != null && r.recepteur != null && !r.recepteur.IsEmpty()) sorted.Add(r);
+            var fixes = new HashSet<ToolRack>();
+            foreach (ToolRack r in racks)
+            {
+                if (r == null || r.recepteur == null || r.recepteur.IsEmpty()) continue;
+                if (Fixe(r)) { fixes.Add(r); continue; }
+                sorted.Add(r);
+            }
             sorted.Sort((a, b) => Count(a).CompareTo(Count(b)));
             foreach (ToolRack donor in sorted)
             {
@@ -68,7 +104,7 @@ namespace CastleStoryRework.AI
                     ToolRack best = null; int bestCount = -1;
                     foreach (ToolRack r in racks)
                     {
-                        if (r == null || r == donor || r.faction != donor.faction || r.recepteur == null) continue;
+                        if (r == null || r == donor || r.faction != donor.faction || r.recepteur == null || fixes.Contains(r)) continue;
                         int c = Count(r);
                         int extra; virtualAdds.TryGetValue(r, out extra);
                         if (c < donorCount || c + extra >= 12) continue;           // 12 places (4 armes, 4 accessoires, 4 chapeaux)

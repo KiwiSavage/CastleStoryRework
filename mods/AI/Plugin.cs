@@ -17,7 +17,7 @@ namespace CastleStoryRework.AI
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "fr.ben.castlestoryrework.ai";
-        public const string Version = "0.41.1";
+        public const string Version = "0.41.2";
 
         internal static ConfigEntry<float> IdleResetSeconds;
         internal static ConfigEntry<int> CrowdPenalty;
@@ -409,6 +409,28 @@ namespace CastleStoryRework.AI
             // les suivantes (panneaux Structures/Blocs qui ne s'ouvrent plus, sélection perdue) ; aucune raison de le couper.
             try { if (RelaisProtege.Patch(h)) Logger.LogInfo("Patch OK : Neo.Relais (actions de fin d'image protégées ; toujours actif, sans réglage : le jeu d'origine se bloque sans lui)"); }
             catch (Exception e) { Logger.LogError("Relais protégés : patch échoué : " + e.Message); }
+            // Toujours actif : une file d'atelier sauvegardée avec une recette disparue bloquait l'atelier (exception à
+            // chaque rafraîchissement).
+            try
+            {
+                h.Patch(AccessTools.Method(typeof(Brix.Game.Components.CraftingState), "ArrayToRecipe"),
+                    prefix: new HarmonyMethod(typeof(Fabrique).GetMethod("ArrayToRecipePrefix")));
+                Logger.LogInfo("Patch OK : CraftingState.ArrayToRecipe (recettes inconnues de la file ignorées)");
+            } catch (Exception e) { Logger.LogError("File d'atelier : patch échoué : " + e.Message); }
+            try
+            {
+                h.Patch(AccessTools.Method(typeof(Brix.Engine.Architecte), "OnLoadError"),
+                    prefix: new HarmonyMethod(typeof(ErreurChargement).GetMethod("OnLoadErrorPrefix")));
+                Logger.LogInfo("Patch OK : Architecte.OnLoadError (exception de chargement recopiée dans ce journal)");
+            }
+            catch (Exception e) { Logger.LogError("Erreur de chargement : patch échoué : " + e.Message); }
+            try
+            {
+                h.Patch(AccessTools.Method(typeof(Brix.Lua.LuaExtenders), "ToDynValue", new[] { typeof(List<Brix.Game.Components.RecipeInfo>), typeof(MoonSharp.Interpreter.Script) }),
+                    prefix: new HarmonyMethod(typeof(Fabrique).GetMethod("ToDynValuePrefix")));
+                Logger.LogInfo("Patch OK : LuaExtenders.ToDynValue (recettes invalides retirées de l'affichage Lua)");
+            }
+            catch (Exception e) { Logger.LogError("Recettes Lua : patch échoué : " + e.Message); }
             if (NewBuildEachTime.Value)
             {
                 Type imc = AccessTools.TypeByName("Brix.Input.InputModeController");

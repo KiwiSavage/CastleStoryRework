@@ -3,6 +3,31 @@
 Player-facing summary. Full technical log: `docs/CHANGELOG.md` in the GitHub repository.
 Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans le dépôt GitHub.
 
+## 0.41.2
+### Added / Ajouté
+- For content plugins: a way to keep some Bricktrons out of automatic worker tasks. / Pour les plugins de
+  contenu : un moyen de tenir certains Bricktrons à l'écart des tâches automatiques d'ouvrier.
+- For content plugins: rack items that tool-rack tidying leaves in place, and rack items outside the regular kit. /
+  Pour les plugins de contenu : des objets de râtelier que le rangement des râteliers laisse en place, et des objets
+  hors du kit ordinaire.
+### Fixed / Corrigé
+- No more script error when project labels are shown. / Plus d'erreur de script à l'affichage des étiquettes de projet.
+- Stuck Bricktrons are freed at most every 10 s, never while climbing a modded ladder. / Les Bricktrons coincés sont
+  dégagés au plus toutes les 10 s, jamais pendant qu'ils grimpent à une échelle d'un mod.
+- Bricktrons climbing or waiting at a modded ladder are no longer counted as stuck. / Les Bricktrons qui grimpent à
+  une échelle d'un mod ou qui y attendent leur tour ne sont plus comptés comme bloqués.
+- A workshop no longer stops working when a save holds a recipe that no longer exists. / Un atelier ne se bloque
+  plus quand une sauvegarde contient une recette qui n'existe plus.
+- A save no longer fails to load ("Error" while entering the world) because of a broken modded recipe. / Une partie ne
+  refuse plus de se charger (« Erreur » en entrant dans le monde) à cause d'une recette de mod défectueuse.
+- Items from content plugins queued in a workshop no longer turn into other items (helmet, shield, bow). / Les objets
+  des plugins de contenu mis en file dans un atelier ne se changent plus en d'autres objets (casque, bouclier, arc).
+### Changed / Modifié
+- The stuck Bricktrons banner and the speed button follow the game language (English or French).
+  Le bandeau des Bricktrons bloqués et le bouton de vitesse suivent la langue du jeu (anglais ou français).
+- The stuck-Bricktrons report in the log mentions a wheelbarrow standing at a blocked spot.
+  Le rapport des Bricktrons bloqués dans le journal signale une brouette posée à un endroit bloqué.
+
 ## 0.41.1
 ### Fixed / Corrigé
 - Modded build costs and storage sizes no longer overwrite each other (a portal asked for 16 purified crystals

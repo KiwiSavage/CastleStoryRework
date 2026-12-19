@@ -12,6 +12,7 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using Brix.Game.AI;
+using CastleStoryRework.Commun;
 using HarmonyLib;
 using UnityEngine;
 
@@ -31,6 +32,7 @@ namespace CastleStoryRework.AI
         static GUIStyle _style;
         static string _txt;
         static int _txtCount;
+        static int _txtLangue = -1;
 
         internal static void Init()
         {
@@ -115,11 +117,15 @@ namespace CastleStoryRework.AI
                 _style.normal.textColor = new Color(1f, 0.85f, 0.3f);
                 _style.hover.textColor = Color.white;
             }
-            if (_txt == null || _txtCount != _stuck.Count)   // 0.41.1 : texte refait seulement quand le nombre change
+            int langue = Langue.Version;
+            if (_txt == null || _txtCount != _stuck.Count || _txtLangue != langue)   // texte refait seulement si le nombre ou la langue change
             {
                 _txtCount = _stuck.Count;
-                _txt = string.Format("{0} Bricktron{1} bloqué{1} — {2} ou clic pour aller voir",
-                    _stuck.Count, _stuck.Count > 1 ? "s" : "", Plugin.StuckKey.Value);
+                _txtLangue = langue;
+                string s = _stuck.Count > 1 ? "s" : "";
+                _txt = Langue.Francais
+                    ? string.Format("{0} Bricktron{1} bloqué{1} — {2} ou clic pour aller voir", _stuck.Count, s, Plugin.StuckKey.Value)
+                    : string.Format("{0} stuck Bricktron{1} — {2} or click to go see", _stuck.Count, s, Plugin.StuckKey.Value);
             }
             string txt = _txt;
             float w = 460f, h = 34f;

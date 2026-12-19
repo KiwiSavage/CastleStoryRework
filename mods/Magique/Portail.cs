@@ -9,6 +9,11 @@
 //  - Passage : un Bricktron à 3 cases au plus d'une entrée et dont le chemin emprunte le lien vers l'entrée d'un autre
 //    portail (0.1.1 : lecture des nœuds du chemin, voir TryTeleport) est transporté d'un coup, avec l'effet de bris de cristal aux deux bouts (0.1.1 : nuée de lucioles et son
 //    d'apparition, PortailArche.cs ; arche de pierre à la place de l'arche en bois, réglable).
+//  - 0.2.0 : délai de passage (réglage PortailDelaiPassage, 0,6 s) : chez l'hôte, le Bricktron reste immobile devant le
+//    voile pendant l'aspiration des lucioles, puis il est téléporté (Attente, maintenue par Source.Poursuivre). Annulé si
+//    le Bricktron meurt ou disparaît, si son ordre change, ou si un des deux portails est détruit ou désactivé.
+//    Effets vus par tous : chaque invité détecte lui-même le saut d'un Bricktron d'un portail à un autre (DetecterClient),
+//    sans message réseau ; l'hôte, lui, joue les effets au moment de la décision (jamais deux fois).
 using System;
 using System.Collections.Generic;
 using System.Reflection;
@@ -46,6 +51,7 @@ namespace CastleStoryRework.Magique
         {
             if (Time.realtimeSinceStartup >= _nextScan) { _nextScan = Time.realtimeSinceStartup + 2f; try { Scan(); } catch (Exception e) { Plugin.Log.LogWarning("[Portail] réseau : " + e.Message); } }
             try { Bilan(); } catch { }
+            if (_attentes.Count > 0 || _vus.Count > 0) { try { PurgerAttentes(); } catch { } }
             if (Time.realtimeSinceStartup < _next || _fails >= 5) return;
             _next = Time.realtimeSinceStartup + 1f;
             Factory cur = Fabrique.FindFactory("Blueprints");
@@ -358,6 +364,20 @@ namespace CastleStoryRework.Magique
                 for (int i = 0; i < dests.Count; i++) LiensChemin.AjouterBranche(noeud, lod, dests[i], Weight);
             }
             public override bool Demarrer(Locomotion4 l) { return TryTeleport(l); }
+            // 0.2.0 : Bricktron en attente devant le voile (hôte) ; détection des sauts chez l'invité
+            public override bool Occupe { get { return _attentes.Count > 0 || (Markers.Count >= 2 && EstInvite()); } }
+            public override bool Poursuivre(Locomotion4 l)
+            {
+                if (_attentes.Count == 0)
+                {
+                    if (EstInvite()) DetecterClient(l);
+                    return false;
+                }
+                return Maintenir(l);
+            }
+            // 0.2.0 : Bricktron tenu devant le voile : le dégagement des Bricktrons coincés de l'IA (Arrets) le laisse
+            // tranquille (point d'extension de l'IA 0.41.2)
+            public override bool Pilote(Locomotion4 l) { return _attentes.Count > 0 && _attentes.ContainsKey(l.GetInstanceID()); }
             // 0.1.1 : paires entrée → entrée reliée, pour que l'IA réunisse les régions des deux côtés (LiensRegions du plugin IA)
             public override void Paires(List<XYZ> de, List<XYZ> vers)
             {
@@ -429,6 +449,7 @@ namespace CastleStoryRework.Magique
                 if (Links.Count < 2) return false;
                 if (NetworkClient.active && !NetworkServer.active) return false;   // hôte seulement : la position est synchronisée
                 Transform t = ((Component)(object)l).transform;
+                if (!t.gameObject.activeInHierarchy) return false;   // 0.2.0 : Bricktron mort ou retiré (pas d'effet ni d'attente)
                 XYZ occ = XYZ.FromVector3(t.position + Vector3.up * 0.1f);
                 // tri rapide : rien à faire loin de toutes les entrées (cas de presque tous les Bricktrons, à chaque image)
                 bool proche = false;
@@ -495,6 +516,15 @@ namespace CastleStoryRework.Magique
                 }
                 if (cause == 0) return false;
 
+                // 0.2.0 : délai devant le voile (aspiration des lucioles), puis téléportation par Maintenir/Finir
+                float delai = Delai();
+                // lien suivi par le jeu : l'attente commence à 1 case de l'entrée (le chemin y mène), pas à 3 cases
+                if (delai > 0f && cause == 1 && !Pres(occ, depuis, 1, 1)) return false;
+                if (delai > 0f)
+                {
+                    Commencer(l, t, depuis, vers, it, noeuds, indiceB, cause, occ, null, delai);
+                    return true;
+                }
                 Traverser(t, depuis, vers);
                 _recharge[id] = now + Recharge;
                 // le chemin reprend après B (sinon le jeu ferait revenir le Bricktron vers le nœud visé, de l'autre côté)
@@ -594,25 +624,311 @@ namespace CastleStoryRework.Magique
 
         // 0.1.1 : téléportation commune au passage automatique (TryTeleport) et à l'ordre « traverser » (PortailOrdre) :
         // position sur l'entrée d'arrivée (même hauteur des pieds dans la case), effets aux deux bouts, compteur.
-        internal static void Traverser(Transform t, XYZ depuis, XYZ vers)
+        internal static void Traverser(Transform t, XYZ depuis, XYZ vers) { Teleporter(t, depuis, vers, true); }
+
+        // 0.2.0 : effetDepart = faux après un délai (l'aspiration au départ a déjà été jouée par Commencer)
+        static void Teleporter(Transform t, XYZ depuis, XYZ vers, bool effetDepart)
         {
             float feet = Mathf.Clamp(t.position.y - depuis.y, -0.1f, 0.9f);
             Vector3 from = t.position;
             t.position = vers.ToVector3() + Vector3.up * feet;
-            // 0.1.1 : nuée de lucioles + son d'apparition (hôte seulement), sinon bris de cristal comme avant
+            // 0.1.1 : nuée de lucioles + son d'apparition, sinon bris de cristal comme avant (0.2.0 : les invités jouent
+            // les mêmes effets de leur côté, DetecterClient)
             bool fait = false;
             if (Plugin.PortailEffetsPassage.Value)
             {
                 PortailMarqueur pa, pb;
                 _portailDe.TryGetValue(depuis, out pa); _portailDe.TryGetValue(vers, out pb);
-                fait = PortailArche.Passage(pa, from, pb, t.position);
+                fait = effetDepart ? PortailArche.Passage(pa, from, pb, t.position) : PortailArche.Arrivee(pb, t.position);
             }
-            if (!fait) { Effect(from); Effect(t.position); }
+            if (!fait) { if (effetDepart) Effect(from); Effect(t.position); }
             _trips++;
             // relecture : recharge aussi pour la traversée commandée (PortailOrdre), sinon TryTeleport pourrait
             // renvoyer tout de suite le Bricktron à son point de départ après un repli forcé
             Locomotion4 loc = t.GetComponent<Locomotion4>();
             if (loc != null) _recharge[loc.GetInstanceID()] = Time.time + Recharge;
+        }
+
+        // ---------------------------------------------------------------- 0.2.0 : délai avant la téléportation (hôte)
+        // Le Bricktron reste immobile devant le voile pendant PortailDelaiPassage secondes (aspiration des lucioles jouée
+        // au début), puis il est téléporté. La position et l'orientation sont réécrites à chaque image dans le LateUpdate
+        // des liens (LiensChemin, après la locomotion du jeu et les dégagements du plugin IA), comme l'échelle (Logistique).
+        // Une attente par Bricktron : deux Bricktrons au même portail attendent chacun de leur côté.
+        sealed class Attente
+        {
+            public Locomotion4 Loc;
+            public Transform T;
+            public string Nom;
+            public XYZ Depuis, Vers, Occ;
+            public Vector3 Pos;
+            public Quaternion Rot;
+            public float Fin;
+            public PortailMarqueur Pa, Pb;
+            public bool AvecPa, AvecPb, Chemin;
+            public DestinationIterator It;
+            public List<WalkNode> Noeuds;
+            public int IndiceB, Cause;          // Cause : 1 lien suivi, 2 proximité, 0 = traversée commandée (PortailOrdre)
+            public Action<bool> Suite;          // fin de l'attente : vrai = téléporté, faux = annulé
+        }
+        static readonly Dictionary<int, Attente> _attentes = new Dictionary<int, Attente>();
+        static readonly List<int> _attentesPurge = new List<int>();   // tampon réutilisé
+        static int _attentesFaites, _attentesAnnulees, _lignesAttente;
+
+        internal static float Delai()
+        {
+            float d = Plugin.PortailDelaiPassage == null ? 0f : Plugin.PortailDelaiPassage.Value;
+            return d < 0.05f ? 0f : Mathf.Min(d, 2f);
+        }
+
+        static bool _invite;
+        static int _imageInvite = -1;
+        // invité pur (ni hôte ni partie seule) : relu une fois par image
+        static bool EstInvite()
+        {
+            int f = Time.frameCount;
+            if (f != _imageInvite) { _imageInvite = f; _invite = NetworkClient.active && !NetworkServer.active; }
+            return _invite;
+        }
+
+        // Traversée commandée (PortailOrdre) : vrai si le Bricktron est téléporté tout de suite (délai à 0), faux s'il
+        // attend devant le voile ; « suite » est alors appelée à la fin (vrai = téléporté, faux = annulé).
+        internal static bool Passer(Transform t, XYZ depuis, XYZ vers, Action<bool> suite)
+        {
+            float delai = Delai();
+            Locomotion4 loc = t.GetComponent<Locomotion4>();
+            if (delai <= 0f || loc == null) { Teleporter(t, depuis, vers, true); return true; }
+            if (_attentes.ContainsKey(loc.GetInstanceID())) return false;
+            Commencer(loc, t, depuis, vers, null, null, -1, 0, XYZ.FromVector3(t.position + Vector3.up * 0.1f), suite, delai);
+            return false;
+        }
+
+        internal static bool EnAttente(Transform t)
+        {
+            if (_attentes.Count == 0 || t == null) return false;
+            Locomotion4 loc = t.GetComponent<Locomotion4>();
+            return loc != null && _attentes.ContainsKey(loc.GetInstanceID());
+        }
+
+        // nouvel ordre du joueur pendant l'attente (PortailOrdre, Labor.SendOrder)
+        internal static void AnnulerAttente(Transform t, string raison)
+        {
+            if (_attentes.Count == 0 || t == null) return;
+            Locomotion4 loc = t.GetComponent<Locomotion4>();
+            if (loc == null) return;
+            int id = loc.GetInstanceID();
+            Attente a;
+            if (_attentes.TryGetValue(id, out a)) Annuler(id, a, raison);
+        }
+
+        // Harmony (Plugin) : Bricktron tué pendant l'attente
+        public static void DiePrefix(Locomotion4 __instance)
+        {
+            if (_attentes.Count == 0) return;
+            try
+            {
+                int id = __instance.GetInstanceID();
+                Attente a;
+                if (_attentes.TryGetValue(id, out a)) Annuler(id, a, "Bricktron tué");
+            }
+            catch { }
+        }
+
+        static void Commencer(Locomotion4 l, Transform t, XYZ depuis, XYZ vers, DestinationIterator it, List<WalkNode> noeuds,
+                              int indiceB, int cause, XYZ occ, Action<bool> suite, float delai)
+        {
+            int id = l.GetInstanceID();
+            var a = new Attente { Loc = l, T = t, Nom = t.name, Depuis = depuis, Vers = vers, Occ = occ, Pos = t.position, Rot = t.rotation,
+                                  Fin = Time.time + delai, It = it, Noeuds = noeuds, IndiceB = indiceB, Cause = cause, Suite = suite };
+            _portailDe.TryGetValue(depuis, out a.Pa); _portailDe.TryGetValue(vers, out a.Pb);
+            a.AvecPa = a.Pa != null; a.AvecPb = a.Pb != null;
+            if (a.AvecPa)
+            {
+                Vector3 dir = a.Pa.transform.position - t.position; dir.y = 0f;
+                if (dir.sqrMagnitude > 0.01f) a.Rot = Quaternion.LookRotation(dir);   // tourné vers le voile
+            }
+            // ordre suivi (passage automatique) : le chemin doit encore passer par le lien pendant l'attente (Raison)
+            a.Chemin = cause > 0 && noeuds != null && noeuds.Count > 0;
+            _attentes[id] = a;
+            _recharge[id] = a.Fin + Recharge;   // pas de nouveau départ pendant l'attente ni juste après
+            t.rotation = a.Rot;
+            bool fait = Plugin.PortailEffetsPassage.Value && PortailArche.Depart(a.Pa, t.position, delai);
+            if (!fait) Effect(t.position);
+            if (_lignesAttente < 10)
+            {
+                _lignesAttente++;
+                Plugin.Log.LogInfo("[Portail] délai (" + _lignesAttente + "/10) : " + a.Nom + " attend " + delai.ToString("0.0#") + " s devant le portail " +
+                    depuis + " avant de passer vers " + vers + (cause > 0 ? " (passage automatique)." : " (traversée commandée)."));
+            }
+        }
+
+        // appelé par Source.Poursuivre pour chaque Bricktron tant qu'une attente existe ; vrai = Bricktron pris en charge
+        static bool Maintenir(Locomotion4 l)
+        {
+            int id = l.GetInstanceID();
+            Attente a;
+            if (!_attentes.TryGetValue(id, out a)) return false;
+            string raison = Raison(a);
+            if (raison != null) { Annuler(id, a, raison); return false; }
+            if (Time.time < a.Fin)
+            {
+                a.T.position = a.Pos;
+                a.T.rotation = a.Rot;
+                return true;
+            }
+            Finir(id, a);
+            return true;
+        }
+
+        // raison d'annuler l'attente, ou null
+        static string Raison(Attente a)
+        {
+            if (a.Loc == null || a.T == null) return "Bricktron disparu";
+            if (!a.T.gameObject.activeInHierarchy) return "Bricktron retiré";
+            if (a.AvecPa && (a.Pa == null || !Markers.Contains(a.Pa))) return "portail de départ détruit ou désactivé";
+            if (a.AvecPb && (a.Pb == null || !Markers.Contains(a.Pb))) return "portail d'arrivée détruit ou désactivé";
+            List<XYZ> d;
+            if (!Links.TryGetValue(a.Depuis, out d) || !d.Contains(a.Vers)) return "lien du portail disparu";
+            if (a.Chemin && _iter != null)
+            {
+                DestinationIterator it = _iter(a.Loc);
+                List<WalkNode> n = it == null ? null : _noeuds(it);
+                if (n == null || n.Count == 0) return "ordre annulé";
+                if (!(ReferenceEquals(it, a.It) && ReferenceEquals(n, a.Noeuds)) && !LienDansFenetre(it, n, a.Vers)) return "ordre changé";
+            }
+            return null;
+        }
+
+        // 0.2.0 : chemin refait pendant l'attente (autre destination, ou même destination recalculée) : il passe encore par le
+        // portail si un nœud de la fenêtre lue autour du nœud visé est à 2 cases au plus de l'entrée d'arrivée
+        static bool LienDansFenetre(DestinationIterator it, List<WalkNode> n, XYZ vers)
+        {
+            int cur = _indice(it);
+            int deb = Mathf.Max(0, cur - 3), fin = Mathf.Min(n.Count - 1, cur + Fenetre + 5);
+            for (int i = deb; i <= fin; i++)
+                if (n[i] != null && Pres(n[i].Voxel, vers, 2, 2)) return true;
+            return false;
+        }
+
+        static void Finir(int id, Attente a)
+        {
+            _attentes.Remove(id);
+            Teleporter(a.T, a.Depuis, a.Vers, false);
+            _attentesFaites++;
+            // le chemin reprend après B : même liste qu'au départ → indice relevé ; liste refaite (même destination) →
+            // B cherché autour du nœud visé
+            if (a.Chemin && _iter != null)
+            {
+                try
+                {
+                    DestinationIterator it = _iter(a.Loc);
+                    List<WalkNode> n = it == null ? null : _noeuds(it);
+                    if (n != null && n.Count > 0)
+                    {
+                        int suivant = -1;
+                        if (ReferenceEquals(it, a.It) && ReferenceEquals(n, a.Noeuds) && a.IndiceB >= 0 && a.IndiceB < n.Count) suivant = a.IndiceB + 1;
+                        else
+                        {
+                            int cur = _indice(it);
+                            int deb = Mathf.Max(0, cur - 2), fin = Mathf.Min(n.Count - 1, cur + Fenetre + 5);
+                            for (int i = deb; i <= fin; i++) if (n[i] != null && n[i].Voxel == a.Vers) { suivant = i + 1; break; }
+                        }
+                        if (suivant >= 0) _indice(it) = Mathf.Min(suivant, n.Count - 1);
+                    }
+                }
+                catch { }
+            }
+            if (a.Cause > 0) Compter(a.Loc, a.Depuis, a.Vers, a.Cause, a.Occ);
+            if (a.Suite != null) { try { a.Suite(true); } catch (Exception e) { Plugin.Log.LogWarning("[Portail] délai : suite du passage : " + e.Message); } }
+        }
+
+        static void Annuler(int id, Attente a, string raison)
+        {
+            _attentes.Remove(id);
+            // recharge courte : nouvel essai possible si le nouveau chemin passe encore par le portail, mais pas à chaque image
+            // (aspirations répétées, Bricktron figé tant que sa destination change)
+            _recharge[id] = Time.time + 0.5f;
+            _attentesAnnulees++;
+            if (_attentesAnnulees <= 20 || _attentesAnnulees % 50 == 0)
+                Plugin.Log.LogInfo("[Portail] délai : passage de " + a.Nom + " annulé (" + raison + ") devant le portail " + a.Depuis +
+                    " (" + _attentesAnnulees + " annulation(s), " + _attentesFaites + " passage(s) après délai depuis le début).");
+            if (a.Suite != null) { try { a.Suite(false); } catch (Exception e) { Plugin.Log.LogWarning("[Portail] délai : suite de l'annulation : " + e.Message); } }
+        }
+
+        // Tick : attentes de Bricktrons qui ne passent plus dans Poursuivre (détruits, partie rechargée) ; anciens suivis
+        // des invités
+        static float _vusPurgeAt;
+        static void PurgerAttentes()
+        {
+            float now = Time.time;
+            if (_attentes.Count > 0)
+            {
+                _attentesPurge.Clear();
+                foreach (KeyValuePair<int, Attente> kv in _attentes)
+                    if (kv.Value.Loc == null || now > kv.Value.Fin + 2f) _attentesPurge.Add(kv.Key);
+                for (int i = 0; i < _attentesPurge.Count; i++)
+                {
+                    Attente a;
+                    if (_attentes.TryGetValue(_attentesPurge[i], out a)) Annuler(_attentesPurge[i], a, a.Loc == null ? "Bricktron disparu" : "attente abandonnée");
+                }
+            }
+            if (_vus.Count > 0 && Time.realtimeSinceStartup >= _vusPurgeAt)
+            {
+                _vusPurgeAt = Time.realtimeSinceStartup + 30f;
+                _attentesPurge.Clear();
+                foreach (KeyValuePair<int, Vu> kv in _vus) if (now - kv.Value.T > 5f || now < kv.Value.T) _attentesPurge.Add(kv.Key);
+                for (int i = 0; i < _attentesPurge.Count; i++) _vus.Remove(_attentesPurge[i]);
+            }
+        }
+
+        // ---------------------------------------------------------------- 0.2.0 : effets de passage chez les invités
+        // Sans message réseau : chaque invité suit les Bricktrons proches d'un portail (5 blocs à l'horizontale, -1,5 à +2,5
+        // en hauteur, le plus proche gagne). Un Bricktron vu près du portail A puis près d'un autre portail B, à 3 blocs au
+        // moins et à plus de 10 blocs/s (un Bricktron marche à quelques blocs/s ; la position reçue de l'hôte peut être
+        // lissée sur quelques images), en 1,5 s au plus, a traversé : lucioles et son aux deux portails (mêmes limites
+        // que chez l'hôte). L'aspiration est jouée au moment du saut (l'invité ne voit pas l'attente commencer).
+        struct Vu { public PortailMarqueur M; public float T; public Vector3 P; }
+        static readonly Dictionary<int, Vu> _vus = new Dictionary<int, Vu>();
+        static int _passagesVus;
+
+        static void DetecterClient(Locomotion4 l)
+        {
+            if (Markers.Count < 2 || !Plugin.PortailEffetsPassage.Value) return;
+            Vector3 p = ((Component)(object)l).transform.position;
+            PortailMarqueur proche = null;
+            float meilleur = 25f;   // 5 blocs au carré
+            foreach (PortailMarqueur m in Markers)
+            {
+                if (m == null) continue;
+                Vector3 q = m.transform.position;
+                float dy = p.y - q.y;
+                if (dy < -1.5f || dy > 2.5f) continue;
+                float dx = p.x - q.x, dz = p.z - q.z, d2 = dx * dx + dz * dz;
+                if (d2 < meilleur) { meilleur = d2; proche = m; }
+            }
+            int id = l.GetInstanceID();
+            float now = Time.time;
+            Vu v;
+            bool connu = _vus.TryGetValue(id, out v);
+            if (proche == null)
+            {
+                if (connu && now - v.T > 1.5f) _vus.Remove(id);
+                return;
+            }
+            if (connu && v.M != null && v.M != proche)
+            {
+                float dt = now - v.T, dist = (p - v.P).magnitude;
+                // |Δy| < dist / 2 : un Bricktron qui tombe d'un portail en hauteur près d'un autre n'est pas un passage
+                if (dt <= 1.5f && dist >= 3f && dist >= dt * 10f && Mathf.Abs(p.y - v.P.y) < dist * 0.5f)
+                {
+                    PortailArche.Passage(v.M, v.P, proche, p);
+                    _passagesVus++;
+                    if (_passagesVus <= 10 || _passagesVus % 100 == 0)
+                        Plugin.Log.LogInfo("[Portail] invité : passage vu (" + _passagesVus + ") : " + ((Component)(object)l).name + " saute de " +
+                            dist.ToString("0.0") + " blocs en " + dt.ToString("0.00") + " s, effets joués aux deux portails.");
+                }
+            }
+            v.M = proche; v.T = now; v.P = p;
+            _vus[id] = v;
         }
 
         // 0.1.1 : entrée actuelle d'un portail (relevée par Scan toutes les 2 s ; aucune si pas de case libre à côté)

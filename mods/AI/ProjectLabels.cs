@@ -56,7 +56,10 @@ namespace CastleStoryRework.AI
             {
                 if (args.Count < 1) return result;
                 Project project = null;
-                try { project = args[0].ToObject<Project>(); } catch { }
+                // 0.41.2 (journal du 13/12 : ScriptRuntimeException ConvertObjectFailed dans ToObject) : l'argument n'est pas
+                // toujours un Project (nil, table) ; seule une valeur userdata est lue, par ToObject<object>() sans conversion de type (as Project)
+                DynValue a0 = args[0];
+                if (a0.Type == DataType.UserData) { object o = null; try { o = a0.ToObject<object>(); } catch { } project = o as Project; }
                 if (project == null) return result;
                 BuildGoalProvider provider = project.GetComponent<BuildGoalProvider>();
                 if (provider == null || provider.TrackedBlueprints == null) return result;

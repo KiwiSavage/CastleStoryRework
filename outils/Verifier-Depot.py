@@ -169,9 +169,13 @@ def verifier_paquets():
             if not any(str(d).startswith("BepInEx-BepInExPack-") for d in deps):
                 erreur(f"{mod} : dépendance BepInEx-BepInExPack absente")
             if mod in DEPENDENT_DE_L_IA:
-                attendu = f"KiwiSavage-CastleStoryRework_AI-{version_ia}"
-                if attendu not in deps:
-                    erreur(f"{mod} : le manifest doit dépendre de {attendu}")
+                # Une dépendance plus ancienne reste valable : un mod non republié garde celle de sa sortie.
+                ia_deps = [str(d)[len("KiwiSavage-CastleStoryRework_AI-"):] for d in deps
+                           if str(d).startswith("KiwiSavage-CastleStoryRework_AI-")]
+                if not ia_deps:
+                    erreur(f"{mod} : le manifest doit dépendre de KiwiSavage-CastleStoryRework_AI-<version>")
+                elif version_ia and version_tuple(ia_deps[0]) > version_tuple(version_ia):
+                    erreur(f"{mod} : le manifest dépend de l'IA {ia_deps[0]}, plus récente que {version_ia}")
                 m = re.search(r'BepInDependency\(\s*CastleStoryRework\.AI\.Plugin\.Guid\s*,\s*"([^"]+)"', plugin)
                 if not m:
                     erreur(f"{mod} : [BepInDependency(CastleStoryRework.AI.Plugin.Guid, \"<version>\")] absent de Plugin.cs")

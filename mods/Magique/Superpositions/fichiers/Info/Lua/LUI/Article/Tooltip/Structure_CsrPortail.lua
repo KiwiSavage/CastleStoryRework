@@ -6,13 +6,12 @@ return {
 
 		type = "MiniLabel",
 
-		Text = ||"<color=#" .. HexCastleYellow .. ">Portail</color>"
+		-- textes de language.csv (anglais et français, plugin Magique) : langue du jeu
+		Text = ||"<color=#" .. HexCastleYellow .. ">" .. GetLocalized("##gamemenu_constructionwheel_csr_portail") .. "</color>"
 
-		.. "\n\nRelie les portails construits : un Bricktron qui entre dans l'un ressort par un autre."
+		.. "\n\n" .. GetLocalized("##tooltip_csr_portail_info")
 
-		.. "\n\nLe cristal purifié se raffine dans la fournaise magique (cristal bleu ×4 + chaleur au soufre → 1 cristal purifié)."
-
-		.. "\n\n<color=#" .. HexCastleYellow .. ">Coût</color> :",
+		.. "\n\n<color=#" .. HexCastleYellow .. ">" .. GetLocalized("##tooltip_csr_cout") .. "</color>",
 
 	},
 
@@ -22,7 +21,7 @@ return {
 
 		plan = "CsrPortail",
 
-		fallback = "Cristal purifié ×2, bloc de pierre ×2",
+		fallback = "##tooltip_csr_cout_portail",
 
 	},
 

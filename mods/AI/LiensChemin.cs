@@ -34,6 +34,10 @@ namespace CastleStoryRework.AI
         /// <summary>0.41.1 : ajoute les paires de cases reliées (de[i] → vers[i]) ; sert à réunir les régions connexes de
         /// Knowledge (LiensRegions), sans quoi l'IA ne choisit pas de tâche de l'autre côté d'un lien.</summary>
         public virtual void Paires(List<XYZ> de, List<XYZ> vers) { }
+        /// <summary>0.41.2 : vrai si ce Bricktron est déplacé ou retenu par la source en ce moment (montée d'échelle, attente
+        /// de son tour, départ imminent) : le dégagement des Bricktrons coincés et le diagnostic des arrêts (Arrets) le
+        /// laissent alors tranquille. Appelé à chaque « chemin bloqué » : doit rester bon marché.</summary>
+        public virtual bool Pilote(Locomotion4 l) { return false; }
     }
 
     public static class LiensChemin
@@ -43,6 +47,17 @@ namespace CastleStoryRework.AI
         static AccessTools.FieldRef<TerrainPathNode, PathBranch[]> _siblings;
 
         internal static List<SourceLiens> Sources { get { return _sources; } }
+
+        /// <summary>0.41.2 : vrai si une source de liens déplace ce Bricktron (montée d'échelle en cours).</summary>
+        public static bool Pilote(Locomotion4 l)
+        {
+            for (int i = 0; i < _sources.Count; i++)
+            {
+                // relecture 0.41.2 : aussi quand la source a des liens sans mouvement en cours (Bricktron qui va prendre l'échelle)
+                try { SourceLiens s = _sources[i]; if ((s.Occupe || !s.Vide) && s.Pilote(l)) return true; } catch { }
+            }
+            return false;
+        }
 
         /// <summary>Enregistre une source (à appeler dans Awake du plugin qui l'apporte).</summary>
         public static void Enregistrer(SourceLiens source)

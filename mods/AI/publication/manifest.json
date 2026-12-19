@@ -1,6 +1,6 @@
 {
   "name": "CastleStoryRework_AI",
-  "version_number": "0.41.1",
+  "version_number": "0.41.2",
   "website_url": "https://github.com/KiwiSavage/CastleStoryRework",
   "description": "Smarter Bricktrons: idle fix, task choice, priorities x10, stuck units, faster paths. Base of the Logistique and Magique plugins. Castle Story v1.8.8.",
   "dependencies": [

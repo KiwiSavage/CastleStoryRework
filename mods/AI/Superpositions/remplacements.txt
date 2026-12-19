@@ -166,8 +166,16 @@
 @FIN
 @FICHIER Info/Lua/LUI/Menus/GameMenu.lua
 @BLOC 1
+@DEJA CsrSpeedLabel
 <	h.Label = ||GetLocalized("##gamemenu_topmenu_speedx2")
->	h.Label = ||(CsrSpeedLabel and ("Vitesse " .. CsrSpeedLabel())) or GetLocalized("##gamemenu_topmenu_speedx2") -- [CastleStoryRework] vitesse actuelle
+>	h.Label = ||(CsrSpeedLabel and CsrSpeedLabel()) or GetLocalized("##gamemenu_topmenu_speedx2") -- [CastleStoryRework] vitesse actuelle, CsrVitesseTexte
+@FIN
+# Bloc 1 bis : copies déjà patchées avant 0.41.2 (« Vitesse » écrit en dur, donc en français dans toutes les langues) ;
+# CsrSpeedLabel renvoie depuis 0.41.2 le texte entier (« Vitesse x2 » / « Speed x2 », selon la langue du jeu).
+@BLOC 1 bis
+@DEJA CsrVitesseTexte
+<	h.Label = ||(CsrSpeedLabel and ("Vitesse " .. CsrSpeedLabel())) or GetLocalized("##gamemenu_topmenu_speedx2") -- [CastleStoryRework] vitesse actuelle
+>	h.Label = ||(CsrSpeedLabel and CsrSpeedLabel()) or GetLocalized("##gamemenu_topmenu_speedx2") -- [CastleStoryRework] vitesse actuelle, CsrVitesseTexte
 @FIN
 @BLOC 2
 <local maxCompound = 16
