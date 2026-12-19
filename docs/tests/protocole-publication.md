@@ -126,7 +126,7 @@ Partout : un texte qui commence par `##` est une clé de langue non traduite, à
 | # | Action | Attendu | À noter |
 |---|---|---|---|
 | D1 | En partie : **Ctrl gauche + F12**. | Message en bas de l'écran « Rapport de bug créé : …\BepInEx\rapports\<date> » pendant environ 8 s ; l'explorateur s'ouvre sur ce dossier. | Message absent ou durée très différente ; explorateur fermé ou caché derrière le jeu. |
-| D2 | Contenu du dossier. | `rapport.txt`, `LogOutput.log`, `output_log.txt`, les `.cfg` `fr.ben.castlestoryrework.*` (+ `LogOutput.log.1` et `CastleStoryRework_freezes.csv` s'ils existent). | Fichier manquant ; section `[Fichiers non copiés]` dans `rapport.txt`. |
+| D2 | Contenu du dossier. | `rapport.txt`, `LogOutput.log`, `output_log.txt`, les `.cfg` `fr.kiwisavage.castlestoryrework.*` (+ `LogOutput.log.1` et `CastleStoryRework_freezes.csv` s'ils existent). | Fichier manquant ; section `[Fichiers non copiés]` dans `rapport.txt`. |
 | D3 | Ouvrir `rapport.txt`. | Versions (jeu v1.8.8, BepInEx, Unity 5.6), trois plugins CSR sans « NON CHARGÉ », trois DLL, réglages modifiés « (aucun) », scène, vitesse, système. Accents lisibles. | Section vide, accents cassés. |
 | D4 | **Ctrl droit + F12**, attendre 2 s. | Un **deuxième** dossier (heure différente). | Rien ne se passe. |
 | D5 | Au menu principal : Ctrl+F12. | Rapport créé aussi (scène du menu). | Erreur. |
@@ -139,7 +139,7 @@ Si l'explorateur ne s'ouvre pas en plein écran, réessayer en mode fenêtré et
 
 ## E. Réglage « valeur d'origine », avertissements, sauvegarde sans le mod IA (20 min)
 
-**E1. Couper les fichiers en mémoire.** Jeu fermé, dans `BepInEx\config\fr.ben.castlestoryrework.ai.cfg`, section
+**E1. Couper les fichiers en mémoire.** Jeu fermé, dans `BepInEx\config\fr.kiwisavage.castlestoryrework.ai.cfg`, section
 `[Fichiers du jeu (en memoire)]` : `Actives = false`. Dans `[Reactivite]` : `AttenteMaxTicks = 200`,
 `SelecteurParEchantillon = false`. Lancer, **nouvelle** partie (pas `test-csr`).
 - Attendu : plus aucune ligne `Patch Lua OK` ; bouton vitesse d'origine (pas de ×4), pas de « Garder le cristal
@@ -208,7 +208,7 @@ Dire simplement « c'est fait » suffit si tout est dans les dossiers ci-dessous
    - `E:\CSR-test\manuel\Castle Story\BepInEx\rapports\` (garder tous les dossiers : D1, D4, D5, E1, E4) ;
    - pour F : le dossier `rapports` du profil (chemin affiché à l'écran au Ctrl+F12).
 2. Sinon, à la main : `BepInEx\LogOutput.log`, `BepInEx\LogOutput.log.1`, `Castle Story_Data\output_log.txt`,
-   `BepInEx\config\fr.ben.castlestoryrework.*.cfg`, et `BepInEx\CastleStoryRework_freezes.csv` s'il existe.
+   `BepInEx\config\fr.kiwisavage.castlestoryrework.*.cfg`, et `BepInEx\CastleStoryRework_freezes.csv` s'il existe.
 3. Tes notes, numérotées comme les étapes (A4, B1, C1…D7, E1…E4, F2…F5) : OK / problème, avec **l'heure** et ce que
    tu as vu.
 4. Des captures d'écran pour : C1 (vitesse), C3 (contenu du chantier), C5 (menu des structures), C7 (menu brouette),

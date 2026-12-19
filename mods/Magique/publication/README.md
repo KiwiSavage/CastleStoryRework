@@ -5,7 +5,7 @@
 **⚠ REQUIRES the [CastleStoryRework_AI](https://www.nexusmods.com/castlestory/mods/5) plugin: install it first, without it this mod does not load.**
 
 Blue magic crystals for **Castle Story v1.8.8**, created at runtime from the game's own assets, without modifying the
-game files. Part of Castle Story Rework: **requires the *CastleStoryRework_AI* plugin** (0.41.2 or later).
+game files. Part of Castle Story Rework: **requires the *CastleStoryRework_AI* plugin** (0.41.3 or later).
 Until AI 0.40.1, this content was inside the AI plugin. Without this plugin, the game has no blue crystal at all.
 
 ![Magic portal / Portail magique](https://raw.githubusercontent.com/KiwiSavage/CastleStoryRework/main/docs/captures/arcane-portail.jpg)
@@ -46,19 +46,19 @@ Until AI 0.40.1, this content was inside the AI plugin. Without this plugin, the
 
 ## Installation
 - **Mod manager** (r2modman, Gale, Thunderstore Mod Manager): install *CastleStoryRework_Magique*; the AI plugin and BepInEx are installed with it.
-- **Manual**: install BepInEx 5.4.x x64 and the *CastleStoryRework_AI* plugin (0.41.2 or later) first, then extract
+- **Manual**: install BepInEx 5.4.x x64 and the *CastleStoryRework_AI* plugin (0.41.3 or later) first, then extract
   the zip in the game folder (the DLL goes to `BepInEx\plugins\`).
 - Without the AI plugin, BepInEx does not load this plugin and says so in `BepInEx\LogOutput.log`.
 
 ## Settings
-`BepInEx\config\fr.ben.castlestoryrework.magique.cfg` (text file, edit it with the game closed), or **F1** in game with
+`BepInEx\config\fr.kiwisavage.castlestoryrework.magique.cfg` (text file, edit it with the game closed), or **F1** in game with
 BepInEx.ConfigurationManager. On first launch, the settings you had changed in the AI plugin's file
-(`fr.ben.castlestoryrework.ai.cfg`, before 0.41.0) are copied once; the log lists them (`Migration : …`).
+(before 0.41.0) are copied once; the log lists them (`Migration : …`).
 Setting names and descriptions are in French. The AI plugin setting *Fichiers du jeu (en memoire) / Actives* also
 applies to this plugin.
 
 ## Compatibility
-- **Castle Story v1.8.8** (Steam), Windows, **BepInEx 5.4.x**, *CastleStoryRework_AI* 0.41.2 or later.
+- **Castle Story v1.8.8** (Steam), Windows, **BepInEx 5.4.x**, *CastleStoryRework_AI* 0.41.3 or later.
 - **Multiplayer**: every player must have the same plugins and versions. Portals now take 3 cells in height (the cell
   above the arch can no longer be built on). The *PortailArche* setting also decides this volume: use the same value for
   every player (changes take effect at the next game start).
@@ -80,7 +80,7 @@ this package contains none of them.
 **⚠ NÉCESSITE le plugin [CastleStoryRework_AI](https://www.nexusmods.com/castlestory/mods/5) : installez-le d'abord, sans lui ce mod ne se charge pas.**
 
 Cristaux magiques bleus pour **Castle Story v1.8.8**, créés au lancement à partir des assets du jeu, sans modifier les
-fichiers du jeu. Fait partie de Castle Story Rework : **nécessite le plugin *CastleStoryRework_AI*** (0.41.2 ou plus
+fichiers du jeu. Fait partie de Castle Story Rework : **nécessite le plugin *CastleStoryRework_AI*** (0.41.3 ou plus
 récent). Jusqu'à l'IA 0.40.1, ce contenu était dans le plugin IA. Sans ce plugin, le jeu n'a aucun cristal bleu.
 
 ### Fonctions
@@ -115,18 +115,18 @@ récent). Jusqu'à l'IA 0.40.1, ce contenu était dans le plugin IA. Sans ce plu
 
 ### Installation
 - **Gestionnaire de mods** (r2modman, Gale, Thunderstore Mod Manager) : installer *CastleStoryRework_Magique* ; le plugin IA et BepInEx s'installent avec.
-- **À la main** : installer d'abord BepInEx 5.4.x x64 et le plugin *CastleStoryRework_AI* (0.41.2 ou plus récent),
+- **À la main** : installer d'abord BepInEx 5.4.x x64 et le plugin *CastleStoryRework_AI* (0.41.3 ou plus récent),
   puis extraire le zip dans le dossier du jeu (la DLL va dans `BepInEx\plugins\`).
 - Sans le plugin IA, BepInEx ne charge pas ce plugin et l'écrit dans `BepInEx\LogOutput.log`.
 
 ### Réglages
-`BepInEx\config\fr.ben.castlestoryrework.magique.cfg` (fichier texte, à modifier jeu fermé), ou **F1** en jeu avec
+`BepInEx\config\fr.kiwisavage.castlestoryrework.magique.cfg` (fichier texte, à modifier jeu fermé), ou **F1** en jeu avec
 BepInEx.ConfigurationManager. Au premier lancement, les réglages que vous aviez modifiés dans le fichier de l'IA
-(`fr.ben.castlestoryrework.ai.cfg`, avant 0.41.0) sont repris une fois ; le journal les liste (`Migration : …`).
+(avant 0.41.0) sont repris une fois ; le journal les liste (`Migration : …`).
 Le réglage de l'IA *Fichiers du jeu (en memoire) / Actives* s'applique aussi à ce plugin.
 
 ### Compatibilité
-- **Castle Story v1.8.8** (Steam), Windows, **BepInEx 5.4.x**, *CastleStoryRework_AI* 0.41.2 ou plus récent.
+- **Castle Story v1.8.8** (Steam), Windows, **BepInEx 5.4.x**, *CastleStoryRework_AI* 0.41.3 ou plus récent.
 - **Multijoueur** : tous les joueurs doivent avoir les mêmes plugins dans les mêmes versions. Les portails occupent
   désormais 3 cases de haut (la case au-dessus de l'arche ne peut plus être construite). Le réglage *PortailArche*
   décide aussi de ce volume : même valeur pour tous les joueurs (le changement prend effet au prochain lancement du jeu).

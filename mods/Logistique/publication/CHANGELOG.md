@@ -3,6 +3,15 @@
 Player-facing summary. Full technical log: `docs/CHANGELOG.md` in the GitHub repository.
 Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans le dépôt GitHub.
 
+## 0.1.2
+### Changed / Modifié
+- New plugin identifier `fr.kiwisavage.castlestoryrework.logistique`: your settings are carried over automatically at the
+  first launch (the old file is kept with the `.ancien` extension). Update all Castle Story Rework mods together.
+  Nouvel identifiant du plugin `fr.kiwisavage.castlestoryrework.logistique` : vos réglages sont repris automatiquement au
+  premier lancement (l'ancien fichier est gardé avec l'extension `.ancien`). Mettez à jour tous les mods Castle Story
+  Rework ensemble.
+- Requires AI 0.41.3. / Nécessite l'IA 0.41.3.
+
 ## 0.1.1
 ### Fixed / Corrigé
 - Wheelbarrows are now emptied: once they hold 12 items (or after 20 s without a new load), a worker pushes them to

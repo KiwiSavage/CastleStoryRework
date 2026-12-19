@@ -3,6 +3,14 @@
 Player-facing summary. Full technical log: `docs/CHANGELOG.md` in the GitHub repository.
 Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans le dépôt GitHub.
 
+## 0.41.3
+### Changed / Modifié
+- New plugin identifier `fr.kiwisavage.castlestoryrework.ai`: your settings are carried over automatically at the
+  first launch (the old file is kept with the `.ancien` extension). Update all Castle Story Rework mods together.
+  Nouvel identifiant du plugin `fr.kiwisavage.castlestoryrework.ai` : vos réglages sont repris automatiquement au
+  premier lancement (l'ancien fichier est gardé avec l'extension `.ancien`). Mettez à jour tous les mods Castle Story
+  Rework ensemble.
+
 ## 0.41.2
 ### Added / Ajouté
 - For content plugins: a way to keep some Bricktrons out of automatic worker tasks. / Pour les plugins de

@@ -2,9 +2,15 @@
 
 *English below · [Français plus bas](#français)*
 
+**⚠ REQUIRES the [CastleStoryRework_AI](https://www.nexusmods.com/castlestory/mods/5) plugin: install it first, without it this mod does not load.**
+
 Ladders and wheelbarrows for **Castle Story v1.8.8**, created at runtime from the game's own assets, without
-modifying the game files. Part of Castle Story Rework: **requires the *CastleStoryRework_AI* plugin** (0.41.1 or later).
+modifying the game files. Part of Castle Story Rework: **requires the *CastleStoryRework_AI* plugin** (0.41.3 or later).
 Until AI 0.40.1, this content was inside the AI plugin.
+
+![Stacked ladders up a quarry wall / Échelles empilées contre la paroi d'une carrière](https://raw.githubusercontent.com/KiwiSavage/CastleStoryRework/main/docs/captures/logistics-echelle.jpg)
+
+![Two wheelbarrows parked by the tool racks / Deux brouettes garées près des râteliers](https://raw.githubusercontent.com/KiwiSavage/CastleStoryRework/main/docs/captures/logistics-brouettes.jpg)
 
 ## Features
 - **Ladders** and half-ladders (Structures menu, against a wall): Bricktrons climb them, even while carrying materials,
@@ -14,19 +20,19 @@ Until AI 0.40.1, this content was inside the AI plugin.
 
 ## Installation
 - **Mod manager** (r2modman, Gale, Thunderstore Mod Manager): install *CastleStoryRework_Logistique*; the AI plugin and BepInEx are installed with it.
-- **Manual**: install BepInEx 5.4.x x64 and the *CastleStoryRework_AI* plugin (0.41.1 or later) first, then extract
+- **Manual**: install BepInEx 5.4.x x64 and the *CastleStoryRework_AI* plugin (0.41.3 or later) first, then extract
   the zip in the game folder (the DLL goes to `BepInEx\plugins\`).
 - Without the AI plugin, BepInEx does not load this plugin and says so in `BepInEx\LogOutput.log`.
 
 ## Settings
-`BepInEx\config\fr.ben.castlestoryrework.logistique.cfg` (text file, edit it with the game closed), or **F1** in game with
+`BepInEx\config\fr.kiwisavage.castlestoryrework.logistique.cfg` (text file, edit it with the game closed), or **F1** in game with
 BepInEx.ConfigurationManager. On first launch, the settings you had changed in the AI plugin's file
-(`fr.ben.castlestoryrework.ai.cfg`, before 0.41.0) are copied once; the log lists them (`Migration : …`).
+(before 0.41.0) are copied once; the log lists them (`Migration : …`).
 Setting names and descriptions are in French. The AI plugin setting *Fichiers du jeu (en memoire) / Actives* also
 applies to this plugin.
 
 ## Compatibility
-- **Castle Story v1.8.8** (Steam), Windows, **BepInEx 5.4.x**, *CastleStoryRework_AI* 0.41.1 or later.
+- **Castle Story v1.8.8** (Steam), Windows, **BepInEx 5.4.x**, *CastleStoryRework_AI* 0.41.3 or later.
 - **Multiplayer**: every player must have the same plugins and versions. Moving a wheelbarrow (Ctrl + left click) is host only.
 - **Saves**: a save that contains ladders or wheelbarrows needs this plugin. Back up `Castle Story\Info\Saves` before uninstalling.
 
@@ -42,8 +48,10 @@ this package contains none of them.
 
 ## Français
 
+**⚠ NÉCESSITE le plugin [CastleStoryRework_AI](https://www.nexusmods.com/castlestory/mods/5) : installez-le d'abord, sans lui ce mod ne se charge pas.**
+
 Échelles et brouettes pour **Castle Story v1.8.8**, créées au lancement à partir des assets du jeu, sans modifier les
-fichiers du jeu. Fait partie de Castle Story Rework : **nécessite le plugin *CastleStoryRework_AI*** (0.41.1 ou plus
+fichiers du jeu. Fait partie de Castle Story Rework : **nécessite le plugin *CastleStoryRework_AI*** (0.41.3 ou plus
 récent). Jusqu'à l'IA 0.40.1, ce contenu était dans le plugin IA.
 
 ### Fonctions
@@ -54,18 +62,18 @@ récent). Jusqu'à l'IA 0.40.1, ce contenu était dans le plugin IA.
 
 ### Installation
 - **Gestionnaire de mods** (r2modman, Gale, Thunderstore Mod Manager) : installer *CastleStoryRework_Logistique* ; le plugin IA et BepInEx s'installent avec.
-- **À la main** : installer d'abord BepInEx 5.4.x x64 et le plugin *CastleStoryRework_AI* (0.41.1 ou plus récent),
+- **À la main** : installer d'abord BepInEx 5.4.x x64 et le plugin *CastleStoryRework_AI* (0.41.3 ou plus récent),
   puis extraire le zip dans le dossier du jeu (la DLL va dans `BepInEx\plugins\`).
 - Sans le plugin IA, BepInEx ne charge pas ce plugin et l'écrit dans `BepInEx\LogOutput.log`.
 
 ### Réglages
-`BepInEx\config\fr.ben.castlestoryrework.logistique.cfg` (fichier texte, à modifier jeu fermé), ou **F1** en jeu avec
+`BepInEx\config\fr.kiwisavage.castlestoryrework.logistique.cfg` (fichier texte, à modifier jeu fermé), ou **F1** en jeu avec
 BepInEx.ConfigurationManager. Au premier lancement, les réglages que vous aviez modifiés dans le fichier de l'IA
-(`fr.ben.castlestoryrework.ai.cfg`, avant 0.41.0) sont repris une fois ; le journal les liste (`Migration : …`).
+(avant 0.41.0) sont repris une fois ; le journal les liste (`Migration : …`).
 Le réglage de l'IA *Fichiers du jeu (en memoire) / Actives* s'applique aussi à ce plugin.
 
 ### Compatibilité
-- **Castle Story v1.8.8** (Steam), Windows, **BepInEx 5.4.x**, *CastleStoryRework_AI* 0.41.1 ou plus récent.
+- **Castle Story v1.8.8** (Steam), Windows, **BepInEx 5.4.x**, *CastleStoryRework_AI* 0.41.3 ou plus récent.
 - **Multijoueur** : tous les joueurs doivent avoir les mêmes plugins dans les mêmes versions. Le déplacement d'une brouette (Ctrl + clic gauche) ne se fait que chez l'hôte.
 - **Sauvegardes** : une partie qui contient des échelles ou des brouettes a besoin de ce plugin. Sauvegardez `Castle Story\Info\Saves` avant de désinstaller.
 

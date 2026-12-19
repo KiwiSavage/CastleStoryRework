@@ -55,7 +55,7 @@ namespace CastleStoryRework.AI
 
         internal static void Init()
         {
-            var h = new Harmony("fr.ben.castlestoryrework.ai.liens.regions");
+            var h = new Harmony("fr.kiwisavage.castlestoryrework.ai.liens.regions");
             try
             {
                 Type t = typeof(KnowledgeDisjointRegionsFinder);

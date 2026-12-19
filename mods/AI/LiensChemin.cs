@@ -69,7 +69,7 @@ namespace CastleStoryRework.AI
             _patche = true;
             try
             {
-                var h = new Harmony("fr.ben.castlestoryrework.ai.liens");
+                var h = new Harmony("fr.kiwisavage.castlestoryrework.ai.liens");
                 h.Patch(AccessTools.Method(typeof(TerrainPathNode), "Init"),
                     postfix: new HarmonyMethod(typeof(LiensChemin).GetMethod("NodeInitPostfix")));
                 Plugin.Log.LogInfo("Patch OK : TerrainPathNode.Init (liens de chemin : échelles, portails)");

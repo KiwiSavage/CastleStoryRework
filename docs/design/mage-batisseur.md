@@ -1,6 +1,6 @@
 # Mage bâtisseur : construire en faisant léviter les ressources
 
-Plugin : **Magique** (`fr.ben.castlestoryrework.magique`). Apparence (baguette, cape, sans sacoche) : fiche
+Plugin : **Magique** (`fr.kiwisavage.castlestoryrework.magique`). Apparence (baguette, cape, sans sacoche) : fiche
 `docs/design/personnages/mage-batisseur.md` (character-designer), non détaillée ici.
 Clés nouvelles proposées : `Accessories.CsrBaguette`, `Accessories.HeldCsrBaguette`, `Accessories.CsrCape`,
 `Accessories.HeldCsrCape`, recette Lua n° **101** `Recipe.CsrKitMage`.

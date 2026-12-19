@@ -13,7 +13,7 @@ qui n'a pas changé (ateliers, IA, touches Diag).
 - `LogOutput.log` actuel = partie du 13/12 (fin 12:59). BepInEx le renomme en `LogOutput.log.1` au lancement : il sera
   **perdu au lancement d'après**. Le cas « réglages à false » (étape 10) demande un relancement : le faire **en dernier**,
   puis ne plus relancer avant l'analyse.
-- `fr.ben.castlestoryrework.magique.cfg` n'a pas encore de section `[Apparence magique]` : elle sera créée au lancement
+- `fr.kiwisavage.castlestoryrework.magique.cfg` n'a pas encore de section `[Apparence magique]` : elle sera créée au lancement
   avec les valeurs par défaut (`FournaiseAutel = true`, `FournaiseLumiere = true`, `PortailArche = true`,
   `PortailLucioles = 4`, `PortailEffetsPassage = true`, `PortailLumiere = true`). Logistique : `SeuilVidage = 12`.
 

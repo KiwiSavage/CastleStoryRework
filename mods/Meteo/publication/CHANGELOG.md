@@ -3,6 +3,11 @@
 Player-facing summary. Full technical log: `docs/CHANGELOG.md` in the GitHub repository.
 Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans le dépôt GitHub.
 
+## 0.1.1
+### Changed / Modifié
+- Shared code update (bug report and settings carry-over used by all Castle Story Rework plugins).
+  Mise à jour du code commun (rapport de bug et reprise des réglages utilisés par tous les plugins Castle Story Rework).
+
 ## 0.1.0
 ### Added / Ajouté
 - Weather: rain, thunderstorms with lightning and thunder, snow (winter maps) and morning fog, about one episode

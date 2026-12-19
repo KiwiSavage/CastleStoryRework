@@ -1,5 +1,5 @@
 // CastleStoryRework.AI — améliorations de l'IA des Bricktrons (BepInEx 5 + Harmony).
-// Toutes les valeurs sont réglables dans BepInEx\config\fr.ben.castlestoryrework.ai.cfg (0 = désactivé).
+// Toutes les valeurs sont réglables dans BepInEx\config\fr.kiwisavage.castlestoryrework.ai.cfg (0 = désactivé).
 using System;
 using System.Collections.Generic;
 using System.Reflection;
@@ -16,8 +16,8 @@ namespace CastleStoryRework.AI
     [BepInPlugin(Guid, "Castle Story Rework - IA", Version)]
     public class Plugin : BaseUnityPlugin
     {
-        public const string Guid = "fr.ben.castlestoryrework.ai";
-        public const string Version = "0.41.2";
+        public const string Guid = "fr.kiwisavage.castlestoryrework.ai";
+        public const string Version = "0.41.3";
 
         internal static ConfigEntry<float> IdleResetSeconds;
         internal static ConfigEntry<int> CrowdPenalty;
@@ -573,10 +573,10 @@ namespace CastleStoryRework.AI
             try
             {
                 var infos = BepInEx.Bootstrap.Chainloader.PluginInfos;
-                if (!infos.ContainsKey("fr.ben.castlestoryrework.logistique"))
-                    Logger.LogWarning("Plugin Logistique absent : les échelles et brouettes des sauvegardes ne seront pas chargées. Installez CastleStoryRework_Logistique.");
-                if (!infos.ContainsKey("fr.ben.castlestoryrework.magique"))
-                    Logger.LogWarning("Plugin Magique absent : les cristaux, la fournaise magique et les portails des sauvegardes ne seront pas chargés. Installez CastleStoryRework_Magique.");
+                if (!infos.ContainsKey(Commun.Rapport.PrefixeGuid + "logistique"))
+                    Logger.LogWarning("Plugin Logistique absent ou trop ancien (avant 0.1.2, ancien identifiant : il ne se charge pas) : les échelles et brouettes des sauvegardes ne seront pas chargées. Installez ou mettez à jour CastleStoryRework_Logistique.");
+                if (!infos.ContainsKey(Commun.Rapport.PrefixeGuid + "magique"))
+                    Logger.LogWarning("Plugin Magique absent ou trop ancien (avant 0.2.1, ancien identifiant : il ne se charge pas) : les cristaux, la fournaise magique et les portails des sauvegardes ne seront pas chargés. Installez ou mettez à jour CastleStoryRework_Magique.");
             }
             catch (Exception e) { Logger.LogWarning("Vérification des plugins Logistique/Magique impossible : " + e.Message); }
         }
