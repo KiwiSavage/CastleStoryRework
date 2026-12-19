@@ -7,6 +7,9 @@
 //   2. MOUVEMENT : quand un Bricktron se trouve au bout d'un lien et que son prochain point de passage est l'autre bout,
 //      le plugin le fait monter (ou descendre) le long de l'échelle à vitesse régulière, face au mur ; pendant ce temps
 //      les contrôles « sol sous les pieds » et « chemin bloqué » du jeu sont suspendus pour lui.
+//   3. (0.1.2) Départ aussi depuis une case voisine du bout, un grimpeur à la fois par colonne (les autres attendent leur
+//      tour sur place), arrivée posée sur le sol réel du bout, nouveau balayage si la case d'arrivée n'est plus
+//      praticable ; mesures mémoire autour des changements d'échelle (EchelleMemoire).
 using System;
 using System.Collections.Generic;
 using Brix.Engine;
@@ -84,13 +87,32 @@ namespace CastleStoryRework.Logistique
             InitOrders(h);
             // 0.1.0 : liens de chemin par le point d'extension commun du plugin IA (LiensChemin, partagé avec les portails)
             LiensChemin.Enregistrer(new SourceEchelle());
-            h.Patch(AccessTools.Method(typeof(Locomotion4), "PathBlockedAt"),
-                prefix: new HarmonyMethod(typeof(EchelleChemin).GetMethod("SkipWhileClimbing")));
+            // 0.1.2 : « chemin bloqué » suspendu aussi pour un Bricktron qui attend son tour ou qui va partir (bout visé à une case)
+            try
+            {
+                h.Patch(AccessTools.Method(typeof(Locomotion4), "PathBlockedAt"),
+                    prefix: new HarmonyMethod(typeof(EchelleChemin).GetMethod("SkipBlocked")));
+                Plugin.Log.LogInfo("Patch OK : Locomotion4.PathBlockedAt (échelle : montée, attente, départ)");
+            }
+            catch (Exception e) { Plugin.Log.LogError("Patch Locomotion4.PathBlockedAt (échelle) : " + e.Message); }
             // le jeu replace le Bricktron à chaque image selon l'animation (TargetMatcher) : suspendu pendant la montée
-            h.Patch(AccessTools.Method(typeof(Locomotion4), "ComputeAnimatorMotion"),
-                prefix: new HarmonyMethod(typeof(EchelleChemin).GetMethod("SkipWhileClimbing")));
-            h.Patch(AccessTools.Method(typeof(Locomotion4), "CheckSnapToFloor"),
-                prefix: new HarmonyMethod(typeof(EchelleChemin).GetMethod("SkipWhileClimbing")));
+            // et pendant l'attente au bout de l'échelle (il reste sur place)
+            try
+            {
+                h.Patch(AccessTools.Method(typeof(Locomotion4), "ComputeAnimatorMotion"),
+                    prefix: new HarmonyMethod(typeof(EchelleChemin).GetMethod("SkipMotion")));
+                Plugin.Log.LogInfo("Patch OK : Locomotion4.ComputeAnimatorMotion (échelle)");
+            }
+            catch (Exception e) { Plugin.Log.LogError("Patch Locomotion4.ComputeAnimatorMotion (échelle) : " + e.Message); }
+            try
+            {
+                h.Patch(AccessTools.Method(typeof(Locomotion4), "CheckSnapToFloor"),
+                    prefix: new HarmonyMethod(typeof(EchelleChemin).GetMethod("SkipWhileClimbing")));
+                Plugin.Log.LogInfo("Patch OK : Locomotion4.CheckSnapToFloor (échelle)");
+            }
+            catch (Exception e) { Plugin.Log.LogError("Patch Locomotion4.CheckSnapToFloor (échelle) : " + e.Message); }
+            // 0.1.2 : mesures mémoire (rapport du 18/12 : tas +1,2 Go quand l'échelle est reliée)
+            EchelleMemoire.Init(h);
         }
 
         // ---------------------------------------------------------------- ordre « emprunter l'échelle »
@@ -206,7 +228,7 @@ namespace CastleStoryRework.Logistique
         {
             public override int Ordre { get { return 20; } }
             public override bool Vide { get { return _links.Count == 0; } }
-            public override bool Occupe { get { return _climbing.Count > 0; } }
+            public override bool Occupe { get { return _climbing.Count > 0 || _attente.Count > 0; } }
             public override void Branches(TerrainPathNode noeud, TestTerrainLod lod, XYZ at)
             {
                 Link l;
@@ -215,11 +237,15 @@ namespace CastleStoryRework.Logistique
             public override bool Poursuivre(Locomotion4 l)
             {
                 Climb c;
-                if (!_climbing.TryGetValue(l, out c)) return false;
-                Step(l, c);
-                return true;
+                if (_climbing.TryGetValue(l, out c)) { Step(l, c); return true; }
+                Attente a;
+                if (_attente.Count > 0 && _attente.TryGetValue(l, out a)) return Patienter(l, a);
+                return false;
             }
             public override bool Demarrer(Locomotion4 l) { return TryStart(l); }
+            // 0.1.2 : l'IA ne « dégage » pas et ne compte pas « bloqué » un Bricktron que nous faisons grimper, qui attend
+            // son tour au bout de l'échelle ou qui va partir (Arrets : CheckSnapToFloor, chemins bloqués, arrêts)
+            public override bool Pilote(Locomotion4 l) { return Retenu(l); }
             // 0.1.1 : pied → haut (et retour) de chaque colonne, pour que l'IA réunisse les régions des deux bouts (LiensRegions)
             public override void Paires(List<XYZ> de, List<XYZ> vers)
             {
@@ -292,9 +318,11 @@ namespace CastleStoryRework.Logistique
         static void Scan(bool force)
         {
             if (!force && Echelle.Version == _versionVue) return;
+            bool versionChangee = Echelle.Version != _versionVue;
             _versionVue = Echelle.Version;
             _chrono.Reset(); _chrono.Start();
             long mem0 = GC.GetTotalMemory(false);
+            long memLiens = mem0, memAvantMarquage = 0, memApresMarquage = 0;
             _echCases.Clear(); _echMurs.Clear(); _hauteurs.Clear();
             foreach (EchelleMarqueur m in Echelle.Markers)
             {
@@ -387,6 +415,7 @@ namespace CastleStoryRework.Logistique
                 _sale.Clear();
             }
             _incompletes = incompletes; _sansLien = sansLien; _partielles = partielles;
+            memLiens = GC.GetTotalMemory(false);
             // les lecteurs (chemins du jeu) voient toujours un dictionnaire complet : nouvelle copie seulement si changement
             if (!SameCols(_colsB, _cols)) _cols = new Dictionary<XYZ, KeyValuePair<XYZ, XYZ>>(_colsB);
             bool change = !Same(_liensB, _links);
@@ -398,7 +427,9 @@ namespace CastleStoryRework.Logistique
                 _links = new Dictionary<XYZ, Link>(_liensB);
                 _columns = cols;
                 _chrono.Stop();
+                memAvantMarquage = GC.GetTotalMemory(false);
                 MarquerSaleMesure();
+                memApresMarquage = GC.GetTotalMemory(false);
                 _chrono.Start();
             }
             if (change || _logEchelles != _echCases.Count || _logCols != cols || _logPartielles != partielles || _logSansLien != sansLien)
@@ -408,15 +439,32 @@ namespace CastleStoryRework.Logistique
                     + sansLien + " sans lien (" + _echCases.Count + " échelle(s) construite(s))" + (change ? ", chemins mis à jour." : "."));
             }
             _chrono.Stop();
+            // 0.1.2 (rapport du 18/12 : tas +1,2 Go juste avant « 1 colonne(s) reliée(s) ») : taille du tas avant, pendant et
+            // après le balayage quand une échelle a changé ; le reste (chemins et régions du jeu) est suivi par EchelleMemoire
+            long memFin = GC.GetTotalMemory(false);
+            long marquage = change ? memApresMarquage - memAvantMarquage : 0;
+            EchelleMemoire.NoterBalayage(memLiens - mem0, marquage);
+            if (versionChangee && _lignesMem < 40)
+            {
+                _lignesMem++;
+                Plugin.Log.LogInfo("[Échelle] mesure mémoire (échelle n° " + _versionVue + ") : tas avant le balayage " + (mem0 / (1024 * 1024))
+                    + " Mo, colonnes et liens " + Signe(memLiens - mem0) + (change ? ", marquage des cases " + Signe(marquage) : ", liens inchangés")
+                    + ", après " + (memFin / (1024 * 1024)) + " Mo (" + _chrono.ElapsedMilliseconds + " ms).");
+            }
             string mesure;
             if (Depasse(_chrono, mem0, out mesure))
                 Plugin.Log.LogWarning("[Échelle] mesure : balayage des colonnes " + mesure + " (" + _echCases.Count + " échelle(s)).");
         }
 
+        static int _lignesMem;
+        static string Signe(long octets) { long mo = octets / (1024 * 1024); return (octets >= 0 ? "+" : "") + mo + " Mo"; }
+
         // Marque les cases des liens changés « à refaire » et suit ce que la reconstruction des chemins par le jeu coûte
         // (mémoire 3 s plus tard), pour savoir si la croissance du tas vient de là. Avertit si les liens changent sans cesse.
         static void MarquerSaleMesure()
         {
+            // 0.1.2 : fenêtre de mesure mémoire (le jeu reconstruit chemins et régions dans les images qui suivent)
+            EchelleMemoire.Ouvrir("changement des liens d'échelle");
             var c = System.Diagnostics.Stopwatch.StartNew();
             long mem0 = GC.GetTotalMemory(false);
             LiensChemin.MarquerSale(_sale);
@@ -433,15 +481,25 @@ namespace CastleStoryRework.Logistique
                 Plugin.Log.LogWarning("[Échelle] les liens d'échelle ont changé 4 fois en moins d'une minute : colonnes instables, chaque changement fait reconstruire les chemins par le jeu.");
         }
 
+        static int _saleJournal;
+
         static void SuiviSale()
         {
             if (_saleAt < 0f || Time.realtimeSinceStartup - _saleAt < 3f) return;
             long d = GC.GetTotalMemory(false) - _saleMem;
             int gc = GC.CollectionCount(0) - _saleGc;
             _saleAt = -1f;
-            if (d >= 16L * 1024 * 1024 || gc > 0)
+            // 0.1.2 (test du 13/12 : tas de 3,7 à 7 Go, puis « mémoire -4903 Mo, 1 passage ») : les 20 premières mises à jour
+            // sont toujours journalisées avec la taille du tas et le nombre de passages depuis le lancement, pour distinguer
+            // une fuite (le tas reste haut après un passage) de déchets accumulés dans le tas agrandi par Perf (il retombe)
+            bool premieres = _saleJournal < 20;
+            if (d >= 16L * 1024 * 1024 || gc > 0 || premieres)
+            {
+                _saleJournal++;
                 Plugin.Log.LogInfo("[Échelle] mesure : 3 s après la mise à jour des chemins, mémoire " + (d >= 0 ? "+" : "") + (d / (1024 * 1024))
-                    + " Mo, " + gc + " passage(s) du ramasse-miettes.");
+                    + " Mo, " + gc + " passage(s) du ramasse-miettes (tas " + (GC.GetTotalMemory(false) / (1024 * 1024)) + " Mo, "
+                    + GC.CollectionCount(0) + " passage(s) depuis le lancement).");
+            }
         }
 
         // pied : jamais dans une case de l'échelle (occupée) : devant l'échelle, ou sous une échelle suspendue (4 cases)
@@ -488,6 +546,12 @@ namespace CastleStoryRework.Logistique
                 string haut = Column(top + w);
                 string conseil = haut == "PPPPP" ? " Le mur dépasse le haut de l'échelle d'au moins 3 blocs : allonger l'échelle jusqu'au sommet du mur (ou dégager une case libre posée sur du plein derrière son dernier barreau)."
                     : " Il faut, derrière le haut de l'échelle (3 blocs plus bas à 3 blocs plus haut), une case libre posée sur du plein.";
+                // 0.1.2 : une échelle de plus se pose au-dessus ; elle se construit depuis le pied tant qu'elle est à moins de
+                // Echelle.ProfondeurAcces cases du sol (au-delà, l'ouvrier ne l'atteint pas : elle reste en chantier)
+                int reste = top.y + 1 - foot.y;
+                conseil += " Prochaine échelle à " + reste + " case(s) au-dessus du pied" + (reste > Echelle.ProfondeurAcces
+                    ? " : HORS de portée des ouvriers depuis le sol (" + Echelle.ProfondeurAcces + " cases), elle ne sera pas construite."
+                    : " (portée depuis le sol : " + Echelle.ProfondeurAcces + " cases).");
                 Plugin.Log.LogInfo(col + "pas de sol au-dessus du mur, pas de lien (aucun segment n'a de dessus de mur praticable au-dessus du pied " + foot
                     + "). Haut du mur (y-1… y+3) : " + haut + ", derrière le sommet " + (top + w) + " : " + (Refus(top + w) ?? "praticable") + "." + conseil);
             }
@@ -574,25 +638,163 @@ namespace CastleStoryRework.Logistique
         }
 
         // ---------------------------------------------------------------- mouvement
-        class Climb { public Vector3[] pts; public int seg; public Quaternion face; public float since; public bool snap, up, animOn; public string name; public Vector3 pos; public Animator anim; public int prevState; public bool hadPrev; public object graph; public string clipName; public float holdUntil, endSpeed; public int phase; }
+        class Climb { public Vector3[] pts; public int seg; public Quaternion face; public float since; public bool snap, up, animOn; public string name; public Vector3 pos; public Animator anim; public int prevState; public bool hadPrev; public object graph; public string clipName; public float holdUntil, endSpeed; public int phase;
+            public float colX, colZ; public XYZ dest; }
         static readonly Dictionary<Locomotion4, Climb> _climbing = new Dictionary<Locomotion4, Climb>();
         static int _climbs;
 
+        // 0.1.2 (rapport du 18/12 : 1812 puis 402 chemins bloqués en 2 min aux deux bouts de la première échelle) : un seul
+        // grimpeur à la fois par colonne (réglage GrimpeursParColonne) ; les suivants attendent sur place au bout de
+        // l'échelle, sans être comptés bloqués ni dégagés par l'IA, et partent dans l'ordre d'arrivée.
+        class Attente { public Link link; public XYZ start, next; public float since, colX, colZ; public Vector3 pos; public string name; }
+        static readonly Dictionary<Locomotion4, Attente> _attente = new Dictionary<Locomotion4, Attente>();
+        static readonly List<Locomotion4> _morts = new List<Locomotion4>();
+        static int _attentes, _attentesForcees, _grimpeursMax, _lignesPassage;
+        static float _nextPurge, _nextArriveeLog;
+        static bool _forcerScan;
+        const float AttenteMax = 30f;
+
         public static bool SkipWhileClimbing(Locomotion4 __instance) { return !_climbing.ContainsKey(__instance); }
+        public static bool SkipMotion(Locomotion4 __instance)
+        {
+            return !_climbing.ContainsKey(__instance) && !(_attente.Count > 0 && _attente.ContainsKey(__instance));
+        }
+        // « chemin bloqué » : ni pendant la montée, ni pendant l'attente, ni juste avant le départ (le jeu, qui ne connaît
+        // pas l'échelle, voit l'autre bout à deux cases de haut et déclare le chemin bloqué ; Demarrer le fait partir)
+        public static bool SkipBlocked(Locomotion4 __instance) { return !Retenu(__instance); }
+
+        static bool Retenu(Locomotion4 l)
+        {
+            if (_climbing.ContainsKey(l)) return true;
+            if (_attente.Count > 0 && _attente.ContainsKey(l)) return true;
+            if (_links.Count == 0) return false;
+            try
+            {
+                Link link; XYZ start, next; bool voisin;
+                return Candidat(l, ((Component)(object)l).transform.position, out link, out start, out next, out voisin);
+            }
+            catch { return false; }
+        }
+
+        // Le Bricktron va-t-il emprunter une échelle ? Son prochain point de passage est un bout d'échelle (« next »), il se
+        // tient sur l'autre bout (« start ») ou à une case de lui (le jeu lisse le chemin : il vise le bout lointain
+        // depuis la case d'avant, ou depuis une case au-dessus du haut), mais pas à côté du bout visé lui-même
+        // (« voisin » : il y va en marchant, rien à faire).
+        static bool Candidat(Locomotion4 l, Vector3 from, out Link link, out XYZ start, out XYZ next, out bool voisin)
+        {
+            link = null; start = default(XYZ); voisin = false;
+            next = l.PositionNext;
+            if (!Plugin.LadderEnabled.Value) return false;
+            Link want;
+            if (!_links.TryGetValue(next, out want)) return false;
+            start = want.other;
+            Link k;
+            if (!_links.TryGetValue(start, out k) || !(k.other == next)) return false;
+            XYZ occ = XYZ.FromVector3(from + Vector3.up * 0.1f);
+            if (occ == start) { link = k; return true; }
+            if (Mathf.Abs(occ.x - next.x) <= 1 && Mathf.Abs(occ.z - next.z) <= 1 && Mathf.Abs(occ.y - next.y) <= 1) { voisin = true; return false; }
+            int dy = occ.y - start.y;
+            if (Mathf.Abs(occ.x - start.x) <= 1 && Mathf.Abs(occ.z - start.z) <= 1 && dy >= -1 && dy <= 2) { link = k; return true; }
+            return false;
+        }
+
+        // nombre de grimpeurs sur la colonne (montée et descente) ; une montée de plus de 25 s ne compte plus
+        static bool ColonneLibre(float x, float z)
+        {
+            int max = Plugin.GrimpeursParColonne.Value;
+            if (max <= 0) return true;
+            int n = 0; float now = Time.time;
+            foreach (KeyValuePair<Locomotion4, Climb> kv in _climbing)
+                if (kv.Value.colX == x && kv.Value.colZ == z && kv.Key != null && now - kv.Value.since < 25f) n++;
+            return n < max;
+        }
+
+        // quelqu'un attend-il déjà cette colonne ? (sans allocation)
+        static bool AttenteSur(float x, float z)
+        {
+            if (_attente.Count == 0) return false;
+            foreach (KeyValuePair<Locomotion4, Attente> kv in _attente)
+                if (kv.Key != null && kv.Value.colX == x && kv.Value.colZ == z) return true;
+            return false;
+        }
+
+        // premier arrivé parmi ceux qui attendent la même colonne
+        static bool Premier(Attente a)
+        {
+            foreach (KeyValuePair<Locomotion4, Attente> kv in _attente)
+            {
+                Attente o = kv.Value;
+                if (o != a && o.colX == a.colX && o.colZ == a.colZ && o.since < a.since && kv.Key != null) return false;
+            }
+            return true;
+        }
+
+        static bool Patienter(Locomotion4 l, Attente a)
+        {
+            try
+            {
+                Transform t = ((Component)(object)l).transform;
+                Link link;
+                // le jeu a changé de chemin, ou la colonne a disparu : fin de l'attente, le jeu reprend la main
+                if (!(l.PositionNext == a.next) || !_links.TryGetValue(a.start, out link) || !(link.other == a.next))
+                {
+                    _attente.Remove(l);
+                    return false;
+                }
+                float attendu = Time.time - a.since;
+                bool libre = ColonneLibre(a.colX, a.colZ) && Premier(a);
+                if (libre || attendu > AttenteMax)
+                {
+                    _attente.Remove(l);
+                    if (!libre)
+                    {
+                        _attentesForcees++;
+                        Plugin.Log.LogInfo("[Échelle] " + a.name + " attend depuis plus de " + AttenteMax.ToString("F0") + " s au bout de l'échelle " + a.start + " : il part quand même.");
+                    }
+                    t.position = a.pos;
+                    return Begin(l, link, a.start, a.pos);
+                }
+                t.position = a.pos;   // reste sur place
+                return true;
+            }
+            catch (Exception e) { _attente.Remove(l); Plugin.Log.LogWarning("[Échelle] attente : " + e.Message); return false; }
+        }
+
+        // clés de Bricktrons disparus (morts, partie quittée), chaque seconde, sans allocation
+        static void Purger()
+        {
+            _morts.Clear();
+            foreach (KeyValuePair<Locomotion4, Climb> kv in _climbing) if (kv.Key == null) _morts.Add(kv.Key);
+            for (int i = 0; i < _morts.Count; i++) _climbing.Remove(_morts[i]);
+            _morts.Clear();
+            float now = Time.time;
+            foreach (KeyValuePair<Locomotion4, Attente> kv in _attente)
+                if (kv.Key == null || now - kv.Value.since > 2f * AttenteMax) _morts.Add(kv.Key);
+            for (int i = 0; i < _morts.Count; i++) _attente.Remove(_morts[i]);
+            _morts.Clear();
+        }
 
         // 0.1.0 : les tâches des autres fonctions (brouette, cristaux…) sont appelées par leur propre plugin ;
         // le mouvement (LateUpdate) est fait par LiensChemin (plugin IA)
         void Update()
         {
             DemolishLadders();
+            if (Time.realtimeSinceStartup >= _nextPurge)
+            {
+                _nextPurge = Time.realtimeSinceStartup + 1f;
+                if (_climbing.Count > 0 || _attente.Count > 0) Purger();
+            }
             if (!Plugin.LadderEnabled.Value) return;
+            EchelleMemoire.Tick();
             ReportTick();
             SuiviSale();
             if (Time.realtimeSinceStartup >= _nextScan)
             {
-                // tous les 2 s si une échelle a changé ou si une colonne n'est pas reliée en entier, sinon toutes les 10 s
+                // tous les 2 s si une échelle a changé ou si une colonne n'est pas reliée en entier, sinon toutes les 10 s ;
+                // 0.1.2 : tout de suite après une arrivée sur une case qui n'est plus praticable (_forcerScan)
                 float now = Time.realtimeSinceStartup;
-                bool force = _incompletes > 0 || now - _dernierComplet >= 10f;
+                bool force = _forcerScan || _incompletes > 0 || now - _dernierComplet >= 10f;
+                _forcerScan = false;
                 _nextScan = now + 2f;
                 try { Scan(force); if (force) _dernierComplet = now; }
                 catch (Exception e) { Plugin.Log.LogWarning("[Échelle] colonnes : " + e.Message); }
@@ -617,39 +819,74 @@ namespace CastleStoryRework.Logistique
         {
             try
             {
+                if (_links.Count == 0) return false;
                 Transform t = ((Component)(object)l).transform;
                 Vector3 from = t.position;
-                XYZ occ = XYZ.FromVector3(from + Vector3.up * 0.1f);
-                XYZ next = l.PositionNext;   // 0.1.1 : accès direct (avant : Traverse, alloué à chaque appel)
-                Link link;
-                XYZ start = occ;
-                if (!_links.TryGetValue(occ, out link) || !(next == link.other))
+                Link link; XYZ start, next; bool voisin;
+                // 0.1.2 : départ depuis l'autre bout de l'échelle ou depuis une case voisine (chemin lissé par le jeu : le
+                // Bricktron vise le bout lointain depuis la case d'avant ou depuis une case au-dessus du haut)
+                if (!Candidat(l, from, out link, out start, out next, out voisin))
                 {
-                    // à une case du bout de l'échelle : le jeu essaierait d'aller tout droit vers l'autre bout (impossible),
-                    // on part d'ici en passant par le bout de l'échelle
-                    link = null;
-                    foreach (XYZ off in Around)
-                    {
-                        Link k;
-                        if (_links.TryGetValue(occ + off, out k) && next == k.other) { link = k; start = occ + off; break; }
-                    }
-                }
-                if (link == null)
-                {
-                    // diagnostic : un Bricktron vise un bout d'échelle depuis une case qui n'est pas l'autre bout
+                    // diagnostic : un Bricktron vise un bout d'échelle depuis une case proche qui ne permet pas de partir
+                    // (0.1.2 : sauf s'il est à côté du bout visé, où il arrive en marchant : diagnostic trompeur avant)
                     Link want;
-                    if (_links.TryGetValue(next, out want) && !(occ == want.other) && Time.realtimeSinceStartup >= _nextNearLog
-                        && Mathf.Abs(occ.x - want.other.x) + Mathf.Abs(occ.z - want.other.z) <= 2 && Mathf.Abs(occ.y - want.other.y) <= 2)
+                    if (!voisin && Time.realtimeSinceStartup >= _nextNearLog && _links.TryGetValue(next, out want))
                     {
-                        _nextNearLog = Time.realtimeSinceStartup + 3f;
-                        Plugin.Log.LogInfo("[Échelle] " + ((Component)(object)l).name + " en " + occ + " (pos " + from.ToString("F2") + ") vise " + next + " mais n'est pas sur " + want.other + ".");
+                        XYZ occ = XYZ.FromVector3(from + Vector3.up * 0.1f);
+                        if (!(occ == want.other) && Mathf.Abs(occ.x - want.other.x) + Mathf.Abs(occ.z - want.other.z) <= 2 && Mathf.Abs(occ.y - want.other.y) <= 2)
+                        {
+                            _nextNearLog = Time.realtimeSinceStartup + 3f;
+                            Plugin.Log.LogInfo("[Échelle] " + ((Component)(object)l).name + " en " + occ + " (pos " + from.ToString("F2") + ") vise " + next + " mais n'est pas sur " + want.other + " ni à une case.");
+                        }
                     }
                     return false;
                 }
-                // décalage pieds / case : la position du Bricktron n'est pas forcément au centre de la case
-                float feet = from.y - occ.y;
-                Vector3 entry = start.ToVector3() + Vector3.up * feet;
-                Vector3 to = link.other.ToVector3() + Vector3.up * feet;
+                // colonne occupée : il attend son tour ici
+                // (un nouvel arrivant passe aussi en file si d'autres attendent déjà cette colonne : ordre d'arrivée)
+                if (!ColonneLibre(link.climbX, link.climbZ) || AttenteSur(link.climbX, link.climbZ))
+                {
+                    _attente[l] = new Attente { link = link, start = start, next = next, since = Time.time, colX = link.climbX, colZ = link.climbZ, pos = from, name = ((Component)(object)l).name };
+                    _attentes++;
+                    return true;
+                }
+                return Begin(l, link, start, from);
+            }
+            catch (Exception e) { Plugin.Log.LogWarning("[Échelle] départ : " + e.Message); return false; }
+        }
+
+        // Hauteur du sol sous « p » d'après le nœud de chemin de la case c (ou de la case dessous / dessus si c n'en a pas)
+        static bool Sol(XYZ c, Vector3 p, out float h)
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                XYZ k = i == 0 ? c : i == 1 ? c - XYZ.up : c + XYZ.up;
+                WalkablePathNode n = null;
+                try { n = PathNodeRegistry.At(k); } catch { }
+                if (n == null || n.IsEmpty) continue;
+                try { h = n.GetSurfaceHeight(p); } catch { continue; }
+                if (Mathf.Abs(h - (c.y - 0.5f)) <= 1.01f) return true;
+            }
+            h = c.y - 0.5f;
+            return false;
+        }
+
+        static bool Begin(Locomotion4 l, Link link, XYZ start, Vector3 from)
+        {
+            try
+            {
+                Transform t = ((Component)(object)l).transform;
+                XYZ occ = XYZ.FromVector3(from + Vector3.up * 0.1f);
+                // 0.1.2 (journal du 18/12 : « Greg descend … → (562,136.44,644) », 0,23 sous le sol ; « Riker → 137.39 »,
+                // 0,7 au-dessus) : avant, le décalage pieds / case du départ était recopié tel quel à l'arrivée, faux dès que
+                // le Bricktron partait d'une case voisine ou d'une marche. Maintenant : hauteur des pieds au-dessus du sol
+                // du départ, reportée sur le sol réel de chaque bout ; à défaut, pieds à 0,33 sous le centre de la case.
+                float sOcc, sStart, sTo, off = 0f;
+                bool ok = Sol(occ, from, out sOcc) & Sol(start, start.ToVector3(), out sStart) & Sol(link.other, link.other.ToVector3(), out sTo);
+                if (ok) { off = from.y - sOcc; if (off < -0.2f || off > 1f) ok = false; }
+                float yEntry = ok ? sStart + off : start.y - 0.33f;
+                float yTo = ok ? sTo + off : link.other.y - 0.33f;
+                Vector3 entry = new Vector3(start.x, yEntry, start.z);
+                Vector3 to = new Vector3(link.other.x, yTo, link.other.z);
                 // le long de l'échelle : dans la case de l'échelle, devant le mur
                 Vector3 rail = new Vector3(link.climbX, 0f, link.climbZ) - link.wallDir * 0.05f;
                 bool up = to.y > from.y;
@@ -658,13 +895,25 @@ namespace CastleStoryRework.Logistique
                     // clip d'arrivée ; en descente, il passe le bord en se baissant d'autant avant de saisir l'échelle
                     ? new[] { from, entry, new Vector3(rail.x, entry.y, rail.z), new Vector3(rail.x, to.y - 0.45f, rail.z), to }
                     : new[] { from, entry, new Vector3(rail.x, entry.y - 0.45f, rail.z), new Vector3(rail.x, to.y, rail.z), to };
-                var c = new Climb { pts = pts, seg = 0, face = Quaternion.LookRotation(link.wallDir, Vector3.up), since = Time.time, pos = from, snap = GetSnap(l), up = up, name = ((Component)(object)l).name };
+                var c = new Climb { pts = pts, seg = 0, face = Quaternion.LookRotation(link.wallDir, Vector3.up), since = Time.time, pos = from, snap = GetSnap(l), up = up, name = ((Component)(object)l).name, colX = link.climbX, colZ = link.climbZ, dest = link.other };
                 SetSnap(l, false);
                 SetLadder(l, true);
                 _climbing[l] = c;
                 _climbs++;
-                string held = Held(t);
-                Plugin.Log.LogInfo("[Échelle] " + c.name + (up ? " monte" : " descend") + (held != null ? " en portant « " + held + " »" : "") + " : " + from.ToString("F2") + " → " + to.ToString("F2") + ".");
+                // 0.1.2, suite (rapport du 18/12) : le plus grand nombre de grimpeurs vus à la fois sur une même colonne,
+                // pour vérifier que GrimpeursParColonne est tenu (sans allocation)
+                int ensemble = 0;
+                foreach (KeyValuePair<Locomotion4, Climb> kv in _climbing)
+                    if (kv.Key != null && kv.Value.colX == c.colX && kv.Value.colZ == c.colZ) ensemble++;
+                if (ensemble > _grimpeursMax) _grimpeursMax = ensemble;
+                // relecture : 30 lignes « monte/descend » au plus par période de rapport (2 min), le rapport donne le total
+                if (_lignesPassage < 30)
+                {
+                    _lignesPassage++;
+                    string held = Held(t);
+                    Plugin.Log.LogInfo("[Échelle] " + c.name + (up ? " monte" : " descend") + (held != null ? " en portant « " + held + " »" : "") + " : " + from.ToString("F2") + " → " + to.ToString("F2") + "."
+                        + (_lignesPassage == 30 ? " (dernière ligne de passage avant le prochain rapport)" : ""));
+                }
                 return true;
             }
             catch (Exception e) { Plugin.Log.LogWarning("[Échelle] départ : " + e.Message); return false; }
@@ -675,7 +924,8 @@ namespace CastleStoryRework.Logistique
             Transform t = ((Component)(object)l).transform;
             if (Time.time - c.since > 20f || c.seg >= c.pts.Length - 1) { End(l, c, t); return; }
             Vector3 target = c.pts[c.seg + 1];
-            bool vertical = Mathf.Abs(target.y - c.pts[c.seg].y) > 0.5f;
+            // 0.1.2 : le premier segment (jusqu'au bout de l'échelle, parfois une case plus haut ou plus bas) se fait en marchant
+            bool vertical = c.seg > 0 && Mathf.Abs(target.y - c.pts[c.seg].y) > 0.5f;
             bool last = c.seg == c.pts.Length - 2;
             if (vertical && !c.animOn) LadderAnim(l, c, true, target);                // saisie de l'échelle
             else if (!vertical && c.animOn && c.phase != 3)
@@ -710,6 +960,19 @@ namespace CastleStoryRework.Logistique
             SetSnap(l, c.snap);
             SetLadder(l, false);
             _climbing.Remove(l);
+            // 0.1.2 : case d'arrivée devenue impraticable (mur modifié, objet posé) : nouveau balayage des colonnes tout de
+            // suite, pour retirer ou déplacer le lien avant que d'autres Bricktrons ne l'empruntent
+            string refus = Refus(c.dest);
+            if (refus != null)
+            {
+                _forcerScan = true;
+                _nextScan = 0f;
+                if (Time.realtimeSinceStartup >= _nextArriveeLog)
+                {
+                    _nextArriveeLog = Time.realtimeSinceStartup + 10f;
+                    Plugin.Log.LogWarning("[Échelle] " + c.name + " est arrivé sur " + c.dest + " qui n'est plus praticable (" + refus + ") : nouveau balayage des colonnes.");
+                }
+            }
         }
 
         static System.Reflection.FieldInfo _snapField;
@@ -898,8 +1161,11 @@ namespace CastleStoryRework.Logistique
         {
             if (Time.realtimeSinceStartup < _nextReport) return;
             _nextReport = Time.realtimeSinceStartup + 120f;
-            if (_climbs > 0) Plugin.Log.LogInfo("[Échelle] 2 dernières minutes : " + _climbs + " passage(s) par une échelle (" + _columns + " colonne(s)).");
-            _climbs = 0;
+            if (_climbs > 0 || _attentes > 0)
+                Plugin.Log.LogInfo("[Échelle] 2 dernières minutes : " + _climbs + " passage(s) par une échelle (" + _columns + " colonne(s)), "
+                    + _attentes + " attente(s) de son tour au bout d'une échelle" + (_attentesForcees > 0 ? " dont " + _attentesForcees + " partie(s) après " + AttenteMax.ToString("F0") + " s" : "")
+                    + ", au plus " + _grimpeursMax + " grimpeur(s) à la fois sur une colonne (réglage GrimpeursParColonne = " + Plugin.GrimpeursParColonne.Value + ").");
+            _climbs = 0; _attentes = 0; _attentesForcees = 0; _grimpeursMax = 0; _lignesPassage = 0;
         }
 
         internal static string Report()

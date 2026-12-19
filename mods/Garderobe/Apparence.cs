@@ -1,0 +1,566 @@
+// Apparence des Bricktrons du joueur : chapeau (et sa teinte), sac ou écharpe, prénom.
+//  - Objets purement visuels et locaux : un GameObject « CsrGarderobe… » avec MeshFilter + MeshRenderer, rattaché à la
+//    prise (GripSocket) de la tête ou du dos, placé comme Grip.AlignToSocket le ferait (socketMatrix × prise⁻¹). Aucun
+//    composant Tool, NetworkIdentity ni GameComponent : l'IA, les métiers, les râteliers et la sauvegarde du jeu ne les
+//    voient pas. Ils disparaissent avec le Bricktron (enfants de son squelette).
+//  - « Le métier passe avant » : vérifié deux fois par seconde, sans allocation ; le chapeau est masqué quand la prise
+//    de tête porte un vrai objet (casque…), le sac quand sa prise porte un vrai objet (carquois, écharpe d'origine…).
+//    Le rendu suit aussi le corps du Bricktron (brouillard de guerre : rendu du corps coupé = accessoires coupés).
+//  - Têtes « repliées » du jeu d'origine (citrouille, œil, extraterrestre) : la tête n'est pas repliée ici ; le facteur
+//    0,1 du repli est remis à la main pour garder la taille du modèle.
+//  - ApparencesAuHasard : nouveaux Bricktrons de sa faction (recensement toutes les 5 s) habillés au hasard parmi les
+//    objets débloqués ; les Bricktrons présents au chargement du niveau ne sont pas touchés.
+using System;
+using System.Collections.Generic;
+using Brix.Game;
+using Brix.Game.AI;
+using Brix.Game.Components;
+using Brix.Lifecycle.Pooling;
+using Brix.External.Factories;
+using CastleStoryRework.Commun;
+using UnityEngine;
+
+namespace CastleStoryRework.Garderobe
+{
+    internal sealed class Tenue
+    {
+        public Labor Bricktron;
+        public int Id;
+        public int Chapeau, Teinte, Sac, Prenom = -1;
+        public int VueChapeau, VueSac;                 // objet montré par « suivant » (verrouillés compris)
+        public GameObject ObjChapeau, ObjSac;
+        public int ChapeauFait, TeinteFaite, SacFait;  // ce qui est construit
+        public Renderer Corps;
+        public bool ChapeauVisible, SacVisible;
+
+        public bool Vide { get { return Chapeau == 0 && Teinte == 0 && Sac == 0 && Prenom < 0; } }
+    }
+
+    internal static class Apparence
+    {
+        const float IntervalleVisibilite = 0.5f, IntervalleRecensement = 5f;
+
+        static readonly List<Tenue> _tenues = new List<Tenue>();
+        static readonly Dictionary<int, Tenue> _parId = new Dictionary<int, Tenue>();
+        static readonly HashSet<int> _vus = new HashSet<int>();
+        static readonly List<Labor> _miens = new List<Labor>();
+        static float _prochaineVisibilite, _prochainRecensement;
+        static bool _premierRecensement = true;
+        static int _niveau;
+        static readonly System.Random _hasard = new System.Random();
+        static bool _avertiConstruction;
+
+        /// <summary>Bricktrons de la faction du joueur au dernier recensement (toutes les 5 s).</summary>
+        internal static int NombreBricktrons { get { return _miens.Count; } }
+
+        internal static IList<Tenue> Tenues { get { return _tenues; } }
+
+        // ------------------------------------------------------------------ accès
+        /// <summary>Bricktron vivant : ni détruit, ni rendu à la réserve d'objets (ObjectPoolSingleton) qui le réutilisera.</summary>
+        internal static bool Vivant(Labor l)
+        {
+            if (l == null) return false;
+            try { return !l.IsNullOrReleased() && l.gameObject.activeInHierarchy; }
+            catch { return false; }
+        }
+
+        internal static bool EstAMoi(Labor l)
+        {
+            if (!Vivant(l) || !(l.Profession is Builder)) return false;
+            Faction f = l.faction;
+            User u = User.LocalUser;
+            return f != null && u != null && f == u.faction;
+        }
+
+        internal static Tenue Trouver(Labor l)
+        {
+            if (l == null) return null;
+            Tenue t;
+            return _parId.TryGetValue(l.GetInstanceID(), out t) ? t : null;
+        }
+
+        internal static Tenue Obtenir(Labor l)
+        {
+            Tenue t = Trouver(l);
+            if (t != null) return t;
+            t = new Tenue { Bricktron = l, Id = l.GetInstanceID(), ChapeauFait = 0, SacFait = 0 };
+            _tenues.Add(t);
+            _parId[t.Id] = t;
+            return t;
+        }
+
+        // Bricktron mort ou recyclé : sa tenue disparaît et il redevient « nouveau » pour le recensement
+        static void Oublier(Tenue t)
+        {
+            _vus.Remove(t.Id);
+            Supprimer(t);
+        }
+
+        static IObjectPoolSingleton _reserve;
+
+        // la réserve d'objets prévient avant de reprendre un objet : la tenue (enfant du Bricktron) ne doit pas suivre
+        static void Brancher()
+        {
+            IObjectPoolSingleton pool = ObjectPoolSingleton.Instance;
+            if (pool == null || ReferenceEquals(pool, _reserve)) return;
+            pool.GameObjectBeforeReleasedSignal.Connect(AvantLiberation);
+            _reserve = pool;
+        }
+
+        static void AvantLiberation(Factory.AssetKey cle, GameObject go)
+        {
+            try
+            {
+                if (go == null || _tenues.Count == 0) return;
+                Labor l = go.GetComponent<Labor>();
+                if (l == null) return;
+                Tenue t;
+                if (_parId.TryGetValue(l.GetInstanceID(), out t)) Oublier(t);
+                else _vus.Remove(l.GetInstanceID());
+            }
+            catch (Exception e) { Plugin.Log.LogWarning("[Garde-robe] libération d'un Bricktron : " + e.Message); }
+        }
+
+        static void Supprimer(Tenue t)
+        {
+            Detruire(ref t.ObjChapeau);
+            Detruire(ref t.ObjSac);
+            _tenues.Remove(t);
+            _parId.Remove(t.Id);
+        }
+
+        static void Detruire(ref GameObject go)
+        {
+            if (go != null) { go.transform.SetParent(null, false); UnityEngine.Object.Destroy(go); }
+            go = null;
+        }
+
+        internal static string Prenom(Tenue t)
+        {
+            if (t == null || t.Prenom < 0) return null;
+            List<string> p = Catalogue.Prenoms;
+            return p[t.Prenom % p.Count];
+        }
+
+        // ------------------------------------------------------------------ boutons de la garde-robe
+        static string Verrouille(string fr, string en, int palier, out string enOut)
+        {
+            int prix = Points.Prix(palier);
+            enOut = en + ": locked, " + prix + " points";
+            return fr + " : verrouillé, " + prix + " points";
+        }
+
+        internal static void ChapeauSuivant(Labor l, int sens)
+        {
+            Tenue t = Obtenir(l);
+            int n = Catalogue.Chapeaux.Length;
+            t.VueChapeau = ((t.VueChapeau + sens) % n + n) % n;
+            int i = t.VueChapeau;
+            if (i == 0)
+            {
+                t.Chapeau = 0;
+                Construire(t);
+                Bandeau.Message("Sans chapeau", "No hat");
+                Nettoyer(t);
+                return;
+            }
+            Catalogue.Chapeau c = Catalogue.Chapeaux[i];
+            if (!Points.PalierDebloque(c.Palier))
+            {
+                string en;
+                string fr = Verrouille(c.Fr, c.En, c.Palier, out en);
+                Bandeau.Message(fr, en);
+                return;
+            }
+            if (Catalogue.ChapeauPret(i) == null)
+            {
+                Bandeau.Message(c.Fr + " : modèle introuvable (voir le journal)", c.En + ": model not found (see the log)");
+                return;
+            }
+            t.Chapeau = i;
+            Construire(t);
+            Bandeau.Message(c.Fr, c.En);
+        }
+
+        internal static void TeinteSuivante(Labor l)
+        {
+            if (!Points.PalierDebloque(Catalogue.PalierTeintes))
+            {
+                string en;
+                string fr = Verrouille("Teintes", "Tints", Catalogue.PalierTeintes, out en);
+                Bandeau.Message(fr, en);
+                return;
+            }
+            Tenue t = Obtenir(l);
+            t.Teinte = (t.Teinte + 1) % Catalogue.NombreTeintes;
+            Construire(t);
+            string nomFr = Catalogue.TeintesFr[t.Teinte], nomEn = Catalogue.TeintesEn[t.Teinte];
+            if (t.Chapeau == 0) Bandeau.Message("Teinte : " + nomFr + " (sans chapeau, rien à teindre)", "Tint: " + nomEn + " (no hat to tint)");
+            else Bandeau.Message("Teinte : " + nomFr, "Tint: " + nomEn);
+            Nettoyer(t);
+        }
+
+        internal static void SacSuivant(Labor l)
+        {
+            Tenue t = Obtenir(l);
+            int n = Catalogue.Accessoires.Length;
+            t.VueSac = (t.VueSac + 1) % n;
+            int i = t.VueSac;
+            if (i == 0)
+            {
+                t.Sac = 0;
+                Construire(t);
+                Bandeau.Message("Sans sac", "No bag");
+                Nettoyer(t);
+                return;
+            }
+            Catalogue.Accessoire a = Catalogue.Accessoires[i];
+            if (!Points.PalierDebloque(a.Palier))
+            {
+                string en;
+                string fr = Verrouille(a.Fr, a.En, a.Palier, out en);
+                Bandeau.Message(fr, en);
+                return;
+            }
+            if (Catalogue.AccessoirePret(i) == null)
+            {
+                Bandeau.Message(a.Fr + " : modèle introuvable (voir le journal)", a.En + ": model not found (see the log)");
+                return;
+            }
+            t.Sac = i;
+            Construire(t);
+            Bandeau.Message(a.Fr, a.En);
+        }
+
+        internal static void PrenomSuivant(Labor l)
+        {
+            if (!Points.PalierDebloque(Catalogue.PalierPrenoms))
+            {
+                string en;
+                string fr = Verrouille("Prénoms", "Names", Catalogue.PalierPrenoms, out en);
+                Bandeau.Message(fr, en);
+                return;
+            }
+            Tenue t = Obtenir(l);
+            int n = Catalogue.Prenoms.Count;
+            t.Prenom = t.Prenom < 0 ? _hasard.Next(n) : (t.Prenom + 1) % n;
+            string p = Prenom(t);
+            Bandeau.Message("Prénom : " + p, "Name: " + p);
+        }
+
+        internal static void ToutRetirer(Labor l)
+        {
+            Tenue t = Trouver(l);
+            if (t != null) Supprimer(t);
+            Bandeau.Message("Apparence retirée", "Appearance removed");
+        }
+
+        // copie chapeau, teinte et sac (pas le prénom) sur les Bricktrons de sa faction, du même métier, qui n'ont encore rien
+        internal static void AppliquerATous(Labor l)
+        {
+            Tenue s = Trouver(l);
+            if (s == null || (s.Chapeau == 0 && s.Sac == 0 && s.Teinte == 0))
+            {
+                Bandeau.Message("Ce Bricktron n'a rien à copier", "This Bricktron has nothing to copy");
+                return;
+            }
+            Recenser();
+            int metier = Metier(l);
+            int n = 0;
+            for (int i = 0; i < _miens.Count; i++)
+            {
+                Labor x = _miens[i];
+                if (x == null || x == l || Metier(x) != metier) continue;
+                Tenue t = Trouver(x);
+                if (t != null && (t.Chapeau != 0 || t.Sac != 0 || t.Teinte != 0)) continue;
+                t = Obtenir(x);
+                t.Chapeau = s.Chapeau; t.VueChapeau = s.Chapeau;
+                t.Teinte = s.Teinte;
+                t.Sac = s.Sac; t.VueSac = s.Sac;
+                Construire(t);
+                n++;
+            }
+            Bandeau.Message("Apparence copiée sur " + n + " " + NomMetier(l) + "(s)", "Appearance copied to " + n + " " + NomMetier(l) + "(s)");
+            Plugin.Log.LogInfo("[Garde-robe] « Appliquer à tous » : apparence copiée sur " + n + " Bricktron(s).");
+        }
+
+        static void Nettoyer(Tenue t)
+        {
+            if (t.Vide) Supprimer(t);
+        }
+
+        // ------------------------------------------------------------------ réglages
+        // objets d'un palier redevenu verrouillé (remise à zéro, ToutDebloquer décoché) : retirés
+        internal static void RetirerVerrouilles()
+        {
+            int retires = 0;
+            for (int k = _tenues.Count - 1; k >= 0; k--)
+            {
+                Tenue t = _tenues[k];
+                bool change = false;
+                if (t.Chapeau > 0 && !Points.PalierDebloque(Catalogue.Chapeaux[t.Chapeau].Palier)) { t.Chapeau = 0; t.VueChapeau = 0; change = true; }
+                if (t.Sac > 0 && !Points.PalierDebloque(Catalogue.Accessoires[t.Sac].Palier)) { t.Sac = 0; t.VueSac = 0; change = true; }
+                if (t.Teinte > 0 && !Points.PalierDebloque(Catalogue.PalierTeintes)) { t.Teinte = 0; change = true; }
+                if (t.Prenom >= 0 && !Points.PalierDebloque(Catalogue.PalierPrenoms)) { t.Prenom = -1; change = true; }
+                if (!change) continue;
+                retires++;
+                if (t.Vide) Supprimer(t);
+                else Construire(t);
+            }
+            if (retires > 0) Plugin.Log.LogInfo("[Garde-robe] objets reverrouillés retirés de " + retires + " Bricktron(s).");
+        }
+
+        internal static void ActivationChangee()
+        {
+            _prochaineVisibilite = 0f;
+            if (Plugin.Activer.Value) return;
+            // coupé : le Tick ne tourne plus, on cache tout ici une fois
+            for (int k = 0; k < _tenues.Count; k++)
+            {
+                Tenue t = _tenues[k];
+                if (t.ObjChapeau != null) t.ObjChapeau.SetActive(false);
+                if (t.ObjSac != null) t.ObjSac.SetActive(false);
+                t.ChapeauVisible = t.SacVisible = false;
+            }
+        }
+
+        // ------------------------------------------------------------------ construction des objets
+        internal static void Construire(Tenue t)
+        {
+            Labor l = t.Bricktron;
+            if (l == null) return;
+            try
+            {
+                Toolbag sac = l.toolbag;
+                if (sac == null) return;
+                if (t.Corps == null) t.Corps = TrouverCorps(l, sac);
+
+                // chapeau
+                if (t.Chapeau != t.ChapeauFait || (t.Chapeau > 0 && (t.Teinte != t.TeinteFaite || t.ObjChapeau == null)))
+                {
+                    Detruire(ref t.ObjChapeau);
+                    t.ChapeauFait = t.Chapeau;
+                    t.TeinteFaite = t.Teinte;
+                    Catalogue.Chapeau c = Catalogue.ChapeauPret(t.Chapeau);
+                    GripSocket prise = sac.Head == null ? null : sac.Head.Limb;
+                    if (c != null && prise != null)
+                    {
+                        Matrix4x4 m = prise.socketMatrix * c.Locale;
+                        if (c.Replie) m = Matrix4x4.Scale(new Vector3(0.1f, 0.1f, 0.1f)) * m;
+                        t.ObjChapeau = Objet("CsrGarderobeChapeau", prise.transform, m, c.Maillage, Catalogue.MateriauChapeau(t.Chapeau, t.Teinte));
+                        t.ChapeauVisible = true;
+                    }
+                }
+
+                // sac ou écharpe
+                if (t.Sac != t.SacFait || (t.Sac > 0 && t.ObjSac == null))
+                {
+                    Detruire(ref t.ObjSac);
+                    t.SacFait = t.Sac;
+                    Catalogue.Accessoire a = Catalogue.AccessoirePret(t.Sac);
+                    Toolbag.ToolLimbPair paire = a == null ? null : sac.GetToolLimbPair(a.Emplacement);
+                    GripSocket prise = paire == null ? null : paire.Limb;
+                    if (a != null && prise != null)
+                    {
+                        GameObject racine = Objet("CsrGarderobeSac", prise.transform, prise.socketMatrix, null, null);
+                        AjouterNoeuds(racine.transform, a.Modele);
+                        t.ObjSac = racine;
+                        t.SacVisible = true;
+                    }
+                }
+                Visibilite(t);
+            }
+            catch (Exception e)
+            {
+                if (_avertiConstruction) return;
+                _avertiConstruction = true;
+                Plugin.Log.LogWarning("[Garde-robe] apparence non construite : " + e);
+            }
+        }
+
+        static void AjouterNoeuds(Transform racine, ModeleVisuel m)
+        {
+            if (m == null) return;
+            if (m.Maillage != null) Objet("CsrGarderobeMaillage", racine, m.Locale, m.Maillage, m.Materiau);
+            if (m.Enfants == null) return;
+            for (int i = 0; i < m.Enfants.Length; i++) AjouterNoeuds(racine, m.Enfants[i]);
+        }
+
+        static GameObject Objet(string nom, Transform parent, Matrix4x4 locale, Mesh maillage, Material materiau)
+        {
+            var go = new GameObject(nom);
+            go.layer = parent.gameObject.layer;
+            go.transform.SetParent(parent, false);
+            Placer(go.transform, locale);
+            if (maillage != null)
+            {
+                go.AddComponent<MeshFilter>().sharedMesh = maillage;
+                MeshRenderer r = go.AddComponent<MeshRenderer>();
+                r.sharedMaterial = materiau;
+            }
+            return go;
+        }
+
+        // matrice locale → position, rotation, échelle (sans cisaillement)
+        static void Placer(Transform t, Matrix4x4 m)
+        {
+            Vector3 x = m.GetColumn(0), y = m.GetColumn(1), z = m.GetColumn(2);
+            Vector3 echelle = new Vector3(x.magnitude, y.magnitude, z.magnitude);
+            if (Vector3.Dot(Vector3.Cross(x, y), z) < 0f) echelle.x = -echelle.x;
+            t.localPosition = m.GetColumn(3);
+            if (y.sqrMagnitude > 1e-12f && z.sqrMagnitude > 1e-12f) t.localRotation = Quaternion.LookRotation(z, y);
+            t.localScale = echelle;
+        }
+
+        // rendu du corps : la tête du Bricktron si elle a un rendu, sinon le premier rendu qui n'est pas un objet tenu
+        static Renderer TrouverCorps(Labor l, Toolbag sac)
+        {
+            GripSocket tete = sac.Head == null ? null : sac.Head.Limb;
+            if (tete != null)
+            {
+                Renderer r = tete.GetComponent<Renderer>();
+                if (r != null) return r;
+            }
+            return l.GetComponentInChildren<SkinnedMeshRenderer>();
+        }
+
+        // ------------------------------------------------------------------ boucle
+        internal static void Tick()
+        {
+            if (!Sources.NiveauPret || Sources.NumeroNiveau != _niveau)
+            {
+                if (_niveau != 0) Vider();
+                if (!Sources.NiveauPret) return;
+                _niveau = Sources.NumeroNiveau;
+            }
+            Brancher();
+            if (!Plugin.Activer.Value) return; // tenues déjà cachées par ActivationChangee
+            float maintenant = Time.realtimeSinceStartup;
+            if (maintenant >= _prochainRecensement)
+            {
+                _prochainRecensement = maintenant + IntervalleRecensement;
+                Recenser();
+            }
+            if (maintenant < _prochaineVisibilite) return;
+            _prochaineVisibilite = maintenant + IntervalleVisibilite;
+            for (int k = _tenues.Count - 1; k >= 0; k--)
+            {
+                Tenue t = _tenues[k];
+                if (!EstAMoi(t.Bricktron)) { Oublier(t); continue; } // mort, recyclé ou passé à une autre faction
+                if ((t.Chapeau > 0 && t.ObjChapeau == null && !Catalogue.Chapeaux[t.Chapeau].Absent)
+                    || (t.Sac > 0 && t.ObjSac == null && !Catalogue.Accessoires[t.Sac].Absent))
+                    Construire(t);
+                Visibilite(t);
+            }
+        }
+
+        static void Visibilite(Tenue t)
+        {
+            Labor l = t.Bricktron;
+            if (l == null) return;
+            Toolbag sac = l.toolbag;
+            bool actif = Plugin.Activer.Value && (t.Corps == null || t.Corps.enabled);
+            if (t.ObjChapeau != null)
+            {
+                bool v = actif && (sac == null || sac.ToolAt(Slot.Head) == null);
+                if (v != t.ChapeauVisible || t.ObjChapeau.activeSelf != v) { t.ChapeauVisible = v; t.ObjChapeau.SetActive(v); }
+            }
+            if (t.ObjSac != null)
+            {
+                Catalogue.Accessoire a = Catalogue.Accessoires[t.Sac];
+                bool v = actif && (sac == null || sac.ToolAt(a.Emplacement) == null);
+                if (v != t.SacVisible || t.ObjSac.activeSelf != v) { t.SacVisible = v; t.ObjSac.SetActive(v); }
+            }
+        }
+
+        // Bricktrons de sa faction ; les nouveaux reçoivent une apparence au hasard si demandé
+        static void Recenser()
+        {
+            _miens.Clear();
+            Labor[] tous = UnityEngine.Object.FindObjectsOfType<Labor>();
+            for (int i = 0; i < tous.Length; i++)
+            {
+                Labor l = tous[i];
+                if (!EstAMoi(l)) continue;
+                _miens.Add(l);
+                if (!_vus.Add(l.GetInstanceID())) continue;
+                if (_premierRecensement || !Plugin.Activer.Value || !Plugin.ApparencesAuHasard.Value || !Sources.ModeAutorise) continue;
+                if (Trouver(l) != null) continue;
+                AuHasard(l);
+            }
+            _premierRecensement = false;
+        }
+
+        static readonly List<int> _choix = new List<int>();
+
+        static void AuHasard(Labor l)
+        {
+            Tenue t = Obtenir(l);
+            _choix.Clear(); _choix.Add(0);
+            for (int i = 1; i < Catalogue.Chapeaux.Length; i++)
+                if (Points.PalierDebloque(Catalogue.Chapeaux[i].Palier) && !Catalogue.Chapeaux[i].Absent) _choix.Add(i);
+            t.Chapeau = t.VueChapeau = _choix[_hasard.Next(_choix.Count)];
+            _choix.Clear(); _choix.Add(0);
+            for (int i = 1; i < Catalogue.Accessoires.Length; i++)
+                if (Points.PalierDebloque(Catalogue.Accessoires[i].Palier) && !Catalogue.Accessoires[i].Absent) _choix.Add(i);
+            t.Sac = t.VueSac = _choix[_hasard.Next(_choix.Count)];
+            if (Points.PalierDebloque(Catalogue.PalierTeintes)) t.Teinte = _hasard.Next(Catalogue.NombreTeintes);
+            if (Points.PalierDebloque(Catalogue.PalierPrenoms)) t.Prenom = _hasard.Next(Catalogue.Prenoms.Count);
+            if (t.Vide) { Supprimer(t); return; }
+            Construire(t);
+        }
+
+        // changement de niveau : les objets ont disparu avec les Bricktrons
+        internal static void Vider()
+        {
+            for (int k = _tenues.Count - 1; k >= 0; k--) Supprimer(_tenues[k]);
+            _tenues.Clear();
+            _parId.Clear();
+            _vus.Clear();
+            _miens.Clear();
+            _premierRecensement = true;
+            _niveau = 0;
+        }
+
+        /// <summary>Remet une apparence lue dans le fichier compagnon (indices déjà vérifiés par l'appelant).</summary>
+        internal static void Remettre(Labor l, int chapeau, int teinte, int sac, int prenom)
+        {
+            Tenue t = Obtenir(l);
+            t.Chapeau = t.VueChapeau = chapeau;
+            t.Teinte = teinte;
+            t.Sac = t.VueSac = sac;
+            t.Prenom = prenom;
+            if (t.Vide) { Supprimer(t); return; }
+            _vus.Add(l.GetInstanceID());
+            Construire(t);
+        }
+
+        static readonly string[] MetiersFr = { "bâtisseur", "hallebardier", "chevalier", "archer", "arbalétrier", "alchimiste", "artificier" };
+        static readonly string[] MetiersEn = { "builder", "halberdier", "knight", "archer", "arbalist", "alchemist", "artificer" };
+
+        /// <summary>Indice du métier (Occupation.Job), -1 si inconnu.</summary>
+        internal static int Metier(Labor l)
+        {
+            Occupation o = l == null ? null : l.Occupation;
+            if (o == null) return -1;
+            int j = (int)o.CurrentJob;
+            return j >= 0 && j < MetiersFr.Length ? j : -1;
+        }
+
+        internal static string NomMetier(Labor l)
+        {
+            int j = Metier(l);
+            if (j < 0) return "Bricktron";
+            return Langue.T(MetiersFr[j], MetiersEn[j]);
+        }
+
+        internal static string Resume(Tenue t, bool fr)
+        {
+            if (t == null) return fr ? "aucune apparence" : "no appearance";
+            return (fr ? "chapeau : " : "hat: ") + (t.Chapeau > 0 ? (fr ? Catalogue.Chapeaux[t.Chapeau].Fr : Catalogue.Chapeaux[t.Chapeau].En) : (fr ? "aucun" : "none"))
+                 + (t.Teinte > 0 ? " (" + (fr ? Catalogue.TeintesFr[t.Teinte] : Catalogue.TeintesEn[t.Teinte]) + ")" : "")
+                 + (fr ? ", sac : " : ", bag: ") + (t.Sac > 0 ? (fr ? Catalogue.Accessoires[t.Sac].Fr : Catalogue.Accessoires[t.Sac].En) : (fr ? "aucun" : "none"));
+        }
+
+    }
+}

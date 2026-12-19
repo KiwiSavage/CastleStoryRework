@@ -555,8 +555,12 @@ namespace CastleStoryRework.Logistique
 
         // Construction en hauteur : un ouvrier doit se tenir dans une case « accès » du plan. Celles du tableau sont juste
         // devant, à côté et jusqu'à 2 cases dessous : pour une échelle posée sur une échelle, elles sont dans le vide.
-        // On ajoute des accès plus bas, devant le mur, jusqu'à 10 cases (une colonne de 5 échelles se construit depuis le
-        // sol, l'ouvrier « tend » la suivante), et sur le dessus du mur derrière le haut de l'échelle (depuis le sommet).
+        // On ajoute des accès plus bas, devant le mur, jusqu'à ProfondeurAcces cases (une colonne d'échelles se construit
+        // depuis le sol, l'ouvrier « tend » la suivante), et sur le dessus du mur derrière le haut de l'échelle (depuis le sommet).
+        // 0.1.2 (test du 13/12 : 6e échelle d'une colonne posée à 12 cases du sol, jamais construite) : 10 -> 24 cases,
+        // soit une colonne d'une douzaine d'échelles.
+        internal const int ProfondeurAcces = 24;
+
         static void ExtendAccess(GameObject go)
         {
             int n = 0;
@@ -568,13 +572,13 @@ namespace CastleStoryRework.Logistique
                 long access = 1L << (int)VProperty.access;
                 object mask = maskType.IsEnum ? Enum.ToObject(maskType, access) : Convert.ChangeType(access, maskType);
                 var cells = new List<XYZ>();
-                for (int dy = -3; dy >= -10; dy--) { cells.Add(new XYZ(0, dy, 0)); cells.Add(new XYZ(1, dy, 0)); }
+                for (int dy = -3; dy >= -ProfondeurAcces; dy--) { cells.Add(new XYZ(0, dy, 0)); cells.Add(new XYZ(1, dy, 0)); }
                 for (int dz = -1; dz <= 1; dz++) cells.Add(new XYZ(-1, 2, dz));     // sur le mur, au-dessus du haut de l'échelle
                 foreach (VolumeDataComponent vdc in go.GetComponentsInChildren<VolumeDataComponent>(true))
                     foreach (XYZ c in cells) { try { add.Invoke(vdc, new object[] { c, mask }); n++; } catch { } }
             }
             catch (Exception e) { Plugin.Log.LogWarning("[Échelle] accès non ajoutés : " + e.Message); }
-            Plugin.Log.LogInfo("[Échelle] cases d'accès ajoutées au plan (construction en colonne depuis le sol ou le sommet) : " + n);
+            Plugin.Log.LogInfo("[Échelle] cases d'accès ajoutées au plan (construction en colonne depuis le sol jusqu'à " + ProfondeurAcces + " cases, ou depuis le sommet) : " + n);
         }
 
         // Coût : 2 planches (le prix de deux blocs « planche simple »), au lieu de celui du grand tableau.
@@ -598,7 +602,16 @@ namespace CastleStoryRework.Logistique
         // Le long d'une échelle, l'escalade (animation à déplacement intégré) est jouée 2× plus vite.
         static Locomotion4[] _locos = new Locomotion4[0];
         static float _locosAt = -100f;
+        /// <summary>Personnages recensés (FindObjectsOfType au plus toutes les 2 s), partagés avec les outils améliorés.</summary>
+        internal static Locomotion4[] Personnages(bool forcer)
+        {
+            float now = Time.realtimeSinceStartup;
+            if (forcer || now - _locosAt > 2f) { _locos = UnityEngine.Object.FindObjectsOfType<Locomotion4>(); _locosAt = now; }
+            return _locos;
+        }
         static readonly HashSet<Animator> _boosted = new HashSet<Animator>();
+        /// <summary>Vrai si cet Animator grimpe le long d'une échelle (vitesse écrite par l'échelle : les outils améliorés n'y touchent pas).</summary>
+        internal static bool Boost(Animator a) { return a != null && _boosted.Contains(a); }
         static AccessTools.FieldRef<Locomotion4, Animator> _anim;
         // 0.1.1 : IsClimbing appelé par un délégué (avant : Traverse.Create à chaque image pour chaque Bricktron près d'une
         // échelle, soit plusieurs objets alloués par image pendant une construction en colonne).
@@ -631,7 +644,7 @@ namespace CastleStoryRework.Logistique
             {
                 if (_anim == null) _anim = AccessTools.FieldRefAccess<Locomotion4, Animator>("animator");
                 bool recense = Time.realtimeSinceStartup - _locosAt > 2f;
-                if (recense) { _locos = UnityEngine.Object.FindObjectsOfType<Locomotion4>(); _locosAt = Time.realtimeSinceStartup; }
+                if (recense) Personnages(true);
                 for (int i = 0; i < _locos.Length; i++)
                 {
                     Locomotion4 l = _locos[i];
@@ -751,18 +764,26 @@ namespace CastleStoryRework.Logistique
             _lastPos = t.position; _lastRot = t.rotation;
             Bounds b = new Bounds(t.position, Vector3.zero);
             bool any = false;
+            // 0.1.2 (partie du 18/12) : seuls les maillages non vides comptent. Les maillages vidés (« CsrVide », cadre et
+            // toile du tableau d'origine) ont une boîte de taille nulle placée à l'origine du monde : englobée, elle faisait
+            // une boîte de ~540 × 137 × 622 cases, soit des dizaines de millions de cases ajoutées à la liste (1 à 1,5 Go
+            // alloués et ~1 s de calcul à chaque échelle posée ou chargée), avant de n'en garder que 64.
             foreach (Renderer r in GetComponentsInChildren<Renderer>())
             {
                 if (!r.enabled) continue;
-                if (!any) { b = r.bounds; any = true; } else b.Encapsulate(r.bounds);
+                MeshFilter mf = r.GetComponent<MeshFilter>();
+                if (mf != null && (mf.sharedMesh == null || mf.sharedMesh.vertexCount == 0)) continue;
+                Bounds rb = r.bounds;
+                if (rb.size.sqrMagnitude < 1e-6f || (rb.center - t.position).sqrMagnitude > 64f) continue;
+                if (!any) { b = rb; any = true; } else b.Encapsulate(rb);
             }
-            var cells = new List<XYZ>();
+            var cells = new List<XYZ>(8);
             Vector3 mn = b.min + Vector3.one * 0.05f, mx = b.max - Vector3.one * 0.05f;
-            for (int x = Mathf.FloorToInt(mn.x); x <= Mathf.FloorToInt(mx.x); x++)
-                for (int y = Mathf.FloorToInt(mn.y); y <= Mathf.FloorToInt(mx.y); y++)
-                    for (int z = Mathf.FloorToInt(mn.z); z <= Mathf.FloorToInt(mx.z); z++)
+            // garde-fou : 64 cases au plus, sans jamais parcourir une boîte démesurée
+            for (int x = Mathf.FloorToInt(mn.x); x <= Mathf.FloorToInt(mx.x) && cells.Count < 64; x++)
+                for (int y = Mathf.FloorToInt(mn.y); y <= Mathf.FloorToInt(mx.y) && cells.Count < 64; y++)
+                    for (int z = Mathf.FloorToInt(mn.z); z <= Mathf.FloorToInt(mx.z) && cells.Count < 64; z++)
                         cells.Add(new XYZ(x, y, z));
-            if (cells.Count > 64) cells.RemoveRange(64, cells.Count - 64);
             Echelle.SetCells(this, cells);
         }
     }

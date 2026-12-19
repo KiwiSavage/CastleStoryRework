@@ -3,6 +3,70 @@
 Player-facing summary. Full technical log: `docs/CHANGELOG.md` in the GitHub repository.
 Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans le dépôt GitHub.
 
+## 0.1.3
+### Added / Ajouté
+- Improved tools: iron and reinforced toolkits made at the forge and stored in a weapon rack; a worker carrying one
+  gets tinted tools and works 1.5 or 2 times faster (adjustable in F1).
+  Outils améliorés : trousses d'outils de fer et renforcés, faites à la forge et rangées au râtelier ; un ouvrier qui
+  en porte une prend des outils teintés et travaille 1,5 ou 2 fois plus vite (réglable dans F1).
+- Wheelbarrow wheel orders: Wait until full / Empty when idle, Leave here, Empty (host only; the mode is not saved).
+  Ordres de roue de la brouette : Attendre qu'elle soit pleine / Vider dès que possible, Laisser ici, Vider (hôte
+  seulement ; le mode n'est pas sauvegardé).
+- Multiplayer: the host only sends wheelbarrow positions to players who have the plugin, and warns about the others.
+  Multijoueur : l'hôte n'envoie les positions des brouettes qu'aux joueurs qui ont le plugin et signale les autres.
+### Changed / Modifié
+- Requires AI 0.41.2. / Nécessite l'IA 0.41.2.
+- Wheelbarrow unloading is visible: small loads (4 items), round trips to the storage. / Le déchargement de la brouette
+  se voit : petites charges (4 objets), allers-retours jusqu'au stockage.
+- Ladder columns can be built from the ground up to 24 blocks high. / Les colonnes d'échelles se construisent depuis le
+  sol jusqu'à 24 blocs de haut.
+- One Bricktron at a time climbs a ladder column; the others wait their turn at the end of the ladder (setting
+  `GrimpeursParColonne`). / Un seul Bricktron à la fois grimpe une colonne d'échelles ; les autres attendent leur tour
+  au bout de l'échelle (réglage `GrimpeursParColonne`).
+- Ladder, half ladder and wheelbarrow names follow the game language. / Les noms de l'échelle, de la demi-échelle et
+  de la brouette suivent la langue du jeu.
+### Fixed / Corrigé
+- Builder mage pieces (Arcane) on a rack no longer complete another kit next to a toolkit. / Les pièces du mage
+  (Magique) posées sur un râtelier ne complètent plus un autre kit à côté d'une trousse.
+- A finished toolkit is put into the nearest weapon rack with room (it used to be dropped on the ground, invisible
+  and lost, then stayed stuck in the forge and blocked the next one). / Une trousse finie est mise dans le râtelier le
+  plus proche qui a de la place (elle était posée au sol, invisible et perdue, puis restait coincée dans la forge et
+  bloquait la suivante).
+- A worker carrying a toolkit shows the ore bag again (the toolkit sat in the bag's place).
+  Un ouvrier qui porte une trousse montre de nouveau le sac de minerai (la trousse occupait la place du sac).
+- A worker can put their toolkit back: right-click them on a tool rack that has room for it.
+  Un ouvrier peut reposer sa trousse : clic droit sur un râtelier qui a de la place.
+- A toolkit carrier who took a soldier kit can unequip again; the toolkit goes back to a rack when the kit is taken.
+  Un porteur de trousse qui a pris un kit de soldat peut de nouveau se déséquiper ; la trousse retourne au râtelier
+  quand il prend le kit.
+- Hovering a wheelbarrow shows all its contents, one line per type with its quantity. / Le survol
+  d'une brouette affiche tout son contenu, une ligne par sorte avec sa quantité.
+- Only free workers push wheelbarrows; a player order makes the Bricktron drop it. / Seuls les ouvriers libres poussent
+  une brouette ; un ordre du joueur la lui fait poser.
+- Wheelbarrow building sites get their cost right and are finished. / Les chantiers de brouette ont le bon coût et sont terminés.
+- Fewer wheelbarrows on stairs; walking past stairs no longer makes a worker drop it. / Moins de brouettes dans les
+  escaliers ; longer un escalier ne fait plus poser la brouette.
+- A player order is obeyed even while moving or bringing back a wheelbarrow. / Un ordre du joueur est suivi même
+  pendant un déplacement ou un retour de brouette.
+- Wheelbarrow messages follow the game language (they were in English for French players).
+  Les messages de la brouette suivent la langue du jeu (ils étaient en anglais chez les joueurs en français).
+- Forge: queuing a toolkit no longer raises an error; the workbench shows a satchel while it is made.
+  Forge : mettre une trousse en file ne provoque plus d'erreur ; l'établi montre une sacoche pendant la fabrication.
+- Toolkits are now actually made at the forge: workers bring the planks and the cog it needs, and the finished toolkit is placed next to the forge.
+  Les trousses d'outils se fabriquent enfin à la forge : les ouvriers y apportent les planches et l'engrenage, et la trousse finie est posée à côté de la forge.
+- A built wheelbarrow keeps the building site as its place; storage runs never target a building site. / Une brouette
+  construite garde l'emplacement du chantier comme place ; le vidage ne vise jamais un chantier.
+- Fewer "Combine mesh instance is null" errors after placing a wheelbarrow site. / Moins d'erreurs « Combine mesh
+  instance is null » après la pose d'un chantier de brouette.
+- Bricktrons no longer get stuck in masses at both ends of a ladder: they start from the next tile and land on the
+  floor. / Les Bricktrons ne se bloquent plus en masse aux deux bouts d'une échelle : ils partent depuis la case
+  voisine et arrivent posés sur le sol.
+- A worker no longer leaves the wheelbarrow in a narrow passage: it picks a nearby flat spot off its path.
+  Un ouvrier ne laisse plus la brouette dans un passage étroit : il choisit une case plate voisine, hors de son chemin.
+- More detailed log about wheelbarrows and ladders, to help track the remaining issues.
+  Journal plus détaillé sur les brouettes et les échelles, pour suivre les problèmes restants.
+- Requires AI 0.41.3. / Nécessite l'IA 0.41.3.
+
 ## 0.1.2
 ### Changed / Modifié
 - New plugin identifier `fr.kiwisavage.castlestoryrework.logistique`: your settings are carried over automatically at the

@@ -1,19 +1,36 @@
 # Journal détaillé : Météo
 
 Page générée par `python outils/Generer-Versions.py` à partir de [docs/CHANGELOG.md](../CHANGELOG.md) (toutes les
-entrées dont le titre nomme Météo) : ne pas la modifier à la main. Version actuelle : **0.1.1**.
+entrées dont le titre nomme Météo) : ne pas la modifier à la main. Version actuelle : **0.1.2**.
 Résumé pour les joueurs : [CHANGELOG de publication](../../mods/Meteo/publication/CHANGELOG.md) ; versions et
 liens « comparer » : [VERSIONS.md](../../VERSIONS.md#météo).
 
+## Météo 0.1.2 — réglages présentés en tableaux dans la description
+
+- **Description du mod** (`mods/Meteo/publication/README.md`, aussi page Thunderstore et Nexus) : les longs paragraphes
+  « Settings » / « Réglages » sont remplacés par un tableau par section du fichier de réglages (Meteo, Phenomenes,
+  EffetsDeJeu, Rendu, Interface, Brume, CielEtVent, SolMouille), avec colonnes réglage, défaut, plage et effet, en
+  anglais puis en français ; la section Test est résumée en une phrase. Valeurs reprises des `Config.Bind` de
+  `Plugin.cs`. Demande de l'utilisateur : « la description du mode météo doit être plus clair au niveau des
+  paramètres, il faut que ce soit sous forme de tableau plutot ». Aucun changement de code.
+- **Captures de la neige et du brouillard** (`docs/captures/weather-neige.jpg`, `weather-brouillard.jpg`, captures de
+  l'utilisateur du 19/12/2026) recadrées sans l'interface du jeu, pour la **galerie d'images** du mod seulement (pas dans
+  la description, à la demande de l'utilisateur). `outils/Convertir-Capture.py` reçoit l'option `--recadrage`.
+- **Nouvelle image en tête de la description** (`docs/captures/weather-pluie-cristal.jpg`, capture de l'utilisateur du
+  19/12/2026, recadrée sans l'interface) : des Bricktrons autour de leur cristal sous la pluie, reflétés dans une flaque.
+  Elle remplace `weather-flaques-reflet.jpg` dans le README (« elle est plus jolie ») ; l'ancienne image reste dans le
+  dépôt, car la description publiée de la 0.1.1 pointe encore vers elle.
+
 ## IA 0.41.3 / Magique 0.2.1 / Diag 0.14.2 / Météo 0.1.1 — identifiants des plugins sans nom personnel
 
-Demande de l'utilisateur du 19/12 (« Météo devait avoir kiwisavage à la place de Ben, il faut uniformiser ») ; section « Identifiants des plugins sans nom personnel » de `docs/ROADMAP.md`. Le même changement compte dans Logistique 0.1.2 et Perf 0.9.2.
+Demande de l'utilisateur du 19/12 (« Météo devait avoir kiwisavage à la place de Ben, il faut uniformiser ») ; section « Identifiants des plugins sans nom personnel » de `docs/ROADMAP.md`. Le même changement compte dans Logistique 0.1.2 et Perf 0.9.2 (déjà ouvertes dans ce cycle), et dans les nouveaux plugins non publiés (Agriculture, Ennemis, Garderobe, Rival).
 
-- **GUID** : tous les plugins passent au préfixe `fr.kiwisavage.castlestoryrework.<mod>` (Météo l'avait déjà) : `Plugin.Guid`, identifiants Harmony de `LiensChantiers`, `LiensChemin` et `LiensRegions`, messages des `build.bat`, commentaires d'en-tête. Les `[BepInDependency]` des plugins de contenu demandent l'IA 0.41.3 (dépendances Thunderstore `CastleStoryRework_AI-0.41.3`).
+- **GUID** : tous les plugins passent au préfixe `fr.kiwisavage.castlestoryrework.<mod>` (Météo l'avait déjà) : `Plugin.Guid`, identifiants Harmony de `LiensChantiers`, `LiensChemin` et `LiensRegions`, messages des `build.bat`, commentaires d'en-tête. Les `[BepInDependency]` des plugins de contenu demandent l'IA 0.41.3 (dépendances Thunderstore `CastleStoryRework_AI-0.41.3`, Pack compris).
 - **Reprise des réglages** (`mods/Commun/Rapport.cs`, `ReprendreAncienFichier`, appelée au début de `Rapport.Initialiser`, donc avant tout `Config.Bind`) : si l'ancien fichier `<ancien préfixe><mod>.cfg` existe et pas le nouveau, il est recopié sous le nouveau nom, `Config.Reload()` relit les valeurs et l'ancien fichier est renommé en `.cfg.ancien` (remplace un `.ancien` déjà présent). Journal : `Réglages repris de l'ancien fichier … (gardé sous ….ancien) vers fr.kiwisavage.castlestoryrework.<mod>.cfg.` Le texte entier est copié : les entrées que le plugin ne déclare plus sont gardées par BepInEx. Si les deux fichiers existent, l'ancien est laissé tel quel avec une ligne `Ancien fichier de réglages … ignoré : … existe déjà.`
 - **Migration IA → Logistique/Magique** (`Migration.FichierIA`) : lit l'ancien fichier de l'IA, sinon sa copie `.ancien`, sinon le nouveau fichier de l'IA (qui contient l'ancien texte recopié). Le marqueur `[Migration] ReglagesReprisDepuisIA` déjà posé dans l'ancien fichier de Logistique ou de Magique est repris avec lui : pas de seconde migration.
 - **Rapport de bug** : `Rapport.EstGuidCsr` reconnaît l'ancien et le nouveau préfixe (réglages modifiés), copie de `BepInEx\config\*.castlestoryrework.*.cfg`. L'ancien préfixe n'existe plus que dans `Rapport.AncienPrefixeGuid`.
 - **IA, `Start()`** : la présence de Logistique et Magique est testée sous le nouveau GUID ; l'avertissement dit maintenant « absent ou trop ancien » : une DLL d'avant attend l'ancien identifiant de l'IA, et le Chainloader de BepInEx ne la charge pas (erreur de dépendance manquante dans le journal).
+- **Garderobe** : l'ancien nom du fichier de points est construit depuis `Rapport.AncienPrefixeGuid`.
 - **Publication** : README des paquets avec les vrais noms `fr.kiwisavage.castlestoryrework.<mod>.cfg` (les descriptions Nexus gardent `*.castlestoryrework.` jusqu'à la prochaine mise en ligne) ; `Construire-Paquets.ps1` ne garde que la première image (le portail) dans la description Nexus de Magique (`$ImagesNexus`, choix de l'utilisateur du 19/12) ; CHANGELOG de publication qui annoncent la reprise automatique.
 - À observer en jeu (`docs/tests/protocole-guid.md`) : avec les anciens fichiers de réglages présents, une ligne `Réglages repris de l'ancien fichier …` par plugin au premier lancement, des valeurs modifiées conservées (F1), des fichiers `.ancien` dans `BepInEx\config`, et plus aucune ligne de reprise au second lancement.
 
@@ -21,7 +38,7 @@ Demande de l'utilisateur du 19/12 (« Météo devait avoir kiwisavage à la plac
 
 Nouveau plugin autonome `fr.kiwisavage.castlestoryrework.meteo` (`mods/Meteo`), sans dépendance à l'IA (fiche `docs/design/meteo.md`). Le jeu d'origine n'a aucune météo : ciel toujours dégagé, seul le cycle jour/nuit (`Journee`, `Brix.Legacy.Sunlight`) change la lumière.
 
-- **Sortie** (décision de l'utilisateur du 19/12 : « je pense que le mod weather peut sortir ») : GUID passé de `fr.kiwisavage.castlestoryrework.meteo` à `fr.kiwisavage.castlestoryrework.meteo` (premier mod publié sous le nouveau préfixe, jamais publié avant : aucune reprise de réglages nécessaire, le fichier de test local a été renommé à la main) ; `[Test] DiagnosticSurfaces` faux par défaut.
+- **Sortie** (décision de l'utilisateur du 19/12 : « je pense que le mod weather peut sortir ») : GUID passé à `fr.kiwisavage.castlestoryrework.meteo` (premier mod publié sous le nouveau préfixe, jamais publié avant : aucune reprise de réglages nécessaire, le fichier de test local a été renommé à la main) ; `[Test] DiagnosticSurfaces` faux par défaut.
 
 - **Épisodes** (`Meteo.cs`) : tirage d'un épisode toutes les 15 à 25 min de jeu (`[Meteo] Frequence`, premier après `DelaiInitialMinutes` = 5), d'environ 5 min (`DureeMoyenneMinutes`), avec une montée et une descente de `TransitionSecondes` (60). Pluie, orage, neige (cartes d'hiver seulement si `SelonBiome`, d'après `GameParam.GetBiomeType()`), brouillard du matin (de 4 h à 9 h). Bac à sable, conquête et invasion ont la même météo (un réglage par mode) ; rien dans l'éditeur de carte (`Journee.PausedByWorldEditor`) ni en pause ; la météo repart au retour de l'éditeur. Au changement de scène (`SceneManager.activeSceneChanged`), tout est lâché sans rien écrire. Une partie rechargée repart d'un ciel dégagé. Ctrl+F7 passe à la météo suivante, `[Test] ForcerMeteo` force une météo (F1).
 - **Rendu** (`MeteoRendu.cs`, LateUpdate) : particules `CsrMeteoPluie` / `CsrMeteoNeige` autour du point visé par la caméra (au plus 1500 / 800 gouttes ou flocons × `DensiteParticules`, moitié en qualité de terrain basse), assombrissement du soleil et teinte de la lumière ambiante (plafonné la nuit), distance de brume du jeu réduite, brouillard Unity linéaire pour le brouillard seulement. Chaque valeur écrite est suivie : si le jeu l'a changée depuis, sa valeur devient la nouvelle base (pas de conflit avec le cycle jour/nuit) ; tout est rendu à la fin de l'épisode. Orage : éclairs (`CsrEclair`, flash `CsrEclairFlash`, au plus 3 par seconde réelle), tonnerre retardé selon la distance.

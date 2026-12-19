@@ -9,6 +9,12 @@ Vérification avant la partie (18/12/2026) : la compilation Release passe (0 ave
 `work\Castle Story\BepInEx\plugins\CastleStoryRework.Meteo.dll` est identique à celle de `bin\Release`
 (même taille et même date) : rien à copier.
 
+**Résultat du 19/12/2026 (cycle Météo 0.1.2) : OK** (retour joueur : « la météo est testé ca fonctionne »). La partie
+tournait avec la DLL 0.1.1, et la 0.1.2 ne change que le numéro de version et la description (même code). Journal : deux
+orages (dont un forcé par F1) et une pluie, avec montée, plateau, descente et retour au clair ; brume du matin et brume
+après l'orage, puis dissipation ; Bricktrons ralentis (facteur 0,90 à 0,91) ; sons générés ; aucune erreur. La DLL 0.1.2
+a été installée dans `work` après la partie.
+
 Le test complet est long. On peut le faire en plusieurs séances, **une partie (A, B, C, D, E) par séance**.
 Il faut alors me rendre le journal de **chaque** séance, car le jeu écrase `LogOutput.log` au lancement suivant
 (la séance précédente reste dans `LogOutput.log.1`, puis elle est perdue).

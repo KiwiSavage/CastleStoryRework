@@ -2,7 +2,7 @@
 
 *English below · [Français plus bas](#français)*
 
-**⚠ REQUIRES the [CastleStoryRework_AI](https://www.nexusmods.com/castlestory/mods/5) plugin: install it first, without it this mod does not load.**
+**⚠ REQUIRES the [CastleStoryRework_AI](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_AI/) plugin: install it first, without it this mod does not load.**
 
 Blue magic crystals for **Castle Story v1.8.8**, created at runtime from the game's own assets, without modifying the
 game files. Part of Castle Story Rework: **requires the *CastleStoryRework_AI* plugin** (0.41.3 or later).
@@ -77,7 +77,7 @@ this package contains none of them.
 
 ## Français
 
-**⚠ NÉCESSITE le plugin [CastleStoryRework_AI](https://www.nexusmods.com/castlestory/mods/5) : installez-le d'abord, sans lui ce mod ne se charge pas.**
+**⚠ NÉCESSITE le plugin [CastleStoryRework_AI](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_AI/) : installez-le d'abord, sans lui ce mod ne se charge pas.**
 
 Cristaux magiques bleus pour **Castle Story v1.8.8**, créés au lancement à partir des assets du jeu, sans modifier les
 fichiers du jeu. Fait partie de Castle Story Rework : **nécessite le plugin *CastleStoryRework_AI*** (0.41.3 ou plus

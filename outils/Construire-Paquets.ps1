@@ -111,6 +111,11 @@ function Entree-Changelog([string] $texte, [string] $version) {
 # Magique : seulement le portail (choix de l'utilisateur du 19/12/2026).
 $ImagesNexus = @{ Magique = 1 }
 
+# Pages Nexus des mods (castlestory/mods/<n>). Les README de publication lient les pages Thunderstore, pour que le
+# joueur Thunderstore reste sur Thunderstore ; la description Nexus remplace ces liens par la page Nexus du même mod
+# (décision de l'utilisateur du 19/12/2026). Un mod absent d'ici garde son lien Thunderstore (avertissement).
+$PagesNexus = @{ AI = 5; Logistique = 6; Magique = 7; Perf = 8; Diag = 9; Meteo = 10 }
+
 function Markdown-Vers-BBCode([string] $md, [int] $imagesMax = -1) {
     $sortie = New-Object System.Collections.Generic.List[string]
     $dansListe = $false
@@ -135,11 +140,21 @@ function Markdown-Vers-BBCode([string] $md, [int] $imagesMax = -1) {
         if (-not $estPuce -and $dansListe -and $l -notmatch '^\s{2,}\S') { $sortie.Add('[/list]'); $dansListe = $false }
 
         $t = $l
-        # Ligne de séparation de tableau : supprimée ; lignes de tableau : cellules séparées par « — ».
+        # Ligne de séparation de tableau : supprimée ; lignes de tableau : cellules non vides séparées par « — ».
         if ($t -match '^\s*\|?[\s:\-|]+\|[\s:\-|]*$') { continue }
-        if ($t -match '^\s*\|(.*)\|\s*$') { $t = (($Matches[1] -split '\|') | ForEach-Object { $_.Trim() }) -join ' — ' }
+        if ($t -match '^\s*\|(.*)\|\s*$') { $t = (($Matches[1] -split '\|') | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne '' }) -join ' — ' }
 
+        # Image cliquable [![texte](image)](lien) avant l'image seule (tableau du Complete Pack).
+        $t = [regex]::Replace($t, '\[!\[([^\]]*)\]\(([^)]+)\)\]\(([^)]+)\)', '[url=$3][img]$2[/img][/url]')
         $t = [regex]::Replace($t, '!\[([^\]]*)\]\(([^)]+)\)', '[img]$2[/img]')
+        # Lien vers la page Thunderstore d'un mod -> sa page Nexus.
+        $t = [regex]::Replace($t, 'https://thunderstore\.io/c/castle-story/p/KiwiSavage/CastleStoryRework_(\w+)/?', {
+            param($c)
+            $n = $c.Groups[1].Value
+            if ($PagesNexus.ContainsKey($n)) { return "https://www.nexusmods.com/castlestory/mods/$($PagesNexus[$n])" }
+            Write-Warning "description Nexus : pas de page Nexus connue pour $n, lien Thunderstore gardé"
+            return $c.Value
+        })
         $t = [regex]::Replace($t, '\[([^\]]+)\]\(#[^)]*\)', '$1')   # ancre interne : sans objet sur Nexus
         $t = [regex]::Replace($t, '\[([^\]]+)\]\(([^)]+)\)', '[url=$2]$1[/url]')
         # Gras : peut contenir un italique *…* (ex. « **nécessite le plugin *X*** »).
@@ -182,6 +197,15 @@ function Compiler-Projet([string] $projet, [string[]] $extra = @()) {
 }
 
 # Source .cs la plus récente d'un dossier (bin et obj exclus), pour repérer une DLL périmée.
+# Une DLL compilée avec -p:Essai=true (contenu non testé en jeu : pont-levis, herse, rails, wagons) porte
+# ce marqueur dans ses chaînes (UTF-16) : elle ne doit jamais partir dans un paquet.
+function Est-VersionEssai([string] $dll) {
+    $octets = [System.IO.File]::ReadAllBytes($dll)
+    $motif = [System.Text.Encoding]::Unicode.GetBytes("version d'essai")
+    $texte = [System.BitConverter]::ToString($octets)
+    return $texte.Contains([System.BitConverter]::ToString($motif))
+}
+
 function Source-PlusRecente([string] $dossier) {
     Get-ChildItem -LiteralPath $dossier -Recurse -File -Filter '*.cs' | Where-Object { $_.FullName -notmatch '\\(bin|obj)\\' } |
         Sort-Object LastWriteTime -Descending | Select-Object -First 1
@@ -217,6 +241,7 @@ foreach ($m in $ModsSeuls) {
     if ($plusRecent -and $plusRecent.LastWriteTime -gt (Get-Item -LiteralPath $dll).LastWriteTime) {
         Ajouter-Erreur "$m : la DLL est plus ancienne que $($plusRecent.Name) : recompiler (sans -SansCompiler)"; continue
     }
+    if (Est-VersionEssai $dll) { Ajouter-Erreur "$m : la DLL est une version d'essai (compilée avec -p:Essai=true) : recompiler sans -SansCompiler"; continue }
 
     # 2. Version (source unique : Plugin.cs)
     $plugin = Lire-Texte (Join-Path $dossierMod 'Plugin.cs')
@@ -368,6 +393,7 @@ if ($Mod -contains 'Pack') {
             if ($recent -and $recent.LastWriteTime -gt (Get-Item -LiteralPath $dllMod).LastWriteTime) {
                 Ajouter-Erreur "Pack : $($mb.dll) est plus ancienne que $($recent.Name) : recompiler (sans -SansCompiler)"; continue
             }
+            if (Est-VersionEssai $dllMod) { Ajouter-Erreur "Pack : $($mb.dll) est une version d'essai (compilée avec -p:Essai=true) : recompiler sans -SansCompiler"; continue }
             $prefixe = "BepInEx/plugins/CastleStoryRework.$d"
             $entreesMods.Add(@{ Nom = "$prefixe/$($mb.dll)"; Source = $dllMod })
             $entreesMods.Add(@{ Nom = "$prefixe/README.md"; Source = (Join-Path $dossierMod 'publication\README.md') })

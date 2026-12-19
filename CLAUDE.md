@@ -27,7 +27,7 @@ et référencent les DLL du jeu et de BepInEx depuis `$(GameDir)` (par défaut `
 
 ```powershell
 # Un plugin (compile puis copie la DLL dans work\Castle Story\BepInEx\plugins) :
-mods\AI\build.bat            # aussi mods\Logistique, mods\Magique (compilent l'IA d'abord), mods\Perf, mods\Diag, mods\ConfigManager
+mods\AI\build.bat            # aussi mods\Logistique, mods\Magique (compilent l'IA d'abord), mods\Meteo, mods\Perf, mods\Diag, mods\ConfigManager
 # Compiler seul, sans installer :
 dotnet build mods\AI\CastleStoryRework.AI.csproj -c Release -nologo
 # Vers une autre copie du jeu :
@@ -64,7 +64,7 @@ diagnostics des plugins ; les réglages sont dans `work\Castle Story\BepInEx\con
     de contenu : `Fabrique` (outils de clonage d'assets, `BoisRepris`, `PreparerBois`, `Tick`), `LiensChemin` (sources de
     liens de chemin `SourceLiens`, triées par `Ordre`), `Icones.Enregistrer/Get`, `Portage.MainsVides` /
     `AjouterObjetTenu`, `Minage.Bruts`, `Superpositions.Enregistrer(assemblage, mod, ordre)` / `Superpositions.Sauter`,
-    `Migration.Reprendre` (reprise unique des réglages depuis l'ancien `fr.kiwisavage.castlestoryrework.ai.cfg`).
+    `Migration.Reprendre` (reprise unique des réglages depuis l'ancien fichier de réglages de l'IA, d'avant 0.41.0).
   - Pont C# → Lua : enregistrement de fonctions/globales MoonSharp (ex. `ProjectLabels` ajoute `Project.CsrSummary`).
   - Le numéro `Version` de `Plugin.cs` est incrémenté **une fois par cycle** (voir « Branches et versions ») et repris
     dans `docs/CHANGELOG.md`.
@@ -73,12 +73,27 @@ diagnostics des plugins ; les réglages sont dans `work\Castle Story\BepInEx\con
   l'IA ne les référence jamais). Logistique : échelles (`Echelle`, `EchelleChemin`), brouette et son abri (`Brouette`,
   `BrouetteNet`). Magique : cristal bleu (`Cristaux`, `CristauxLueur`, `PaletteBleue`, `PaletteCristaux`), fournaise
   magique, cristal purifié (`PortagePurifie`), portails (`Portail`), `Capacites`. Sans Magique, aucune trace du cristal bleu.
+  - Logistique : le pont-levis, la herse, les rails et les wagons (non testés en jeu) ne sont compilés qu'avec
+    `-p:Essai=true` (constante `CSR_ESSAI`, utilisée par `build.bat`) ; la compilation par défaut est celle des paquets,
+    et `Construire-Paquets.ps1` refuse une DLL d'essai.
   - Nouveau contenu : créé **à l'exécution** en clonant des assets/plans existants dans les fabriques du jeu
     (`Factory.AddAsset<CloneTemplate>`, `FactoryRegistrator`), préfixés `Csr` (ex. `Blueprints.CsrEchelle`). Les
     identifiants réseau dérivent du nom : multijoueur possible si tous les joueurs ont les mêmes plugins ; certaines
     fonctions sont « hôte seulement ».
+- **Meteo** (`fr.kiwisavage.castlestoryrework.meteo`) : plugin **autonome** (ne dépend pas de l'IA). Pluie, orage, neige,
+  brouillard : machine à états (`Meteo`), rendu par « dernière valeur écrite » de la lumière et de la brume du jeu
+  (`MeteoRendu`), sons générés (`MeteoSon`), ralentissement et lanternes (`MeteoEffets` : vitesses écrites dans
+  `Movement.Walking/Running` de chaque personnage, valeurs d'origine remises pendant la sauvegarde
+  `GetJsonGameState` et les recalculs `OnJobChange` / `set_CharacterLevel` ; le jeu ne lit pas les accesseurs de
+  `Locomotion4`), état diffusé par l'hôte (`MeteoNet`, n° 9432) aux seuls invités qui s'annoncent (n° 9436), bandeau
+  (`MeteoBandeau`). Fiche : `docs/design/meteo.md`.
+- **Messages réseau des plugins** (numéros UNet, à ne pas réutiliser) : 9431 brouette, 9432/9436 Météo, 9433
+  agriculture, 9434 ennemis, 9435 Rival, 9437 pont-levis, 9438/9439 brouette (annonce, ordres). Un invité sans le
+  plugin jette le reste du paquet sur un numéro inconnu : n'envoyer qu'aux connexions annoncées.
 - **Perf** : mémoire et GC (réserve Lua, GameAnalytics coupé, miniature de sauvegarde).
-- **Diag** : diagnostic de freezes, temps Lua, recensement des types (touches F8/F10/F11/F12).
+- **Diag** : diagnostic de freezes, temps Lua, recensement des types (touches F8/F10/F11/F12). **Outil de dépannage**
+  (décision du 13/12/2026) : présenté « à n'installer que si on vous le demande », republié seulement quand ses
+  propres fichiers changent (un changement de `mods/Commun/` seul ne l'oblige pas : avertissement de `Verifier-Depot.py`).
 - **ConfigManager** : copie de BepInEx.ConfigurationManager (LGPL), avec noms français (`NomsFrancais.cs`, `Translations/fr`).
 
 ### Patchs directs (`patches/`)
@@ -107,6 +122,8 @@ Enchaînement par défaut d'une nouvelle fonctionnalité (c'est l'agent principa
 4. **game-tester** : protocole de test ; l'utilisateur joue ; le tester analyse ensuite les journaux BepInEx.
 
 Pour un petit correctif : developpeur puis code-reviewer.
+Pour une recherche de fichiers, la lecture d'un journal, un résumé de code ou une petite modification simple :
+**fast-helper** (modèle Haiku, rapide et peu coûteux).
 
 ## Branches et versions
 - `main` (branche par défaut, protégée) ne reçoit que des versions **validées en jeu**, par une pull request depuis
@@ -115,8 +132,8 @@ Pour un petit correctif : developpeur puis code-reviewer.
 - **Une version par cycle** : la première modification d'un mod depuis `main` incrémente sa `Version` et ouvre une entrée
   en haut de `docs/CHANGELOG.md` (`## <Mod> <version> — titre`) et de `publication/CHANGELOG.md` ; les modifications
   suivantes du cycle complètent ces entrées sans changer le numéro (`git diff origin/main --stat -- mods/<Mod>` dit si le
-  mod a déjà changé). Modifier un fichier de `mods/Commun/` compte pour les cinq mods ; en ajouter un nouveau ne donne qu'un avertissement.
-- À la fusion, `.github/workflows/tags.yml` pose le tag `<mod>-v<version>` (`ia-`, `logistique-`, `magique-`, `perf-`,
+  mod a déjà changé). Modifier un fichier de `mods/Commun/` compte pour les six mods, sauf Diag (facultatif) ; en ajouter un nouveau ne donne qu'un avertissement.
+- À la fusion, `.github/workflows/tags.yml` pose le tag `<mod>-v<version>` (`ia-`, `logistique-`, `magique-`, `meteo-`, `perf-`,
   `diag-`) de chaque nouvelle version (`outils/Taguer-Versions.py`) ; une release se crée ensuite sur ce tag. Si le
   commit de fusion modifie `.github/workflows/`, GitHub refuse ce tag au jeton du workflow : le poser depuis le poste
   (`git fetch origin --tags` puis `python outils\Taguer-Versions.py --ref origin/main --pousser`).
@@ -125,12 +142,12 @@ Pour un petit correctif : developpeur puis code-reviewer.
 - `python outils\Verifier-Depot.py --base origin/main` contrôle tout cela (la CI le lance sur chaque pull request).
 
 ## Publication
-- Cinq paquets (IA, Logistique, Magique, Perf, Diag) pour Thunderstore, GitHub Releases et Nexus Mods ; checklist et questions ouvertes dans
+- Six paquets (IA, Logistique, Magique, Météo, Perf, Diag) pour Thunderstore, GitHub Releases et Nexus Mods ; checklist et questions ouvertes dans
   `docs/PUBLICATION.md`. Aucune mise en ligne ni `git push` sans l'accord explicite de l'utilisateur.
 - `mods/<Mod>/publication/` : `manifest.json` (Thunderstore), `README.md` anglais puis français, `CHANGELOG.md` court pour
   les joueurs (même version que `Plugin.Version`), `icon.png` (`python outils\Generer-Icones.py`).
-- `outils\Construire-Paquets.ps1 [-Mod AI|Perf|Diag|Logistique|Magique] [-SansCompiler]` : vérifications et zips dans `dist\` (ne publie rien).
-  Une release GitHub au tag `ia-v<v>`/`logistique-v<v>`/`magique-v<v>`/`perf-v<v>`/`diag-v<v>` avec ces zips déclenche `.github/workflows/publier.yml`
+- `outils\Construire-Paquets.ps1 [-Mod AI|Perf|Diag|Logistique|Magique|Meteo] [-SansCompiler]` : vérifications et zips dans `dist\` (ne publie rien).
+  Une release GitHub au tag `ia-v<v>`/`logistique-v<v>`/`magique-v<v>`/`meteo-v<v>`/`perf-v<v>`/`diag-v<v>` avec ces zips déclenche `.github/workflows/publier.yml`
   (Thunderstore par tcli, Nexus par `Nexus-Mods/upload-action`) : pas de compilation en CI, faute de DLL du jeu.
 - `mods/Commun/*.cs` est compilé dans chaque plugin : ligne d'en-tête dans le journal et rapport de bug Ctrl+F12
   (`BepInEx\rapports\<date>`), pris en charge par le premier plugin CSR chargé (marqueur dans l'AppDomain).
@@ -144,4 +161,6 @@ Pour un petit correctif : developpeur puis code-reviewer.
 - `README.md` (page d'accueil du dépôt, en anglais) et `README.fr.md` (en français) : même contenu, à modifier ensemble ;
   leurs badges de version sont réécrits par `outils\Generer-Versions.py`.
 - `docs/CHANGELOG.md` : journal détaillé par version de plugin (le plus récent en haut) — à compléter à chaque changement.
+  `docs/changelog/<mod>.md` (un journal par mod, affiché sur le dépôt) en est extrait par `outils\Generer-Versions.py` :
+  ne jamais le modifier à la main, relancer le script après chaque entrée.
 - `notes/CHANGELOG.md` : historique des premiers patchs (octets, Lua) ; `notes/analyse-perf.md`, `notes/inventaire.md`.

@@ -32,6 +32,8 @@ récentes de `docs/CHANGELOG.md`.
    `Plugin.Version` ; `manifest.json` valide (nom en `[A-Za-z0-9_]`, description de 250 caractères au plus) ; README à
    jour (fonctions, touches, compatibilité) ; aucun fichier du jeu dans le dossier. Si `mods/Commun/` change, les cinq
    plugins compilent.
+10. **Profil Nexus** : si la modification change la liste, le nom, le rôle ou l'état (publié / à venir) d'un mod, vérifie
+   que `docs/nexus-profil.md` a suivi ; sinon, constat **Important**.
 
 ## Rendu
 Constats classés par gravité : **Bloquant** (plantage, régression, règle violée), **Important**, **Mineur**. Pour chacun :

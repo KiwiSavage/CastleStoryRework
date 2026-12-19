@@ -1,6 +1,6 @@
 {
   "name": "CastleStoryRework_Magique",
-  "version_number": "0.2.1",
+  "version_number": "0.2.2",
   "website_url": "https://github.com/KiwiSavage/CastleStoryRework",
   "description": "Blue magic crystals underground, the magic furnace that purifies them, teleport portals and glowing pallets. Requires CastleStoryRework_AI. Castle Story v1.8.8.",
   "dependencies": [
