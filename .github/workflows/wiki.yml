@@ -1,0 +1,51 @@
+# Wiki GitHub : à chaque arrivée sur main d'un changement de wiki/, recopie les pages wiki/*.md (sans wiki/sources/)
+# dans le dépôt du wiki (<dépôt>.wiki.git), retire les pages qui n'existent plus dans wiki/, puis pousse.
+# Le wiki ne montre donc que ce qui est validé dans main : ne pas le modifier dans le navigateur (écrasé au passage suivant).
+# Le dépôt du wiki n'existe qu'après la création d'une première page dans l'interface web de GitHub.
+# Repli depuis le poste : python outils/Generer-Wiki.py --publier
+name: Wiki
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "wiki/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: wiki
+  cancel-in-progress: false
+
+jobs:
+  publier:
+    name: Recopier les pages dans le wiki
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Cloner le wiki
+        env:
+          JETON: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git clone --depth 1 "https://x-access-token:${JETON}@github.com/${GITHUB_REPOSITORY}.wiki.git" wiki-depot
+
+      - name: Recopier les pages
+        run: |
+          find wiki-depot -maxdepth 1 -type f -name '*.md' -delete
+          cp wiki/*.md wiki-depot/
+
+      - name: Commiter et pousser
+        working-directory: wiki-depot
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Wiki déjà à jour."
+            exit 0
+          fi
+          git commit -m "Wiki : pages de ${GITHUB_SHA::7}"
+          git push

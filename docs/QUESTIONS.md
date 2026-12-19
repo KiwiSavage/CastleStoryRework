@@ -660,3 +660,22 @@ Questions posées avant la fiche ; la fiche partira des valeurs recommandées :
 6. Multijoueur : sauvegarde chez l'hôte seulement — *recommandé*.
 7. Nom affiché : « Castle Story Rework Autosave » (anglais, comme les noms des autres nouveaux mods) — *recommandé*.
 8. Ajout au Complete Pack après validation en jeu — *recommandé : oui*.
+9. Un autre mod d'autosave existe déjà (limites dans la roadmap) : on fait quand même le nôtre ? — **Réponse (19/12) : oui, notre mod, sans citer l'autre ; code écrit à partir de celui du jeu, sans reprendre le sien.**
+10. Type écrit dans `meta.json` : **`Manualsave`** (appliqué), ou `Autosave` si la liste des sauvegardes l'affiche bien ?
+11. Minuteur en **temps réel de jeu actif**, non accéléré par x2/x4 (appliqué) ?
+12. **Trois emplacements communs** à toutes les parties (appliqué), ou trois par partie ?
+13. Report de la sauvegarde par intervalle pendant une vague vivante, **plafonné à 5 min** (appliqué) ?
+14. Sauvegarde avant vague **60 s avant** (appliqué), avant l'alerte musicale des 30 s ?
+15. Autosave **active chez l'hôte** en multijoueur malgré le gel commun (appliqué, réglable) ?
+16. Miniature = **capture de l'écran** au moment de la sauvegarde (appliqué) ?
+17. Touche de sauvegarde à la demande : **aucune par défaut** (appliqué), réglable pour les tests ?
+
+## Boss de vague (19/12) — nouvelle entrée de la roadmap (mod Ennemis)
+La fiche partira des valeurs recommandées :
+1. Le boss vit dans le mod **Ennemis**, et sa conception attend la validation en jeu du Voltron (V1) — *recommandé*. Ou un mod à part ?
+2. Fréquence : un boss **toutes les 5 vagues** d'Invasion, à partir de la vague 5 — *recommandé*, réglable dans F1.
+3. Aussi dans les grosses attaques du mode Conquête — *recommandé : oui, désactivable*.
+4. Apparence : **Corruptron géant** (environ 2,5 fois plus grand), teinté, avec une aura du jeu — *recommandé*. Ou un autre modèle de base ?
+5. Barre de vie à l'écran et bandeau d'annonce à son arrivée — *recommandé : oui*.
+6. Récompense à sa mort (ressources rares, points de Garde-robe) — *recommandé : oui*.
+7. Un seul type de boss en V1, d'autres plus tard — *recommandé*.

@@ -94,6 +94,13 @@ lire son README au tag `v1.0.0-beta.11`, épinglé par commit ; une entrée mal 
 catégorie `mods`. Reconstruire toujours zips et `SHA256SUMS.txt` ensemble : PowerShell 5.1 et 7 ne compressent pas
 à l'identique.
 
+## Wiki GitHub
+- Pages dans `wiki/` (anglais + français), recopiées dans le wiki par `.github/workflows/wiki.yml` quand `main` change ;
+  aucune modification dans le navigateur.
+- À chaque publication : `python outils\Generer-Wiki.py` (pages de réglages à la nouvelle version) et relecture de la
+  page du mod et de la feuille de route (`Roadmap.md`, `FR-Feuille-de-route.md`).
+- Le dépôt du wiki n'existe qu'après la création d'une première page dans l'interface web de GitHub (une seule fois).
+
 ## Suivi intégré aux plugins (`mods/Commun/Rapport.cs`)
 - Ligne d'en-tête dans `BepInEx\LogOutput.log` : mod, version, version du jeu, BepInEx, DLL CSR installées
   (avertissement si une DLL est en double ou si le jeu n'est pas en v1.8.8).
