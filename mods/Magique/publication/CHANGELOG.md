@@ -3,6 +3,13 @@
 Player-facing summary. Full technical log: `docs/CHANGELOG.md` in the GitHub repository.
 Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans le dépôt GitHub.
 
+## 0.3.1
+### Fixed / Corrigé
+- Three error lines `AdjectiveInfo … could not be found` no longer appear in the BepInEx log at startup (a leftover
+  diagnostic read the crystal types too early). Nothing changes in game.
+  Trois lignes d'erreur `AdjectiveInfo … could not be found` n'apparaissent plus dans le journal BepInEx au démarrage
+  (un reste de diagnostic lisait les types de cristaux trop tôt). Rien ne change en jeu.
+
 ## 0.3.0
 ### Changed / Modifié
 - The mod is renamed **Arcane** (package `CastleStoryRework_Arcane`, file `CastleStoryRework.Arcane.dll`).
