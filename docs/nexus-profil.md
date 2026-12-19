@@ -24,6 +24,7 @@ I fix the Bricktrons' AI and the game's performance, and add new content, as sep
 [*][url=https://www.nexusmods.com/castlestory/mods/8]Perf[/url]: fewer freezes and faster loading, gameplay unchanged.
 [*][url=https://www.nexusmods.com/castlestory/mods/9]Diag[/url]: troubleshooting tool, only if a bug report asks for it.
 [*][url=https://www.nexusmods.com/castlestory/mods/10]Weather[/url]: rain, storms, snow, fog and puddles; works alone.
+[*][url=https://www.nexusmods.com/castlestory/mods/11]Complete Pack[/url]: all the mods above (except Diag) in one zip, BepInEx and the F1 menu included.
 [/list]
 Coming next: farming, flying enemies, an AI rival, a wardrobe for your Bricktrons.
 
@@ -39,7 +40,8 @@ Castle Story belongs to Sauropod Studio. These mods contain no game files.
 Reprise non officielle de [b]Castle Story v1.8.8[/b], le jeu de château en voxels laissé inachevé par son studio.
 Je corrige l'IA des Bricktrons et les performances du jeu, et j'ajoute du contenu, en plugins BepInEx séparés.
 
-[b]Mes mods[/b] : IA, Logistique, Magique, Perf, Diag et Météo (liens ci-dessus). À venir : agriculture, ennemis
+[b]Mes mods[/b] : IA, Logistique, Magique, Perf, Diag et Météo, ou tous réunis dans le Complete Pack (liens
+ci-dessus). À venir : agriculture, ennemis
 volants, un rival IA, une garde-robe pour vos Bricktrons.
 Code source et rapports de bug sur [url=https://github.com/KiwiSavage/CastleStoryRework]GitHub[/url], en anglais ou en
 français. Castle Story appartient à Sauropod Studio ; ces mods ne contiennent aucun fichier du jeu.

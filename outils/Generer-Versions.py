@@ -19,7 +19,7 @@ from versions_mods import (DEPENDENT_DE_L_IA, DEPOT_GITHUB, MODS, NOM_AFFICHE, P
                            source_version, version_actuelle)
 
 COULEUR = {"AI": "2f6fb3", "Logistique": "a0703c", "Magique": "7b3fb3", "Perf": "2e8b57", "Diag": "6c757d", "Meteo": "4a90b8",
-           "Agriculture": "6b8e23", "Ennemis": "8b2e2e", "Rival": "c0392b", "Garderobe": "b5527f"}
+           "Agriculture": "6b8e23", "Pack": "b8860b", "Ennemis": "8b2e2e", "Rival": "c0392b", "Garderobe": "b5527f"}
 DEBUT_BADGES, FIN_BADGES = "<!-- versions:debut -->", "<!-- versions:fin -->"
 
 
@@ -114,7 +114,7 @@ def versions_md():
         dep = f"IA {v_ia} ou plus récente" if mod in DEPENDENT_DE_L_IA else "—"
         l.append(f"| [{NOM_AFFICHE[mod]}](#{ancre(mod)}) | [{v}]({DEPOT_GITHUB}/tree/{tag(mod, v)}) | {dep} "
                  f"| [joueurs](mods/{mod}/publication/CHANGELOG.md) · [détaillé]({fichier_journal(mod)}) | [README](mods/{mod}/publication/README.md) |")
-    # Complete Pack : version de son manifest.json, tag pack-v<version>, pas de journal détaillé ni de badge.
+    # Complete Pack : version de son manifest.json, tag pack-v<version>, pas de journal détaillé (badge en fin de ligne).
     avec_pack = (RACINE / source_version(PACK)).exists()  # absent d'une branche de sortie d'un seul mod
     v = version_actuelle(PACK) if avec_pack else None
     if avec_pack:
@@ -142,9 +142,11 @@ def mods_publies():
 
 
 def badges():
+    """Un badge par mod publié, puis celui du Complete Pack (s'il est présent sur la branche)."""
+    mods = mods_publies() + ([PACK] if (RACINE / source_version(PACK)).exists() else [])
     return " ".join(
         f"[![{NOM_AFFICHE[m]} {version_actuelle(m)}](https://img.shields.io/badge/{quote(NOM_AFFICHE[m])}-{version_actuelle(m)}-{COULEUR[m]})]"
-        f"(VERSIONS.md#{ancre(m)})" for m in mods_publies())
+        f"(VERSIONS.md#{ancre(m)})" for m in mods)
 
 
 def readme_avec_badges(texte):
