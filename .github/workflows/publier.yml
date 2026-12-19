@@ -5,8 +5,9 @@
 #
 # Déclencheur : publication d'une release dont le tag est <mod>-v<version> (ia-v0.41.0, perf-v0.9.0, diag-v0.14.0,
 # logistique-v0.1.0, magique-v0.1.0, meteo-v0.1.0, agriculture-v0.1.0, ennemis-v0.1.0, rival-v0.1.0,
-# garderobe-v0.1.0)
-# et qui contient CastleStoryRework_<Mod>-<version>-thunderstore.zip et ...-manuel.zip.
+# garderobe-v0.1.0) et qui contient CastleStoryRework_<Mod>-<version>-thunderstore.zip et ...-manuel.zip ;
+# ou pack-v<version> (Complete Pack) avec CastleStoryRework_CompletePack-<version>-thunderstore.zip et
+# ...-tout-en-un.zip (ce dernier va sur Nexus, à la place du zip manuel).
 # Une release marquée « pre-release » ne déclenche rien.
 #
 # Secrets à créer (Settings > Secrets and variables > Actions) :
@@ -14,7 +15,7 @@
 #   NEXUSMODS_API_KEY    clé d'API Nexus Mods (https://www.nexusmods.com/settings/api-keys)
 # Variables (même écran, onglet Variables) - la plateforme est sautée si sa variable est vide :
 #   THUNDERSTORE_NAMESPACE                    nom de l'équipe Thunderstore
-#   NEXUS_FILE_ID_AI / _PERF / _DIAG / _LOGISTIQUE / _MAGIQUE / _METEO / _AGRICULTURE / _ENNEMIS / _RIVAL   identifiant du fichier sur la page Nexus (après la 1re mise en ligne manuelle)
+#   NEXUS_FILE_ID_AI / _PERF / _DIAG / _LOGISTIQUE / _MAGIQUE / _METEO / _AGRICULTURE / _ENNEMIS / _RIVAL / _GARDEROBE / _PACK   identifiant du fichier sur la page Nexus (après la 1re mise en ligne manuelle)
 
 #
 # Trois jobs : « preparer » vérifie la release, puis « thunderstore » et « nexus » publient chacun de leur côté.
@@ -46,6 +47,9 @@ jobs:
       mod: ${{ steps.infos.outputs.mod }}
       version: ${{ steps.infos.outputs.version }}
       maj: ${{ steps.infos.outputs.maj }}
+      paquet: ${{ steps.infos.outputs.paquet }}
+      zip_nexus: ${{ steps.infos.outputs.zip_nexus }}
+      nom: ${{ steps.infos.outputs.nom }}
     env:
       TAG: ${{ github.event.release.tag_name || inputs.tag }}
       GH_TOKEN: ${{ github.token }}
@@ -64,8 +68,15 @@ jobs:
             ennemis-v*) MOD=Ennemis ;;
             rival-v*) MOD=Rival ;;
             garderobe-v*) MOD=Garderobe ;;
-            *) echo "Tag inattendu : $TAG (attendu ia-v…, perf-v…, diag-v…, logistique-v…, magique-v…, meteo-v…, agriculture-v…, ennemis-v…, rival-v… ou garderobe-v…)"; exit 1 ;;
+            pack-v*) MOD=Pack ;;
+            *) echo "Tag inattendu : $TAG (attendu ia-v…, perf-v…, diag-v…, logistique-v…, magique-v…, meteo-v…, agriculture-v…, ennemis-v…, rival-v…, garderobe-v… ou pack-v…)"; exit 1 ;;
           esac
+          # Nom du paquet Thunderstore, zip envoyé sur Nexus et nom affiché : le Complete Pack a les siens.
+          if [ "$MOD" = Pack ]; then
+            PAQUET=CastleStoryRework_CompletePack; SUFFIXE_NEXUS=tout-en-un; NOM="Complete Pack"
+          else
+            PAQUET="CastleStoryRework_$MOD"; SUFFIXE_NEXUS=manuel; NOM="$MOD"
+          fi
           VERSION="${TAG#*-v}"
           # Seuls des chiffres et des points passent : rien du tag n'arrive tel quel dans une commande.
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Version invalide dans le tag"; exit 1; }
@@ -73,22 +84,26 @@ jobs:
           echo "mod=$MOD" >> "$GITHUB_OUTPUT"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "maj=$MAJ" >> "$GITHUB_OUTPUT"
+          echo "paquet=$PAQUET" >> "$GITHUB_OUTPUT"
+          echo "zip_nexus=$SUFFIXE_NEXUS" >> "$GITHUB_OUTPUT"
+          echo "nom=$NOM" >> "$GITHUB_OUTPUT"
 
       - name: Récupérer et vérifier les zips de la release
         env:
-          MOD: ${{ steps.infos.outputs.mod }}
           VERSION: ${{ steps.infos.outputs.version }}
+          PAQUET: ${{ steps.infos.outputs.paquet }}
+          SUFFIXE_NEXUS: ${{ steps.infos.outputs.zip_nexus }}
         run: |
           mkdir paquets
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir paquets --pattern "*.zip" --pattern "SHA256SUMS.txt"
           cd paquets
           if [ -f SHA256SUMS.txt ]; then sha256sum --check --ignore-missing SHA256SUMS.txt; fi
-          BASE="CastleStoryRework_$MOD-$VERSION"
+          BASE="$PAQUET-$VERSION"
           test -f "$BASE-thunderstore.zip" || { echo "Manquant : $BASE-thunderstore.zip"; exit 1; }
-          test -f "$BASE-manuel.zip" || { echo "Manquant : $BASE-manuel.zip"; exit 1; }
+          test -f "$BASE-$SUFFIXE_NEXUS.zip" || { echo "Manquant : $BASE-$SUFFIXE_NEXUS.zip"; exit 1; }
           unzip -p "$BASE-thunderstore.zip" manifest.json | grep -q "\"version_number\": *\"$VERSION\"" \
             || { echo "La version du manifest ne correspond pas au tag"; exit 1; }
-          unzip -p "$BASE-thunderstore.zip" manifest.json | grep -q "\"name\": *\"CastleStoryRework_$MOD\"" \
+          unzip -p "$BASE-thunderstore.zip" manifest.json | grep -q "\"name\": *\"$PAQUET\"" \
             || { echo "Le nom du manifest ne correspond pas au mod"; exit 1; }
 
       - uses: actions/upload-artifact@v7
@@ -97,13 +112,14 @@ jobs:
           path: |
             paquets/*-thunderstore.zip
             paquets/*-manuel.zip
+            paquets/*-tout-en-un.zip
 
   thunderstore:
     needs: preparer
     runs-on: ubuntu-latest
     if: vars.THUNDERSTORE_NAMESPACE != '' && (github.event_name != 'workflow_dispatch' || inputs.plateformes != 'nexus')
     env:
-      MOD: ${{ needs.preparer.outputs.mod }}
+      PAQUET: ${{ needs.preparer.outputs.paquet }}
       VERSION: ${{ needs.preparer.outputs.version }}
       NAMESPACE: ${{ vars.THUNDERSTORE_NAMESPACE }}
       TCLI_AUTH_TOKEN: ${{ secrets.THUNDERSTORE_TOKEN }}
@@ -127,7 +143,7 @@ jobs:
 
           [package]
           namespace = "$NAMESPACE"
-          name = "CastleStoryRework_$MOD"
+          name = "$PAQUET"
           versionNumber = "$VERSION"
 
           [publish]
@@ -137,7 +153,7 @@ jobs:
           [publish.categories]
           castle-story = ["mods"]
           EOF
-          tcli publish --config-path thunderstore.toml --file "paquets/CastleStoryRework_$MOD-$VERSION-thunderstore.zip"
+          tcli publish --config-path thunderstore.toml --file "paquets/$PAQUET-$VERSION-thunderstore.zip"
 
   nexus:
     needs: preparer
@@ -162,9 +178,9 @@ jobs:
         with:
           api_key: ${{ secrets.NEXUSMODS_API_KEY }}
           file_id: ${{ vars[format('NEXUS_FILE_ID_{0}', needs.preparer.outputs.maj)] }}
-          filename: paquets/CastleStoryRework_${{ needs.preparer.outputs.mod }}-${{ needs.preparer.outputs.version }}-manuel.zip
+          filename: paquets/${{ needs.preparer.outputs.paquet }}-${{ needs.preparer.outputs.version }}-${{ needs.preparer.outputs.zip_nexus }}.zip
           version: ${{ needs.preparer.outputs.version }}
-          display_name: Castle Story Rework ${{ needs.preparer.outputs.mod }} ${{ needs.preparer.outputs.version }}
+          display_name: Castle Story Rework ${{ needs.preparer.outputs.nom }} ${{ needs.preparer.outputs.version }}
           category: main
           archive_existing_version: true
           update_mod_version: true
