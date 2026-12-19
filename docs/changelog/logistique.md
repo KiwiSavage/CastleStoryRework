@@ -1,11 +1,11 @@
 # Journal détaillé : Logistique
 
 Page générée par `python outils/Generer-Versions.py` à partir de [docs/CHANGELOG.md](../CHANGELOG.md) (toutes les
-entrées dont le titre nomme Logistique) : ne pas la modifier à la main. Version actuelle : **0.1.2**.
+entrées dont le titre nomme Logistique) : ne pas la modifier à la main. Version actuelle : **0.1.3**.
 Résumé pour les joueurs : [CHANGELOG de publication](../../mods/Logistique/publication/CHANGELOG.md) ; versions et
 liens « comparer » : [VERSIONS.md](../../VERSIONS.md#logistique).
 
-## Logistique 0.1.2 — brouette réservée aux ouvriers, ordres de roue de la brouette, chantier de brouette, déchargement visible, escaliers, échelles hautes, pont-levis et herse, rails et wagons
+## Logistique 0.1.3 — brouette réservée aux ouvriers, ordres de roue de la brouette, chantier de brouette, déchargement visible, escaliers, échelles hautes, pont-levis et herse, rails et wagons
 
 Nécessite IA 0.41.2 (`SourceLiens.Pilote`) : dépendance relevée dans `Plugin.cs` et le manifeste.
 
@@ -70,6 +70,13 @@ Nécessite IA 0.41.2 (`SourceLiens.Pilote`) : dépendance relevée dans `Plugin.
 - À observer : « brouette N … activée/désactivée » à chaque pose et ramassage (pas de désactivation inexpliquée) ; « objet posé au sol » et, pour un objet refusé, les deux lignes de suivi ; une seule ligne « chantier de brouette N posé » par état, jamais de `DOUBLE` ; des brouettes posées « sur une case plate voisine » plutôt que dans un couloir d'une case ; dans le rapport des échelles, « au plus 1 grimpeur(s) à la fois » avec le réglage par défaut.
 - Relecture : `DeposerPostfix` sort tout de suite quand ses deux plafonds de lignes sont atteints (rien de préparé à chaque dépôt) ; la ligne « monte/descend » des échelles est plafonnée à 30 par période de rapport (2 min).
 - **Identifiant** : GUID `fr.kiwisavage.castlestoryrework.logistique`, réglages repris automatiquement de l'ancien fichier (voir « IA 0.41.3 / Magique 0.2.1 / Diag 0.14.2 / Météo 0.1.1 »).
+
+## Logistique 0.1.2 — nouvel identifiant du plugin
+
+Sortie minimale, décidée par l'utilisateur le 19/12/2026 : la 0.1.1 publiée, avec seulement le nouvel identifiant. Les rails et wagons, le pont-levis et la herse, les outils améliorés et les ordres de roue de la brouette, pas encore testés en jeu, restent sur `development` pour la version suivante.
+
+- **Identifiant** : GUID `fr.kiwisavage.castlestoryrework.logistique`, réglages repris automatiquement de l'ancien fichier (voir « IA 0.41.3 / Magique 0.2.1 / Diag 0.14.2 / Météo 0.1.1 »). `[BepInDependency]` et dépendance Thunderstore : IA 0.41.3.
+- **Publication** : les deux captures (échelles, brouettes) dans la description du paquet.
 
 ## Logistique 0.1.1 — brouettes vidées au stockage, échelles en hauteur, moins de mémoire
 

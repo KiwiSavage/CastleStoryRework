@@ -39,7 +39,7 @@ Constats dans le code :
 - `Task.DelayOnFinished = 10` ticks (0,33 s) après chaque tâche ; `Task.DelayOnFail = 30` ticks (1 s) après un échec.
 - `BuildGoal.PriorityFor` : « autre ouvrier sur ce bloc » = −10 seulement (≈ 10 m) → agglutinement.
 - `Labor.OffsetWaitTime` : étalement volontaire des recherches de travail (8 Bricktrons max par vague, 2 ticks d'écart).
-Corrections (réglables dans `BepInEx/config/fr.ben.castlestoryrework.ai.cfg`) :
+Corrections (réglables dans `BepInEx/config/fr.kiwisavage.castlestoryrework.ai.cfg`) :
 - Bricktron disponible et inactif depuis 6 s → ses exclusions sont effacées (il réessaie).
 - Pénalité « bloc déjà visé » : 10 → 50.
 - Pause après tâche : 10 → 3 ticks ; après échec : 30 → 15 ticks.

@@ -1,6 +1,6 @@
 {
   "name": "CastleStoryRework_Logistique",
-  "version_number": "0.1.2",
+  "version_number": "0.1.3",
   "website_url": "https://github.com/KiwiSavage/CastleStoryRework",
   "description": "Ladders Bricktrons climb even while carrying, wheelbarrows with their shed, improved toolkits (workers chop and mine faster), drawbridge and portcullis. Requires CastleStoryRework_AI. Castle Story v1.8.8.",
   "dependencies": [

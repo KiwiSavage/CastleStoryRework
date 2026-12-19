@@ -16,7 +16,7 @@ namespace CastleStoryRework.Logistique
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "fr.kiwisavage.castlestoryrework.logistique";
-        public const string Version = "0.1.2";
+        public const string Version = "0.1.3";
 
         internal static ConfigEntry<bool> LadderEnabled;
         internal static ConfigEntry<float> LadderClimbSpeed;
