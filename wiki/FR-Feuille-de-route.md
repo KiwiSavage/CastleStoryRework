@@ -2,9 +2,10 @@
 
 # Feuille de route
 
-Ce qui est prévu pour Castle Story Rework, en bref. Rien n'a de date : un mod est publié une fois testé en jeu. La
-feuille de route détaillée est dans
-[docs/ROADMAP.md](https://github.com/KiwiSavage/CastleStoryRework/blob/main/docs/ROADMAP.md).
+Ce qui est prévu pour Castle Story Rework, en bref. Rien n'a de date : un mod est publié une fois testé en jeu. Le
+détail est suivi sur GitHub : le [tableau du projet](PROJET_URL), les
+[milestones](https://github.com/KiwiSavage/CastleStoryRework/milestones) et les
+[tickets](https://github.com/KiwiSavage/CastleStoryRework/issues).
 
 ## Publié
 [[Smarter Bricktrons|FR-Mod-IA]], [[Logistics|FR-Mod-Logistique]], [[Arcane|FR-Mod-Magique]], [[Weather|FR-Mod-Meteo]],

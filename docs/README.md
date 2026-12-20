@@ -6,8 +6,8 @@
 |---|---|
 | [`CHANGELOG.md`](CHANGELOG.md) | Detailed changelog of every plugin version, newest first. |
 | [`changelog/`](changelog/) | One changelog per mod, generated from `CHANGELOG.md` by `outils/Generer-Versions.py`. |
-| [`ROADMAP.md`](ROADMAP.md) | Current cycle and what comes next. |
-| [`QUESTIONS.md`](QUESTIONS.md) | Design questions and the decisions taken. |
+| [`ROADMAP.md`](ROADMAP.md) | Summary of the current cycle; the plan itself lives in the GitHub project and milestones. |
+| [`DECISIONS.md`](DECISIONS.md) | History of the decisions taken; open questions are `question` issues. |
 | [`design/`](design/) | Design sheets, with acceptance criteria ([index](design/README.md)); `design/personnages/` for characters. |
 | [`tests/`](tests/) | In-game test protocols. |
 | [`PUBLICATION.md`](PUBLICATION.md) | Release checklist: Thunderstore, GitHub Releases, Nexus Mods. |
@@ -27,8 +27,8 @@ Player documentation lives in the [wiki](https://github.com/KiwiSavage/CastleSto
 |---|---|
 | [`CHANGELOG.md`](CHANGELOG.md) | Journal détaillé de chaque version des plugins, la plus récente en haut. |
 | [`changelog/`](changelog/) | Un journal par mod, extrait de `CHANGELOG.md` par `outils/Generer-Versions.py`. |
-| [`ROADMAP.md`](ROADMAP.md) | Cycle en cours et suite prévue. |
-| [`QUESTIONS.md`](QUESTIONS.md) | Questions de conception et décisions prises. |
+| [`ROADMAP.md`](ROADMAP.md) | Résumé du cycle en cours ; la feuille de route vit dans le projet GitHub et les milestones. |
+| [`DECISIONS.md`](DECISIONS.md) | Historique des décisions prises ; les questions ouvertes sont des issues `question`. |
 | [`design/`](design/) | Fiches de conception avec critères d'acceptation ([index](design/README.md)) ; `design/personnages/` pour les personnages. |
 | [`tests/`](tests/) | Protocoles de test en jeu. |
 | [`PUBLICATION.md`](PUBLICATION.md) | Liste de contrôle des publications : Thunderstore, GitHub Releases, Nexus Mods. |

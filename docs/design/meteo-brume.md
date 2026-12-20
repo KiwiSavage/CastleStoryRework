@@ -1,6 +1,6 @@
 # Météo : brume basse (nappes entre les îles et au ras du sol)
 
-Statut : **proposition** à valider par l'utilisateur (voir « Questions ouvertes », reprises dans `docs/QUESTIONS.md`,
+Statut : **proposition** à valider par l'utilisateur (voir « Questions ouvertes », reprises dans `docs/DECISIONS.md`,
 « Brume basse (Météo, 18/12) »). Plugin **Meteo** (`fr.kiwisavage.castlestoryrework.meteo`, autonome, version 0.1.0 du
 cycle en cours, pas encore publiée : cette fiche complète la même version, sans nouveau numéro). Suite de
 `docs/design/meteo.md` et de `docs/design/meteo-effets-pluie.md`. Demande de l'utilisateur du 13/12/2026

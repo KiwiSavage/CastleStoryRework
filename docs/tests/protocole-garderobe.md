@@ -3,7 +3,7 @@
 Ce protocole vérifie la V1 du plugin Garderobe : des points gagnés en jouant, six paliers à débloquer, et des chapeaux,
 teintes, sacs et prénoms posés sur ses Bricktrons depuis la roue du jeu. Les références sont la fiche
 `docs/design/personnalisation-bricktrons.md` (critères d'acceptation 1 à 19), les choix du codage en fin de
-`docs/QUESTIONS.md` (section « Garderobe 0.1.0 ») et l'entrée de `docs/CHANGELOG.md`, avec son paragraphe « Relecture ».
+`docs/DECISIONS.md` (section « Garderobe 0.1.0 ») et l'entrée de `docs/CHANGELOG.md`, avec son paragraphe « Relecture ».
 Le code est dans `mods/Garderobe/` :
 - `Sources.cs` : gains de points (blocs, ressources, aube, vague) ;
 - `Points.cs` : total, paliers, fichier de points, remise à zéro ;

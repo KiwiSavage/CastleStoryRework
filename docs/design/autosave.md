@@ -3,7 +3,7 @@
 Fiche de conception du plugin **Castle Story Rework Autosave** (`mods/Autosave`, GUID
 `fr.kiwisavage.castlestoryrework.autosave`, paquet Thunderstore `CastleStoryRework_Autosave`, tag `autosave-v<version>`).
 Demande de l'utilisateur du 19/12/2026 : « un système d'autosave dans un mod à part ». Décisions de départ :
-`docs/QUESTIONS.md`, section « Sauvegarde automatique (19/12) », questions 1 à 9.
+`docs/DECISIONS.md`, section « Sauvegarde automatique (19/12) », questions 1 à 9.
 
 Plugin **autonome**, comme Météo : il ne dépend pas de l'IA, ne modifie aucun fichier du jeu et n'ajoute aucun contenu.
 Sa méthode de sauvegarde vient uniquement du code décompilé du jeu (`notes/decompiled/`).
@@ -313,7 +313,7 @@ Patch OK : Asset_Gamemode.Disk_LoadGamemode (minuteur des vagues)
 
 ## Questions ouvertes
 
-Les questions 1 à 9 sont tranchées (`docs/QUESTIONS.md`). Nouvelles questions, valeur recommandée appliquée dans cette
+Les questions 1 à 9 sont tranchées (`docs/DECISIONS.md`). Nouvelles questions, valeur recommandée appliquée dans cette
 fiche :
 10. Type écrit dans `meta.json` : `Manualsave` (appliqué) ou `Autosave` si la liste l'affiche ?
 11. Minuteur en temps réel de jeu actif, non accéléré par x2/x4 (appliqué) ?

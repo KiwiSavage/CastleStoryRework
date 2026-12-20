@@ -2,7 +2,7 @@
 
 Fiche de game design. Demande de l'utilisateur du 13/12/2026 : « un système de personnalisation des bricktrons au fur
 et à mesure qu'on gagne des points en jouant » (`docs/ROADMAP.md:128-139`). Point de départ : recommandations de
-`docs/QUESTIONS.md:229-244`.
+`docs/DECISIONS.md:229-244`.
 
 ## Problème / objectif joueur
 
@@ -70,7 +70,7 @@ est décrite dans `Info/Livre/PieMenu_Menus.txt` : MENU Bricktron (l.612-634), c
 ### 1. Plugin d'accueil
 Nouveau plugin de contenu **« Bricktrons personnalisés »** (dossier proposé `mods/Garderobe`, GUID sur le modèle des
 autres : `….castlestoryrework.garderobe`). Il dépend de l'IA pour `Superpositions` (bouton de roue) et `Icones` :
-c'est un peu plus que « les icônes seulement » de `docs/QUESTIONS.md`, voir Q1. L'IA ne le référence pas. Sans lui :
+c'est un peu plus que « les icônes seulement » de `docs/DECISIONS.md`, voir Q1. L'IA ne le référence pas. Sans lui :
 aucune trace (ni bouton, ni fichier, ni objet).
 
 ### 2. Les points
@@ -268,7 +268,7 @@ Les prénoms ne se traduisent pas. Descriptions F1 en français (convention du p
 
 ## Questions ouvertes
 
-1. **Dépendance à l'IA** : `docs/QUESTIONS.md` recommandait de ne dépendre de l'IA que pour les icônes ; le bouton de
+1. **Dépendance à l'IA** : `docs/DECISIONS.md` recommandait de ne dépendre de l'IA que pour les icônes ; le bouton de
    roue passe aussi par ses `Superpositions`. On garde cette dépendance (recommandé) ou on ajoute le bouton autrement ?
 2. **Apparences d'une partie** : fichier compagnon à côté de la sauvegarde (recommandé) ou table `SetSaveData` du jeu
    si elle s'avère inoffensive sans le mod ? Et faut-il plutôt des apparences **par faction** (plus simple, rien à

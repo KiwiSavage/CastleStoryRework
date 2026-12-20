@@ -155,7 +155,7 @@ Pour chaque mod publié :
 - Menu F1 : tranché le 19/12/2026 (« oui lance les deux corrections ») : notre copie est publiée comme paquet
   `CastleStoryRework_ConfigurationManager`, dépendance du Complete Pack. Paquet rejeté par la modération Thunderstore
   (« Invalid submission ») : retiré des dépendances au pack 0.3.2 ; demander la raison aux modérateurs (Discord) pour
-  le remettre (voir `docs/QUESTIONS.md`).
+  le remettre (voir `docs/DECISIONS.md`).
 - Thunderstore Mod Manager : BepInExPack 5.4.2305 vise `UnityEngine.CoreModule.dll` (absent sous Unity 5.6) ; le patcher
   de Smarter Bricktrons (`mods/AI/Amorce`, 0.43.0) le corrige au premier lancement et fournit `SteamAppId`. Le numéro Steam
   par variable d'environnement reste à confirmer en jeu.

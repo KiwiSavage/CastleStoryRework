@@ -113,7 +113,7 @@ Les messages sont affichés dans la langue du jeu (`I2.Loc.LocalizationManager.C
 - **Multijoueur** : hôte seulement en V1 (les brouettes sont pilotées par l'hôte). V2 : message réseau du plugin
   n° 9439 (invité → hôte : id de brouette + ordre), sur le modèle de `BrouetteNet` (n° 9431). Le n° 9432 est pris par
   Météo ; le 9438 sert à l'annonce de l'invité (poignée de main de `BrouetteNet`, 0.1.2). Table des numéros :
-  `docs/QUESTIONS.md`, section Météo, point 15.
+  `docs/DECISIONS.md`, section Météo, point 15.
 - **Sauvegardes** : le mode et la place « Laisser ici » ne sont **pas** sauvegardés en V1 (champs `NonSerialized`) :
   au chargement, mode = `AttendrePleineParDefaut`, place = comportement actuel. Aucun changement du format.
 - **Performances** : une condition booléenne de plus par brouette et par tick ; négligeable.

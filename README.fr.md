@@ -162,7 +162,7 @@ automatisés. [CLAUDE.md](CLAUDE.md) décrit l'architecture en détail. Le trava
 `main` ne reçoit, par pull request, que des versions validées en jeu.
 
 **Contribuer :** lire d'abord [CONTRIBUTING](.github/CONTRIBUTING.md). Le travail prévu est suivi dans les
-[tickets](../../issues), les [milestones](../../milestones) et le tableau du projet.
+[tickets](../../issues), les [milestones](../../milestones) et le [tableau du projet](PROJET_URL).
 
 ## Licence et mentions
 

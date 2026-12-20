@@ -128,7 +128,8 @@ Lecteur de métadonnées .NET minimal en Python, utilisé pour trouver les offse
 ## Équipe d'agents (`.claude/agents/`)
 
 Enchaînement par défaut d'une nouvelle fonctionnalité (c'est l'agent principal qui appelle chaque agent) :
-0. **chef-de-projet** : découpe la demande, donne l'ordre des tâches, tient `docs/ROADMAP.md` et refait le point à la fin du cycle.
+0. **chef-de-projet** : découpe la demande, donne l'ordre des tâches, tient le projet GitHub « Castle Story Rework – Roadmap », les milestones et les issues (par `gh`, que lance l'agent
+   principal ; `docs/ROADMAP.md` n'en est que le résumé, `docs/DECISIONS.md` l'historique des décisions) et refait le point à la fin du cycle.
 1. **game-designer** (et **character-designer** s'il y a un personnage) : fiche dans `docs/design/`, avec des critères d'acceptation.
 2. **developpeur** : implémentation, compilation, version et changelog.
 3. **code-reviewer** (lecture seule) : relecture ; les corrections repassent par le développeur.
