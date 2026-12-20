@@ -2,8 +2,10 @@
 // voir le total de points, les six paliers et leur contenu, et débloquer le prochain palier. L'habillage reste dans la
 // roue du Bricktron.
 //  - Ouverture : bouton Lua de la roue dentée du HUD (GameMenu.lua, section settings, CsrGarderobeOuvrir publiée par
-//    Sources), bouton IMGUI sur le vrai menu Échap (prefab C#) tant qu'il est ouvert, bouton IMGUI à l'écran titre
-//    (TitleMenu.lua n'est pas chargé par le jeu : BackgroundMenu.lua fait dofile("TestTitleMenu.lua"), fichier absent).
+//    Sources), bouton IMGUI sur le vrai menu Échap (prefab C#) tant qu'il est ouvert, bouton du menu de l'écran titre
+//    (copie uGUI du bouton « Options », BoutonTitre : l'écran titre est un prefab uGUI, pas du LUI ; bouton IMGUI en
+//    bas à gauche seulement en repli).
+//  - Habillage (Habillage.cs) : police du jeu, bois sombre et liserés dorés, au lieu des styles gris de Unity.
 //  - Modale : voile à 55 %, clics et molette consommés dans OnGUI ; un canevas uGUI transparent tout en haut arrête les
 //    clics de l'interface du jeu et du monde ; en partie, le contexte de commandes du jeu passe en « menu »
 //    (InputModeController.ChangeInputToMenu, comme son menu principal) et la gestion des modes
@@ -447,37 +449,34 @@ namespace CastleStoryRework.Garderobe
             }
         }
 
-        // ------------------------------------------------------------------ styles
-        static GUIStyle _sTitre, _sTotal, _sTexte, _sPetit, _sTitreLigne, _sBouton, _sFermer, _sCroix, _sInfo, _sBoutonTitre, _sBoutonMenu;
-        static readonly Color Jaune = new Color(1f, 0.85f, 0.3f), Clair = new Color(0.95f, 0.95f, 0.95f);
+        // ------------------------------------------------------------------ styles (Habillage : palette et police du jeu)
+        static GUIStyle _sTitre, _sTotal, _sTexte, _sPetit, _sTitreLigne, _sBouton, _sBoutonInactif, _sBoutonConfirmer,
+            _sFermer, _sCroix, _sInfo, _sBoutonTitre, _sBoutonMenu, _sPanneau, _sCarte, _sBarre;
+        static readonly Color Jaune = Habillage.Or, Clair = Habillage.Clair;
+        static int _versionStyles = -1;
 
         static void Styles()
         {
-            if (_sTitre != null) return;
-            _sTitre = Style(GUI.skin.label, 26, FontStyle.Bold, Jaune, TextAnchor.MiddleLeft);
-            _sTotal = Style(GUI.skin.label, 28, FontStyle.Bold, Jaune, TextAnchor.MiddleLeft);
-            _sTexte = Style(GUI.skin.label, 16, FontStyle.Normal, Clair, TextAnchor.MiddleLeft);
-            _sTexte.wordWrap = true;
-            _sPetit = Style(GUI.skin.label, 14, FontStyle.Normal, Clair, TextAnchor.MiddleLeft);
-            _sPetit.wordWrap = true;
-            _sTitreLigne = Style(GUI.skin.label, 20, FontStyle.Bold, Clair, TextAnchor.MiddleLeft);
-            _sBouton = Style(GUI.skin.button, 16, FontStyle.Bold, Jaune, TextAnchor.MiddleCenter);
-            _sFermer = Style(GUI.skin.button, 16, FontStyle.Bold, Jaune, TextAnchor.MiddleCenter);
-            _sCroix = Style(GUI.skin.button, 18, FontStyle.Bold, Clair, TextAnchor.MiddleCenter);
-            _sInfo = Style(GUI.skin.box, 14, FontStyle.Normal, Clair, TextAnchor.MiddleCenter);
-            _sBoutonTitre = Style(GUI.skin.label, 24, FontStyle.Normal, Jaune, TextAnchor.MiddleLeft);
+            Habillage.Preparer();
+            if (_sTitre != null && _versionStyles == Habillage.Version) return;
+            _versionStyles = Habillage.Version;
+            _sTitre = Habillage.Texte(26, FontStyle.Bold, Jaune, TextAnchor.MiddleLeft, false);
+            _sTotal = Habillage.Texte(28, FontStyle.Bold, Jaune, TextAnchor.MiddleLeft, false);
+            _sTexte = Habillage.Texte(16, FontStyle.Normal, Clair, TextAnchor.MiddleLeft, true);
+            _sPetit = Habillage.Texte(14, FontStyle.Normal, Clair, TextAnchor.MiddleLeft, true);
+            _sTitreLigne = Habillage.Texte(20, FontStyle.Bold, Clair, TextAnchor.MiddleLeft, false);
+            _sBouton = Habillage.Bouton(16);
+            _sBoutonInactif = Habillage.BoutonInactif(16);
+            _sBoutonConfirmer = Habillage.BoutonConfirmer(16);
+            _sFermer = Habillage.Bouton(16);
+            _sCroix = Habillage.Croix(18);
+            _sInfo = Habillage.Infobulle(14);
+            _sBoutonTitre = Habillage.Texte(24, FontStyle.Normal, Jaune, TextAnchor.MiddleLeft, false);
             _sBoutonTitre.hover.textColor = Color.white;
-            _sBoutonMenu = Style(GUI.skin.button, 20, FontStyle.Bold, Jaune, TextAnchor.MiddleCenter);
-        }
-
-        static GUIStyle Style(GUIStyle base_, int taille, FontStyle forme, Color couleur, TextAnchor ancre)
-        {
-            var s = new GUIStyle(base_) { fontSize = taille, fontStyle = forme, alignment = ancre };
-            s.normal.textColor = couleur;
-            s.hover.textColor = couleur;
-            s.active.textColor = couleur;
-            s.focused.textColor = couleur;
-            return s;
+            _sBoutonMenu = Habillage.Bouton(20);
+            _sPanneau = Habillage.Fond(Habillage.Panneau, 12);
+            _sCarte = Habillage.Fond(Habillage.Carte, 8);
+            _sBarre = Habillage.Fond(Habillage.BarreFond, 4);
         }
 
         // ------------------------------------------------------------------ dessin
@@ -504,11 +503,13 @@ namespace CastleStoryRework.Garderobe
 
             Matrix4x4 ancienne = GUI.matrix;
             Color ancienneCouleur = GUI.color, ancienFond = GUI.backgroundColor;
+            GUISkin ancienSkin = GUI.skin;
             float k = Echelle;
             GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(k, k, 1f));
             float W = Screen.width / k, H = Screen.height / k;
             try
             {
+                GUI.skin = Habillage.Skin(ancienSkin);
                 GUI.depth = -1000;
                 Event ev = Event.current;
                 if (ev.type == EventType.KeyDown && ev.keyCode == KeyCode.Escape) { ev.Use(); Fermer(true); return; }
@@ -518,10 +519,12 @@ namespace CastleStoryRework.Garderobe
 
                 float w = Mathf.Min(LargeurRef, W * 0.92f), h = Mathf.Min(HauteurRef, H * 0.92f);
                 Rect f = new Rect((W - w) / 2f, (H - h) / 2f, w, h);
-                Fond(f, new Color(0.10f, 0.08f, 0.06f, 0.96f));
-                Cadre(f, new Color(0.45f, 0.36f, 0.16f, 1f));
+                if (Event.current.type == EventType.Repaint) _sPanneau.Draw(f, false, false, false, false);
 
                 DessinerEntete(new Rect(f.x + Marge, f.y + 8f, w - 2f * Marge, Entete - 8f));
+                // filet doré sous l'en-tête et au-dessus du pied
+                Fond(new Rect(f.x + Marge, f.y + Entete - 5f, w - 2f * Marge, 1f), new Color(0.80f, 0.62f, 0.27f, 0.6f));
+                Fond(new Rect(f.x + Marge, f.yMax - Pied + 1f, w - 2f * Marge, 1f), new Color(0.80f, 0.62f, 0.27f, 0.6f));
 
                 // paliers
                 Rect zone = new Rect(f.x + Marge, f.y + Entete, w - 2f * Marge, h - Entete - Pied);
@@ -560,6 +563,7 @@ namespace CastleStoryRework.Garderobe
             }
             finally
             {
+                GUI.skin = ancienSkin;
                 GUI.matrix = ancienne;
                 GUI.color = ancienneCouleur;
                 GUI.backgroundColor = ancienFond;
@@ -590,9 +594,12 @@ namespace CastleStoryRework.Garderobe
             if (_progression >= 0f && x + 230f <= r.xMax)
             {
                 Rect barre = new Rect(x, y + 10f, 170f, 16f);
-                Fond(barre, new Color(0.05f, 0.04f, 0.03f, 1f));
-                Fond(new Rect(barre.x, barre.y, barre.width * _progression, barre.height), Jaune);
-                Cadre(barre, new Color(0.45f, 0.36f, 0.16f, 1f));
+                if (Event.current.type == EventType.Repaint)
+                {
+                    _sBarre.Draw(barre, false, false, false, false);
+                    float plein = (barre.width - 4f) * _progression;
+                    if (plein > 0.5f) GUI.DrawTexture(new Rect(barre.x + 2f, barre.y + 2f, plein, barre.height - 4f), Habillage.BarreRemplie);
+                }
                 GUI.Label(new Rect(barre.xMax + 8f, y, 60f, 36f), _pourcent, _sTexte);
             }
         }
@@ -613,7 +620,13 @@ namespace CastleStoryRework.Garderobe
                 float e = 1f - (Time.realtimeSinceStartup - _eclatDebut) / DureeEclat;
                 if (e > 0f) fond = Color.Lerp(fond, new Color(0.55f, 0.75f, 0.45f, 0.95f), e);
             }
-            Fond(r, fond);
+            if (Event.current.type == EventType.Repaint)
+            {
+                Color avant = GUI.backgroundColor;
+                GUI.backgroundColor = new Color(fond.r * 1.6f, fond.g * 1.6f, fond.b * 1.6f, fond.a);
+                _sCarte.Draw(r, false, false, false, false);
+                GUI.backgroundColor = avant;
+            }
             if (l.Etat == 1) Cadre(r, Jaune);
 
             // pictogramme et titre
@@ -685,9 +698,8 @@ namespace CastleStoryRework.Garderobe
                 bool confirme = Time.realtimeSinceStartup < _confirmerJusqua && _palierConfirme == p;
                 bool ancienEtat = GUI.enabled;
                 GUI.enabled = l.Etat == 1;
-                GUI.backgroundColor = confirme ? new Color(1f, 0.8f, 0.1f, 1f) : Color.white;
-                if (GUI.Button(new Rect(c2.x, r.y + 34f, 170f, 34f), l.Bouton, _sBouton)) Cliquer(p, confirme);
-                GUI.backgroundColor = Color.white;
+                GUIStyle st = l.Etat != 1 ? _sBoutonInactif : confirme ? _sBoutonConfirmer : _sBouton;
+                if (GUI.Button(new Rect(c2.x, r.y + 34f, 170f, 34f), l.Bouton, st)) Cliquer(p, confirme);
                 GUI.enabled = ancienEtat;
             }
             if (l.Statut != null) GUI.Label(new Rect(c2.x, r.y + 70f, c2.width, 26f), l.Statut, _sPetit);
@@ -731,7 +743,7 @@ namespace CastleStoryRework.Garderobe
         static void DessinerBoutons()
         {
             if (!Plugin.Activer.Value) return;
-            bool titre = Plugin.BoutonEcranTitre.Value && EcranTitre;
+            bool titre = Plugin.BoutonEcranTitre.Value && BoutonTitre.Repli && EcranTitre;
             bool menu = !titre && Plugin.BoutonEnPartie.Value && Sources.NiveauPret && EnMenu();
             if (!titre && !menu) return;
             Styles();
@@ -750,6 +762,7 @@ namespace CastleStoryRework.Garderobe
             {
                 if (titre)
                 {
+                    // repli seulement : le bouton normal est la copie du bouton « Options » du menu (BoutonTitre)
                     // sous la colonne de boutons du jeu, à gauche, même taille (255×59), texte jaune château police 24
                     Rect r = new Rect(40f, H - 99f, 255f, 59f);
                     Texture icone = Ressources.Image("garderobe_32");

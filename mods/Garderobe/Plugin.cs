@@ -13,7 +13,8 @@
 // V2 (fenêtre de la garde-robe, GarderobeFenetre.cs) :
 //  - total de points, six paliers avec leur contenu (miniatures rendues à l'exécution, Miniatures.cs, ou silhouettes
 //    incorporées, Ressources.cs), déblocage du prochain palier (second clic de confirmation) ;
-//  - ouverte depuis l'écran titre (bouton IMGUI), la roue dentée du HUD (GameMenu.lua) ou le menu Échap (bouton IMGUI) ;
+//  - ouverte depuis le menu de l'écran titre (copie du bouton « Options », BoutonTitre), la roue dentée du HUD
+//    (GameMenu.lua) ou le menu Échap (bouton IMGUI) ; habillage aux couleurs du jeu (Habillage.cs) ;
 //  - pause du jeu en solo tant qu'elle est ouverte (PauseFenetre).
 // Multijoueur : chacun voit seulement ses propres apparences (réseau 9441/9442 prévu, pas encore écrit).
 using System;
@@ -33,7 +34,7 @@ namespace CastleStoryRework.Garderobe
         const string Section = "Garde-robe";
 
         internal static ConfigEntry<bool> Activer, PointsBacASable, BandeauGains, ApparencesAuHasard, JournalDetaille,
-            RemettreAZero, ToutDebloquer, BoutonEcranTitre, BoutonEnPartie, PauseFenetre, ConfirmerDeblocage, MiniaturesRendues;
+            RemettreAZero, RetirerToutesTenues, ToutDebloquer, BoutonEcranTitre, BoutonEnPartie, PauseFenetre, ConfirmerDeblocage, MiniaturesRendues;
         internal static ConfigEntry<int> PointsParBloc, RessourcesParPoint, PointsParVague, PointsParJour, PlafondBlocs,
             PlafondRessources;
         internal static readonly ConfigEntry<int>[] PrixPalier = new ConfigEntry<int>[Catalogue.NombrePaliers];
@@ -90,13 +91,19 @@ namespace CastleStoryRework.Garderobe
             RemettreAZero = Config.Bind(Section, "RemettreAZero", false,
                 "Case qui se décoche seule : cocher deux fois en 10 s remet à zéro les points ET les paliers débloqués de cette " +
                 "machine. Jeu d'origine : sans objet.");
+            RetirerToutesTenues = Config.Bind(Section, "RetirerToutesTenues", false,
+                "Case qui se décoche seule : cocher deux fois en 10 s retire chapeau, teinte, sac et prénom de TOUS les " +
+                "Bricktrons de votre faction (comme « Tout retirer (tous) » dans la roue du Bricktron). Points et paliers " +
+                "débloqués inchangés. En partie seulement : cochée à l'écran titre, elle se décoche sans rien faire. " +
+                "Jeu d'origine : sans objet.");
             ToutDebloquer = Config.Bind(Section, "ToutDebloquer", false,
                 "Pour les essais : tous les paliers sont considérés comme débloqués tant que la case est cochée, sans toucher " +
                 "au total de points ni au fichier. Jeu d'origine : sans objet.");
 
             BoutonEcranTitre = Config.Bind(Section, "BoutonEcranTitre", true,
-                "Bouton « Garde-robe » en bas à gauche de l'écran titre : voir ses points et débloquer des paliers sans lancer " +
-                "de partie. Jeu d'origine : sans objet. false = pas de bouton à l'écran titre.");
+                "Bouton « Garde-robe » dans le menu de l'écran titre, sous « Options » (copie du bouton du jeu ; en repli, bouton " +
+                "en bas à gauche) : voir ses points et débloquer des paliers sans lancer de partie. Jeu d'origine : sans objet. " +
+                "false = pas de bouton à l'écran titre.");
             BoutonEnPartie = Config.Bind(Section, "BoutonEnPartie", true,
                 "Bouton « Garde-robe » dans le menu de la roue dentée du HUD et sous le menu Échap, en partie. Jeu d'origine : " +
                 "sans objet. false = fenêtre accessible seulement depuis l'écran titre (l'habillage reste dans la roue du Bricktron).");
@@ -111,6 +118,7 @@ namespace CastleStoryRework.Garderobe
                 "gardées en mémoire). Jeu d'origine : sans objet. false = silhouettes dessinées, sans rendu.");
 
             RemettreAZero.SettingChanged += (s, e) => Points.DemandeRemiseAZero();
+            RetirerToutesTenues.SettingChanged += (s, e) => CaseRetirerToutesTenues();
             ToutDebloquer.SettingChanged += (s, e) => Apparence.RetirerVerrouilles();
             Activer.SettingChanged += (s, e) => Apparence.ActivationChangee();
 
@@ -129,6 +137,24 @@ namespace CastleStoryRework.Garderobe
             try { Ressources.EnregistrerIcone(); } catch (Exception e) { Logger.LogError("Garderobe : icône du bouton non enregistrée : " + e.Message); }
         }
 
+        // case F1 « RetirerToutesTenues » : se décoche seule ; deux fois en 10 s = tenues de tous ses Bricktrons retirées.
+        // En partie seulement (sur l'écran titre, aucun Bricktron : on journalise et on ne fait rien).
+        static void CaseRetirerToutesTenues()
+        {
+            if (!RetirerToutesTenues.Value) return;
+            RetirerToutesTenues.Value = false;
+            try
+            {
+                if (!Sources.NiveauPret || GarderobeFenetre.EcranTitre)
+                {
+                    Log.LogInfo("[Garde-robe] « RetirerToutesTenues » cochée hors partie : rien à retirer, case décochée.");
+                    return;
+                }
+                Apparence.DemandeToutRetirerTous(true);
+            }
+            catch (Exception e) { Log.LogWarning("[Garde-robe] « RetirerToutesTenues » : " + e.Message); }
+        }
+
         // une erreur d'un Tick n'empêche pas les suivants ; chacun n'est journalisé qu'une fois (bit de _erreursTick)
         int _erreursTick;
 
@@ -144,6 +170,7 @@ namespace CastleStoryRework.Garderobe
             if (!Demarre) return;
             // la fenêtre d'abord : Échap la ferme avant que le reste ne réagisse
             try { GarderobeFenetre.Tick(); } catch (Exception e) { Erreur(1, "fenêtre (Tick)", e); }
+            try { BoutonTitre.Tick(); } catch (Exception e) { Erreur(256, "bouton du menu titre (Tick)", e); }
             try { Sources.Tick(); } catch (Exception e) { Erreur(2, "points (Tick)", e); }
             try { GarderobeRoue.Tick(); } catch (Exception e) { Erreur(4, "roue (Tick)", e); }
             try { Apparence.Tick(); } catch (Exception e) { Erreur(8, "apparences (Tick)", e); }

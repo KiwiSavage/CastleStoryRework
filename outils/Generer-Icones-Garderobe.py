@@ -1,6 +1,6 @@
 # Génère les pictogrammes de la fenêtre de la garde-robe (Wardrobe, mods/Garderobe) dans mods/Garderobe/Ressources/ :
 # icône du bouton (cintre et écharpe), états Débloqué (coche) / Verrouillé (cadenas), points (pièce frappée d'une
-# brique), silhouettes de repli des miniatures (chapeau, tête, sac, écharpe) et icônes des huit boutons du sous-menu
+# brique), silhouettes de repli des miniatures (chapeau, tête, sac, écharpe) et icônes des neuf boutons du sous-menu
 # « Garde-robe » de la roue du Bricktron (roue_*_64, posées par GarderobeRoue sur les boutons CsrGarderobe*). Fiche : docs/design/
 # personnalisation-bricktrons.md, « Fenêtre de la garde-robe (V2) », « Icônes (dessin original, Pillow) ».
 # Dessin 100 % original (aucun fichier du jeu) : chaque icône est tracée sur une grille de 64 unités, suréchantillonnée
@@ -321,6 +321,17 @@ def roue_retirer(taille):
     return t.finir()
 
 
+def roue_retirer_tous(taille):
+    # Trois chapeaux en rang (la troupe entière) au-dessus d'une croix rouge : tout retirer pour tous.
+    t = Toile(taille)
+    _chapeau(t, 0, 2, 0.44, CUIR_CLAIR)
+    _chapeau(t, 21, 2, 0.44)
+    _chapeau(t, 42, 2, 0.44, CUIR_CLAIR)
+    t.trait([(19, 30), (45, 58)], 6.5, ROUGE)
+    t.trait([(45, 30), (19, 58)], 6.5, ROUGE)
+    return t.finir()
+
+
 def roue_debloquer(taille):
     # Cadenas jaune ouvert (anse relevée à droite).
     t = Toile(taille)
@@ -350,6 +361,7 @@ ICONES = (
     ("roue_prenom", roue_prenom, (64,)),
     ("roue_tous", roue_tous, (64,)),
     ("roue_retirer", roue_retirer, (64,)),
+    ("roue_retirer_tous", roue_retirer_tous, (64,)),
     ("roue_debloquer", roue_debloquer, (64,)),
 )
 

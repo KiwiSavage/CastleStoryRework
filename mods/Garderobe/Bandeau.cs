@@ -1,4 +1,4 @@
-// Bandeau de la garde-robe : messages de 4 s en haut de l'écran, dans le style du bandeau de la Météo, placé en
+// Bandeau de la garde-robe : messages de 4 s en haut de l'écran, à l'habillage de la fenêtre (Habillage), placé en
 // dessous de lui (y = 86) pour ne pas le recouvrir. Deux sortes de messages :
 //  - réponses des boutons de la garde-robe (« Chapeau de pirate : verrouillé, 500 points ») : affichées tout de suite ;
 //  - gains de points (« +25 points : vague repoussée ») : au plus un toutes les 10 s, les gains se cumulent entre deux ;
@@ -18,6 +18,7 @@ namespace CastleStoryRework.Garderobe
         static int _versionLangue = -1;
         static float _largeur = -1f, _jusqua, _prochainGain;
         static GUIStyle _style;
+        static int _versionStyle = -1;
 
         // gains en attente du prochain bandeau, par source (Points.Source)
         static readonly int[] _enAttente = new int[4];
@@ -73,11 +74,13 @@ namespace CastleStoryRework.Garderobe
                 _contenu.text = Langue.T(_fr, _en);
                 _largeur = -1f;
             }
-            if (_style == null)
+            Habillage.Preparer();
+            if (_style == null || _versionStyle != Habillage.Version)
             {
-                _style = new GUIStyle(GUI.skin.button) { fontSize = 16, fontStyle = FontStyle.Bold };
-                _style.normal.textColor = new Color(1f, 0.85f, 0.3f);
-                _style.hover.textColor = _style.normal.textColor;
+                // habillage de la fenêtre (bois sombre, liseré doré, police du jeu) ; refait si la police du jeu arrive
+                _style = Habillage.StyleBandeau(16);
+                _versionStyle = Habillage.Version;
+                _largeur = -1f;
             }
             if (_largeur < 0f) _largeur = Mathf.Max(260f, _style.CalcSize(_contenu).x + 40f);
             GUI.Box(new Rect((Screen.width - _largeur) / 2f, 86f, _largeur, 34f), _contenu, _style);

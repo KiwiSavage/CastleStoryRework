@@ -17,18 +17,21 @@ files on disk are not modified. **Cosmetic only**: no item changes a Bricktron's
   cowboy, pirate, witch hats and clown wig; vampire, Frankenstein, werewolf and Halloween candy bags; pumpkin, giant
   eye, alien head; scarf.
 - **Wardrobe window**: your points, the six tiers with a picture of each item, and the "Unlock" button of the next tier
-  (click again within 5 s to confirm). Open it from the **title screen** (bottom left), the **gear menu** of the HUD or
+  (click again within 5 s to confirm). Open it from the **title screen** ("Wardrobe" button under "Options"), the **gear menu** of the HUD or
   the **Escape menu** (button at the bottom). The game pauses while it is open (single player only). Escape or "Close"
   closes it.
 - **"Wardrobe" button** in the action wheel: select **one** of your Bricktrons, hold right-click on it. Previous/next
-  hat, tint, bag, name, "apply to all", "remove all", and "unlock the next tier" when you can afford it.
-- A hat is hidden while the Bricktron wears a helmet or a profession hat, a bag while its slot is used.
+  hat, tint, bag, name, "apply to all", "remove all", "remove all (everyone)" (all your Bricktrons, click again within
+  8 s to confirm; points and tiers are kept), and "unlock the next tier" when you can afford it.
+- A hat is hidden while the Bricktron wears a helmet or a profession hat, a bag while its slot is used; the banner says
+  so when you choose it.
 - Appearances are saved next to each save, in `csr_garderobe.json`; the game save itself is not changed.
 - Small banner at the top of the screen for gains (at most one every 10 s).
 - Settings (section `[Garde-robe]`): `Activer`, `PointsParBloc`, `RessourcesParPoint`, `PointsParVague`,
   `PointsParJour`, `PlafondBlocs`, `PlafondRessources`, `PointsBacASable`, `PrixPalier1`…`PrixPalier6`,
   `BandeauGains`, `ApparencesAuHasard` (random look for new Bricktrons), `JournalDetaille`, `RemettreAZero` (tick twice
-  within 10 s), `ToutDebloquer` (for testing), `BoutonEcranTitre`, `BoutonEnPartie` (window buttons), `PauseFenetre`,
+  within 10 s), `RetirerToutesTenues` (removes every outfit of your Bricktrons: tick twice within 10 s, in game only),
+  `ToutDebloquer` (for testing), `BoutonEcranTitre`, `BoutonEnPartie` (window buttons), `PauseFenetre`,
   `ConfirmerDeblocage`, `MiniaturesRendues` (3D pictures or simple silhouettes).
 
 ## Limits of this first version
@@ -81,20 +84,23 @@ de Castle Story Rework : **nécessite le plugin *CastleStoryRework_SmarterBrickt
   chapeau ; sacs ; chapeaux de cowboy, de pirate, de sorcière et perruque de clown ; vampire, Frankenstein, loup-garou ;
   citrouille, œil géant, tête d'extraterrestre ; écharpe. Les sacs de bonbons d'Halloween sont au palier 4.
 - **Fenêtre de la garde-robe** : vos points, les six paliers avec une image de chaque objet, et le bouton « Débloquer »
-  du palier suivant (cliquer encore dans les 5 s pour confirmer). Elle s'ouvre depuis l'**écran titre** (en bas à
-  gauche), le **menu de la roue dentée** du HUD ou le **menu Échap** (bouton en bas). La partie est en pause tant
+  du palier suivant (cliquer encore dans les 5 s pour confirmer). Elle s'ouvre depuis l'**écran titre** (bouton
+  « Garde-robe » sous « Options »), le **menu de la roue dentée** du HUD ou le **menu Échap** (bouton en bas). La partie est en pause tant
   qu'elle est ouverte (en solo seulement). Échap ou « Fermer » la ferme.
 - **Bouton « Garde-robe »** dans la roue : sélectionnez **un seul** de vos Bricktrons et maintenez le clic droit sur lui.
-  Chapeau précédent / suivant, teinte, sac, prénom, « à tous », « tout retirer », et « débloquer le palier suivant »
-  quand vous avez assez de points.
-- Un chapeau est caché quand le Bricktron porte un casque ou un chapeau de métier, un sac quand sa place est prise.
+  Chapeau précédent / suivant, teinte, sac, prénom, « à tous », « tout retirer », « tout retirer (tous) » (tous vos
+  Bricktrons, cliquer encore dans les 8 s pour confirmer ; points et paliers gardés), et « débloquer le palier
+  suivant » quand vous avez assez de points.
+- Un chapeau est caché quand le Bricktron porte un casque ou un chapeau de métier, un sac quand sa place est prise ; le
+  bandeau le signale quand vous le choisissez.
 - Les apparences sont sauvées à côté de chaque sauvegarde, dans `csr_garderobe.json` ; la sauvegarde du jeu n'est pas
   modifiée.
 - Petit bandeau en haut de l'écran pour les gains (au plus un toutes les 10 s).
 - Réglages (section `[Garde-robe]`) : `Activer`, `PointsParBloc`, `RessourcesParPoint`, `PointsParVague`,
   `PointsParJour`, `PlafondBlocs`, `PlafondRessources`, `PointsBacASable`, `PrixPalier1`…`PrixPalier6`,
   `BandeauGains`, `ApparencesAuHasard` (apparence au hasard pour les nouveaux Bricktrons), `JournalDetaille`,
-  `RemettreAZero` (cocher deux fois en 10 s), `ToutDebloquer` (pour les essais), `BoutonEcranTitre`, `BoutonEnPartie`
+  `RemettreAZero` (cocher deux fois en 10 s), `RetirerToutesTenues` (retire toutes les tenues de vos Bricktrons :
+  cocher deux fois en 10 s, en partie seulement), `ToutDebloquer` (pour les essais), `BoutonEcranTitre`, `BoutonEnPartie`
   (boutons de la fenêtre), `PauseFenetre`, `ConfirmerDeblocage`, `MiniaturesRendues` (images 3D ou simples silhouettes).
 
 ### Limites de cette première version

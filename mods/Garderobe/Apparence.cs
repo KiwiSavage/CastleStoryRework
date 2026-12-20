@@ -185,7 +185,7 @@ namespace CastleStoryRework.Garderobe
             }
             t.Chapeau = i;
             Construire(t);
-            Bandeau.Message(c.Fr, c.En);
+            MessageChapeau(t, c.Fr, c.En);
         }
 
         internal static void TeinteSuivante(Labor l)
@@ -202,7 +202,7 @@ namespace CastleStoryRework.Garderobe
             Construire(t);
             string nomFr = Catalogue.TeintesFr[t.Teinte], nomEn = Catalogue.TeintesEn[t.Teinte];
             if (t.Chapeau == 0) Bandeau.Message("Teinte : " + nomFr + " (sans chapeau, rien à teindre)", "Tint: " + nomEn + " (no hat to tint)");
-            else Bandeau.Message("Teinte : " + nomFr, "Tint: " + nomEn);
+            else MessageChapeau(t, "Teinte : " + nomFr, "Tint: " + nomEn);
             Nettoyer(t);
         }
 
@@ -235,7 +235,7 @@ namespace CastleStoryRework.Garderobe
             }
             t.Sac = i;
             Construire(t);
-            Bandeau.Message(a.Fr, a.En);
+            MessageSac(t, a.Fr, a.En);
         }
 
         internal static void PrenomSuivant(Labor l)
@@ -261,6 +261,83 @@ namespace CastleStoryRework.Garderobe
             Bandeau.Message("Apparence retirée", "Appearance removed");
         }
 
+        // « Tout retirer (tous) » : bouton de la roue et case F1 RetirerToutesTenues. Destructif : le premier appel arme
+        // une confirmation (bandeau), un second dans le délai retire tout. Un délai par origine : un clic dans la roue
+        // ne confirme pas une case cochée, et inversement.
+        internal const float DelaiConfirmationRoue = 8f, DelaiConfirmationCase = 10f;
+        static float _confirmerRoueAvant = -1f, _confirmerCaseAvant = -1f;
+
+        /// <summary>Vrai si un premier clic sur « Tout retirer (tous) » de la roue attend sa confirmation.</summary>
+        internal static bool ConfirmationTousRoue { get { return Time.realtimeSinceStartup < _confirmerRoueAvant; } }
+
+        internal static void DemandeToutRetirerTous(bool depuisCase)
+        {
+            float maintenant = Time.realtimeSinceStartup;
+            float avant = depuisCase ? _confirmerCaseAvant : _confirmerRoueAvant;
+            if (maintenant > avant)
+            {
+                if (depuisCase) _confirmerCaseAvant = maintenant + DelaiConfirmationCase;
+                else _confirmerRoueAvant = maintenant + DelaiConfirmationRoue;
+                if (depuisCase) Bandeau.Message("Cochez encore dans les 10 s pour tout retirer", "Tick again within 10 s to remove all");
+                else Bandeau.Message("Cliquez encore pour tout retirer", "Click again to remove all");
+                Plugin.Log.LogInfo("[Garde-robe] « Tout retirer (tous) » demandé (" + (depuisCase ? "case F1" : "roue") + ") : en attente de confirmation.");
+                return;
+            }
+            if (depuisCase) _confirmerCaseAvant = -1f; else _confirmerRoueAvant = -1f;
+            ToutRetirerTous(depuisCase ? "case F1" : "roue");
+        }
+
+        // retire chapeau, teinte, sac et prénom de tous les Bricktrons de sa faction ; points et paliers inchangés
+        internal static int ToutRetirerTous(string origine)
+        {
+            Recenser();
+            int n = 0;
+            for (int i = 0; i < _miens.Count; i++)
+            {
+                Tenue t = Trouver(_miens[i]);
+                if (t == null) continue;
+                Supprimer(t);
+                n++;
+            }
+            Bandeau.Message("Tenues retirées : " + n + " Bricktrons", "Outfits removed: " + n + " Bricktrons");
+            Plugin.Log.LogInfo("[Garde-robe] « Tout retirer (tous) » (" + origine + ") : tenues retirées de " + n
+                               + " Bricktron(s) ; points et paliers inchangés.");
+            return n;
+        }
+
+        // ------------------------------------------------------------------ « le métier passe avant »
+        // Test de masquage commun à Visibilite (deux fois par seconde) et aux messages du bandeau (juste après Construire) :
+        // chapeau caché quand la prise de tête porte un vrai objet (casque de métier…), sac quand sa prise en porte un.
+        static bool ChapeauMasque(Toolbag sac)
+        {
+            return sac != null && sac.ToolAt(Slot.Head) != null;
+        }
+
+        static bool SacMasque(Toolbag sac, int accessoire)
+        {
+            return sac != null && sac.ToolAt(Catalogue.Accessoires[accessoire].Emplacement) != null;
+        }
+
+        static void MessageChapeau(Tenue t, string fr, string en)
+        {
+            if (t.Chapeau > 0 && t.Bricktron != null && ChapeauMasque(t.Bricktron.toolbag))
+            {
+                fr += " (caché tant qu'il porte son casque)";
+                en += " (hidden while wearing a helmet)";
+            }
+            Bandeau.Message(fr, en);
+        }
+
+        static void MessageSac(Tenue t, string fr, string en)
+        {
+            if (t.Sac > 0 && t.Bricktron != null && SacMasque(t.Bricktron.toolbag, t.Sac))
+            {
+                fr += " (caché tant que sa place est prise)";
+                en += " (hidden while its slot is used)";
+            }
+            Bandeau.Message(fr, en);
+        }
+
         // copie chapeau, teinte et sac (pas le prénom) sur les Bricktrons de sa faction, du même métier, qui n'ont encore rien
         internal static void AppliquerATous(Labor l)
         {
@@ -272,7 +349,7 @@ namespace CastleStoryRework.Garderobe
             }
             Recenser();
             int metier = Metier(l);
-            int n = 0;
+            int n = 0, chapeauxCaches = 0, sacsCaches = 0;
             for (int i = 0; i < _miens.Count; i++)
             {
                 Labor x = _miens[i];
@@ -285,8 +362,22 @@ namespace CastleStoryRework.Garderobe
                 t.Sac = s.Sac; t.VueSac = s.Sac;
                 Construire(t);
                 n++;
+                Toolbag sac = x.toolbag;
+                if (t.Chapeau > 0 && ChapeauMasque(sac)) chapeauxCaches++;
+                if (t.Sac > 0 && SacMasque(sac, t.Sac)) sacsCaches++;
             }
-            Bandeau.Message("Apparence copiée sur " + n + " " + NomMetier(l) + "(s)", "Appearance copied to " + n + " " + NomMetier(l) + "(s)");
+            string fr = "Apparence copiée sur " + n + " " + NomMetier(l) + "(s)", en = "Appearance copied to " + n + " " + NomMetier(l) + "(s)";
+            if (chapeauxCaches > 0)
+            {
+                fr += " (chapeau caché chez " + chapeauxCaches + " tant qu'ils portent leur casque)";
+                en += " (hat hidden on " + chapeauxCaches + " while they wear a helmet)";
+            }
+            if (sacsCaches > 0)
+            {
+                fr += " (sac caché chez " + sacsCaches + " tant que sa place est prise)";
+                en += " (bag hidden on " + sacsCaches + " while its slot is used)";
+            }
+            Bandeau.Message(fr, en);
             Plugin.Log.LogInfo("[Garde-robe] « Appliquer à tous » : apparence copiée sur " + n + " Bricktron(s).");
         }
 
@@ -469,13 +560,12 @@ namespace CastleStoryRework.Garderobe
             bool actif = Plugin.Activer.Value && (t.Corps == null || t.Corps.enabled);
             if (t.ObjChapeau != null)
             {
-                bool v = actif && (sac == null || sac.ToolAt(Slot.Head) == null);
+                bool v = actif && !ChapeauMasque(sac);
                 if (v != t.ChapeauVisible || t.ObjChapeau.activeSelf != v) { t.ChapeauVisible = v; t.ObjChapeau.SetActive(v); }
             }
             if (t.ObjSac != null)
             {
-                Catalogue.Accessoire a = Catalogue.Accessoires[t.Sac];
-                bool v = actif && (sac == null || sac.ToolAt(a.Emplacement) == null);
+                bool v = actif && !SacMasque(sac, t.Sac);
                 if (v != t.SacVisible || t.ObjSac.activeSelf != v) { t.SacVisible = v; t.ObjSac.SetActive(v); }
             }
             CacherTete(t, t.ChapeauVisible && t.ObjChapeau != null && t.ChapeauFait > 0 && Catalogue.Chapeaux[t.ChapeauFait].Replie);
@@ -564,6 +654,8 @@ namespace CastleStoryRework.Garderobe
             _miens.Clear();
             _premierRecensement = true;
             _niveau = 0;
+            // une confirmation « Tout retirer (tous) » en attente ne survit pas au changement de partie
+            _confirmerRoueAvant = _confirmerCaseAvant = -1f;
         }
 
         /// <summary>Remet une apparence lue dans le fichier compagnon (indices déjà vérifiés par l'appelant).</summary>

@@ -33,6 +33,7 @@
 >		Button: CsrGarderobePrenom
 >		Button: CsrGarderobeTous
 >		Button: CsrGarderobeRetirer
+>		Button: CsrGarderobeRetirerTous
 >		Button: CsrGarderobeDebloquer
 >		End
 >	Else:
@@ -53,6 +54,7 @@
 >		Button: CsrGarderobePrenom
 >		Button: CsrGarderobeTous
 >		Button: CsrGarderobeRetirer
+>		Button: CsrGarderobeRetirerTous
 >		Button: CsrGarderobeDebloquer
 >		End
 >	Else:
@@ -73,6 +75,7 @@
 >		Button: CsrGarderobePrenom
 >		Button: CsrGarderobeTous
 >		Button: CsrGarderobeRetirer
+>		Button: CsrGarderobeRetirerTous
 >		Button: CsrGarderobeDebloquer
 >		End
 >	Else:
@@ -132,6 +135,12 @@
 >	Icon : UI_Trash
 >	Tooltip : ##gamemenu_csr_wardrobe_remove_text
 >
+>	BUTTON CsrGarderobeRetirerTous
+>	Name : ##gamemenu_csr_wardrobe_remove_all
+>	Effect: Event_CsrGarderobe_RetirerTous
+>	Icon : UI_X
+>	Tooltip : ##gamemenu_csr_wardrobe_remove_all_text
+>
 >	BUTTON CsrGarderobeDebloquer
 >	Name : ##gamemenu_csr_wardrobe_unlock
 >	Effect: Event_CsrGarderobe_Debloquer
@@ -162,6 +171,8 @@
 >##gamemenu_csr_wardrobe_all_text,Copies this appearance to your Bricktrons of the same profession that have none yet.,
 >##gamemenu_csr_wardrobe_remove,Remove all,
 >##gamemenu_csr_wardrobe_remove_text,Removes this Bricktron appearance.,
+>##gamemenu_csr_wardrobe_remove_all,Remove all (everyone),
+>##gamemenu_csr_wardrobe_remove_all_text,Removes the appearance of all your Bricktrons (click twice to confirm).,
 >##gamemenu_csr_wardrobe_unlock,Unlock next tier,
 >##gamemenu_csr_wardrobe_unlock_text,Spends wardrobe points to unlock the next tier.,
 @FIN
@@ -186,6 +197,8 @@
 >##gamemenu_csr_wardrobe_all_text,Copie cette apparence sur vos Bricktrons du même métier qui n'en ont pas encore.,
 >##gamemenu_csr_wardrobe_remove,Tout retirer,
 >##gamemenu_csr_wardrobe_remove_text,Retire l'apparence de ce Bricktron.,
+>##gamemenu_csr_wardrobe_remove_all,Tout retirer (tous),
+>##gamemenu_csr_wardrobe_remove_all_text,Retire l'apparence de tous vos Bricktrons (deux clics pour confirmer).,
 >##gamemenu_csr_wardrobe_unlock,Débloquer le palier suivant,
 >##gamemenu_csr_wardrobe_unlock_text,Dépense des points de garde-robe pour débloquer le palier suivant.,
 @FIN

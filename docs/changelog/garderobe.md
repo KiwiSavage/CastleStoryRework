@@ -5,7 +5,7 @@ entrées dont le titre nomme Wardrobe) : ne pas la modifier à la main. Version 
 Résumé pour les joueurs : [CHANGELOG de publication](../../mods/Garderobe/publication/CHANGELOG.md) ; versions et
 liens « comparer » : [VERSIONS.md](../../VERSIONS.md#wardrobe).
 
-## Wardrobe 0.1.2 — fenêtre de la garde-robe, bouton « Il manque N points », chapeaux d'Halloween en casque
+## Wardrobe 0.1.2 — fenêtre de la garde-robe, bouton « Il manque N points », chapeaux d'Halloween en casque, « Tout retirer (tous) »
 
 Décisions de l'utilisateur du 20/12 sur les questions de #43 : « bouton grisé » et « en casque ».
 
@@ -114,6 +114,68 @@ Icônes de la roue (retour : « les icônes de la roue n'étaient pas toutes bon
   « Débloquer » grisé quand les points manquent, avec l'icône grise ; une seule ligne
   `[Garde-robe] roue : icônes du plugin posées sur les boutons de la garde-robe.` et aucun avertissement
   `icône d'un bouton`.
+
+Finition de la fenêtre (retour : « le menu de garde robe dans le menu principal manque de finition ») :
+- Cause du bouton IMGUI de l'écran titre (plan B) : l'écran titre n'est pas une interface LUI mais un prefab uGUI de la
+  scène (`Container` / `Containee`, clic → `ContainerGenericPopulator.OnItemClick` selon `LegacyBaseMenu.Operation`,
+  libellés par `LegacySimpleTextLocalizer`, clés `##mainmenu_…`) ; `LUI/Menus/Title/*.lua` n'est jamais chargé.
+- `BoutonTitre` (nouveau) : copie à l'exécution du bouton « Options » du menu titre (repli : « Quitter »), nommée
+  `CsrGarderobeBoutonTitre`, placée juste dessous (même parent, index suivant ; sans `LayoutGroup`, sous le bouton le
+  plus bas avec le même écart). La copie perd les localiseurs du jeu, son lien au `Container` (`Containee.container =
+  null`) et les appels persistants de ses `EventTrigger` : son clic ne déclenche que l'ouverture de la fenêtre (son
+  « Select » du menu) et le survol joue les sons du menu. Elle suit l'état actif de l'original (sous-menus),
+  `Activer` et `BoutonEcranTitre`, et la langue ; refaite si le menu est reconstruit. Introuvable après 15 s ou copie en
+  échec : avertissement unique et retour au bouton IMGUI en bas à gauche (repli journalisé, levé si le bouton apparaît
+  plus tard). Ligne `[Garde-robe] Bouton « Garde-robe » ajouté au menu titre (copie de …)`.
+- `Habillage` (nouveau) : apparence commune de la fenêtre et du bandeau, dans les tons du jeu (bois sombre, liseré
+  or, parchemin). Police : celle des textes uGUI du jeu (police dynamique la plus fréquente, hors Arial ; à défaut la
+  police par défaut d'IMGUI) ; fond des boutons : le sprite du bouton du menu titre copié s'il n'est pas dans un atlas,
+  sinon dessiné. Panneau, cartes, boutons (normal, survol, appui, grisé, confirmer), croix de fermeture, barre de
+  progression, barre de défilement, infobulle et bandeau sont dessinés dans le code (textures 9 tranches créées une
+  fois). Pendant le dessin, la fenêtre pose un `GUISkin` copié du skin courant (défilement et police), remis ensuite.
+  Ligne unique au journal : `[Garde-robe] Habillage : police … ; fond des boutons … ; …` (ce qui vient du jeu et ce
+  qui est dessiné).
+- `Plugin.BoutonEcranTitre` : description mise à jour (copie du bouton sous « Options », repli en bas à gauche).
+- À observer : à l'écran titre, un bouton « Garde-robe » identique aux autres sous « Options » (police, fond, survol,
+  sons, majuscules comme les autres), qui ouvre la fenêtre ; il disparaît dans les sous-menus du titre et revient au
+  retour ; fenêtre et bandeau dans le nouveau style, lisibles en 1080p et en 4K ; aucun avertissement
+  `[Garde-robe] … repli` au journal.
+
+« Tout retirer (tous) » (demande : retirer d'un coup les tenues de tous les Bricktrons de sa faction) :
+- `Apparence.ToutRetirerTous` : recense les Bricktrons de sa faction, `Supprimer` la tenue de chacun (chapeau, teinte,
+  sac, prénom) ; points et paliers débloqués inchangés. Bandeau « Tenues retirées : N Bricktrons » et une ligne de
+  journal toujours écrite (`[Garde-robe] « Tout retirer (tous) » (roue | case F1) : tenues retirées de N Bricktron(s)
+  …`). Destructif : `DemandeToutRetirerTous` arme d'abord une confirmation, un délai par origine (roue 8 s, case 10 s).
+- Roue : neuvième bouton `CsrGarderobeRetirerTous` dans le sous-menu « Garde-robe » des menus ArcherSelf, BuilderSelf
+  et KnightSelf (`PieMenu_Menus.txt`, `PieMenu_Buttons.txt`, commande `Event_CsrGarderobe_RetirerTous`, action 8 de
+  `GarderobeRoue.Executer`). Premier clic : bandeau « Cliquez encore pour tout retirer » et titre du bouton
+  « Confirmer : tout retirer (tous) » ; second clic dans les 8 s : tout est retiré. Icône originale
+  `roue_retirer_tous_64` (trois chapeaux au-dessus d'une croix rouge) ; repli du jeu `UI_X`. Clés
+  `##gamemenu_csr_wardrobe_remove_all(_text)` dans les deux `language.csv`.
+- Réglage F1 `RetirerToutesTenues` : case qui se décoche seule, comme `RemettreAZero` ; cochée deux fois en 10 s, elle
+  retire tout. À l'écran titre, elle se décoche sans rien faire (ligne de journal).
+- À observer : premier clic = message de confirmation sans effet ; second clic = toutes les tenues de ses Bricktrons
+  disparaissent (pas celles des autres factions), points et paliers inchangés dans la fenêtre ; troisième clic plus de
+  8 s après = de nouveau une demande de confirmation ; même chose avec la case F1 (deux coches en 10 s).
+
+Chapeau caché par un casque de métier (demande : le signaler) :
+- `Apparence.ChapeauMasque` / `SacMasque` : le test de masquage de `Visibilite` (prise de tête, ou prise de
+  l'accessoire, occupée par un vrai objet) mis en commun. Juste après `Construire`, `ChapeauSuivant` et
+  `TeinteSuivante` ajoutent au bandeau « (caché tant qu'il porte son casque) » / « (hidden while wearing a helmet) »,
+  `SacSuivant` « (caché tant que sa place est prise) » / « (hidden while its slot is used) » ; « Appliquer à tous »
+  compte les chapeaux et sacs cachés parmi les Bricktrons habillés (« chapeau caché chez N … »).
+- À observer : sur un chevalier casqué, « Chapeau suivant » affiche le nom suivi de « (caché tant qu'il porte son
+  casque) » ; sur un bâtisseur, le nom seul ; sur un archer, un sac porté au même emplacement que le carquois affiche
+  « (caché tant que sa place est prise) ».
+
+Suites de la seconde relecture :
+- `Habillage` : le fond repris du bouton du jeu garde trois états (normal ; survol éclairci ×1,25 ; appui assombri
+  ×0,75), lus une fois par sprite (copie par `RenderTexture`) ; un sprite presque transparent (alpha moyen < 0,15) ou
+  illisible fait repasser au fond dessiné, avec la raison au journal.
+- `BoutonTitre` : la casse (majuscules) ne vient que du localiseur du texte principal ; un autre `Text` du modèle qui
+  portait le même texte (ombre, contour) reçoit « Garde-robe », les autres seulement le sous-titre ; une copie tombée
+  en exception n'est plus retentée (plus d'Instantiate/Destroy toutes les 2 s, bouton IMGUI de repli).
+- `Apparence.Vider` : les confirmations « Tout retirer (tous) » en attente sont oubliées au changement de partie.
 
 ## Wardrobe 0.1.1 — renommage anglais (anciennement Garderobe, non publié)
 

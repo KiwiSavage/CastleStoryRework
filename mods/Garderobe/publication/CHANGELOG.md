@@ -11,6 +11,12 @@ Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans 
   de la roue dentée du HUD ou le menu Échap. La partie est en pause tant qu'elle est ouverte (solo).
 - Five Halloween candy bags in tier 4.
   Cinq sacs de bonbons d'Halloween au palier 4.
+- "Remove all (everyone)" in the wardrobe wheel and a settings box (F1): removes the outfits of all your Bricktrons,
+  after a second click to confirm. Points and tiers are kept.
+  « Tout retirer (tous) » dans la roue de la garde-robe et une case des réglages (F1) : retire les tenues de tous vos
+  Bricktrons, après un second clic de confirmation. Points et paliers gardés.
+- The banner says when a hat or bag is hidden by a profession helmet or a quiver.
+  Le bandeau signale quand un chapeau ou un sac est caché par un casque de métier ou un carquois.
 ### Changed / Modifié
 - The "Unlock" button of the wardrobe wheel, greyed out while points are missing, now says "N more points needed".
   Le bouton « Débloquer » de la roue, grisé tant que les points manquent, affiche « Il manque N points ».
@@ -18,6 +24,10 @@ Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans 
   Citrouille, œil géant et tête d'extraterrestre se portent en casque : la tête du Bricktron ne dépasse plus.
 - New icons for the buttons of the wardrobe wheel, one per action.
   Nouvelles icônes pour les boutons de la roue de la garde-robe, une par action.
+- On the title screen, the "Wardrobe" button is now a real button of the main menu, under "Options".
+  À l'écran titre, le bouton « Garde-robe » est maintenant un vrai bouton du menu principal, sous « Options ».
+- The wardrobe window and the banner take the look of the game (dark wood, gold, game font).
+  La fenêtre de la garde-robe et le bandeau prennent l'allure du jeu (bois sombre, or, police du jeu).
 
 ## 0.1.1
 ### Changed / Modifié

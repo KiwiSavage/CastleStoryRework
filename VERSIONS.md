@@ -117,7 +117,7 @@ changé dans le dépôt entre deux versions d'un mod.
 
 | Version | Contenu | Dans le dépôt |
 |---|---|---|
-| 0.1.2 | fenêtre de la garde-robe, bouton « Il manque N points », chapeaux d'Halloween en casque | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/wardrobe-v0.1.2) · [comparer avec 0.1.1](https://github.com/KiwiSavage/CastleStoryRework/compare/wardrobe-v0.1.1...wardrobe-v0.1.2) |
+| 0.1.2 | fenêtre de la garde-robe, bouton « Il manque N points », chapeaux d'Halloween en casque, « Tout retirer (tous) » | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/wardrobe-v0.1.2) · [comparer avec 0.1.1](https://github.com/KiwiSavage/CastleStoryRework/compare/wardrobe-v0.1.1...wardrobe-v0.1.2) |
 | 0.1.1 | renommage anglais (anciennement Garderobe, non publié) | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/wardrobe-v0.1.1) · [comparer avec 0.1.0](https://github.com/KiwiSavage/CastleStoryRework/compare/wardrobe-v0.1.0...wardrobe-v0.1.1) |
 | 0.1.0 | nouveau plugin : une garde-robe pour les Bricktrons, gagnée en jouant | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/wardrobe-v0.1.0) |
 
