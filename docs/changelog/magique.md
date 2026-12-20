@@ -1,9 +1,29 @@
 # Journal détaillé : Arcane
 
 Page générée par `python outils/Generer-Versions.py` à partir de [docs/CHANGELOG.md](../CHANGELOG.md) (toutes les
-entrées dont le titre nomme Arcane) : ne pas la modifier à la main. Version actuelle : **0.3.1**.
+entrées dont le titre nomme Arcane) : ne pas la modifier à la main. Version actuelle : **0.3.2**.
 Résumé pour les joueurs : [CHANGELOG de publication](../../mods/Magique/publication/CHANGELOG.md) ; versions et
 liens « comparer » : [VERSIONS.md](../../VERSIONS.md#arcane).
+
+## Arcane 0.3.2 — portrait du mage bâtisseur recadré, kit du mage pièce par pièce
+
+Capture de l'utilisateur du 20/12 (menu Fabriquer de l'autel) : « en effet le mage dépasse du cadre » (point ouvert de #39). Le portrait est celui de l'artificier du jeu, rehaussé de 29 % pour la pointe du chapeau (w × 1,29 h) : le menu le mettait à la largeur des autres icônes, et il débordait en hauteur.
+
+- `IconesMagique.MageDuJeu` : l'image repeinte est posée, centrée, sur un carré de côté max(w, H) avant `Icones.Make` ; la ligne du journal indique la taille du carré. Le dessin de repli (64 × 64) était déjà carré.
+- Retour suivant (« j'ai relancé depuis work et l'icone du mage dépasse toujours », journal : carré de 72 bien construit) : le menu Fabriquer étire l'image dans une case carrée (`FrontImage_Width/Height = IconSize`), et les icônes du jeu y gardent une marge transparente. Le carré a désormais un côté de 4/3 × max(w, H) : le portrait occupe 75 % de la case.
+
+### Kit du mage fabriqué pièce par pièce (#34)
+
+Demande de l'utilisateur du 20/12 : « lorsqu'on clique sur la fabrication du mage il faudrai que ce soit pièce par pièce » (retour du 18/12 : une baguette perdue obligeait à refaire cape et chapeau). Le clic sur le kit dans le menu de l'autel met toujours les trois pièces dans la file, mais chacune y a désormais sa propre ligne, avec son nom, son icône, son coût, et se retire seule (bouton de retrait du jeu, sans patch).
+
+- `MageBatisseur` : trois recettes Lua par pièce, `Recipe.CsrBaguetteMage` (104), `CsrCapeMage` (105), `CsrChapeauMage` (106), publiées dans l'énumération avant le kit (101) et en globales `CsrRecipe…Mage`. `MapLua` fait pointer le sens inverse `_recipeInfoToLuaRecipe` de chaque `RecipeInfo` (identifiants 248 à 250 inchangés, sauvegardes intactes) vers sa pièce, et non plus vers le kit ; le kit garde ses trois recettes dans `_luaRecipeToRecipeInfo` et `_kits`.
+- Le regroupement des trois lignes en une seule (`Grouper`, `AffichageCourant`, `_projetLocal`, `RetraitPrefix` sur `<lua_RemoveFromQueue>`) est retiré : `FileLuaPostfix` ne sert plus qu'au suivi de l'autel (`SuivreSiKit`). `RetraitHorsBornesPrefix` reste.
+- Superpositions (`Meta_Recipe.lua`, bloc `@DEJA CsrRecipeBaguetteMage`) : trois entrées `_t:Add` (noms `##recipe_csr_magewand/magecape/magehat` et infobulles, en anglais et en français ; l'infobulle de coût `Recipe_MANY` les reprend d'elle-même).
+- `IconesMagique` : icônes `mageBaguette`, `mageCape`, `mageChapeau`, icônes du jeu en repli. Premier essai : bâton, tissu et chapeau d'artificier du jeu teintés en bleu ; retour du 20/12 (capture de la file : trois taches bleues qui débordaient de leur case ; « essaie de faire des icônes qui ressemblent aux éléments du mage ») : dessins 64 × 64 (`Icones.Draw`, contour du jeu) aux couleurs des pièces 3D, contenus dans 6..58 comme les icônes du jeu : baguette de bois en diagonale avec bague et cristal taillé, cape bleu nuit à col bleu cristal, agrafe et plis, chapeau pointu penché à bandeau bleu cristal (`BaguettePx`, `CapePx`, `ChapeauPx`). Une ligne « icône dessinée » par pièce au journal.
+
+## Complete Pack 0.3.3 — Logistics 0.2.1, Arcane 0.3.2
+
+- Dépendances `KiwiSavage-CastleStoryRework_Logistics-0.2.1` et `KiwiSavage-CastleStoryRework_Arcane-0.3.2`, tableau du README, liens de la source du ConfigManager au tag `pack-v0.3.3`.
 
 ## Arcane 0.3.1 — retrait du diagnostic des adjectifs des palettes
 

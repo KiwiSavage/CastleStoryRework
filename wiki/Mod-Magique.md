@@ -40,7 +40,8 @@ Built with purified crystals and stone blocks: a stone arch with inlaid crystals
 ![Builder mage in the rain](https://raw.githubusercontent.com/KiwiSavage/CastleStoryRework/main/docs/captures/arcane-mage-pluie.jpg)
 
 A *Builder mage kit* (wand, cape, pointed hat; 2 purified crystals, 1 plank, 1 fabric by default) made at the magic
-workshop. The Bricktron who puts it on at the rack stays a worker and makes building materials **fly** from a storage up
+workshop: its three pieces each get their own line in the queue, so you can remove the ones you do not need.
+The Bricktron who puts it on at the rack stays a worker and makes building materials **fly** from a storage up
 to 20 cells away; within 11 cells of the block he builds without walking. He carries up to 3 loads by magic, orbiting
 around him. By default he only builds (setting *Specialise*). An archer, crossbowman, alchemist or artificer wearing a
 mage piece keeps his job.

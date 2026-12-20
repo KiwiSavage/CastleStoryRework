@@ -3,7 +3,7 @@
 [English](README.md) · **Français**
 
 <!-- versions:debut -->
-[![Smarter Bricktrons 0.43.0](https://img.shields.io/badge/Smarter%20Bricktrons-0.43.0-2f6fb3)](VERSIONS.md#smarter-bricktrons) [![Logistics 0.2.0](https://img.shields.io/badge/Logistics-0.2.0-a0703c)](VERSIONS.md#logistics) [![Arcane 0.3.1](https://img.shields.io/badge/Arcane-0.3.1-7b3fb3)](VERSIONS.md#arcane) [![Performance 0.10.0](https://img.shields.io/badge/Performance-0.10.0-2e8b57)](VERSIONS.md#performance) [![Diagnostics 0.15.0](https://img.shields.io/badge/Diagnostics-0.15.0-6c757d)](VERSIONS.md#diagnostics) [![Weather 0.2.0](https://img.shields.io/badge/Weather-0.2.0-4a90b8)](VERSIONS.md#weather) [![Complete Pack 0.3.2](https://img.shields.io/badge/Complete%20Pack-0.3.2-b8860b)](VERSIONS.md#complete-pack) [![Configuration Manager 19.1.0](https://img.shields.io/badge/Configuration%20Manager-19.1.0-34495e)](VERSIONS.md#configuration-manager)
+[![Smarter Bricktrons 0.43.0](https://img.shields.io/badge/Smarter%20Bricktrons-0.43.0-2f6fb3)](VERSIONS.md#smarter-bricktrons) [![Logistics 0.2.1](https://img.shields.io/badge/Logistics-0.2.1-a0703c)](VERSIONS.md#logistics) [![Arcane 0.3.2](https://img.shields.io/badge/Arcane-0.3.2-7b3fb3)](VERSIONS.md#arcane) [![Performance 0.10.0](https://img.shields.io/badge/Performance-0.10.0-2e8b57)](VERSIONS.md#performance) [![Diagnostics 0.15.0](https://img.shields.io/badge/Diagnostics-0.15.0-6c757d)](VERSIONS.md#diagnostics) [![Weather 0.2.0](https://img.shields.io/badge/Weather-0.2.0-4a90b8)](VERSIONS.md#weather) [![Complete Pack 0.3.3](https://img.shields.io/badge/Complete%20Pack-0.3.3-b8860b)](VERSIONS.md#complete-pack) [![Configuration Manager 19.1.0](https://img.shields.io/badge/Configuration%20Manager-19.1.0-34495e)](VERSIONS.md#configuration-manager)
 <!-- versions:fin -->
 [![Checks](https://github.com/KiwiSavage/CastleStoryRework/actions/workflows/verifications.yml/badge.svg?branch=development)](https://github.com/KiwiSavage/CastleStoryRework/actions/workflows/verifications.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
@@ -109,10 +109,8 @@ Le détail, version par version, un journal par mod : [IA](docs/changelog/ai.md)
 
 **Ce que les mods changent.** Tout se fait en mémoire, pendant que le jeu tourne : code du jeu (patchs Harmony),
 scripts Lua, textes et tableaux sont modifiés au chargement, sans réécrire les fichiers d'origine. Retirer la DLL rend
-le jeu d'origine. Deux exceptions, écrites dans le dossier du jeu :
-- Logistics ajoute **un plan de construction** (*AbriBrouettes*) dans `Info\Blueprints`, une seule fois. Le jeu ne lit les
-  plans que sur le disque. C'est un plan ordinaire : il reste si on désinstalle le mod, et on peut le supprimer ;
-- Performance enregistre lui-même la **miniature des sauvegardes**, en plus petit, à la place du jeu.
+le jeu d'origine. Une exception, écrite dans le dossier du jeu :
+Performance enregistre lui-même la **miniature des sauvegardes**, en plus petit, à la place du jeu.
 
 Tout le reste (journaux, réglages, rapports de bug, mesures de Diagnostics) est écrit dans le dossier `BepInEx`.
 

@@ -21,7 +21,7 @@ wait their turn (setting *GrimpeursParColonne*, 0 = no limit).
 ## Wheelbarrows
 ![Two wheelbarrows parked by the tool racks](https://raw.githubusercontent.com/KiwiSavage/CastleStoryRework/main/docs/captures/logistics-brouettes.jpg)
 
-Wheelbarrows and their shed (*AbriBrouettes* blueprint). A Bricktron pushing one carries more, slower, parks it next to
+Wheelbarrows, built from the Structures menu. A Bricktron pushing one carries more, slower, parks it next to
 the storage and unloads it load by load. Wheelbarrows are never pushed up stairs.
 - **Ctrl + left click** on a wheelbarrow to have it moved (host only).
 - Its wheel menu adds three orders (host only): **Wait until full** / **Empty when idle**, **Leave here** (its new
@@ -38,5 +38,3 @@ faster, and also builds faster by default.
   wheelbarrow and its wheel orders are host only.
 - **Saves**: a save that contains ladders, wheelbarrows or toolkits needs this mod. Back up `Castle Story\Info\Saves`
   before uninstalling.
-- The shed blueprint (*AbriBrouettes*) is written once to `Info\Blueprints`, because the game only reads blueprints from
-  disk. It is an ordinary blueprint: it stays if you uninstall the mod, and you can delete it.

@@ -5,6 +5,15 @@ changed in it.
 Résumé pour les joueurs. Le pack change de version dès que l'un de ses mods change ; le journal de chaque mod dit ce
 qui a changé dans ce mod.
 
+## 0.3.3
+### Changed / Modifié
+- Logistics 0.2.1: the wheelbarrow shed blueprint is no longer installed.
+  Logistics 0.2.1 : le plan de l'abri à brouettes n'est plus installé.
+- Arcane 0.3.2: the builder mage's portrait no longer sticks out of its frame.
+  Arcane 0.3.2 : le portrait du mage bâtisseur ne dépasse plus de son cadre.
+- Arcane 0.3.2: the builder mage kit is crafted piece by piece in the workshop queue.
+  Arcane 0.3.2 : le kit de mage bâtisseur se fabrique pièce par pièce dans la file de l'atelier.
+
 ## 0.3.2
 ### Fixed / Corrigé
 - Mod managers no longer fail to install the pack with "CastleStoryRework_ConfigurationManager could not be found":

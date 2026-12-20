@@ -3,6 +3,15 @@
 Player-facing summary. Full technical log: `docs/CHANGELOG.md` in the GitHub repository.
 Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans le dépôt GitHub.
 
+## 0.2.1
+### Removed / Retiré
+- The wheelbarrow shed blueprint (*AbriBrouettes*) is no longer installed: build wheelbarrows one by one from the
+  Structures menu. A copy already in `Info\Blueprints` is an ordinary blueprint, delete it if you like. The mod no longer
+  writes anything to the game folder.
+  Le plan de l'abri à brouettes (*AbriBrouettes*) n'est plus installé : construisez les brouettes une à une depuis le
+  menu Structures. Une copie déjà présente dans `Info\Blueprints` est un plan ordinaire, supprimez-la si vous voulez. Le
+  mod n'écrit plus rien dans le dossier du jeu.
+
 ## 0.2.0
 ### Changed / Modifié
 - The mod is renamed **Logistics** (package `CastleStoryRework_Logistics`, file `CastleStoryRework.Logistics.dll`).

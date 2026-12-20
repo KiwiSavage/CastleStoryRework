@@ -145,6 +145,14 @@
 >if CsrRecipeCristal then _t:Add(CsrRecipeCristal, {Name = ||GetLocalized("##resource_purifiedbluecrystal"), Info = ||GetLocalized("##resource_purifiedbluecrystal_info"), Icon = ||(CsrIcon and CsrIcon("purifie")) or IconKeys._Raw_Blue_Crystal:Get64()}) end -- [CastleStoryRework]
 >if CsrRecipeKitMage then _t:Add(CsrRecipeKitMage, {Name = ||GetLocalized("##recipe_csr_magekit"), Info = ||GetLocalized("##recipe_csr_magekit_info"), Icon = ||(CsrIcon and CsrIcon("mage")) or IconKeys._Artificer_Kit:Get64()}) end -- [CastleStoryRework] kit de mage batisseur
 @FIN
+@BLOC 3
+@DEJA CsrRecipeBaguetteMage
+<if CsrRecipeKitMage then _t:Add(CsrRecipeKitMage, {Name = ||GetLocalized("##recipe_csr_magekit"), Info = ||GetLocalized("##recipe_csr_magekit_info"), Icon = ||(CsrIcon and CsrIcon("mage")) or IconKeys._Artificer_Kit:Get64()}) end -- [CastleStoryRework] kit de mage batisseur
+>if CsrRecipeKitMage then _t:Add(CsrRecipeKitMage, {Name = ||GetLocalized("##recipe_csr_magekit"), Info = ||GetLocalized("##recipe_csr_magekit_info"), Icon = ||(CsrIcon and CsrIcon("mage")) or IconKeys._Artificer_Kit:Get64()}) end -- [CastleStoryRework] kit de mage batisseur
+>if CsrRecipeBaguetteMage then _t:Add(CsrRecipeBaguetteMage, {Name = ||GetLocalized("##recipe_csr_magewand"), Info = ||GetLocalized("##recipe_csr_magewand_info"), Icon = ||(CsrIcon and CsrIcon("mageBaguette")) or IconKeys._Staff:Get64()}) end -- [CastleStoryRework] pieces du kit de mage, une ligne chacune dans la file
+>if CsrRecipeCapeMage then _t:Add(CsrRecipeCapeMage, {Name = ||GetLocalized("##recipe_csr_magecape"), Info = ||GetLocalized("##recipe_csr_magecape_info"), Icon = ||(CsrIcon and CsrIcon("mageCape")) or IconKeys._Satchel:Get64()}) end -- [CastleStoryRework]
+>if CsrRecipeChapeauMage then _t:Add(CsrRecipeChapeauMage, {Name = ||GetLocalized("##recipe_csr_magehat"), Info = ||GetLocalized("##recipe_csr_magehat_info"), Icon = ||(CsrIcon and CsrIcon("mageChapeau")) or IconKeys._Artificer_Hat:Get64()}) end -- [CastleStoryRework]
+@FIN
 @FICHIER Info/Lua/LUI/Meta/Meta_Resource.lua
 @BLOC 1
 @SANSFIN<
@@ -482,6 +490,12 @@
 >##recipe_artificerkit_info,Artificers can either throw ranged projectiles with their staff or heal allies.,
 >##recipe_csr_magekit,Builder Mage Kit,
 >##recipe_csr_magekit_info,"Wand, cape and hat. The Bricktron who equips them at the rack makes materials fly to nearby building sites.",
+>##recipe_csr_magewand,Builder Mage Wand,
+>##recipe_csr_magewand_info,Piece of the builder mage kit. Remove it from the queue if you do not need a new wand.,
+>##recipe_csr_magecape,Builder Mage Cape,
+>##recipe_csr_magecape_info,Piece of the builder mage kit. Remove it from the queue if you do not need a new cape.,
+>##recipe_csr_magehat,Builder Mage Hat,
+>##recipe_csr_magehat_info,Piece of the builder mage kit. Remove it from the queue if you do not need a new hat.,
 @FIN
 @BLOC 7
 @DEJA ##gamemenu_csr_keepbluecrystal,
@@ -552,6 +566,12 @@
 >##recipe_artificerkit_info,Les artificiers peuvent soit lancer des projectiles ou guérir leur alliés,
 >##recipe_csr_magekit,Kit de mage bâtisseur,
 >##recipe_csr_magekit_info,"Baguette, cape et chapeau. Le Bricktron qui s'en équipe au râtelier fait voler les matériaux jusqu'aux chantiers proches.",
+>##recipe_csr_magewand,Baguette du mage bâtisseur,
+>##recipe_csr_magewand_info,Pièce du kit de mage bâtisseur. Retirez-la de la file si vous n'avez pas besoin d'une nouvelle baguette.,
+>##recipe_csr_magecape,Cape du mage bâtisseur,
+>##recipe_csr_magecape_info,Pièce du kit de mage bâtisseur. Retirez-la de la file si vous n'avez pas besoin d'une nouvelle cape.,
+>##recipe_csr_magehat,Chapeau du mage bâtisseur,
+>##recipe_csr_magehat_info,Pièce du kit de mage bâtisseur. Retirez-la de la file si vous n'avez pas besoin d'un nouveau chapeau.,
 @FIN
 @BLOC 7
 @DEJA ##gamemenu_csr_keepbluecrystal,

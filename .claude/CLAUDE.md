@@ -87,7 +87,7 @@ Dans ce fichier, « l'IA » désigne le plugin du dossier `mods/AI` (Smarter Bri
     dans `docs/CHANGELOG.md`.
 - **Logistique** (`fr.kiwisavage.castlestoryrework.logistique`) et **Magique** (`fr.kiwisavage.castlestoryrework.magique`) : plugins de
   contenu qui **dépendent de l'IA** (`[BepInDependency]`, référence à `mods\AI\bin\Release\CastleStoryRework.SmarterBricktrons.dll` ;
-  l'IA ne les référence jamais). Logistique : échelles (`Echelle`, `EchelleChemin`), brouette et son abri (`Brouette`,
+  l'IA ne les référence jamais). Logistique : échelles (`Echelle`, `EchelleChemin`), brouette (`Brouette`,
   `BrouetteNet`). Magique : cristal bleu (`Cristaux`, `CristauxLueur`, `PaletteBleue`, `PaletteCristaux`), fournaise
   magique, cristal purifié (`PortagePurifie`), portails (`Portail`), `Capacites`. Sans Magique, aucune trace du cristal bleu.
   - Logistique : le pont-levis, la herse, les rails et les wagons (non testés en jeu) ne sont compilés qu'avec

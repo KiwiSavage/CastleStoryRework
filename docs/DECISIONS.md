@@ -279,6 +279,7 @@ le champ.
 **Choix par défaut :** le nom reste « Abri a brouettes » dans toutes les langues ; tu peux le renommer en jeu.
 **Autre possibilité :** installer le plan sous le nom « Wheelbarrow shed » quand le jeu est en anglais, seulement à
 la première installation (un plan déjà copié garde son nom). Réponse attendue : **garder** ou **installer selon la langue**.
+— **Sans objet le 20/12 :** « On va supprimer l'abri des brouette, ca ne sert à rien » : le plan est retiré de Logistics 0.2.1 (#36 fermée).
 
 ## Agriculture 0.1.0 : choix faits pendant le codage (16/12)
 Le développeur a pris les décisions ci-dessous pour ne pas bloquer la V1. Chacune peut être changée après le test en jeu.

@@ -19,7 +19,7 @@ Until 0.40.1, this content was inside the AI plugin (now Smarter Bricktrons).
 - **Ladders** and half-ladders (Structures menu, against a wall): Bricktrons climb them, even while carrying materials,
   faster than a wall; ladders stack and are used by path finding. One Bricktron at a time per ladder column, the others
   wait their turn (setting `[Echelle] GrimpeursParColonne`, 0 = no limit).
-- **Wheelbarrows** with their shed (*AbriBrouettes* blueprint): a Bricktron pushing one carries more, slower, parks it next
+- **Wheelbarrows** (Structures menu): a Bricktron pushing one carries more, slower, parks it next
   to the storage and unloads it load by load. Wheelbarrows are never pushed up stairs. **Ctrl + left click** on a wheelbarrow to have it moved (host only).
   The wheelbarrow's wheel menu adds three orders (host only): **Wait until full** / **Empty when idle** (it only leaves to
   unload when full; not saved), **Leave here** (parks it on the spot, which becomes its return point) and **Empty**.
@@ -75,7 +75,7 @@ récent). Jusqu'à la version 0.40.1, ce contenu était dans le plugin IA (aujou
 - **Échelles** et demi-échelles (menu Structures, contre un mur) : les Bricktrons y grimpent, même chargés, plus vite
   que sur un mur ; on peut les empiler et le calcul des chemins les utilise. Un seul Bricktron à la fois par colonne
   d'échelles, les autres attendent leur tour (réglage `[Echelle] GrimpeursParColonne`, 0 = sans limite).
-- **Brouettes** et leur abri (plan *AbriBrouettes*) : un Bricktron qui pousse une brouette porte plus, plus lentement,
+- **Brouettes** (menu Structures) : un Bricktron qui pousse une brouette porte plus, plus lentement,
   la gare près du stockage et la vide charge par charge. Les brouettes ne montent jamais les escaliers. **Ctrl + clic gauche** sur une brouette pour la faire déplacer (hôte seulement).
   La roue de la brouette ajoute trois ordres (hôte seulement) : **Attendre qu'elle soit pleine** / **Vider dès que
   possible** (elle ne part vider que pleine ; non sauvegardé), **Laisser ici** (la pose sur place, qui devient son point

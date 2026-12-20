@@ -21,7 +21,7 @@ d'échelles ; les autres attendent leur tour (réglage *GrimpeursParColonne*, 0 
 ## Brouettes
 ![Deux brouettes garées près des râteliers](https://raw.githubusercontent.com/KiwiSavage/CastleStoryRework/main/docs/captures/logistics-brouettes.jpg)
 
-Brouettes et leur abri (plan *AbriBrouettes*). Un Bricktron qui pousse une brouette porte plus, plus lentement, la gare
+Brouettes, à construire depuis le menu Structures. Un Bricktron qui pousse une brouette porte plus, plus lentement, la gare
 près du stockage et la vide charge par charge. Les brouettes ne montent jamais les escaliers.
 - **Ctrl + clic gauche** sur une brouette pour la faire déplacer (hôte seulement).
 - Sa roue ajoute trois ordres (hôte seulement) : **Attendre qu'elle soit pleine** / **Vider dès que possible**,
@@ -38,5 +38,3 @@ ouvrier : il prend la meilleure trousse. Un ouvrier qui en porte une utilise des
   *Outils améliorés*. Le déplacement d'une brouette et les ordres de sa roue ne se font que chez l'hôte.
 - **Sauvegardes** : une partie qui contient des échelles, des brouettes ou des trousses a besoin de ce mod.
   Sauvegardez `Castle Story\Info\Saves` avant de désinstaller.
-- Le plan de l'abri (*AbriBrouettes*) est écrit une fois dans `Info\Blueprints`, car le jeu ne lit les plans que sur le
-  disque. C'est un plan ordinaire : il reste si vous désinstallez le mod, et vous pouvez le supprimer.

@@ -3,6 +3,20 @@
 Player-facing summary. Full technical log: `docs/CHANGELOG.md` in the GitHub repository.
 Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans le dépôt GitHub.
 
+## 0.3.2
+### Fixed / Corrigé
+- The builder mage's portrait no longer sticks out of its frame in the altar's Craft menu: it is now square like the
+  game's icons.
+  Le portrait du mage bâtisseur ne dépasse plus de son cadre dans le menu Fabriquer de l'autel : il est maintenant carré,
+  comme les icônes du jeu.
+### Changed / Modifié
+- The builder mage kit now shows one line per piece (wand, cape, hat) in the workshop queue, each with its own cost:
+  remove the pieces you do not need, for example to replace only a lost wand.
+  Le kit de mage bâtisseur s'affiche maintenant pièce par pièce (baguette, cape, chapeau) dans la file de l'atelier,
+  chacune avec son coût : retirez celles dont vous n'avez pas besoin, par exemple pour ne refaire qu'une baguette perdue.
+- Each piece has its own icon, drawn to look like it: crystal wand, blue cape, pointed hat.
+  Chaque pièce a sa propre icône, dessinée à son image : baguette à cristal, cape bleue, chapeau pointu.
+
 ## 0.3.1
 ### Fixed / Corrigé
 - Three error lines `AdjectiveInfo … could not be found` no longer appear in the BepInEx log at startup (a leftover

@@ -360,11 +360,12 @@ Implémentation : `mods/Magique/MageBatisseur.cs` (Magique 0.2.0). Ce qui diffè
 17. **File de l'atelier** (retour de KiwiSavage : « j'ai demandé la fabrication du mage batisseur ca en a lancé x3 ») :
     le jeu met tout kit en file pièce par pièce (`CraftingStation.lua_AddToQueue` : une commande
     `CmdcraftingQueueRecipe` par `RecipeInfo`), kit d'artificier compris ; il les affiche sous leur nom de pièce
-    (bâton, sacoche, chapeau). Nos pièces n'ont que le numéro Lua 101 : la file montrait trois « Kit de mage ». Les
-    pièces consécutives d'un même kit (une de chaque au plus) sont regroupées en une ligne (postfixe sur la fonction
-    Lua `GetQueue`), et retirer cette ligne retire les trois pièces (préfixe sur `RemoveFromQueue`). Le coût n'est payé
-    qu'une fois (chaque pièce porte sa part). Le panneau d'ingrédients de la commande en cours montre le coût du kit
-    entier, même quand il ne reste qu'une pièce à fabriquer.
+    (bâton, sacoche, chapeau). Depuis Arcane 0.3.2 (#34, « il faudrait que ce soit pièce par pièce »), nos pièces font
+    de même : chacune a son numéro Lua (baguette 104, cape 105, chapeau 106 ; le kit garde 101 pour le bouton du menu)
+    et sa ligne dans la file, avec son nom, son icône dessinée et son coût. Une pièce se retire seule par le bouton de
+    retrait du jeu (pour ne refaire qu'une baguette perdue). Les identifiants C# des pièces (248 à 250, sauvegardes)
+    sont inchangés. Limite du jeu : la file n'affiche que 8 lignes, donc 2 kits et demi.
+    *(Avant 0.3.2 : les trois pièces étaient regroupées en une ligne « Kit de mage », retirées ensemble.)*
 18. **Icône** (retour de KiwiSavage : « l'icone n'est vraiment pas dans la DA du jeu ») : plus de dessin à la main ; le
     portrait d'artificier du jeu (`IconKeys._Artificer`, lu à l'exécution) a son chapeau rouge repeint en bleu cristal,
     prolongé en chapeau pointu avec le contour noir du jeu, et l'emblème du chapeau devient un éclat de cristal. Repli
