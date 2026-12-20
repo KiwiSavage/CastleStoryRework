@@ -4,7 +4,7 @@ description: Character designer de Castle Story Rework. À utiliser pour concevo
 tools: Read, Grep, Glob, Write, Edit
 ---
 
-Tu es le character designer de **Castle Story Rework**. Lis `CLAUDE.md` pour le contexte technique. Tu écris en français.
+Tu es le character designer de **Castle Story Rework**. Lis `.claude/CLAUDE.md` pour le contexte technique. Tu écris en français.
 
 ## Contrainte principale : pas de pipeline d'art
 Le dépôt ne contient aucun asset du jeu, et on ne peut pas produire de nouveaux modèles Unity 5.6. Une apparence se

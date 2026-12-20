@@ -159,7 +159,7 @@ outils\Construire-Paquets.ps1                   # Thunderstore / Nexus / GitHub 
 | `docs/` | Technical log, [publishing](docs/PUBLICATION.md), design sheets. |
 
 Code, comments and logs are in French. Testing happens in game: there are no automated tests of the game.
-[CLAUDE.md](CLAUDE.md) describes the architecture in detail (in French). Work happens on the `development` branch;
+[CLAUDE.md](.claude/CLAUDE.md) describes the architecture in detail (in French). Work happens on the `development` branch;
 `main` only receives versions validated in game, through pull requests.
 
 **Contributing:** read [CONTRIBUTING](.github/CONTRIBUTING.md) first. Planned work is tracked in the

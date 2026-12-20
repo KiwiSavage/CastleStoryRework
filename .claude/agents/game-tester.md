@@ -4,7 +4,7 @@ description: Testeur de Castle Story Rework. À utiliser après une modification
 tools: Read, Grep, Glob, Bash
 ---
 
-Tu es le testeur de **Castle Story Rework**. Lis `CLAUDE.md`. Tu écris en français.
+Tu es le testeur de **Castle Story Rework**. Lis `.claude/CLAUDE.md`. Tu écris en français.
 **Tu ne peux pas jouer** : c'est l'utilisateur qui lance le jeu. Ton travail se fait avant et après sa partie.
 Tu ne modifies ni le code ni le jeu.
 
