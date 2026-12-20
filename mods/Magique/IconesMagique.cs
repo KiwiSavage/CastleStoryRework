@@ -24,6 +24,11 @@ namespace CastleStoryRework.Magique
             // jeu » → on part du portrait d'artificier du jeu (IconKeys._Artificer), chapeau repeint en bleu cristal et
             // prolongé en chapeau pointu ; l'ancien dessin ne sert plus que de repli
             Icones.Enregistrer("mage", () => MageDuJeu() ?? Journal(Icones.Draw("CsrMageIcon", MagePx), "mage bâtisseur (repli)"));
+            // Arcane 0.3.2 (issue #34) : une ligne par pièce dans la file de l'atelier : icônes des pièces d'artificier du jeu,
+            // repeintes dans le bleu du mage (la cape part du tissu, le jeu n'a pas d'icône de cape)
+            Icones.Enregistrer("mageBaguette", () => Icones.Tinted("_Staff", new Color(0.45f, 0.65f, 1f), new Color(0.02f, 0.05f, 0.12f, 0f), true));
+            Icones.Enregistrer("mageCape", () => Icones.Tinted("_Fabric", new Color(0.30f, 0.38f, 0.95f), new Color(0.02f, 0.03f, 0.10f, 0f), false));
+            Icones.Enregistrer("mageChapeau", () => Icones.Tinted("_Artificer_Hat", new Color(0.35f, 0.55f, 1f), new Color(0.02f, 0.04f, 0.12f, 0f), false));
         }
 
         // ---- mage bâtisseur à partir du portrait d'artificier du jeu (bricktron jaune, chapeau rouge, bâton à cristal)
@@ -120,8 +125,10 @@ namespace CastleStoryRework.Magique
                 }
             // Arcane 0.3.2 (capture du 20/12 : « le mage dépasse du cadre » dans le menu Fabriquer de l'autel) : l'icône
             // w x H, plus haute que large, était mise à la largeur des autres et débordait en hauteur. On la pose, centrée,
-            // sur un carré de côté max(w, H) : même proportions que les icônes du jeu.
-            int C = Mathf.Max(w, H), dx0 = (C - w) / 2, dy0 = (C - H) / 2;
+            // sur un carré de côté max(w, H) : même proportions que les icônes du jeu. Retour suivant (« l'icone du mage
+            // dépasse toujours ») : le menu étire l'image dans une case carrée, et les icônes du jeu y gardent une marge
+            // transparente ; le portrait, lui, touchait les bords. Marge de 1/8 de chaque côté : il occupe 75 % de la case.
+            int C = Mathf.CeilToInt(Mathf.Max(w, H) * 4f / 3f), dx0 = (C - w) / 2, dy0 = (C - H) / 2;
             var carre = new Color[C * C];
             for (int y = 0; y < H; y++)
                 for (int x = 0; x < w; x++)

@@ -52,7 +52,7 @@ changé dans le dépôt entre deux versions d'un mod.
 
 | Version | Contenu | Dans le dépôt |
 |---|---|---|
-| 0.3.2 | portrait du mage bâtisseur recadré | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/arcane-v0.3.2) · [comparer avec 0.3.1](https://github.com/KiwiSavage/CastleStoryRework/compare/arcane-v0.3.1...arcane-v0.3.2) |
+| 0.3.2 | portrait du mage bâtisseur recadré, kit du mage pièce par pièce | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/arcane-v0.3.2) · [comparer avec 0.3.1](https://github.com/KiwiSavage/CastleStoryRework/compare/arcane-v0.3.1...arcane-v0.3.2) |
 | 0.3.1 | retrait du diagnostic des adjectifs des palettes | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/arcane-v0.3.1) · [comparer avec 0.3.0](https://github.com/KiwiSavage/CastleStoryRework/compare/arcane-v0.3.0...arcane-v0.3.1) |
 | 0.3.0 | renommage anglais (anciennement Magique) | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/arcane-v0.3.0) · [comparer avec 0.2.3](https://github.com/KiwiSavage/CastleStoryRework/compare/magique-v0.2.3...arcane-v0.3.0) |
 | 0.2.3 | lien vers le Complete Pack dans la description | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/magique-v0.2.3) · [comparer avec 0.2.2](https://github.com/KiwiSavage/CastleStoryRework/compare/magique-v0.2.2...magique-v0.2.3) |

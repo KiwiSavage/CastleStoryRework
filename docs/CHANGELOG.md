@@ -1,10 +1,20 @@
 # Journal des modifications de work/
 
-## Arcane 0.3.2 — portrait du mage bâtisseur recadré
+## Arcane 0.3.2 — portrait du mage bâtisseur recadré, kit du mage pièce par pièce
 
 Capture de l'utilisateur du 20/12 (menu Fabriquer de l'autel) : « en effet le mage dépasse du cadre » (point ouvert de #39). Le portrait est celui de l'artificier du jeu, rehaussé de 29 % pour la pointe du chapeau (w × 1,29 h) : le menu le mettait à la largeur des autres icônes, et il débordait en hauteur.
 
 - `IconesMagique.MageDuJeu` : l'image repeinte est posée, centrée, sur un carré de côté max(w, H) avant `Icones.Make` ; la ligne du journal indique la taille du carré. Le dessin de repli (64 × 64) était déjà carré.
+- Retour suivant (« j'ai relancé depuis work et l'icone du mage dépasse toujours », journal : carré de 72 bien construit) : le menu Fabriquer étire l'image dans une case carrée (`FrontImage_Width/Height = IconSize`), et les icônes du jeu y gardent une marge transparente. Le carré a désormais un côté de 4/3 × max(w, H) : le portrait occupe 75 % de la case.
+
+### Kit du mage fabriqué pièce par pièce (#34)
+
+Demande de l'utilisateur du 20/12 : « lorsqu'on clique sur la fabrication du mage il faudrai que ce soit pièce par pièce » (retour du 18/12 : une baguette perdue obligeait à refaire cape et chapeau). Le clic sur le kit dans le menu de l'autel met toujours les trois pièces dans la file, mais chacune y a désormais sa propre ligne, avec son nom, son icône, son coût, et se retire seule (bouton de retrait du jeu, sans patch).
+
+- `MageBatisseur` : trois recettes Lua par pièce, `Recipe.CsrBaguetteMage` (104), `CsrCapeMage` (105), `CsrChapeauMage` (106), publiées dans l'énumération avant le kit (101) et en globales `CsrRecipe…Mage`. `MapLua` fait pointer le sens inverse `_recipeInfoToLuaRecipe` de chaque `RecipeInfo` (identifiants 248 à 250 inchangés, sauvegardes intactes) vers sa pièce, et non plus vers le kit ; le kit garde ses trois recettes dans `_luaRecipeToRecipeInfo` et `_kits`.
+- Le regroupement des trois lignes en une seule (`Grouper`, `AffichageCourant`, `_projetLocal`, `RetraitPrefix` sur `<lua_RemoveFromQueue>`) est retiré : `FileLuaPostfix` ne sert plus qu'au suivi de l'autel (`SuivreSiKit`). `RetraitHorsBornesPrefix` reste.
+- Superpositions (`Meta_Recipe.lua`, bloc `@DEJA CsrRecipeBaguetteMage`) : trois entrées `_t:Add` (noms `##recipe_csr_magewand/magecape/magehat` et infobulles, en anglais et en français ; l'infobulle de coût `Recipe_MANY` les reprend d'elle-même).
+- `IconesMagique` : icônes `mageBaguette`, `mageCape`, `mageChapeau` (bâton, tissu, chapeau d'artificier du jeu, teintés en bleu), icônes du jeu en repli.
 
 ## Complete Pack 0.3.3 — Logistics 0.2.1, Arcane 0.3.2
 

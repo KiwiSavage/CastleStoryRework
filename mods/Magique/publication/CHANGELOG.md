@@ -9,6 +9,11 @@ Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans 
   game's icons.
   Le portrait du mage bâtisseur ne dépasse plus de son cadre dans le menu Fabriquer de l'autel : il est maintenant carré,
   comme les icônes du jeu.
+### Changed / Modifié
+- The builder mage kit now shows one line per piece (wand, cape, hat) in the workshop queue, each with its own cost:
+  remove the pieces you do not need, for example to replace only a lost wand.
+  Le kit de mage bâtisseur s'affiche maintenant pièce par pièce (baguette, cape, chapeau) dans la file de l'atelier,
+  chacune avec son coût : retirez celles dont vous n'avez pas besoin, par exemple pour ne refaire qu'une baguette perdue.
 
 ## 0.3.1
 ### Fixed / Corrigé

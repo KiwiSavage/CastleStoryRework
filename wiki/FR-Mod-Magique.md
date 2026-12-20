@@ -42,7 +42,8 @@ et lucioles.
 ![Mage bâtisseur sous la pluie](https://raw.githubusercontent.com/KiwiSavage/CastleStoryRework/main/docs/captures/arcane-mage-pluie.jpg)
 
 Un *Kit de mage bâtisseur* (baguette, cape, chapeau pointu ; 2 cristaux purifiés, 1 planche, 1 tissu par défaut)
-fabriqué à l'atelier de magie. Le Bricktron qui l'enfile au râtelier reste un ouvrier et fait **voler** les matériaux
+fabriqué à l'atelier de magie : ses trois pièces ont chacune leur ligne dans la file, et l'on retire celles dont on
+n'a pas besoin. Le Bricktron qui l'enfile au râtelier reste un ouvrier et fait **voler** les matériaux
 d'un stockage jusqu'à 20 cases ; à 11 cases du bloc au plus, il construit sans marcher. Il porte jusqu'à 3 charges par
 magie, en orbite autour de lui. Par défaut il ne fait que construire (réglage *Specialise*). Un archer, arbalétrier,
 alchimiste ou artificier qui porte une pièce du mage garde son métier.

@@ -5,8 +5,9 @@
 // Principe :
 // - Kit : trois accessoires clonés à l'exécution depuis ceux du kit d'artificier (Accessories.Staff / Sachel /
 //   ArtificerHat) sous les noms CsrBaguette / CsrCape / CsrChapeau, et trois recettes regroupées sous le numéro Lua 101
-//   (comme Recipe.ArtificerKit). Les objets C# sont toujours créés (sauvegardes) ; seule la publication Lua dépend de
-//   Actif et des superpositions.
+//   (comme Recipe.ArtificerKit) ; chaque pièce a aussi son numéro Lua (104-106, comme Recipe.Staff / Sachel /
+//   ArtificerHat), sous lequel elle s'affiche dans la file de l'atelier. Les objets C# sont toujours créés
+//   (sauvegardes) ; seule la publication Lua dépend de Actif et des superpositions.
 // - Statut : déduit à chaque fois de l'équipement (aucun champ sauvegardé). Les clones gardent la catégorie d'outil de
 //   l'artificier : les postfix sur Occupation ramènent le porteur au métier d'ouvrier (Builder).
 // - Travail : préfixe de BuildGoal.GetWorkNode, sur l'hôte seulement. Le mage prend la charge à distance
@@ -156,6 +157,13 @@ namespace CastleStoryRework.Magique
     public static class MageBatisseur
     {
         internal const int LuaRecipeId = 101;
+        // Arcane 0.3.2 (issue #34, retour du 18/12 : « une baguette perdue oblige à refaire cape et chapeau ») : numéros Lua
+        // propres aux pièces, comme Recipe.Staff / Sachel / ArtificerHat pour le kit d'artificier. Le bouton du menu reste
+        // le kit (101) ; la file montre chaque pièce sous son nom, avec son coût, et la retire seule. Numéros Lua seulement
+        // (102-103 : trousses de Logistique) : les recettes C# gardent leurs identifiants 248-250 (sauvegardes).
+        internal static readonly int[] LuaPieces = { 104, 105, 106 };
+        static readonly string[] NomsLuaPieces = { "CsrBaguetteMage", "CsrCapeMage", "CsrChapeauMage" };
+        static readonly string[] GlobalesPieces = { "CsrRecipeBaguetteMage", "CsrRecipeCapeMage", "CsrRecipeChapeauMage" };
         internal const string NomBaguette = "CsrBaguette", NomCape = "CsrCape", NomChapeau = "CsrChapeau";
 
         // constantes de la fiche (hors F1)
@@ -200,9 +208,9 @@ namespace CastleStoryRework.Magique
             Patch(h, typeof(Toolbag), "CompileToolStatistics", "EquipementPostfix", null, "métier recalculé à chaque changement d'équipement");
             Patch(h, typeof(Toolbag), "SelectBestTool", null, "SelectBestToolPostfix", "kit d'artificier inchangé");
             Patch(h, typeof(Builder), "get_Icon32", null, "IconePostfix", "icône du mage");
-            // file de fabrication : le jeu met un kit en file pièce par pièce (3 commandes) ; un kit = 1 ligne affichée
-            PatchLambda(h, "<lua_GetQueue>", null, "FileLuaPostfix", "file de l'atelier : 1 ligne par kit");
-            PatchLambda(h, "<lua_RemoveFromQueue>", "RetraitPrefix", null, "file de l'atelier : retrait du kit entier");
+            // file de fabrication : le jeu met un kit en file pièce par pièce (3 commandes), chacune affichée et retirable
+            // seule (numéros Lua 104-106) ; la lecture de la file sert encore à suivre l'autel
+            PatchLambda(h, "<lua_GetQueue>", null, "FileLuaPostfix", "file de l'atelier : suivi de l'autel");
             PatchLambda(h, "<lua_AddToQueue>", "AjoutPrefix", null, "file de l'atelier : journal des commandes de kit");
             // hôte : un retrait hors bornes (commande en double, file déjà changée) est ignoré au lieu de lever une exception
             Patch(h, AccessTools.TypeByName("Brix.Game.Components.CraftingLabor"), "RemoveRecipeAt", "RetraitHorsBornesPrefix", null, "file de l'atelier : retrait hors bornes ignoré");
@@ -294,40 +302,30 @@ namespace CastleStoryRework.Magique
             catch (Exception e) { Plugin.Log.LogError("Mage bâtisseur : patch « " + libelle + " » échoué : " + e.Message); }
         }
 
-        // ================================================================ file de fabrication (1 commande = 1 kit)
-        // Cause du « x3 » (retour de KiwiSavage) : CraftingStation.lua_AddToQueue met en file chaque RecipeInfo du kit
-        // (CallCmdcraftingQueueRecipe une fois par pièce), comme pour le kit d'artificier du jeu ; mais le jeu affiche ses
-        // pièces sous leur propre nom (bâton, sacoche, chapeau), alors que les nôtres n'ont que le numéro Lua 101 : la
-        // file montrait trois fois « Kit de mage ». Rien n'est payé trois fois (chaque pièce porte sa part du coût).
-        // Ici : les pièces consécutives d'un même kit (au plus une de chaque) ne font qu'une ligne, et la retirer retire
-        // le kit entier.
+        // ================================================================ file de fabrication (1 pièce = 1 ligne)
+        // CraftingStation.lua_AddToQueue met en file chaque RecipeInfo du kit (CallCmdcraftingQueueRecipe une fois par
+        // pièce), comme pour le kit d'artificier du jeu, dont les pièces s'affichent sous leur propre nom. Jusqu'à 0.3.1,
+        // nos pièces n'avaient que le numéro Lua 101 (la file montrait trois fois « Kit de mage » : regroupées en une
+        // ligne, retirées ensemble). Depuis 0.3.2 (issue #34), chaque pièce a son numéro Lua (MapLua) : la file du jeu
+        // les montre une à une, avec leur coût, et en retire une seule, sans aide.
         static Func<CraftingStation> _stationChoisie;
-        static Func<Brix.Game.Network.UNetProjectCmd> _projetLocal;
         static bool _accesFileEchec;
-        static readonly int[] _debuts = new int[64], _longueurs = new int[64];   // groupes calculés (réutilisés)
-        // dernier regroupement réellement renvoyé à l'interface par FileLuaPostfix (I-1) : le retrait ne traduit l'indice
-        // affiché que si la file de cette station n'a pas changé depuis (même longueur, mêmes recettes dans le même ordre)
-        static CraftingStation _affStation;
-        static int _affLignes;
-        static readonly int[] _affDebuts = new int[64], _affLongueurs = new int[64];
-        static readonly List<RecipeInfo> _affFile = new List<RecipeInfo>(192);
         static float _prochainJournalFile;
         static int _journauxTus;
 
         static bool AccesFile()
         {
-            if (_stationChoisie != null && _projetLocal != null) return true;
+            if (_stationChoisie != null) return true;
             if (_accesFileEchec) return false;
             try
             {
                 _stationChoisie = (Func<CraftingStation>)Delegate.CreateDelegate(typeof(Func<CraftingStation>), AccessTools.Method(typeof(CraftingStation), "SelectedStation"));
-                _projetLocal = (Func<Brix.Game.Network.UNetProjectCmd>)Delegate.CreateDelegate(typeof(Func<Brix.Game.Network.UNetProjectCmd>), AccessTools.PropertyGetter(typeof(CraftingStation), "localUserProject"));
                 return true;
             }
             catch (Exception e)
             {
                 _accesFileEchec = true;
-                Plugin.Log.LogError("[Mage] kit : accès à la file de l'atelier impossible (" + e.Message + ") : la file montrera 3 lignes par kit.");
+                Plugin.Log.LogError("[Mage] kit : accès à l'atelier choisi impossible (" + e.Message + ") : l'autel ne sera suivi qu'à la commande.");
                 return false;
             }
         }
@@ -338,29 +336,6 @@ namespace CastleStoryRework.Magique
             if (r == null) return -1;
             for (int i = 0; i < _recettes.Count; i++) if (_recettes[i].id == r.id) return i;
             return -1;
-        }
-
-        // découpe la file réelle en lignes affichées ; renvoie le nombre de lignes, -1 si aucune pièce n'est regroupée
-        static int Grouper(List<RecipeInfo> q)
-        {
-            int n = q.Count, lignes = 0; bool regroupe = false;
-            for (int i = 0; i < n && lignes < _debuts.Length; lignes++)
-            {
-                _debuts[lignes] = i;
-                int p = Piece(q[i]), vus = p < 0 ? 0 : 1 << p, len = 1;
-                if (p >= 0)
-                    while (i + len < n && len < 3)
-                    {
-                        int s = Piece(q[i + len]);
-                        if (s < 0 || (vus & (1 << s)) != 0) break;
-                        vus |= 1 << s; len++;
-                    }
-                if (len > 1) regroupe = true;
-                _longueurs[lignes] = len;
-                i += len;
-                if (lignes == _debuts.Length - 1 && i < n) return -1;   // file démesurée : affichage du jeu, pièce par pièce
-            }
-            return regroupe ? lignes : -1;
         }
 
         static bool JournalFilePermis()
@@ -378,74 +353,17 @@ namespace CastleStoryRework.Magique
             return s;
         }
 
-        public static void FileLuaPostfix(ScriptExecutionContext __0, ref DynValue __result)
+        // la file affichée n'est plus modifiée : sa lecture démarre seulement le suivi de l'autel
+        public static void FileLuaPostfix()
         {
             try
             {
-                _affStation = null;                // affichage non regroupé tant que la suite n'a pas abouti
-                if (_recettes.Count != 3 || __result.Type != DataType.Table || !AccesFile()) return;
+                if (_recettes.Count != 3 || !AccesFile()) return;
                 CraftingStation st = _stationChoisie();
                 if (st == null || st.IsNullOrReleased()) return;   // même test que la fonction Lua d'origine
-                List<RecipeInfo> q = st.QueuedRecipes;
-                SuivreSiKit(st, q);
-                if (q == null || q.Count < 2) return;
-                Table t = __result.Table;
-                if (t.Length != q.Count) return;   // pas la même liste : on ne touche à rien
-                int lignes = Grouper(q);
-                if (lignes < 0) return;            // aucun kit regroupé : rien à allouer
-                DynValue nv = DynValue.NewTable(__0.OwnerScript);
-                for (int k = 0; k < lignes; k++) nv.Table.Append(t.Get(_debuts[k] + 1));
-                __result = nv;
-                // regroupement renvoyé : retenu pour traduire l'indice d'un retrait
-                Array.Copy(_debuts, _affDebuts, lignes);
-                Array.Copy(_longueurs, _affLongueurs, lignes);
-                _affLignes = lignes;
-                _affFile.Clear();
-                for (int i = 0; i < q.Count; i++) _affFile.Add(q[i]);
-                _affStation = st;
+                SuivreSiKit(st, st.QueuedRecipes);
             }
-            catch (Exception e) { _affStation = null; Plugin.Log.LogWarning("[Mage] kit : file de l'atelier : " + e.Message); }
-        }
-
-        // le dernier regroupement affiché correspond-il encore à la file courante de cette station ?
-        static bool AffichageCourant(CraftingStation st, List<RecipeInfo> q)
-        {
-            if (_affStation == null || !ReferenceEquals(_affStation, st) || q.Count != _affFile.Count) return false;
-            for (int i = 0; i < q.Count; i++) if (!ReferenceEquals(q[i], _affFile[i])) return false;
-            return true;
-        }
-
-        public static bool RetraitPrefix(CallbackArguments __1, ref DynValue __result)
-        {
-            try
-            {
-                if (_recettes.Count != 3 || __1.Count < 1 || !AccesFile()) return true;
-                CraftingStation st = _stationChoisie();
-                if (st == null || st.IsNullOrReleased()) return true;   // le jeu sort lui-même (même test)
-                List<RecipeInfo> q = st.QueuedRecipes;
-                if (q == null) return true;
-                // indices traduits seulement si l'interface affiche bien notre regroupement de cette file (sinon les
-                // indices affichés sont les indices réels : comportement d'origine)
-                if (!AffichageCourant(st, q)) return true;
-                int lignes = _affLignes;
-                DynValue a = __1[0];
-                if (a.Type != DataType.Number) return true;
-                int d = (int)a.Number;
-                if (d < 0 || d >= lignes) return true;
-                int debut = _affDebuts[d], len = _affLongueurs[d];
-                if (debut < 0 || len < 1 || debut + len > q.Count) return true;
-                Brix.Game.Network.UNetProjectCmd projet = _projetLocal();
-                if (projet == null) return true;
-                // le jeu enlève une entrée par commande (CmdcraftingRemoveAt) : indices décroissants, chaque commande
-                // vise une entrée encore en place même si une autre commande se perd ou arrive en double (I-2)
-                for (int k = len - 1; k >= 0; k--) projet.CallCmdcraftingRemoveAt(st.gameObject, debut + k);
-                _affStation = null;               // file changée : le prochain affichage refera le regroupement
-                if (len > 1 && JournalFilePermis())
-                    Plugin.Log.LogInfo("[Mage] kit : commande retirée de la file (ligne " + (d + 1) + " → " + len + " pièces à partir de l'entrée " + (debut + 1) + ")." + Tus());
-                __result = DynValue.Void;
-                return false;
-            }
-            catch (Exception e) { Plugin.Log.LogWarning("[Mage] kit : retrait de la file : " + e.Message); return true; }
+            catch (Exception e) { Plugin.Log.LogWarning("[Mage] kit : file de l'atelier : " + e.Message); }
         }
 
         // CraftingLabor.RemoveRecipeAt(int) : QueuedRecipes.RemoveAt sans contrôle → ArgumentOutOfRangeException sur l'hôte
@@ -623,7 +541,7 @@ namespace CastleStoryRework.Magique
                 if (!JournalFilePermis()) return;
                 Plugin.Log.LogInfo("[Mage] kit : commande d'un kit de mage → " + _recettes.Count + " pièces mises en file (baguette, cape, chapeau), " +
                                    "coût total " + _coutCr + " cristal purifié, " + _coutPl + " planche(s), " + _coutTi + " tissu(s), payé une fois ; " +
-                                   "affichée comme 1 commande." + Tus());
+                                   "une ligne par pièce dans la file, retirable seule." + Tus());
             }
             catch (Exception e) { Plugin.Log.LogWarning("[Mage] kit : journal de commande : " + e.Message); }
         }
@@ -1242,6 +1160,12 @@ namespace CastleStoryRework.Magique
                 if (script == null || !_luaFait) return;
                 if (!Actif) { Plugin.Log.LogInfo("[Mage] recette n° " + LuaRecipeId + " non publiée : Actif = false."); return; }
                 if (Superpositions.Sauter("Mage bâtisseur : recette Lua")) return;
+                // pièces d'abord (nom et icône de chaque ligne de la file : Meta_Recipe), puis le kit (bouton du menu)
+                for (int i = 0; i < LuaPieces.Length; i++)
+                {
+                    DynValue pv = FournaiseMagique.AddEnum(script, "Recipe", NomsLuaPieces[i], LuaPieces[i], _recipeEnum);
+                    if (pv.Type != DataType.Nil) script.Globals.Set(GlobalesPieces[i], pv);
+                }
                 DynValue v = FournaiseMagique.AddEnum(script, "Recipe", "CsrKitMage", LuaRecipeId, _recipeEnum);
                 script.Globals.Set("CsrRecipeKitMage", v);
                 Plugin.Log.LogInfo("[Mage] kit : recette n° " + LuaRecipeId + " publiée (coût : " + _coutCr + " cristal purifié, " +
@@ -1251,7 +1175,9 @@ namespace CastleStoryRework.Magique
             catch (Exception e) { Plugin.Log.LogError("[Mage] publication de la recette : " + e); }
         }
 
-        // tables C# du jeu : n° 101 → 3 recettes (kit), et sens inverse ; toujours, pour les sauvegardes
+        // tables C# du jeu : n° 101 → 3 recettes (kit) ; n° 104-106 → 1 recette chacun (pièce) ; sens inverse : chaque
+        // pièce → son propre numéro (c'est lui que la file Lua affiche, comme pour les pièces du kit d'artificier) ;
+        // toujours, pour les sauvegardes
         static void MapLua()
         {
             if (_luaFait || !_kitFait || _recettes.Count != 3) return;
@@ -1264,22 +1190,39 @@ namespace CastleStoryRework.Magique
                 if (ga.Length < 2) { _kitEchec = true; Plugin.Log.LogWarning("[Mage] table des recettes : forme inconnue " + map.GetType()); return; }
                 Type keyType = ga[0], listType = ga[1];
                 _recipeEnum = keyType;
-                object key = keyType.IsEnum ? Enum.ToObject(keyType, LuaRecipeId) : Convert.ChangeType(LuaRecipeId, keyType);
                 var dict = map as System.Collections.IDictionary;
-                if (dict != null && dict.Contains(key)) { _luaFait = true; return; }
-                object list = Activator.CreateInstance(listType);
-                var il = (System.Collections.IList)list;
-                for (int i = 0; i < _recettes.Count; i++) il.Add(_recettes[i]);
-                AccessTools.Method(map.GetType(), "Add", new[] { keyType, listType }).Invoke(map, new[] { key, list });
                 var back = AccessTools.Field(lc, "_recipeInfoToLuaRecipe").GetValue(null) as System.Collections.IDictionary;
-                if (back != null) for (int i = 0; i < _recettes.Count; i++) if (!back.Contains(_recettes[i])) back.Add(_recettes[i], key);
-                object kits = AccessTools.Field(lc, "_kits").GetValue(null);
-                if (kits != null) AccessTools.Method(kits.GetType(), "Add").Invoke(kits, new[] { key });
+                var ajout = AccessTools.Method(map.GetType(), "Add", new[] { keyType, listType });
+                // pièces : une recette par numéro, et le sens inverse remplacé (101 jusqu'à 0.3.1)
+                for (int i = 0; i < _recettes.Count; i++)
+                {
+                    object pk = Cle(keyType, LuaPieces[i]);
+                    if (dict == null || !dict.Contains(pk))
+                    {
+                        var une = (System.Collections.IList)Activator.CreateInstance(listType);
+                        une.Add(_recettes[i]);
+                        ajout.Invoke(map, new[] { pk, une });
+                    }
+                    if (back != null) back[_recettes[i]] = pk;
+                }
+                // kit : les 3 recettes sous le n° 101, mises en file ensemble par lua_AddToQueue
+                object key = Cle(keyType, LuaRecipeId);
+                if (dict == null || !dict.Contains(key))
+                {
+                    var il = (System.Collections.IList)Activator.CreateInstance(listType);
+                    for (int i = 0; i < _recettes.Count; i++) il.Add(_recettes[i]);
+                    ajout.Invoke(map, new[] { key, il });
+                    object kits = AccessTools.Field(lc, "_kits").GetValue(null);
+                    if (kits != null) AccessTools.Method(kits.GetType(), "Add").Invoke(kits, new[] { key });
+                }
                 _luaFait = true;
-                Plugin.Log.LogInfo("[Mage] kit : recette n° " + LuaRecipeId + " reliée aux 3 recettes C# (kit).");
+                Plugin.Log.LogInfo("[Mage] kit : recette n° " + LuaRecipeId + " reliée aux 3 recettes C# (kit), pièces sous les n° " +
+                                   LuaPieces[0] + ", " + LuaPieces[1] + " et " + LuaPieces[2] + " (une ligne chacune dans la file).");
             }
             catch (Exception e) { _kitEchec = true; Plugin.Log.LogError("[Mage] tables des recettes : " + e); }
         }
+
+        static object Cle(Type keyType, int n) { return keyType.IsEnum ? Enum.ToObject(keyType, n) : Convert.ChangeType(n, keyType); }
 
         // ================================================================ détection
         // Porteur : au moins une pièce du kit ; Tireur : un autre outil (non marqué mage) d'une catégorie de tireur (arc,
