@@ -33,4 +33,4 @@ issue (étiquette de mod, milestone, place dans le projet), qui renvoie à sa fi
 | Autosave – new mod | #32 |
 | Localization EN/FR | #33 réglages F1 en anglais |
 | Later | #35 rails V2, #37 mémoire au-delà du tas, #38 boss de vague |
-| (sans milestone) | #34 fabrication pièce par pièce (Arcane) ; questions #39 (Arcane), #45 (partie du 16/12) |
+| (sans milestone) | questions #39 (Arcane), #45 (partie du 16/12) |
