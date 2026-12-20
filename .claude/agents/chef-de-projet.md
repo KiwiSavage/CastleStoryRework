@@ -27,8 +27,9 @@ Lis `CLAUDE.md` à la racine pour le contexte technique. Tu écris en français.
    dont le **profil Nexus** : si `docs/nexus-profil.md` diffère du profil en ligne, sa mise à jour fait partie de la
    publication (même accord de l'utilisateur, pas de demande séparée) et l'agent principal la fait dans la foulée.
 5. **Fusion** : quand le `game-tester` a rendu un verdict favorable et que l'utilisateur valide la version en jeu,
-   prépare la pull request `development → main` : titre `IA 0.41.1 / Magique 0.1.1`, corps = entrées des CHANGELOG de
-   publication des mods concernés, et ce qui a été testé. L'agent principal l'ouvre et ne la fusionne qu'avec l'accord de
+   prépare la pull request `development → main` : titre `Smarter Bricktrons 0.44.0 / Arcane 0.3.2` (noms publics), corps = entrées des CHANGELOG de
+   publication des mods concernés, ce qui a été testé, et une ligne `Closes #<n>` par issue terminée (la fusion
+   ferme l'issue et le projet la passe en Done ; écrire `Refs #<n>` pour une issue qui reste ouverte). L'agent principal l'ouvre et ne la fusionne qu'avec l'accord de
    l'utilisateur ; les tags se posent seuls à la fusion.
 6. **Risques** : signale tôt ce qui touche au multijoueur (identifiants réseau, hôte seulement), aux sauvegardes existantes,
    aux performances (le GC de Unity 5.6 est le sujet sensible du projet) ou qui demanderait d'ajouter des fichiers du jeu
