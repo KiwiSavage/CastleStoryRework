@@ -134,7 +134,7 @@ namespace CastleStoryRework.Garderobe
 
         static object Abordable()
         {
-            try { return Points.ProchainAbordable ? Vrai : Faux; }
+            try { return Points.Abordable(Points.VoieCourante) ? Vrai : Faux; }
             catch { return Faux; }
         }
 
@@ -142,7 +142,7 @@ namespace CastleStoryRework.Garderobe
         {
             try
             {
-                if (action == 7) { Points.Debloquer(); return; }
+                if (action == 7) { Points.Debloquer(Points.VoieCourante); return; }
                 if (action == 8) { Apparence.DemandeToutRetirerTous(false); return; }
                 Labor l = Vise();
                 if (l == null) { Bandeau.Message("Visez un de vos Bricktrons.", "Aim at one of your Bricktrons."); return; }
@@ -181,33 +181,31 @@ namespace CastleStoryRework.Garderobe
                 {
                     case "CsrGarderobe":
                         titre = Langue.T("Garde-robe", "Wardrobe") + (l != null ? " : " + Nom(l) : "");
-                        aide = string.Format(Langue.T("Habiller ce Bricktron. Points : {0}.", "Dress this Bricktron. Points: {0}."), Points.Total) + Prochain();
+                        aide = Langue.T("Habiller ce Bricktron.", "Dress this Bricktron.") + PointsDuMode() + Prochain();
                         break;
                     case "CsrGarderobeChapeauPrec":
                     case "CsrGarderobeChapeauSuiv":
                     {
                         int sens = nom == "CsrGarderobeChapeauSuiv" ? 1 : -1;
-                        int n = Catalogue.Chapeaux.Length;
-                        int vue = t == null ? 0 : t.VueChapeau;
-                        int i = ((vue + sens) % n + n) % n;
-                        titre = (sens > 0 ? Langue.T("Chapeau suivant", "Next hat") : Langue.T("Chapeau précédent", "Previous hat")) + " : " + Catalogue.NomChapeau(i) + Etat(i == 0 ? 0 : Catalogue.Chapeaux[i].Palier);
-                        aide = Langue.T("Actuel : ", "Current: ") + Catalogue.NomChapeau(t == null ? 0 : t.Chapeau)
+                        int i = Apparence.Suivant(t == null ? 0 : Apparence.ChapeauEffectif(t), Catalogue.Chapeaux.Length, sens, 0);
+                        titre = (sens > 0 ? Langue.T("Chapeau suivant", "Next hat") : Langue.T("Chapeau précédent", "Previous hat")) + " : "
+                              + (i < 0 ? Langue.T("aucun chapeau débloqué", "no hat unlocked") : Catalogue.NomChapeau(i));
+                        aide = Langue.T("Actuel : ", "Current: ") + Catalogue.NomChapeau(t == null ? 0 : Apparence.ChapeauEffectif(t)) + Cache(t, 0)
                              + Langue.T(". Un casque de métier passe avant le chapeau.", ". A profession helmet takes priority over the hat.");
                         break;
                     }
                     case "CsrGarderobeTeinte":
                     {
-                        int i = ((t == null ? 0 : t.Teinte) + 1) % Catalogue.NombreTeintes;
-                        titre = Langue.T("Teinte du chapeau : ", "Hat tint: ") + Catalogue.NomTeinte(i) + Etat(Catalogue.PalierTeintes);
-                        aide = Langue.T("Actuelle : ", "Current: ") + Catalogue.NomTeinte(t == null ? 0 : t.Teinte) + ".";
+                        int i = Apparence.Suivant(t == null ? 0 : Apparence.TeinteEffective(t), Catalogue.NombreTeintes, 1, 1);
+                        titre = Langue.T("Teinte du chapeau : ", "Hat tint: ") + (i < 0 ? Langue.T("aucune teinte débloquée", "no colour unlocked") : Catalogue.NomTeinte(i));
+                        aide = Langue.T("Actuelle : ", "Current: ") + Catalogue.NomTeinte(t == null ? 0 : Apparence.TeinteEffective(t)) + Cache(t, 1) + ".";
                         break;
                     }
                     case "CsrGarderobeSac":
                     {
-                        int n = Catalogue.Accessoires.Length;
-                        int i = ((t == null ? 0 : t.VueSac) + 1) % n;
-                        titre = Langue.T("Sac ou écharpe : ", "Bag or scarf: ") + Catalogue.NomAccessoire(i) + Etat(i == 0 ? 0 : Catalogue.Accessoires[i].Palier);
-                        aide = Langue.T("Actuel : ", "Current: ") + Catalogue.NomAccessoire(t == null ? 0 : t.Sac)
+                        int i = Apparence.Suivant(t == null ? 0 : Apparence.SacEffectif(t), Catalogue.Accessoires.Length, 1, 2);
+                        titre = Langue.T("Sac ou écharpe : ", "Bag or scarf: ") + (i < 0 ? Langue.T("aucun sac débloqué", "no bag unlocked") : Catalogue.NomAccessoire(i));
+                        aide = Langue.T("Actuel : ", "Current: ") + Catalogue.NomAccessoire(t == null ? 0 : Apparence.SacEffectif(t)) + Cache(t, 2)
                              + Langue.T(". Un carquois ou un objet de métier passe avant.", ". A quiver or profession item takes priority.");
                         break;
                     }
@@ -228,22 +226,33 @@ namespace CastleStoryRework.Garderobe
                         break;
                     case "CsrGarderobeDebloquer":
                     {
-                        int p = Points.ProchainPalier;
-                        if (p == 0)
+                        // « Débloquer » achète dans la voie du mode de la partie, avec ses points (refonte du 20/12/2026)
+                        int voie = Points.VoieCourante;
+                        int type = Points.TypeDeVoie(voie);
+                        int p = Points.ProchainPalier(voie);
+                        if (voie == Catalogue.HorsVoie)
                         {
-                            titre = Langue.T("Tout est débloqué", "Everything is unlocked");
-                            aide = string.Format(Langue.T("Points : {0}.", "Points: {0}."), Points.Total);
+                            titre = Langue.T("Pas de tenue à débloquer dans ce mode", "No outfit to unlock in this mode");
+                            aide = Points.TypeCourant == Points.Rival
+                                 ? Langue.T("Les tenues de Rival sont à venir.", "Rival outfits are coming.") + PointsDuMode()
+                                 : Langue.T("Les tenues se débloquent en Invasion et en Conquête.", "Outfits are unlocked in Invasion and Conquest.");
+                        }
+                        else if (p == 0)
+                        {
+                            titre = type == Points.Invasion ? Langue.T("Toutes les tenues d'Invasion sont débloquées", "All Invasion outfits unlocked")
+                                                            : Langue.T("Toutes les tenues de Conquête sont débloquées", "All Conquest outfits unlocked");
+                            aide = PointsDuMode().TrimStart();
                         }
                         else
                         {
-                            string debloquer = string.Format(Langue.T("Débloquer le palier {0} ({1} points)", "Unlock tier {0} ({1} points)"), p, Points.Prix(p));
-                            string contenu = string.Format(Langue.T("Contenu : {0}. Points : {1}.", "Contents: {0}. Points: {1}."),
-                                                           Catalogue.PremierObjet(p, Langue.Francais), Points.Total);
-                            if (Points.ProchainAbordable) { titre = debloquer; aide = contenu; }
+                            int prix = Points.Prix(p), solde = Points.Solde(type);
+                            string debloquer = string.Format(Langue.T("Débloquer le palier {0} ({1})", "Unlock tier {0} ({1})"), p, Points.TextePoints(type, prix));
+                            string contenu = Langue.T("Contenu : ", "Contents: ") + Catalogue.ContenuPalier(voie, p) + "." + PointsDuMode();
+                            if (solde >= prix) { titre = debloquer; aide = contenu; }
                             else
                             {
                                 // bouton grisé par la condition (décision du 20/12/2026, #43) : le titre dit ce qui manque
-                                titre = string.Format(Langue.T("Il manque {0} points", "{0} more points needed"), Points.Prix(p) - Points.Total);
+                                titre = Langue.T("Il manque ", "") + Points.TextePoints(type, prix - solde) + Langue.T("", " more needed");
                                 aide = debloquer + ". " + contenu;
                             }
                         }
@@ -311,17 +320,31 @@ namespace CastleStoryRework.Garderobe
             }
         }
 
-        static string Etat(int palier)
+        // « (Œil, caché : palier 3 d'Invasion à racheter) » quand l'objet noté est verrouillé
+        static string Cache(Tenue t, int genre)
         {
-            if (Points.PalierDebloque(palier)) return "";
-            return string.Format(Langue.T(" (verrouillé, palier {0})", " (locked, tier {0})"), palier);
+            if (t == null) return "";
+            int i = genre == 0 ? t.Chapeau : (genre == 1 ? t.Teinte : t.Sac);
+            int effectif = genre == 0 ? Apparence.ChapeauEffectif(t) : (genre == 1 ? Apparence.TeinteEffective(t) : Apparence.SacEffectif(t));
+            if (i <= 0 || effectif == i) return "";
+            string nom = genre == 0 ? Catalogue.NomChapeau(i) : (genre == 1 ? Catalogue.NomTeinte(i) : Catalogue.NomAccessoire(i));
+            return Langue.T(" (" + nom + " caché, objet verrouillé)", " (" + nom + " hidden, item locked)");
+        }
+
+        // « Points d'Invasion : 2 870. » pour le mode de la partie (rien hors des modes à points)
+        static string PointsDuMode()
+        {
+            int type = Points.TypeCourant;
+            if (type == Points.Aucun) return "";
+            return " " + Langue.T("Points : ", "Points: ") + Points.TextePoints(type, Points.Solde(type)) + ".";
         }
 
         static string Prochain()
         {
-            int p = Points.ProchainPalier;
+            int voie = Points.VoieCourante;
+            int p = Points.ProchainPalier(voie);
             if (p == 0) return "";
-            return string.Format(Langue.T(" Prochain palier : {0} points.", " Next tier: {0} points."), Points.Prix(p));
+            return string.Format(Langue.T(" Prochain palier : {0}.", " Next tier: {0}."), Points.TextePoints(Points.TypeDeVoie(voie), Points.Prix(p)));
         }
     }
 }

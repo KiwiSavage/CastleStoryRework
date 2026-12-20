@@ -7,10 +7,12 @@
 //  - Sacs et écharpe : accessoires du jeu (Accessories.Backpack, Pouch, Sachel, Bag, Scarf) dont on recopie seulement
 //    les maillages et matériaux (aucun composant Tool ni NetworkIdentity). Sans maillage (Backpack en 1.8.8), essai de
 //    Visuals.<Clé> puis Accessories.Held<Clé> ; sinon accessoire retiré du catalogue, arbre du modèle au journal.
-//  - Sacs de bonbons (palier 4) : modèle Candybag d'Halloween 2016 (un maillage, cinq textures), même matériau
+//  - Sacs de bonbons : modèle Candybag d'Halloween 2016 (un maillage, cinq textures), même matériau
 //    (FalloffBumpDiffuse) et même matrice de prise que clientside.lua.off ; portés à la main gauche (le script d'origine
 //    les créait depuis fy_EmptyProp, objet absent de la version 1.8.8 : son emplacement n'est pas connu).
-//  - Prénoms retirés le 20/12/2026 (demande de l'utilisateur) : le palier 1 ne contient plus que les teintes, prix inchangé.
+//  - Prénoms retirés le 20/12/2026 (demande de l'utilisateur).
+//  - Paliers refondus le 20/12/2026 : deux voies (Invasion, Conquête) de cinq paliers, un chapeau, une teinte et un
+//    accessoire par palier ; voie et palier de chaque objet posés par le constructeur statique depuis Voies.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -31,13 +33,16 @@ namespace CastleStoryRework.Garderobe
 
     internal static class Catalogue
     {
-        internal const int NombrePaliers = 6;
+        // Refonte du 20/12/2026 (fiche personnalisation-bricktrons.md, « Refonte des paliers ») : deux voies de cinq
+        // paliers, une par mode ; un palier = un chapeau, sa teinte et un accessoire (tableau Voies plus bas).
+        internal const int NombrePaliers = 5;
+        internal const int HorsVoie = 0, VoieInvasion = 1, VoieConquete = 2, NombreVoies = 2;
 
         // ------------------------------------------------------------------ chapeaux
         internal sealed class Chapeau
         {
             public string Fr, En, Dossier, Obj, Prefixe, Shader;
-            public int Palier;
+            public int Voie, Palier;               // voie et palier qui le débloquent (Voies) ; voie 0 = hors voie
             public Vector3 Position, Euler, Echelle = Vector3.one, RotationObj;
             public bool Replie;                    // tête repliée dans le jeu d'origine (Alien, Œil, Citrouille) : porté en casque, tête cachée
             public string Speculaire;              // nom de fichier de _Specular s'il diffère de <Prefixe>_Specular.jpg
@@ -58,33 +63,33 @@ namespace CastleStoryRework.Garderobe
         internal static readonly Chapeau[] Chapeaux =
         {
             null,
-            new Chapeau { Fr = "Chapeau de cowboy", En = "Cowboy hat", Dossier = "Cowboy", Obj = "Cowboy.obj", Prefixe = "Cowboy", Palier = 3,
+            new Chapeau { Fr = "Chapeau de cowboy", En = "Cowboy hat", Dossier = "Cowboy", Obj = "Cowboy.obj", Prefixe = "Cowboy",
                 Shader = "FalloffBumpDiffuseSpecularReflective", Position = new Vector3(0f, -0.229089f, -0.006397f), Euler = new Vector3(353.6631f, 0f, 0f),
                 Falloff = new Color(0.537f, 0.368f, 0.184f), Gloss = 1f, Reflet = true },
-            new Chapeau { Fr = "Chapeau de pirate", En = "Pirate hat", Dossier = "Pirate", Obj = "Pirate.obj", Prefixe = "Pirate", Palier = 3,
+            new Chapeau { Fr = "Chapeau de pirate", En = "Pirate hat", Dossier = "Pirate", Obj = "Pirate.obj", Prefixe = "Pirate",
                 Shader = "FalloffBumpDiffuse", Position = new Vector3(0f, -0.090214f, -0.041757f), Falloff = new Color(0f, 0f, 0f) },
-            new Chapeau { Fr = "Chapeau de sorcière", En = "Witch hat", Dossier = "WitchHat", Obj = "WitchHat.obj", Prefixe = "WitchHat", Palier = 3,
+            new Chapeau { Fr = "Chapeau de sorcière", En = "Witch hat", Dossier = "WitchHat", Obj = "WitchHat.obj", Prefixe = "WitchHat",
                 Shader = "FalloffBumpDiffuseSpecularReflective", Position = new Vector3(0f, -0.147958f, 0f), Euler = new Vector3(347.7499f, 0f, 0f),
                 Speculaire = "WitchHat_Gloss.jpg", Falloff = new Color(0f, 0.004f, 0.322f), Gloss = 1f, Reflet = true },
-            new Chapeau { Fr = "Perruque de clown", En = "Clown wig", Dossier = "Clown", Obj = "Clown.obj", Prefixe = "Clown", Palier = 3,
+            new Chapeau { Fr = "Perruque de clown", En = "Clown wig", Dossier = "Clown", Obj = "Clown.obj", Prefixe = "Clown",
                 Shader = "FalloffBumpDiffuseSpecular", Position = new Vector3(-0.00011f, -0.023184f, -0.099536f),
                 Falloff = new Color(1f, 0.228f, 0f), Gloss = 1f },
-            new Chapeau { Fr = "Coiffe de vampire", En = "Vampire hair", Dossier = "Vampire", Obj = "Vampire.obj", Prefixe = "Vampire", Palier = 4,
+            new Chapeau { Fr = "Coiffe de vampire", En = "Vampire hair", Dossier = "Vampire", Obj = "Vampire.obj", Prefixe = "Vampire",
                 Shader = "FalloffBumpDiffuseSpecular", Position = new Vector3(0f, 0.133287f, 0.006121f),
                 Falloff = new Color(0.537f, 0.267f, 0.184f), Gloss = 0.618f },
-            new Chapeau { Fr = "Tête de Frankenstein", En = "Frankenstein head", Dossier = "Frankenstein", Obj = "Frankenstein.obj", Prefixe = "Frankenstein", Palier = 4,
+            new Chapeau { Fr = "Tête de Frankenstein", En = "Frankenstein head", Dossier = "Frankenstein", Obj = "Frankenstein.obj", Prefixe = "Frankenstein",
                 Shader = "FalloffBumpDiffuseSpecular", Position = new Vector3(0f, -0.102833f, 0f),
                 Falloff = new Color(0.537f, 0.369f, 0.184f), Gloss = 1f },
-            new Chapeau { Fr = "Tête de loup-garou", En = "Werewolf head", Dossier = "Werewolf", Obj = "Wolf.obj", Prefixe = "Wolf", Palier = 4,
+            new Chapeau { Fr = "Tête de loup-garou", En = "Werewolf head", Dossier = "Werewolf", Obj = "Wolf.obj", Prefixe = "Wolf",
                 Shader = "FalloffBumpDiffuseSpecular", Position = new Vector3(0f, 0.22815f, -0.13865f),
                 Falloff = new Color(0.224f, 0.522f, 0.537f), Gloss = 0.457f },
-            new Chapeau { Fr = "Citrouille", En = "Pumpkin", Dossier = "JackO", Obj = "JackO.obj", Prefixe = "JackO", Palier = 5,
+            new Chapeau { Fr = "Citrouille", En = "Pumpkin", Dossier = "JackO", Obj = "JackO.obj", Prefixe = "JackO",
                 Shader = "FalloffBumpDiffuseEmissive", Position = new Vector3(0f, -0.1f, 0f), Echelle = new Vector3(0.1f, 0.1f, 0.1f), Replie = true,
                 Emission = true, CouleurEmission = new Color(0f, 1f, 0.007f), Falloff = new Color(0f, 0f, 0f), Gloss = 0.229f, Portee = 0.75f, PorteeDistance = 0.424f },
-            new Chapeau { Fr = "Œil géant", En = "Giant eye", Dossier = "Eye", Obj = "Eye.obj", Prefixe = "Eye", Palier = 5,
+            new Chapeau { Fr = "Œil géant", En = "Giant eye", Dossier = "Eye", Obj = "Eye.obj", Prefixe = "Eye",
                 Shader = "FalloffBumpDiffuseSpecularReflective", Position = new Vector3(0f, -0.1f, 0f), Echelle = new Vector3(0.13f, 0.13f, 0.13f), Replie = true,
                 Speculaire = "Eye_Diffuse.jpg", Falloff = new Color(0.478f, 0.235f, 0.302f), Gloss = 1f, Reflet = true },
-            new Chapeau { Fr = "Tête d'extraterrestre", En = "Alien head", Dossier = "AlienHead", Obj = "AlienHead.obj", Prefixe = "AlienHead", Palier = 5,
+            new Chapeau { Fr = "Tête d'extraterrestre", En = "Alien head", Dossier = "AlienHead", Obj = "AlienHead.obj", Prefixe = "AlienHead",
                 Shader = "FalloffBumpDiffuseEmissive", Position = new Vector3(0f, -0.1f, 0f), Echelle = new Vector3(0.1f, 0.1f, 0.1f), Replie = true,
                 RotationObj = new Vector3(-90f, 0f, 0f), Emission = true, CouleurEmission = new Color(0.247f, 1f, 0.408f),
                 Gloss = 0.419f, Portee = 0.984f, PorteeDistance = 0.305f },
@@ -100,7 +105,8 @@ namespace CastleStoryRework.Garderobe
             new Color(0.1f, 0.8f, 0.85f), new Color(0f, 0.45f, 1f), new Color(1f, 0.45f, 0.7f), new Color(0.55f, 0.55f, 0.55f),
             new Color(1f, 1f, 1f), new Color(0.12f, 0.12f, 0.14f), new Color(0.45f, 0.28f, 0.12f), new Color(0.55f, 0.2f, 0.8f),
         };
-        internal const int PalierTeintes = 1;
+        // voie et palier de chaque teinte (Voies) ; Jaune (3) et Blanc (9) restent hors voie, réservés à la future voie Rival
+        internal static readonly int[] TeinteVoie = new int[13], TeintePalier = new int[13];
         internal static int NombreTeintes { get { return Teintes.Length; } }
         internal static Color CouleurTeinte(int i) { return i <= 0 || i >= Teintes.Length ? Color.white : Teintes[i]; }
 
@@ -108,7 +114,7 @@ namespace CastleStoryRework.Garderobe
         internal sealed class Accessoire
         {
             public string Fr, En, Cle;
-            public int Palier;
+            public int Voie, Palier;               // voie et palier qui le débloquent (Voies)
             public bool Charge, Absent;
             public Slot Emplacement;
             public ModeleVisuel Modele;
@@ -121,59 +127,110 @@ namespace CastleStoryRework.Garderobe
         internal static readonly Accessoire[] Accessoires =
         {
             null,
-            new Accessoire { Fr = "Sac à dos", En = "Backpack", Cle = "Backpack", Palier = 2 },
-            new Accessoire { Fr = "Bourse", En = "Pouch", Cle = "Pouch", Palier = 2 },
-            new Accessoire { Fr = "Besace", En = "Satchel", Cle = "Sachel", Palier = 2 },
-            new Accessoire { Fr = "Sac", En = "Bag", Cle = "Bag", Palier = 2 },
-            new Accessoire { Fr = "Écharpe", En = "Scarf", Cle = "Scarf", Palier = 6 },
+            new Accessoire { Fr = "Sac à dos", En = "Backpack", Cle = "Backpack" },
+            new Accessoire { Fr = "Bourse", En = "Pouch", Cle = "Pouch" },
+            new Accessoire { Fr = "Besace", En = "Satchel", Cle = "Sachel" },
+            new Accessoire { Fr = "Sac", En = "Bag", Cle = "Bag" },
+            new Accessoire { Fr = "Écharpe", En = "Scarf", Cle = "Scarf" },
             // ajoutés après l'écharpe : les index sont ceux du fichier compagnon csr_garderobe.json
-            new Accessoire { Fr = "Sac de bonbons chauves-souris", En = "Bat candy bag", Palier = 4,
+            new Accessoire { Fr = "Sac de bonbons chauves-souris", En = "Bat candy bag",
                 Diffuse = "CandyBag_Bats_Diffuse.jpg", Falloff = new Color(0.537f, 0.368f, 0.184f) },
-            new Accessoire { Fr = "Sac de bonbons chat", En = "Cat candy bag", Palier = 4,
+            new Accessoire { Fr = "Sac de bonbons chat", En = "Cat candy bag",
                 Diffuse = "CandyBag_Cat_Diffuse.jpg", Falloff = new Color(0.184f, 0.537f, 0.275f) },
-            new Accessoire { Fr = "Sac de bonbons yeux", En = "Eyes candy bag", Palier = 4,
+            new Accessoire { Fr = "Sac de bonbons yeux", En = "Eyes candy bag",
                 Diffuse = "CandyBag_Eyes_Diffuse.jpg", Falloff = new Color(0f, 0f, 0f) },
-            new Accessoire { Fr = "Sac de bonbons toile d'araignée", En = "Spiderweb candy bag", Palier = 4,
+            new Accessoire { Fr = "Sac de bonbons toile d'araignée", En = "Spiderweb candy bag",
                 Diffuse = "CandyBag_Web_Diffuse.jpg", Falloff = new Color(0.537f, 0.176f, 0.176f) },
-            new Accessoire { Fr = "Sac de bonbons chaudron", En = "Cauldron candy bag", Palier = 4,
+            new Accessoire { Fr = "Sac de bonbons chaudron", En = "Cauldron candy bag",
                 Diffuse = "CandyBag_WitchPot_Diffuse.jpg", Falloff = new Color(0.420f, 0.188f, 0.537f) },
         };
 
-        internal static string ContenuPalierFr(int i)
+        // ------------------------------------------------------------------ voies
+        // Voies[voie - 1, palier - 1] = { chapeau, teinte, accessoire } (index du catalogue, ceux du fichier compagnon)
+        static readonly int[,,] Voies =
         {
-            switch (i)
-            {
-                case 0: return "teintes de chapeau";
-                case 1: return "sac à dos, bourse, besace, sac";
-                case 2: return "chapeaux de cowboy, de pirate, de sorcière, perruque de clown";
-                case 3: return "vampire, Frankenstein, loup-garou, sacs de bonbons";
-                case 4: return "citrouille, œil géant, tête d'extraterrestre";
-                default: return "écharpe";
-            }
+            {   // Invasion : monstres de la nuit
+                { 5, 1, 6 },    // coiffe de vampire, rouge, sac de bonbons chauves-souris
+                { 6, 4, 7 },    // tête de Frankenstein, vert, sac de bonbons chat
+                { 7, 8, 9 },    // tête de loup-garou, gris, sac de bonbons toile d'araignée
+                { 9, 6, 8 },    // œil géant (casque), bleu, sac de bonbons yeux
+                { 8, 2, 10 },   // citrouille (casque), orange, sac de bonbons chaudron
+            },
+            {   // Conquête : aventuriers
+                { 1, 11, 2 },   // chapeau de cowboy, brun, bourse
+                { 4, 7, 4 },    // perruque de clown, rose, sac
+                { 2, 10, 3 },   // chapeau de pirate, noir, besace
+                { 3, 12, 1 },   // chapeau de sorcière, violet, sac à dos
+                { 10, 5, 5 },   // tête d'extraterrestre (casque), cyan, écharpe
+            },
+        };
+
+        static Catalogue()
+        {
+            for (int v = 1; v <= NombreVoies; v++)
+                for (int p = 1; p <= NombrePaliers; p++)
+                {
+                    Chapeau c = Chapeaux[Voies[v - 1, p - 1, 0]];
+                    c.Voie = v; c.Palier = p;
+                    int t = Voies[v - 1, p - 1, 1];
+                    TeinteVoie[t] = v; TeintePalier[t] = p;
+                    Accessoire a = Accessoires[Voies[v - 1, p - 1, 2]];
+                    a.Voie = v; a.Palier = p;
+                }
         }
 
-        // titre d'un palier (1 à 6) dans la fenêtre de la garde-robe
-        internal static string TitrePalier(int palier)
+        internal static int ChapeauDuPalier(int voie, int palier) { return Dans(voie, palier) ? Voies[voie - 1, palier - 1, 0] : 0; }
+        internal static int TeinteDuPalier(int voie, int palier) { return Dans(voie, palier) ? Voies[voie - 1, palier - 1, 1] : 0; }
+        internal static int SacDuPalier(int voie, int palier) { return Dans(voie, palier) ? Voies[voie - 1, palier - 1, 2] : 0; }
+        static bool Dans(int voie, int palier) { return voie >= 1 && voie <= NombreVoies && palier >= 1 && palier <= NombrePaliers; }
+
+        internal static string NomVoie(int voie, bool fr)
         {
-            switch (palier)
-            {
-                case 1: return Langue.T("Teintes", "Colours");
-                case 2: return Langue.T("Sacs", "Bags");
-                case 3: return Langue.T("Chapeaux", "Hats");
-                case 4: return Langue.T("Têtes de monstres", "Monster heads");
-                case 5: return Langue.T("Grosses têtes", "Big heads");
-                default: return Langue.T("Écharpe", "Scarf");
-            }
+            if (voie == VoieInvasion) return "Invasion";
+            if (voie == VoieConquete) return fr ? "Conquête" : "Conquest";
+            return "Rival";
         }
 
-        // premier objet d'un palier, pour « Nouvel objet abordable : … »
-        internal static string PremierObjet(int palier, bool fr)
+        /// <summary>Contenu d'un palier, en français (descriptions des réglages F1).</summary>
+        internal static string ContenuPalierFr(int voie, int palier)
         {
-            if (palier == PalierTeintes) return fr ? "Teintes de chapeau" : "Hat colours";
-            // chapeaux d'abord : le palier 4 annonce la coiffe de vampire, pas un sac de bonbons
-            for (int i = 1; i < Chapeaux.Length; i++) if (Chapeaux[i].Palier == palier) return fr ? Chapeaux[i].Fr : Chapeaux[i].En;
-            for (int i = 1; i < Accessoires.Length; i++) if (Accessoires[i].Palier == palier) return fr ? Accessoires[i].Fr : Accessoires[i].En;
+            if (!Dans(voie, palier)) return "";
+            return Minuscule(Chapeaux[ChapeauDuPalier(voie, palier)].Fr) + ", " + Minuscule(TeintesFr[TeinteDuPalier(voie, palier)])
+                   + ", " + Minuscule(Accessoires[SacDuPalier(voie, palier)].Fr);
+        }
+
+        /// <summary>Contenu d'un palier dans la langue du jeu (roue, fenêtre).</summary>
+        internal static string ContenuPalier(int voie, int palier)
+        {
+            if (Langue.Francais) return ContenuPalierFr(voie, palier);
+            if (!Dans(voie, palier)) return "";
+            return Minuscule(Chapeaux[ChapeauDuPalier(voie, palier)].En) + ", " + Minuscule(TeintesEn[TeinteDuPalier(voie, palier)])
+                   + ", " + Minuscule(Accessoires[SacDuPalier(voie, palier)].En);
+        }
+
+        static string Minuscule(string s) { return string.IsNullOrEmpty(s) ? s : char.ToLowerInvariant(s[0]) + s.Substring(1); }
+
+        /// <summary>Titre d'une carte : le chapeau du palier.</summary>
+        internal static string TitrePalier(int voie, int palier)
+        {
+            return NomChapeau(ChapeauDuPalier(voie, palier));
+        }
+
+        /// <summary>Objet annoncé d'un palier (« Nouvel objet abordable : … ») : son chapeau.</summary>
+        internal static string PremierObjet(int voie, int palier, bool fr)
+        {
+            int c = ChapeauDuPalier(voie, palier);
+            if (c > 0) return fr ? Chapeaux[c].Fr : Chapeaux[c].En;
             return (fr ? "Palier " : "Tier ") + palier;
+        }
+
+        /// <summary>« Débloqué au palier N de la voie X » (infobulle d'un objet verrouillé).</summary>
+        internal static string Origine(int voie, int palier)
+        {
+            if (voie < 1 || voie > NombreVoies)
+                return Langue.T("Réservé à la future voie Rival", "Reserved for the future Rival track");
+            return Langue.T("Débloqué au palier " + palier + " de la voie " + NomVoie(voie, true),
+                            "Unlocked at " + NomVoie(voie, false) + " tier " + palier);
         }
 
         internal static string NomChapeau(int i) { return i <= 0 || i >= Chapeaux.Length ? Langue.T("Sans chapeau", "No hat") : Langue.T(Chapeaux[i].Fr, Chapeaux[i].En); }

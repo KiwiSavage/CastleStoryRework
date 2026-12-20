@@ -1,8 +1,9 @@
 // Bandeau de la garde-robe : messages de 4 s en haut de l'écran, à l'habillage de la fenêtre (Habillage), placé en
 // dessous de lui (y = 86) pour ne pas le recouvrir. Deux sortes de messages :
 //  - réponses des boutons de la garde-robe (« Chapeau de pirate : verrouillé, 500 points ») : affichées tout de suite ;
-//  - gains de points (« +25 points : vague repoussée ») : au plus un toutes les 10 s, les gains se cumulent entre deux ;
-//    coupés par BandeauGains = false.
+//  - gains de points, coupés par BandeauGains = false : vague, cristal et victoire tout de suite (« +40 points
+//    d'Invasion (vague 12) », « Cristal capturé : +40 points de Conquête ») ; blocs, ressources et jours au plus un
+//    toutes les 10 s, cumulés entre deux (« +12 points de Conquête : blocs posés ») ; en Rival « (tenues à venir) ».
 // Les deux langues sont gardées et le texte est choisi au dessin (Commun/Langue) : un changement de langue est suivi.
 using CastleStoryRework.Commun;
 using UnityEngine;
@@ -21,18 +22,33 @@ namespace CastleStoryRework.Garderobe
         static int _versionStyle = -1;
 
         // gains en attente du prochain bandeau, par source (Points.Source)
-        static readonly int[] _enAttente = new int[4];
+        static readonly int[] _enAttente = new int[Points.NombreSources];
+        static int _typeAttente;
 
-        internal static void Message(string fr, string en)
+        internal static void Message(string fr, string en) { Message(fr, en, Duree); }
+
+        internal static void Message(string fr, string en, float duree)
         {
             _fr = fr; _en = en;
             _versionLangue = -1;
-            _jusqua = Time.realtimeSinceStartup + Duree;
+            _jusqua = Time.realtimeSinceStartup + duree;
         }
 
-        internal static void Gain(int source, int n)
+        /// <summary>Gain de n points du type, par la source ; detail = numéro de vague (0 : inconnu).</summary>
+        internal static void Gain(int type, int source, int n, int detail)
         {
             if (n <= 0 || source < 0 || source >= _enAttente.Length) return;
+            if (source == Points.Vague || source == Points.Cristal || source == Points.Victoire)
+            {
+                if (!Plugin.BandeauGains.Value) return;
+                string fr = Points.TextePointsFr(type, n), en = Points.TextePointsEn(type, n);
+                if (source == Points.Cristal) Message("Cristal capturé : +" + fr, "Crystal captured: +" + en);
+                else if (source == Points.Victoire) Message("Victoire : +" + fr, "Victory: +" + en);
+                else if (detail > 0) Message("+" + fr + " (vague " + detail + ")", "+" + en + " (wave " + detail + ")");
+                else Message("+" + fr + " (vague repoussée)", "+" + en + " (wave repelled)");
+                return;
+            }
+            _typeAttente = type;
             _enAttente[source] += n;
         }
 
@@ -58,7 +74,9 @@ namespace CastleStoryRework.Garderobe
             // un message de bouton encore affiché passe avant : le gain attend le bandeau suivant
             if (_fr != null && t < _jusqua) { _enAttente[principale] += total; _prochainGain = _jusqua; return; }
             _prochainGain = t + IntervalleGains;
-            Message("+" + total + " points : " + Points.RaisonFr(principale), "+" + total + " points: " + Points.RaisonEn(principale));
+            string fr = Points.TextePointsFr(_typeAttente, total), en = Points.TextePointsEn(_typeAttente, total);
+            if (_typeAttente == Points.Rival) Message("+" + fr + " (tenues à venir)", "+" + en + " (outfits coming later)");
+            else Message("+" + fr + " : " + Points.RaisonFr(principale), "+" + en + ": " + Points.RaisonEn(principale));
         }
 
         // Appelé depuis Plugin.OnGUI : sortie immédiate sans bandeau

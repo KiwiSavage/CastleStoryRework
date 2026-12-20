@@ -1,6 +1,56 @@
 # Journal des modifications de work/
 
-## Wardrobe 0.1.2 — fenêtre de la garde-robe, bouton « Il manque N points », chapeaux d'Halloween en casque, « Tout retirer (tous) »
+## Logistics 0.2.2 — « Tenir sa position » respecté par les brouettes et les wagons
+
+Retour de l'utilisateur du 20/12/2026 : « en demandant de ne pas bouger à côté d'une brouette, il a foncé dessus ».
+
+- Cause : un Bricktron en « Tenir sa position » (`Toggle_Hold_Position`, `Labor.Autonomy == AutonomyStatus.HoldingPosition`)
+  garde le projet d'inactivité (`IdleProject`). `Brouette.Dispo` ne regardait que ce projet (et `OrdreJoueur`, les mains
+  vides, l'action en cours) : il le jugeait libre, et `TenterVidage` → `Vider` l'envoyait à la brouette par
+  `Deplacer.MoveTo` (`DirectOrderProject.AddMoveToGoal`, source `User`). `Labor.SendOrder` exécute un tel ordre comme un
+  ordre du joueur (`Autonomy = Autonomy.OnPlayerOrder`, `LeaveOperation`). Même trou dans `Deplacer.Order` (déplacement
+  demandé à la roue), `TryReturn` (retour d'une brouette à sa place) et, en version d'essai, `Wagon.Choisir`.
+- `Brouette.TientPosition(l, préfixe)` (test `Ouvriers.TientPosition` de l'IA 0.43.1, d'où la dépendance minimale
+  0.43.1 dans `[BepInDependency]` et le manifest) : consulté par `Dispo` (vidage par son ouvrier ou par un ouvrier
+  libre), `Deplacer.Order`, `TryReturn` et `Wagon.Choisir`. Une ligne de journal par Bricktron :
+  `[Brouette] <nom> tient sa position : ignoré.` (`[Rails]` pour les wagons).
+- Ordre donné pendant qu'il tient déjà la brouette (vidage, déplacement, poussée) : `PlusOuvrier` la pose et la libère
+  (« tient sa position »), sans relancer d'ordre de marche (`TickVidage`, `TickDechargement`, `TickOrder` s'arrêtent là)
+  ni `Restore` (le `Hire` de son ancien travail lui ferait quitter sa position). Wagon : `PousseurValide` le libère.
+- Relecture : s'il marchait déjà sur notre ordre (`VaVider`, `VaChercher`, pousseur de wagon), sa marche est annulée.
+  `SendOrderPrefix` retient la dernière tâche donnée sous `OrdreInterne` (`_marches`) ; `AnnulerMarche` la retire si
+  elle est encore en attente (`PendingTask`) ou, si elle est en cours, déclenche `TaskCancelled` comme le jeu le fait
+  pour une nouvelle instruction (`BaseLabor`), sans ordre `User` (qui changerait son autonomie) ni `AbortWorkSignal`
+  (qui annulerait tout son travail). Ligne `tient sa position : sa marche est annulée.` Appelé par `PlusOuvrier` et
+  `Wagon.Liberer`.
+- Relecture : `BestPostfix` ne propose ni n'attribue plus de brouette à un ouvrier qui tient sa position
+  (`Ouvriers.Indisponible`) ; le test qui écrit dans le journal vient après les tests de distance et de candidature
+  (`TryReturn`, `Deplacer.Order`, `Dispo`, `Wagon.Choisir`) ; journal tenu à part pour `[Brouette]` et `[Rails]`, et
+  l'identifiant est oublié quand il quitte ce mode (un nouveau « Tenir sa position » est de nouveau journalisé).
+- Inchangé : un ordre que le joueur donne lui-même à ce Bricktron (clic contextuel, râtelier…) suit le jeu d'origine ;
+  « Attendre les ordres » n'est pas concerné (seul `HoldingPosition` est testé).
+- Revue des autres choix automatiques : les râteliers et palettes de l'IA (`Rateliers`, `Palettes`) passent par
+  `IdleProject._GetInstruction`, que le jeu n'interroge que selon `Autonomy.TakeOrdersFromIdleProject`
+  (`Labor.RefreshAvailableProjects`), avec la source `Project` ; les postfixes de râtelier d'`OutilsAmeliores`,
+  `MageBatisseur` et `RatelierMage` modifient une action contextuelle proposée par le jeu ; Agriculture ne choisit pas
+  d'ouvrier. Rien d'autre à corriger.
+- À observer en jeu : un ouvrier en « Tenir sa position » à côté d'une brouette chargée ne bouge plus, un autre ouvrier
+  libre vient la vider ; la ligne `tient sa position : ignoré` apparaît une fois pour lui ; « Tenir sa position » donné
+  à un ouvrier qui pousse ou vide une brouette : elle est posée sur place, il ne repart pas ; donné pendant qu'il marche
+  vers le stockage ou vers une brouette à déplacer : il s'arrête (ligne `sa marche est annulée`), la brouette est
+  libérée et il reste en « Tenir sa position » ; repassé en autonomie puis remis en « Tenir sa position » : la ligne
+  `ignoré` réapparaît.
+
+## Smarter Bricktrons 0.43.1 — point d'extension `Ouvriers.TientPosition`
+
+- `Ouvriers.TientPosition(Labor)` : vrai pour un Bricktron en « Tenir sa position » (`AutonomyStatus` est une classe à
+  instances statiques, pas une énumération : comparaison par référence avec `AutonomyStatus.HoldingPosition`, comme le
+  jeu). `Ouvriers.Indisponible(Labor)` = `TientPosition || EstExclu`, à consulter avant de choisir un ouvrier pour un
+  travail automatique d'un plugin. Gardé à part d'`EstExclu` : un ouvrier qui tient sa position reste ouvrier
+  (`EstExclu` sert aussi aux outils améliorés de Logistics et au rangement dans la brouette, qui n'ont pas à changer).
+- Aucun changement de comportement de l'IA seule ; utilisé par Logistics 0.2.2.
+
+## Wardrobe 0.1.2 — fenêtre de la garde-robe, bouton « Il manque N points », chapeaux d'Halloween en casque, « Tout retirer (tous) », paliers par mode
 
 Décisions de l'utilisateur du 20/12 sur les questions de #43 : « bouton grisé » et « en casque ».
 
@@ -204,9 +254,115 @@ Prénoms retirés (demande de l'utilisateur : « enlève la possibilité de pré
 - À observer : la roue de la garde-robe a 8 boutons ; une partie sauvée avec la 0.1.1 ou une version précédente de la
   0.1.2 recharge chapeaux, teintes et sacs (« Apparences rechargées : N »).
 
-## Complete Pack 0.3.4 — Arcane 0.3.3
+Bouton toujours au même endroit, même en jeu (demande de l'utilisateur : « Est-ce que tu peux laisser le bouton
+toujours au même endroit dans la barre de gauche ? même en jeu ? ») :
+- Cause : en partie, le menu Échap n'avait qu'un bouton IMGUI en bas au centre, hors de la colonne ; à l'écran titre, la
+  copie était posée une seule fois, sans être remise en place si le `Container` réordonnait ses boutons.
+- Le bouton « Garde-robe » est maintenant une copie d'un bouton du menu dans les deux cas, toujours **juste avant
+  « Quitter »** : écran titre (« ##mainmenu_exit », colonne « Left: Main ») et menu Échap en partie (« Quit »). Le modèle
+  copié est un voisin du même parent (« Options », sinon « Save Game », « Return », sinon « Quitter » lui-même).
+- En partie, le clic referme le menu Échap puis ouvre la fenêtre (comme l'ancien bouton) ; la copie suit
+  `BoutonEnPartie` (et donc `CsrGarderobeBoutons`).
+- Place tenue : toutes les 0,5 s, la copie est remise juste avant « Quitter » si l'ordre a changé (retour de Jouer /
+  Options, `Container.Populate`) ; refaite si « Quitter » est détruit ou si un autre « Quitter » s'affiche ; toute copie
+  égarée (`CsrGarderobeBouton*`) est retirée avant d'en poser une, pour n'en voir jamais deux. La colonne trouvée est
+  gardée par contexte : pas de recherche dans toute la scène pendant un sous-menu.
+- Retiré : le bouton IMGUI en bas au centre du menu Échap. Le seul bouton IMGUI restant est le repli (copie impossible ou
+  « Quitter » introuvable 15 s), à droite de la colonne, à l'écran titre comme en partie. Le bouton de la roue dentée du
+  HUD (superposition de `GameMenu.lua`) reste : c'est un autre menu, pas un doublon.
+- Suites de la relecture du bouton : la copie est posée dès que le menu s'affiche (plus d'attente de 0,5 s à la
+  première image) ; la ligne « ajouté » n'est écrite qu'une fois par contexte (écran titre, menu Échap) ; pendant un
+  sous-menu (Jouer, Options, Charger, Sauvegarder…), la colonne est cachée : ni recherche, ni délai de repli, ni bouton
+  IMGUI dessiné par-dessus ; en-tête de `GarderobeFenetre` mis à jour (plus de bouton en bas au centre).
+- À observer : « Garde-robe » entre « Options » et « Quitter » à l'écran titre, et juste avant « Quit » dans le menu
+  Échap, visible **en même temps** que le reste du menu (pas d'apparition décalée) ; même place après un aller-retour
+  dans Jouer ou Options et après plusieurs ouvertures du menu Échap ; un seul bouton ; en partie, le clic ferme le menu
+  et ouvre la fenêtre (« Fenêtre ouverte (menu Échap, … ») ; aucun bouton IMGUI par-dessus les sous-menus (Options,
+  Charger…) ; au journal, « Bouton « Garde-robe » ajouté au menu titre / au menu Échap (copie de … avant « … ») » **une
+  seule fois par contexte** ; la ligne « remis juste avant « Quitter » » est possible si le menu réordonne ses boutons,
+  mais pas attendue ; aucun avertissement « introuvable après 15 s ».
+
+Refonte des paliers (points par mode) (fiche, section « Refonte des paliers », critères 58 à 83 ; décisions de
+l'utilisateur du 20/12 : un accessoire par palier, monstres pour l'Invasion et aventuriers pour la Conquête, tout
+rendre et tout reverrouiller, tenues cachées et non effacées, prix 800 / 2 000 / 4 000 / 7 000 / 12 000) :
+- Cause : un seul compteur pour toutes les parties et six paliers mêlant chapeaux, teintes et sacs ; rien ne reliait
+  ce qu'on débloque au mode où on l'a gagné, et le bac à sable remplissait le compteur aussi vite qu'une Invasion.
+- `Catalogue` : deux voies de cinq paliers (`Voies[voie, palier] = { chapeau, teinte, accessoire }`) ; Invasion :
+  vampire, Frankenstein, loup-garou, œil géant, citrouille avec les cinq sacs de bonbons ; Conquête : cowboy, clown,
+  pirate, sorcière, extraterrestre avec bourse, sac, besace, sac à dos, écharpe ; Jaune et Blanc hors voie (Rival, #64).
+  `ContenuPalier` (langue du jeu), `Origine(voie, palier)` pour les infobulles.
+- `Points` : trois types (Invasion, Conquête, Rival), type du gain = mode de la partie (`Sources.LireMode`, Rival
+  reconnu par `CsrGarderobeRival`) ; nouveau fichier `castlestoryrework.garderobe.points-modes.json` (v2, préfixes
+  `invasion_` / `conquete_` / `rival_`). Reprise unique de l'ancien `…garderobe.points.json`, jamais modifié : points
+  gagnés rendus (Invasion = vagues + moitié du reste, arrondie au-dessus ; Conquête = l'autre moitié), paliers
+  reverrouillés, drapeau `reprise_v1`, message montré au premier écran titre. `PointsBacASable` repris une fois dans
+  `PointsAutresModes` (vrai → Invasion).
+- Gains de mode : vague repoussée 40 (`PointsVagueInvasion`, numéro de vague passé par la superposition d'Invasion) ;
+  première prise d'un cristal par sa faction 40 (`PointsCristalConquete`, cristaux de départ exclus, reprise d'un
+  cristal perdu sans effet) ; victoire en Conquête 300 (`PointsVictoireConquete`, une fois par partie, prise ou
+  explosion). Quatre blocs dans `Gamemodes/conquest/clientside.lua` ; cristaux payés et victoire gardés dans
+  `csr_garderobe.json` (champs `cristaux`, `victoire`) pour ne pas payer deux fois après un rechargement.
+- Réglages : `PointsAutresModes` (Aucun / Invasion / Conquête) remplace `PointsBacASable` ; `ReserveCommune` (un seul
+  compteur, dépensé d'abord dans la voie achetée) ; `PrixMode1` à `PrixMode5` remplacent `PrixPalier1` à `PrixPalier6`
+  et `PointsVagueInvasion` remplace `PointsParVague` (anciennes clés gardées, plus lues) ; `ToutDebloquer` rouvre aussi
+  Jaune et Blanc et rebâtit les tenues portées.
+- `Apparence` : tenue « cachée, pas effacée » : chapeau, teinte et sac enregistrés gardés, seuls les objets débloqués
+  sont construits (`ChapeauEffectif`, `TeinteEffective`, `SacEffectif`) ; `Reappliquer()` rebâtit tout après un
+  achat, une remise à zéro ou `ToutDebloquer` (ligne de journal avec le nombre de tenues dont un objet est caché).
+  `Suivant` ne parcourt que « rien » et les objets débloqués (« Aucun chapeau débloqué », etc.) ; apparences au hasard
+  tirées parmi les objets débloqués.
+- Fenêtre : onglets Invasion / Conquête (Rival seulement avec des points de Rival ou le plugin Rival : « Tenues à
+  venir »), onglet du mode de la partie à l'ouverture, sinon le dernier regardé ; cinq cartes par voie (chapeau,
+  pastille de teinte, accessoire ; objets verrouillés avec infobulle « débloqué au palier N de la voie X ») ;
+  « Débloquer » achète dans la voie de l'onglet. Roue : « Débloquer » utilise la voie du mode de la partie (grisé
+  hors voie : « Pas de tenue à débloquer dans ce mode », en Rival « Les tenues de Rival sont à venir », voie finie :
+  « Toutes les tenues d'… sont débloquées ») ; les infobulles des boutons « suivant » signalent un objet caché.
+- Pas encore : les colonnes d'aperçu du critère 76 et le bouton « Essai » appartiennent à l'aperçu 3D (0.1.3) ;
+  l'infobulle d'origine est posée sur les miniatures des cartes verrouillées.
+- À observer : au premier lancement, message de reprise à l'écran titre et ligne `[Garde-robe] Reprise de castlestoryrework.garderobe.points.json (laissé intact) : …` avec les
+  points rendus par type, tous les paliers verrouillés ; un Bricktron qui portait un objet racheté depuis le retrouve
+  sans rien faire ; en Invasion, +40 points d'Invasion par vague (bandeau « vague N ») ; en Conquête, +40 à la
+  première prise de chaque cristal (pas aux cristaux de départ ni à une reprise) et +300 à la victoire, pas de nouveau
+  gain après un rechargement ; en bac à sable, aucun point par défaut ; la fenêtre s'ouvre sur l'onglet du mode ; la
+  roue ne propose que les objets débloqués ; `RemettreAZero` remet les trois types à 0 sans nouvelle reprise ; jeu en
+  anglais : onglets, cartes, bandeaux et message de reprise en anglais.
+### Suites de la relecture de la refonte
+- **Partie Rival rechargée comptée en Conquête** : cause, Rival enregistre ses parties sous le mode `conquest` et
+  `CsrGarderobeRival()` n'était appelé que dans `OnNewLevelReady`, qui ne passe pas au chargement. La superposition de
+  `Gamemodes/conquest/clientside.lua` est déplacée dans `OnLevelReady` (nouvelle partie et chargement, garde
+  `sv_Settings.csrRival`, `@DEJA CsrGarderobeEnnemis`) ; `LireMode` écrit « niveau prêt (mode « … »[, partie Rival
+  signalée par sv_Settings.csrRival]) ».
+- **Cristaux de départ oubliés au rechargement** : la même superposition note, au niveau prêt, les cristaux déjà à la
+  faction du joueur sans rien payer (`CsrGarderobeCristal(x, y, z, true)` sur `fy_Crystal:GetAll()` filtré par
+  `alliedFaction`). `Sources.Cristal` n'ajoute un cristal à la liste que s'il est de départ, ou s'il est payé (points
+  actifs, partie de Conquête) : une prise pendant les 20 premières secondes n'est plus notée sans être payée.
+- **Victoire sans adversaire** (décision du 20/12/2026) : la superposition compte les foyers adverses du début selon le
+  critère de victoire du jeu (`isFireflyHome` ou faction IA, `IsEnemyTo`) et les passe à la nouvelle fonction Lua
+  `CsrGarderobeEnnemis(n)` ; la victoire n'est payée que si ce nombre est au moins 1 (ligne « victoire en Conquête
+  non payée : aucun adversaire au début de la partie » sinon). Ligne au niveau prêt : « [Garde-robe] Conquête, niveau
+  prêt : N cristal(aux) à soi ou déjà payé(s), M foyer(s) adverse(s) ». Réglage `PointsVictoireConquete` décrit en
+  conséquence.
+- `Points.RepriseAutresModes` remet `PointsBacASable` à faux après l'avoir repris (pas de seconde reprise si le
+  fichier v2 est perdu). `Points.Reprendre` : sur `IOException` ou `UnauthorizedAccessException` (ancien fichier
+  verrouillé, droits), aucun fichier v2 n'est écrit de la session et la reprise est refaite au prochain lancement
+  (avertissement « ancien fichier de points inaccessible »). Textes et commentaires sur l'ancien système : « 0.1.1 »
+  au lieu de « 0.1.2 » (`Points.cs`, descriptions F1 de `Plugin.cs`).
+- Victoire déjà payée avant la sauvegarde : l'hôte (et le solo) la retrouve dans `csr_garderobe.json` (`victoire`,
+  repris par `Compagnon.ReadPostfix` puis `Sources.Synchroniser`) et ne la paie pas deux fois.
+- **Limite connue** : un invité ne lit pas le fichier compagnon de l'hôte ; d'un chargement à l'autre, il ne garde ni
+  les cristaux ni la victoire déjà payés, et peut donc être payé de nouveau pour un cristal repris ou une victoire.
+  Acceptée, sans message réseau (fiche, « Limites connues (refonte) »).
+- À observer : partie Rival rechargée, ligne « niveau prêt (mode « conquest », partie Rival signalée par
+  sv_Settings.csrRival) » et gains en points de Rival ; Conquête rechargée, ligne « Conquête, niveau prêt : N
+  cristal(aux)…, M foyer(s) adverse(s) », aucun gain pour les cristaux déjà à soi ; victoire sur une carte sans
+  adversaire non payée ; victoire payée puis partie rechargée et regagnée : pas de second paiement (hôte ou solo) ;
+  `PointsBacASable` à faux dans le fichier de réglages après la reprise.
+
+## Complete Pack 0.3.4 — Arcane 0.3.3, Logistics 0.2.2, Smarter Bricktrons 0.43.1
 
 - Dépendance `KiwiSavage-CastleStoryRework_Arcane-0.3.3`, tableau du README, liens de la source du ConfigManager au tag `pack-v0.3.4`.
+- Dépendances `KiwiSavage-CastleStoryRework_SmarterBricktrons-0.43.1` et `KiwiSavage-CastleStoryRework_Logistics-0.2.2`
+  (« Tenir sa position » respecté par les brouettes), et versions correspondantes dans le tableau du README.
 
 ## Arcane 0.3.3 — nom « Mage bâtisseur » affiché, mage exclu des trousses et des brouettes
 

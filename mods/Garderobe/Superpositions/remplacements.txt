@@ -5,7 +5,7 @@
 # Les lignes sont sans fin de ligne : le plugin remet celle du fichier (CRLF ou LF).
 # Ordre d'application : IA, Logistique, Magique, Agriculture, Ennemis, Rival, puis Garderobe ; chaque plugin tout ou rien par fichier.
 # Code Lua ajouté en ASCII (fichiers du jeu en Latin-1) ; appel gardé par « ~= nil » : sans le plugin, la vague reste celle du jeu.
-# Invasion (serveur, solo) : une vague repoussée donne des points de garde-robe (CsrGarderobeVague, publiée par Sources.cs).
+# Invasion (serveur, solo) : une vague repoussée donne des points d'Invasion (CsrGarderobeVague(numéro), publiée par Sources.cs).
 @FICHIER Info/Lua/Gamemodes/invasion/invasion.lua
 @BLOC 1
 @DEJA CsrGarderobeVague
@@ -13,7 +13,57 @@
 <	Registry.waveSurvived = Registry.waveSurvived + 1
 >function _OnRemoveRaid(raid)
 >	Registry.waveSurvived = Registry.waveSurvived + 1
->	if CsrGarderobeVague ~= nil then CsrGarderobeVague() end -- [CastleStoryRework] Garderobe : points de vague
+>	if CsrGarderobeVague ~= nil then CsrGarderobeVague(Registry.waveSurvived) end -- [CastleStoryRework] Garderobe : points de vague
+@FIN
+# Conquête (chaque client) : première prise d'un cristal par sa faction et victoire donnent des points de Conquête.
+# Dans OnLevelReady (partie nouvelle ET rechargée ; OnNewLevelReady ne s'exécute pas au chargement) : partie Rival
+# (sv_Settings.csrRival, qu'une partie Rival rechargée garde : elle est sauvée en « conquest ») signalée pour créditer les
+# points de Rival ; cristaux que sa faction possède déjà (départ, ou au chargement) notés sans paiement ; nombre de
+# foyers adverses (même critère que la victoire du jeu) transmis : sans adversaire au début, la victoire ne paie pas.
+# Fonctions publiées par Sources.cs ; appels gardés par « ~= nil » et pcall : sans le plugin, la Conquête reste celle du jeu.
+@FICHIER Info/Lua/Gamemodes/conquest/clientside.lua
+@BLOC 1
+@DEJA CsrGarderobeEnnemis
+<	Rules.forcePlayerFirefliesToPlayerCrystal = sv_Settings.forcePlayerFirefliesToPlayerCrystal
+>	Rules.forcePlayerFirefliesToPlayerCrystal = sv_Settings.forcePlayerFirefliesToPlayerCrystal
+>	if sv_Settings ~= nil and sv_Settings.csrRival == true and CsrGarderobeRival ~= nil then CsrGarderobeRival() end -- [CastleStoryRework] Garderobe : partie Rival (nouvelle ou rechargee)
+>	if CsrGarderobeCristal ~= nil then pcall(function() local f = fy_User.localUser.alliedFaction; local e = 0; for k, c in pairs(fy_Crystal:GetAll()) do if c.faction == f then local p = c.position; CsrGarderobeCristal(p.x, p.y, p.z, true) elseif (c.isFireflyHome or c.faction.isAI) and c.faction:IsEnemyTo(f) then e = e + 1 end end; if CsrGarderobeEnnemis ~= nil then CsrGarderobeEnnemis(e) end end) end -- [CastleStoryRework] Garderobe : cristaux deja a soi notes sans paiement, foyers adverses du debut
+@FIN
+@BLOC 2
+@DEJA CsrGarderobeCristal(p.x, p.y, p.z)
+<    TriggerMusicEvent()
+<    local clientFaction = fy_User.localUser.alliedFaction
+>    TriggerMusicEvent()
+>    local clientFaction = fy_User.localUser.alliedFaction
+>    if new == clientFaction and CsrGarderobeCristal ~= nil then pcall(function() local p = self.position; CsrGarderobeCristal(p.x, p.y, p.z) end) end -- [CastleStoryRework] Garderobe : cristal pris
+@FIN
+@BLOC 3
+@DEJA Garderobe : points de victoire (prise)
+<    elseif enemyHomesRemaining == 0 then
+<      Picking.DeselectAll()
+<      Faction.AllVisible(true)
+<      Rules:SetAllowedTasks( {} )
+<      Hooks.Invoke(hk_OnVictory, {})
+>    elseif enemyHomesRemaining == 0 then
+>      Picking.DeselectAll()
+>      Faction.AllVisible(true)
+>      Rules:SetAllowedTasks( {} )
+>      if CsrGarderobeVictoire ~= nil then CsrGarderobeVictoire() end -- [CastleStoryRework] Garderobe : points de victoire (prise)
+>      Hooks.Invoke(hk_OnVictory, {})
+@FIN
+@BLOC 4
+@DEJA Garderobe : points de victoire (explosion)
+<      --print("Trying to win")
+<      Picking.DeselectAll()
+<      Faction.AllVisible(true)
+<      Rules:SetAllowedTasks( {} )
+<      Hooks.Invoke(hk_OnVictory, {})
+>      --print("Trying to win")
+>      Picking.DeselectAll()
+>      Faction.AllVisible(true)
+>      Rules:SetAllowedTasks( {} )
+>      if CsrGarderobeVictoire ~= nil then CsrGarderobeVictoire() end -- [CastleStoryRework] Garderobe : points de victoire (explosion)
+>      Hooks.Invoke(hk_OnVictory, {})
 @FIN
 # Roue du Bricktron sur lui-même (bâtisseur, chevalier, archer) : premier emplacement vide → sous-menu « Garde-robe »,
 # montré seulement si la condition est vraie (plugin actif, Bricktron à soi, mode autorisé), sinon l'emplacement reste vide.

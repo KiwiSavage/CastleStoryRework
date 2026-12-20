@@ -5,11 +5,21 @@
 //  - ressources : postfix de CompoundRecepteur.AddRessource (signal OnResourceAdded d'un stock), seulement pour le stock
 //    commun de la faction du joueur local (Faction.Storage.storage) ; un même objet ne compte qu'une fois par jour
 //    (passage d'un stock à l'autre) ; RessourcesParPoint unités = 1 point ;
-//  - vagues : fonction Lua CsrGarderobeVague() publiée par un postfix de Project.RegisterClass et appelée par la
-//    superposition de Gamemodes/invasion/invasion.lua dans _OnRemoveRaid (raid détruit = vague repoussée) ;
-//  - jours : passage de la nuit au jour (Journee.IsDayTime), s'il reste au moins un Bricktron à soi.
+//  - vagues (Invasion) : fonction Lua CsrGarderobeVague(n) publiée par un postfix de Project.RegisterClass et appelée par
+//    la superposition de Gamemodes/invasion/invasion.lua dans _OnRemoveRaid (raid détruit = vague repoussée, n = numéro) ;
+//  - jours : passage de la nuit au jour (Journee.IsDayTime), s'il reste au moins un Bricktron à soi ;
+//  - cristaux et victoire (Conquête) : CsrGarderobeCristal(x, y, z[, depart]) et CsrGarderobeVictoire(), appelées par la
+//    superposition de Gamemodes/conquest/clientside.lua (vue par chaque client : un invité gagne aussi ses points) ;
+//    première prise de chaque cristal dans la partie (liste gardée dans le fichier compagnon, Compagnon.cs), cristaux
+//    déjà à soi au niveau prêt (départ, ou chargement) notés sans paiement, victoire une fois par partie et seulement
+//    s'il y avait au moins un foyer adverse au niveau prêt (CsrGarderobeEnnemis(n), décision du 20/12/2026).
+//    Limite : un invité ne relit pas le fichier compagnon de l'hôte ; un cristal perdu puis repris après un
+//    rechargement, ou une victoire déjà payée avant la sauvegarde, peuvent lui être payés de nouveau.
+// Type de points de la partie (Points.TypeCourant, refonte du 20/12/2026) : invasion → Invasion, conquest → Conquête,
+// partie Rival (mode « rival » ou sv_Settings.csrRival, signalé par CsrGarderobeRival) → Rival, autres modes (bac à
+// sable, Grab the Gems…) → réglage PointsAutresModes (Aucun par défaut).
 // Rien n'est compté : plugin désactivé, pas de niveau prêt, pendant les 20 premières secondes d'un niveau (chargement),
-// en pause, dans l'éditeur de cartes, le tutoriel, l'île des crédits, et en bac à sable sauf PointsBacASable.
+// en pause, dans l'éditeur de cartes, le tutoriel, l'île des crédits, et dans un mode sans type de points.
 using System;
 using System.Collections.Generic;
 using Brix.Engine;
@@ -32,14 +42,26 @@ namespace CastleStoryRework.Garderobe
 
         static Journee _journee;
         static float _pretDepuis;
-        static bool _modeInterdit, _bacASable, _actif, _jourLu, _jourPrecedent;
+        static bool _modeInterdit, _actif, _jourLu, _jourPrecedent;
         static int _unitesRessources;                                // unités pas encore converties en point
         static readonly HashSet<int> _objetsComptes = new HashSet<int>();
         static bool _avertiBloc, _avertiRessource, _avertiVague;
         static int _construction;                                    // > 0 pendant Blueprint.OnReceivedNewItem (vraie construction)
         const float DelaiVague = 2f;                                 // une vague n'est payée que si le niveau tient encore 2 s
-        static int _vaguesEnAttente, _niveauVague;
+        static int _vaguesEnAttente, _niveauVague, _derniereVague;
         static float _payerVagueA;
+
+        // cristaux déjà payés (ou de départ) et victoire de la partie en cours, liés à l'instance de Journee du niveau
+        static readonly HashSet<long> _cristaux = new HashSet<long>();
+        static bool _victoire, _avertiCristal;
+        static Journee _journeeCristaux;
+        // valeurs lues dans le fichier compagnon au chargement d'une sauvegarde (avant que le niveau soit prêt) :
+        // fusionnées dans la partie dont l'instance de Journee n'est pas celle d'un niveau déjà prêt au moment de la lecture
+        static readonly List<long> _cristauxLus = new List<long>();
+        static bool _victoireLue, _lusEnAttente;
+        static Journee _journeeInterdite;
+        static Journee _rivalJournee;                                // partie signalée Rival par CsrGarderobeRival
+        static int _ennemisDebut = -1;                               // foyers adverses au niveau prêt (CsrGarderobeEnnemis) ; -1 = inconnu
 
         /// <summary>Niveau prêt (signal LevelReady reçu, cycle jour/nuit présent).</summary>
         internal static bool NiveauPret { get { return _journee != null; } }
@@ -83,9 +105,15 @@ namespace CastleStoryRework.Garderobe
             {
                 h.Patch(AccessTools.Method(typeof(Project), "RegisterClass", new[] { typeof(Script) }),
                     postfix: new HarmonyMethod(typeof(Sources).GetMethod("RegisterClassPostfix")));
-                Plugin.Log.LogInfo("Patch OK : Garderobe.Sources (Project.RegisterClass : CsrGarderobeVague, points des vagues)");
+                Plugin.Log.LogInfo("Patch OK : Garderobe.Sources (Project.RegisterClass : CsrGarderobeVague, CsrGarderobeCristal, CsrGarderobeVictoire, CsrGarderobeEnnemis, CsrGarderobeRival)");
             }
             catch (Exception e) { Plugin.Log.LogError("Garderobe.Sources : patch Project.RegisterClass échoué (pas de points de vagues) : " + e.Message); }
+        }
+
+        static long Cle(float x, float y, float z)
+        {
+            return ((long)(Mathf.RoundToInt(x * 2f) & 0x1FFFFF) << 42) | ((long)(Mathf.RoundToInt(y * 2f) & 0x1FFFFF) << 21)
+                   | (long)(Mathf.RoundToInt(z * 2f) & 0x1FFFFF);
         }
 
         static Faction FactionLocale()
@@ -114,8 +142,7 @@ namespace CastleStoryRework.Garderobe
                 int n = Plugin.PointsParBloc.Value;
                 if (n <= 0) return;
                 Vector3 p = __result.transform.position;
-                long cle = ((long)(Mathf.RoundToInt(p.x * 2f) & 0x1FFFFF) << 42) | ((long)(Mathf.RoundToInt(p.y * 2f) & 0x1FFFFF) << 21)
-                           | (long)(Mathf.RoundToInt(p.z * 2f) & 0x1FFFFF);
+                long cle = Cle(p.x, p.y, p.z);
                 if (!Points.BlocNouveau(cle)) return;
                 Points.Gagner(Points.Blocs, n);
             }
@@ -176,7 +203,7 @@ namespace CastleStoryRework.Garderobe
             {
                 script.Globals.Set("CsrGarderobeVague", DynValue.NewCallback((ScriptExecutionContext c, CallbackArguments a) =>
                 {
-                    try { Vague(); }
+                    try { Vague(Entier(a, 0)); }
                     catch (Exception e)
                     {
                         if (!_avertiVague) { _avertiVague = true; Plugin.Log.LogWarning("[Garde-robe] point de vague : " + e.Message); }
@@ -185,6 +212,39 @@ namespace CastleStoryRework.Garderobe
                 }));
             }
             catch (Exception e) { Plugin.Log.LogWarning("[Garde-robe] CsrGarderobeVague non publiée : " + e.Message); }
+
+            // Conquête (clientside.lua) : prise d'un cristal, victoire, partie Rival
+            try
+            {
+                script.Globals.Set("CsrGarderobeCristal", DynValue.NewCallback((ScriptExecutionContext c, CallbackArguments a) =>
+                {
+                    try { Cristal(Reel(a, 0), Reel(a, 1), Reel(a, 2), a.Count > 3 && a[3].CastToBool()); }
+                    catch (Exception e)
+                    {
+                        if (!_avertiCristal) { _avertiCristal = true; Plugin.Log.LogWarning("[Garde-robe] point de cristal : " + e.Message); }
+                    }
+                    return DynValue.Nil;
+                }));
+                script.Globals.Set("CsrGarderobeVictoire", DynValue.NewCallback((ScriptExecutionContext c, CallbackArguments a) =>
+                {
+                    try { Victoire(); }
+                    catch (Exception e) { Plugin.Log.LogWarning("[Garde-robe] points de victoire : " + e.Message); }
+                    return DynValue.Nil;
+                }));
+                script.Globals.Set("CsrGarderobeEnnemis", DynValue.NewCallback((ScriptExecutionContext c, CallbackArguments a) =>
+                {
+                    try { Ennemis(Entier(a, 0)); }
+                    catch (Exception e) { Plugin.Log.LogWarning("[Garde-robe] adversaires de Conquête : " + e.Message); }
+                    return DynValue.Nil;
+                }));
+                script.Globals.Set("CsrGarderobeRival", DynValue.NewCallback((ScriptExecutionContext c, CallbackArguments a) =>
+                {
+                    try { PartieRival(); }
+                    catch (Exception e) { Plugin.Log.LogWarning("[Garde-robe] partie Rival : " + e.Message); }
+                    return DynValue.Nil;
+                }));
+            }
+            catch (Exception e) { Plugin.Log.LogWarning("[Garde-robe] fonctions de Conquête non publiées (pas de points de cristal ni de victoire) : " + e.Message); }
 
             // fenêtre de la garde-robe : bouton de la roue dentée du HUD (GameMenu.lua)
             try
@@ -203,12 +263,26 @@ namespace CastleStoryRework.Garderobe
 
         // _OnRemoveRaid part aussi quand le niveau se décharge (raids détruits avec la carte) : la vague est mise en
         // attente et payée 2 s plus tard seulement si le même niveau est toujours prêt
-        static void Vague()
+        static void Vague(int numero)
         {
             if (!_actif || Journee.instance == null || !ReferenceEquals(Journee.instance, _journee)) return;
             if (_vaguesEnAttente == 0) _payerVagueA = Time.realtimeSinceStartup + DelaiVague;
             _vaguesEnAttente++;
             _niveauVague = NumeroNiveau;
+            _derniereVague = numero;
+        }
+
+        static int Entier(CallbackArguments a, int i)
+        {
+            if (a.Count <= i || a[i].Type != DataType.Number) return 0;
+            double d = a[i].Number;
+            return d > 0 && d < int.MaxValue ? (int)d : 0;
+        }
+
+        static float Reel(CallbackArguments a, int i)
+        {
+            if (a.Count <= i || a[i].Type != DataType.Number) return 0f;
+            return (float)a[i].Number;
         }
 
         static void PayerVagues()
@@ -217,35 +291,120 @@ namespace CastleStoryRework.Garderobe
             int nb = _vaguesEnAttente;
             _vaguesEnAttente = 0;
             if (_journee == null || _niveauVague != NumeroNiveau || !_actif) return;
-            int n = Plugin.PointsParVague.Value;
-            if (n > 0) Points.Gagner(Points.Vague, n * nb);
+            if (Points.TypeCourant != Points.Invasion) return;
+            int n = Plugin.PointsVagueInvasion.Value;
+            if (n > 0) Points.Gagner(Points.Vague, n * nb, _derniereVague);
+        }
+
+        // ------------------------------------------------------------------ cristaux et victoire (Conquête)
+        /// <summary>Lie la liste des cristaux et la victoire à l'instance de Journee du niveau en cours, puis y fusionne
+        /// les valeurs lues dans le fichier compagnon.</summary>
+        static void Synchroniser()
+        {
+            Journee j = Journee.instance;
+            if (!ReferenceEquals(j, _journeeCristaux))
+            {
+                _journeeCristaux = j;
+                _cristaux.Clear();
+                _victoire = false;
+                _ennemisDebut = -1;
+            }
+            if (_lusEnAttente && j != null && !ReferenceEquals(j, _journeeInterdite))
+            {
+                _lusEnAttente = false;
+                for (int i = 0; i < _cristauxLus.Count; i++) _cristaux.Add(_cristauxLus[i]);
+                if (_victoireLue) _victoire = true;
+                _cristauxLus.Clear();
+                if (Plugin.JournalDetaille.Value)
+                    Plugin.Log.LogInfo("[Garde-robe] partie chargée : " + _cristaux.Count + " cristal(aux) déjà payé(s)" + (_victoire ? ", victoire déjà payée." : "."));
+            }
+        }
+
+        static void Cristal(float x, float y, float z, bool depart)
+        {
+            VerifierNiveau();
+            Synchroniser();
+            if (Journee.instance == null) return;
+            long cle = Cle(x, y, z);
+            // cristal déjà à soi (départ, ou au chargement d'une sauvegarde) : noté sans paiement, même pendant les 20
+            // premières secondes ; une prise n'est notée que si elle peut être payée (Conquête, comptage actif)
+            if (depart) { _cristaux.Add(cle); return; }
+            if (!_actif || Points.TypeCourant != Points.Conquete) return;
+            if (!_cristaux.Add(cle)) return;
+            int n = Plugin.PointsCristalConquete.Value;
+            if (n > 0) Points.Gagner(Points.Cristal, n);
+        }
+
+        static void Victoire()
+        {
+            VerifierNiveau();
+            Synchroniser();
+            if (Journee.instance == null || _victoire || Points.TypeCourant != Points.Conquete) return;
+            _victoire = true;
+            if (!_actif) return;
+            // décision du 20/12/2026 : une partie sans adversaire au début ne rapporte pas la victoire
+            if (_ennemisDebut <= 0)
+            {
+                Plugin.Log.LogInfo("[Garde-robe] victoire en Conquête non payée : " +
+                    (_ennemisDebut == 0 ? "aucun adversaire au début de la partie." : "adversaires du début inconnus."));
+                return;
+            }
+            int n = Plugin.PointsVictoireConquete.Value;
+            if (n > 0) Points.Gagner(Points.Victoire, n);
+        }
+
+        static void Ennemis(int n)
+        {
+            VerifierNiveau();
+            Synchroniser();
+            if (Journee.instance == null) return;
+            _ennemisDebut = Math.Max(0, n);
+            Plugin.Log.LogInfo("[Garde-robe] Conquête, niveau prêt : " + _cristaux.Count + " cristal(aux) à soi ou déjà payé(s), " +
+                _ennemisDebut + " foyer(s) adverse(s)" + (_ennemisDebut == 0 ? " : la victoire ne rapportera rien." : "."));
+        }
+
+        static void PartieRival()
+        {
+            Journee j = Journee.instance;
+            if (j == null || ReferenceEquals(j, _rivalJournee)) return;
+            _rivalJournee = j;
+            // niveau déjà lu comme une Conquête (le signal Lua peut arriver après LevelReady) : il passe en Rival
+            if (ReferenceEquals(j, _journee) && Points.TypeCourant == Points.Conquete)
+            {
+                Points.TypeCourant = Points.Rival;
+                Points.Version++;
+                Plugin.Log.LogInfo("[Garde-robe] niveau prêt (mode « conquest », partie Rival signalée par sv_Settings.csrRival après coup) : les points vont aux points de Rival (tenues à venir).");
+            }
+        }
+
+        /// <summary>Cristaux déjà payés de la partie en cours (fichier compagnon, à la sauvegarde).</summary>
+        internal static void CristauxPayes(List<long> dest, out bool victoire)
+        {
+            Synchroniser();
+            dest.Clear();
+            foreach (long k in _cristaux) dest.Add(k);
+            victoire = _victoire;
+        }
+
+        /// <summary>Valeurs lues dans le fichier compagnon d'une sauvegarde chargée.</summary>
+        internal static void ValeursLues(List<long> cristaux, bool victoire)
+        {
+            _cristauxLus.Clear();
+            if (cristaux != null) _cristauxLus.AddRange(cristaux);
+            _victoireLue = victoire;
+            _lusEnAttente = true;
+            Journee j = Journee.instance;
+            // lecture pendant qu'un autre niveau est encore prêt : attendre le niveau suivant
+            _journeeInterdite = j != null && GameSignals.Received(GameSignals.LevelReady) ? j : null;
         }
 
         // ------------------------------------------------------------------ niveau, pause, aube
         internal static void Tick()
         {
-            Journee j = Journee.instance;
-            bool pret = j != null && GameSignals.Received(GameSignals.LevelReady);
-            if (pret && !ReferenceEquals(j, _journee))
-            {
-                _journee = j;
-                NumeroNiveau++;
-                _pretDepuis = Time.realtimeSinceStartup;
-                _jourLu = false;
-                _unitesRessources = 0;
-                _objetsComptes.Clear();
-                Points.NouveauJour();
-                LireMode();
-            }
-            else if (!pret && _journee != null)
-            {
-                _journee = null;
-                _vaguesEnAttente = 0;
-                Points.EcrireSiChange();
-            }
+            VerifierNiveau();
 
             bool actif = false;
-            if (_journee != null && Plugin.Activer.Value && !_modeInterdit && (!_bacASable || Plugin.PointsBacASable.Value)
+            if (_journee != null && Plugin.Activer.Value && !_modeInterdit && Points.TypeCourant != Points.Aucun
                 && Time.realtimeSinceStartup - _pretDepuis >= DelaiDebutNiveau && Time.timeScale > 0f)
             {
                 bool pause = false, editeur = false;
@@ -270,6 +429,33 @@ namespace CastleStoryRework.Garderobe
             if (n > 0) Points.Gagner(Points.Jour, n);
         }
 
+        /// <summary>Détecte un nouveau niveau prêt ou le déchargement (appelé aussi par les fonctions Lua, qui peuvent
+        /// précéder le Tick du plugin dans l'image où le niveau devient prêt).</summary>
+        static void VerifierNiveau()
+        {
+            Journee j = Journee.instance;
+            bool pret = j != null && GameSignals.Received(GameSignals.LevelReady);
+            if (pret && !ReferenceEquals(j, _journee))
+            {
+                _journee = j;
+                NumeroNiveau++;
+                _pretDepuis = Time.realtimeSinceStartup;
+                _jourLu = false;
+                _unitesRessources = 0;
+                _objetsComptes.Clear();
+                Points.NouveauJour();
+                LireMode();
+            }
+            else if (!pret && _journee != null)
+            {
+                _journee = null;
+                _vaguesEnAttente = 0;
+                Points.EcrireSiChange();
+                Points.TypeCourant = Points.Aucun;
+                _actif = false;
+            }
+        }
+
         static void LireMode()
         {
             string id = "";
@@ -289,10 +475,27 @@ namespace CastleStoryRework.Garderobe
             catch { }
             _modeInterdit = id.Contains("world_editor") || id.Contains("worldeditor") || id.Contains("tutorial")
                 || id.Contains("creditisland") || id.Contains("nothing");
-            _bacASable = id.Contains("sandbox");
-            Plugin.Log.LogInfo("[Garde-robe] niveau prêt (mode « " + id + " ») : " +
+            int type;
+            bool signaleRival = _rivalJournee != null && ReferenceEquals(_rivalJournee, Journee.instance);
+            if (_modeInterdit) type = Points.Aucun;
+            else if (id.Contains("rival") || signaleRival) type = Points.Rival;
+            else if (id.Contains("invasion")) type = Points.Invasion;
+            else if (id.Contains("conquest")) type = Points.Conquete;
+            else
+            {
+                switch (Plugin.PointsAutresModes.Value)
+                {
+                    case Plugin.AutresModes.Invasion: type = Points.Invasion; break;
+                    case Plugin.AutresModes.Conquête: type = Points.Conquete; break;
+                    default: type = Points.Aucun; break;
+                }
+            }
+            Points.TypeCourant = type;
+            Points.Version++;
+            Plugin.Log.LogInfo("[Garde-robe] niveau prêt (mode « " + id + " »" + (signaleRival ? ", partie Rival signalée par sv_Settings.csrRival" : "") + ") : " +
                 (_modeInterdit ? "pas de garde-robe dans ce mode."
-                 : (_bacASable && !Plugin.PointsBacASable.Value ? "bac à sable, pas de points (PointsBacASable)." : "points comptés après 20 s.")));
+                 : (type == Points.Aucun ? "mode sans type de points, aucun gain (PointsAutresModes = Aucun)."
+                    : "points " + (type == Points.Invasion ? "d'Invasion" : (type == Points.Conquete ? "de Conquête" : "de Rival")) + " comptés après 20 s.")));
         }
     }
 }

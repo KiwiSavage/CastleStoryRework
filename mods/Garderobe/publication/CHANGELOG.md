@@ -5,12 +5,19 @@ Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans 
 
 ## 0.1.2
 ### Added / Ajouté
-- Wardrobe window: see your points and the six tiers, and unlock the next one, from the title screen, the gear menu of
-  the HUD or the Escape menu. The game pauses while it is open (single player).
-  Fenêtre de la garde-robe : voir ses points et les six paliers, et débloquer le suivant, depuis l'écran titre, le menu
-  de la roue dentée du HUD ou le menu Échap. La partie est en pause tant qu'elle est ouverte (solo).
-- Five Halloween candy bags in tier 4.
-  Cinq sacs de bonbons d'Halloween au palier 4.
+- Wardrobe window: one tab per game mode with its points and its five tiers, unlock the next one, from the title
+  screen, the gear menu of the HUD or the Escape menu. The game pauses while it is open (single player).
+  Fenêtre de la garde-robe : un onglet par mode avec ses points et ses cinq paliers, débloquer le suivant, depuis
+  l'écran titre, le menu de la roue dentée du HUD ou le menu Échap. La partie est en pause tant qu'elle est ouverte (solo).
+- Points by game mode: Invasion points (waves) unlock the monster outfits, Conquest points (crystals, victory) the
+  adventurer outfits. Each tier is a full outfit: a hat, a colour and an accessory (Halloween candy bags included).
+  Prices 800 / 2,000 / 4,000 / 7,000 / 12,000 (F1). Other modes give no points unless set in F1.
+  Points par mode : les points d'Invasion (vagues) débloquent les tenues de monstres, ceux de Conquête (cristaux,
+  victoire) les tenues d'aventuriers. Chaque palier est une tenue complète : un chapeau, une teinte et un accessoire
+  (sacs de bonbons d'Halloween compris). Prix 800 / 2 000 / 4 000 / 7 000 / 12 000 (F1). Les autres modes ne
+  rapportent rien, sauf réglage F1.
+  A Conquest victory only pays if there was at least one opponent at the start of the game.
+  Une victoire en Conquête ne rapporte que s'il y avait au moins un adversaire au début de la partie.
 - "Remove all (everyone)" in the wardrobe wheel and a settings box (F1): removes the outfits of all your Bricktrons,
   after a second click to confirm. Points and tiers are kept.
   « Tout retirer (tous) » dans la roue de la garde-robe et une case des réglages (F1) : retire les tenues de tous vos
@@ -18,20 +25,25 @@ Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans 
 - The banner says when a hat or bag is hidden by a profession helmet or a quiver.
   Le bandeau signale quand un chapeau ou un sac est caché par un casque de métier ou un carquois.
 ### Changed / Modifié
+- Points earned with earlier versions are given back once, sorted by mode, and every tier must be bought again.
+  Outfits already worn are hidden until their tier is bought back, then come back on their own. The wheel only offers
+  unlocked items.
+  Les points gagnés avec les versions précédentes sont rendus une fois, rangés par mode, et tous les paliers sont à
+  racheter. Les tenues déjà portées sont cachées jusqu'au rachat de leur palier, puis reviennent seules. La roue ne
+  propose plus que les objets débloqués.
 - The "Unlock" button of the wardrobe wheel, greyed out while points are missing, now says "N more points needed".
   Le bouton « Débloquer » de la roue, grisé tant que les points manquent, affiche « Il manque N points ».
 - Pumpkin, giant eye and alien head are worn as helmets: the Bricktron's head no longer pokes through.
   Citrouille, œil géant et tête d'extraterrestre se portent en casque : la tête du Bricktron ne dépasse plus.
 - New icons for the buttons of the wardrobe wheel, one per action.
   Nouvelles icônes pour les boutons de la roue de la garde-robe, une par action.
-- On the title screen, the "Wardrobe" button is now a real button of the main menu, under "Options".
-  À l'écran titre, le bouton « Garde-robe » est maintenant un vrai bouton du menu principal, sous « Options ».
+- The "Wardrobe" button is now a real button of the left column, always just before "Quit": title screen and Escape menu.
+  Le bouton « Garde-robe » est maintenant un vrai bouton de la colonne de gauche, toujours juste avant « Quitter » : écran titre et menu Échap.
 - The wardrobe window and the banner take the look of the game (dark wood, gold, game font).
   La fenêtre de la garde-robe et le bandeau prennent l'allure du jeu (bois sombre, or, police du jeu).
-- Bricktron names (they did not work): the "Name" button of the wheel is gone; tier 1 now holds the hat tints only,
-  same price. Saved outfits still load.
-  Prénoms des Bricktrons (ils ne fonctionnaient pas) : le bouton « Prénom » de la roue disparaît ; le palier 1 ne
-  contient plus que les teintes de chapeau, même prix. Les tenues sauvegardées se chargent toujours.
+- Bricktron names (they did not work): the "Name" button of the wheel is gone. Saved outfits still load.
+  Prénoms des Bricktrons (ils ne fonctionnaient pas) : le bouton « Prénom » de la roue disparaît. Les tenues
+  sauvegardées se chargent toujours.
 
 ## 0.1.1
 ### Changed / Modifié

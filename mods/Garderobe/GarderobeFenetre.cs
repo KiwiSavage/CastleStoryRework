@@ -1,10 +1,14 @@
 // Fenêtre de la garde-robe (fiche docs/design/personnalisation-bricktrons.md, « Fenêtre de la garde-robe (V2) ») :
-// voir le total de points, les six paliers et leur contenu, et débloquer le prochain palier. L'habillage reste dans la
-// roue du Bricktron.
+// voir les points de chaque type et les cinq paliers de chaque voie, et débloquer le prochain palier. L'habillage reste
+// dans la roue du Bricktron.
+//  - Refonte des paliers (20/12/2026) : un onglet par type de points sous l'en-tête (Invasion, Conquête ; Rival seulement
+//    avec des points de Rival ou le plugin Rival chargé, « Tenues à venir »). Onglet ouvert : celui du mode de la partie,
+//    sinon le dernier regardé dans la session, sinon Invasion. Cinq cartes par voie : chapeau, teinte, accessoire du
+//    palier ; « Débloquer » achète dans la voie de l'onglet avec les points de son type.
 //  - Ouverture : bouton Lua de la roue dentée du HUD (GameMenu.lua, section settings, CsrGarderobeOuvrir publiée par
-//    Sources), bouton IMGUI sur le vrai menu Échap (prefab C#) tant qu'il est ouvert, bouton du menu de l'écran titre
-//    (copie uGUI du bouton « Options », BoutonTitre : l'écran titre est un prefab uGUI, pas du LUI ; bouton IMGUI en
-//    bas à gauche seulement en repli).
+//    Sources), et bouton « Garde-robe » de la colonne de gauche du menu titre et du menu Échap, juste avant « Quitter »
+//    (copie uGUI d'un bouton du menu, BoutonTitre : ces menus sont des prefabs uGUI, pas du LUI). Bouton IMGUI à droite
+//    de la colonne seulement en repli (copie impossible ou « Quitter » introuvable), jamais sur un sous-menu.
 //  - Habillage (Habillage.cs) : police du jeu, bois sombre et liserés dorés, au lieu des styles gris de Unity.
 //  - Modale : voile à 55 %, clics et molette consommés dans OnGUI ; un canevas uGUI transparent tout en haut arrête les
 //    clics de l'interface du jeu et du monde ; en partie, le contexte de commandes du jeu passe en « menu »
@@ -15,8 +19,8 @@
 //    HUD), retirée à la fermeture si c'est la fenêtre qui l'a mise et qu'elle est toujours là.
 //  - Échap ferme la fenêtre seulement ; si le menu du jeu s'ouvre quand même dans la même seconde, il est refermé.
 //  - Changement de niveau, retour au titre, lancement d'une partie, Activer = false : fermeture.
-// Aucune allocation par image fenêtre ouverte : textes refaits seulement quand le total, le prochain palier, les prix,
-// la langue ou l'état de confirmation changent.
+// Aucune allocation par image fenêtre ouverte : textes refaits seulement quand les points (Points.Version), l'onglet,
+// les prix, la langue ou l'état de confirmation changent.
 using System;
 using System.Collections.Generic;
 using Brix.Engine;
@@ -33,7 +37,8 @@ namespace CastleStoryRework.Garderobe
         internal const int OrigineRoue = 0, OrigineTitre = 1, OrigineMenu = 2;
         const float DelaiConfirmation = 5f, DureeEclat = 0.6f;
         const float LargeurRef = 900f, HauteurRef = 760f, Entete = 96f, Pied = 56f, Marge = 14f;
-        const float HauteurCarte = 100f, Ecart = 6f, ColonneDroite = 300f, Vignette = 52f, PasVignette = 58f;
+        const float HauteurCarte = 100f, Ecart = 6f, ColonneDroite = 300f, Vignette = 52f, PasVignette = 58f, Onglets = 36f;
+        const string GuidRival = "fr.kiwisavage.castlestoryrework.rival";
 
         internal static bool Ouverte;
         static int _niveau;
@@ -47,7 +52,9 @@ namespace CastleStoryRework.Garderobe
         static bool _pauseARetirer;   // fenêtre refermée par le menu du jeu (F10) alors qu'elle avait posé la pause
         static int _niveauPause;
         static float _confirmerJusqua = -1f, _eclatDebut = -10f;
-        static int _palierConfirme, _eclatPalier;
+        static int _palierConfirme, _eclatPalier, _eclatVoie;
+        // onglet affiché (type de points) et dernier onglet choisi dans la session (écran titre, modes sans type)
+        static int _onglet = Points.Invasion, _dernierOnglet = Points.Invasion;
         static Vector2 _defile;
         static GameObject _bloqueur;
         static bool _avertiBloqueur, _avertiPause;
@@ -88,7 +95,7 @@ namespace CastleStoryRework.Garderobe
             }
         }
 
-        static bool EnMenu() { try { return InputModeController.IsInMenu(); } catch { return false; } }
+        internal static bool EnMenu() { try { return InputModeController.IsInMenu(); } catch { return false; } }
         static bool EnPause() { try { return InputModeController.IsPaused(); } catch { return false; } }
         static bool Multijoueur() { try { return Neo.IsMultiplayer; } catch { return true; } }
 
@@ -112,6 +119,9 @@ namespace CastleStoryRework.Garderobe
             _surveillerMenuJusqua = 0;
             _pauseARetirer = false;
             _textesPrets = false;
+            int type = Points.TypeCourant;
+            _onglet = type == Points.Invasion || type == Points.Conquete || (type == Points.Rival && OngletRival()) ? type : _dernierOnglet;
+            if (_onglet == Points.Rival && !OngletRival()) _onglet = Points.Invasion;
             Miniatures.Demander();
             Bloqueur(true);
             _etaitMenu = _pret && EnMenu();
@@ -121,7 +131,8 @@ namespace CastleStoryRework.Garderobe
             _contexteMenu = false;
             if (_pret && !_etaitMenu) EntrerContexteMenu();
             Plugin.Log.LogInfo("[Garde-robe] Fenêtre ouverte (" + (origine == OrigineTitre ? "écran titre" : origine == OrigineMenu ? "menu Échap" : "roue dentée") +
-                               ", " + Points.Total + " points).");
+                               ", onglet " + Points.NomTypeFr(_onglet) + " ; Invasion " + Points.Solde(Points.Invasion) +
+                               ", Conquête " + Points.Solde(Points.Conquete) + ", Rival " + Points.Solde(Points.Rival) + ").");
         }
 
         internal static void Fermer(bool parEchap)
@@ -288,27 +299,36 @@ namespace CastleStoryRework.Garderobe
         {
             public int Etat;                    // 0 débloqué, 1 prochain abordable, 2 prochain trop cher, 3 verrouillé
             public string Titre, Prix, Statut, Legende, Bouton;
-            public int[] Cles;                  // miniatures (clé Miniatures), vide pour le palier 1
-            public GUIContent[] Infos;          // infobulles (noms complets)
+            public int Chapeau, Teinte, Sac;    // objets du palier (0 : aucun)
+            public GUIContent InfoChapeau, InfoTeinte, InfoSac;   // infobulles (nom ; voie et palier si verrouillé)
         }
 
         static readonly Ligne[] _lignes = new Ligne[Catalogue.NombrePaliers];
+        static readonly string[] _titresOnglets = new string[Points.NombreTypes];
         static int _signature;
         static bool _textesPrets;
-        static string _titreFenetre, _total, _prochain, _pourcent, _essai, _piedTexte, _fermer, _defaultLegende1;
+        static string _titreFenetre, _total, _prochain, _pourcent, _essai, _piedTexte, _fermer, _aVenir, _aVenirDetail;
         static float _progression;
-        static readonly GUIContent[] _infosTeintes = new GUIContent[12];
         static readonly GUIContent _contenu = new GUIContent();
-        static string _bouton, _boutonEnPartie;
+        static string _bouton;
         static int _versionBoutons = -1;
+
+        /// <summary>Onglet Rival : seulement avec des points de Rival ou le plugin Rival chargé.</summary>
+        static bool OngletRival()
+        {
+            if (Points.Propres(Points.Rival) > 0) return true;
+            try { return BepInEx.Bootstrap.Chainloader.PluginInfos.ContainsKey(GuidRival); }
+            catch { return false; }
+        }
 
         static int Signature()
         {
             unchecked
             {
-                int s = Points.Total;
-                s = s * 31 + Points.ProchainPalier;
+                int s = Points.Version;
+                s = s * 31 + _onglet;
                 s = s * 31 + (Plugin.ToutDebloquer.Value ? 1 : 0);
+                s = s * 31 + (Plugin.ReserveCommune.Value ? 1 : 0);
                 s = s * 31 + Langue.Version;
                 s = s * 31 + (Time.realtimeSinceStartup < _confirmerJusqua ? _palierConfirme : 0);
                 s = s * 31 + (Plugin.ConfirmerDeblocage.Value ? 1 : 0);
@@ -326,116 +346,93 @@ namespace CastleStoryRework.Garderobe
             return n;
         }
 
-        static string Nombre(int n)
+        static string Manque(int type, int n)
         {
-            string s = n.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            if (s.Length <= 3) return s;
-            string sep = Langue.T(" ", ",");
-            var sb = new System.Text.StringBuilder(s.Length + 4);
-            int tete = s.Length % 3;
-            if (tete > 0) sb.Append(s, 0, tete);
-            for (int i = tete; i < s.Length; i += 3)
-            {
-                if (sb.Length > 0) sb.Append(sep);
-                sb.Append(s, i, 3);
-            }
-            return sb.ToString();
+            return Langue.T("Il manque " + Points.TextePointsFr(type, n), Points.TextePointsEn(type, n) + " more needed");
         }
 
-        static string Points_(int n) { return Nombre(n) + " points"; }
+        static GUIContent Info(string nom, bool verrouille, int voie, int palier)
+        {
+            return new GUIContent(string.Empty, verrouille ? nom + "\n" + Catalogue.Origine(voie, palier) : nom);
+        }
 
         static void Refaire()
         {
             bool tout = Plugin.ToutDebloquer.Value;
-            int prochain = Points.ProchainPalier;
+            int type = _onglet;
+            int voie = Points.VoieDuType(type);
+            int prochain = Points.ProchainPalier(voie);
+            int solde = Points.Solde(type);
             bool confirme = Time.realtimeSinceStartup < _confirmerJusqua;
 
             _titreFenetre = Langue.T("GARDE-ROBE", "WARDROBE");
-            _total = Points_(Points.Total);
-            if (tout || prochain == 0)
+            _titresOnglets[Points.Invasion] = "Invasion · " + Points.Nombre(Points.Solde(Points.Invasion));
+            _titresOnglets[Points.Conquete] = Langue.T("Conquête", "Conquest") + " · " + Points.Nombre(Points.Solde(Points.Conquete));
+            _titresOnglets[Points.Rival] = "Rival · " + Points.Nombre(Points.Solde(Points.Rival));
+            _total = Points.TextePoints(type, solde);
+            _aVenir = Langue.T("Tenues à venir", "Outfits coming later");
+            _aVenirDetail = Langue.T("Les points de Rival se gagnent dès maintenant ; ils serviront aux tenues de Rival.",
+                                     "Rival points are earned now; they will buy the Rival outfits.");
+            if (voie == Catalogue.HorsVoie)
             {
-                _prochain = Langue.T("Toute la garde-robe est débloquée", "The whole wardrobe is unlocked");
+                _prochain = _aVenir;
+                _progression = -1f;
+                _pourcent = null;
+            }
+            else if (tout || prochain == 0)
+            {
+                _prochain = type == Points.Invasion ? Langue.T("Toutes les tenues d'Invasion sont débloquées", "All Invasion outfits unlocked")
+                                                    : Langue.T("Toutes les tenues de Conquête sont débloquées", "All Conquest outfits unlocked");
                 _progression = -1f;
                 _pourcent = null;
             }
             else
             {
                 int prix = Points.Prix(prochain);
-                _prochain = Langue.T("Prochain palier : ", "Next tier: ") + prochain + " (" + Points_(prix) + ")";
-                _progression = prix <= 0 ? 1f : Mathf.Clamp01((float)Points.Total / prix);
+                _prochain = Langue.T("Prochain palier : ", "Next tier: ") + prochain + " (" + Points.TextePoints(type, prix) + ")";
+                _progression = prix <= 0 ? 1f : Mathf.Clamp01((float)solde / prix);
                 _pourcent = Mathf.FloorToInt(_progression * 100f) + " %";
             }
             _essai = tout ? Langue.T("(mode essai : tout débloqué)", "(test mode: everything unlocked)") : null;
             _piedTexte = _titre
                 ? Langue.T("Habillez vos Bricktrons en partie : clic droit maintenu sur un Bricktron, puis « Garde-robe ».",
                            "Dress your Bricktrons in game: hold right-click on a Bricktron, then \"Wardrobe\".")
-                : Langue.T("Les points se gagnent en construisant, en récoltant, en repoussant les vagues et en passant les nuits.",
-                           "Earn points by building, gathering, repelling waves and surviving nights.");
+                : Langue.T("Points : construire, récolter, passer les jours ; vagues en Invasion, cristaux et victoire en Conquête.",
+                           "Points: build, gather, survive days; waves in Invasion, crystals and victory in Conquest.");
             _fermer = Langue.T("Fermer", "Close");
-
-            for (int t = 1; t < 13; t++)
-                _infosTeintes[t - 1] = new GUIContent(string.Empty, Catalogue.NomTeinte(t));
-            _defaultLegende1 = Langue.T("Douze teintes pour les chapeaux (survolez une pastille pour son nom)",
-                                         "Twelve colours for hats (hover a dot to see its name)");
+            if (voie == Catalogue.HorsVoie) return;
 
             for (int p = 1; p <= Catalogue.NombrePaliers; p++)
             {
                 var l = new Ligne();
-                l.Titre = Langue.T("Palier ", "Tier ") + p + " – " + Catalogue.TitrePalier(p);
+                l.Chapeau = Catalogue.ChapeauDuPalier(voie, p);
+                l.Teinte = Catalogue.TeinteDuPalier(voie, p);
+                l.Sac = Catalogue.SacDuPalier(voie, p);
+                l.Titre = Langue.T("Palier ", "Tier ") + p + " – " + Catalogue.TitrePalier(voie, p);
                 int prix = Points.Prix(p);
-                l.Prix = prix <= 0 ? Langue.T("Gratuit", "Free") : Points_(prix);
-                if (Points.PalierDebloque(p)) { l.Etat = 0; l.Statut = Langue.T("Débloqué", "Unlocked"); }
+                l.Prix = prix <= 0 ? Langue.T("Gratuit", "Free") : Points.TextePoints(type, prix);
+                if (Points.PalierDebloque(voie, p)) { l.Etat = 0; l.Statut = Langue.T("Débloqué", "Unlocked"); }
                 else if (p == prochain)
                 {
-                    l.Etat = Points.Total >= prix ? 1 : 2;
-                    l.Statut = l.Etat == 2 ? Langue.T("Il manque " + Nombre(prix - Points.Total) + " points", Nombre(prix - Points.Total) + " more points needed") : null;
+                    l.Etat = solde >= prix ? 1 : 2;
+                    l.Statut = l.Etat == 2 ? Manque(type, prix - solde) : null;
                     l.Bouton = confirme && _palierConfirme == p
-                        ? Langue.T("Confirmer (-", "Confirm (-") + Nombre(prix) + ")"
+                        ? Langue.T("Confirmer (-", "Confirm (-") + Points.Nombre(prix) + ")"
                         : Langue.T("Débloquer", "Unlock");
                 }
                 else { l.Etat = 3; l.Statut = Langue.T("Débloquez d'abord le palier ", "Unlock tier ") + prochain + Langue.T("", " first"); }
-
-                if (p == Catalogue.PalierTeintes)
-                {
-                    l.Cles = new int[0];
-                    l.Infos = new GUIContent[0];
-                    l.Legende = _defaultLegende1;
-                }
-                else
-                {
-                    var cles = new List<int>();
-                    var infos = new List<GUIContent>();
-                    var noms = new List<string>();
-                    for (int i = 1; i < Catalogue.Chapeaux.Length; i++)
-                    {
-                        Catalogue.Chapeau c = Catalogue.Chapeaux[i];
-                        if (c.Palier != p || c.Absent) continue;
-                        cles.Add(Miniatures.Cle(true, i));
-                        infos.Add(new GUIContent(string.Empty, Catalogue.NomChapeau(i)));
-                        noms.Add(Catalogue.NomChapeau(i));
-                    }
-                    for (int i = 1; i < Catalogue.Accessoires.Length; i++)
-                    {
-                        Catalogue.Accessoire a = Catalogue.Accessoires[i];
-                        if (a.Palier != p || a.Absent) continue;
-                        cles.Add(Miniatures.Cle(false, i));
-                        infos.Add(new GUIContent(string.Empty, Catalogue.NomAccessoire(i)));
-                        noms.Add(Catalogue.NomAccessoire(i));
-                    }
-                    l.Cles = cles.ToArray();
-                    l.Infos = infos.ToArray();
-                    if (cles.Count == 0) l.Legende = Langue.T("(contenu indisponible)", "(content unavailable)");
-                    else if (p == 5) l.Legende = Langue.T("Portées à la place du casque", "Worn instead of the helmet");
-                    else if (p == 6) l.Legende = Langue.T("L'écharpe, en toutes teintes", "The scarf, in every colour");
-                    else l.Legende = string.Join(", ", noms.ToArray());
-                }
+                bool verrou = l.Etat != 0;
+                l.InfoChapeau = Info(Catalogue.NomChapeau(l.Chapeau), verrou, voie, p);
+                l.InfoTeinte = Info(Catalogue.NomTeinte(l.Teinte), verrou, voie, p);
+                l.InfoSac = Info(Catalogue.NomAccessoire(l.Sac), verrou, voie, p);
+                l.Legende = Catalogue.ContenuPalier(voie, p);
                 _lignes[p - 1] = l;
             }
         }
 
         // ------------------------------------------------------------------ styles (Habillage : palette et police du jeu)
         static GUIStyle _sTitre, _sTotal, _sTexte, _sPetit, _sTitreLigne, _sBouton, _sBoutonInactif, _sBoutonConfirmer,
-            _sFermer, _sCroix, _sInfo, _sBoutonTitre, _sBoutonMenu, _sPanneau, _sCarte, _sBarre;
+            _sFermer, _sCroix, _sInfo, _sBoutonTitre, _sPanneau, _sCarte, _sBarre, _sOnglet, _sOngletActif;
         static readonly Color Jaune = Habillage.Or, Clair = Habillage.Clair;
         static int _versionStyles = -1;
 
@@ -457,10 +454,12 @@ namespace CastleStoryRework.Garderobe
             _sInfo = Habillage.Infobulle(14);
             _sBoutonTitre = Habillage.Texte(24, FontStyle.Normal, Jaune, TextAnchor.MiddleLeft, false);
             _sBoutonTitre.hover.textColor = Color.white;
-            _sBoutonMenu = Habillage.Bouton(20);
             _sPanneau = Habillage.Fond(Habillage.Panneau, 12);
             _sCarte = Habillage.Fond(Habillage.Carte, 8);
             _sBarre = Habillage.Fond(Habillage.BarreFond, 4);
+            _sOnglet = Habillage.Texte(18, FontStyle.Normal, Clair, TextAnchor.MiddleCenter, false);
+            _sOnglet.hover.textColor = Jaune;
+            _sOngletActif = Habillage.Texte(18, FontStyle.Bold, Jaune, TextAnchor.MiddleCenter, false);
         }
 
         // ------------------------------------------------------------------ dessin
@@ -510,17 +509,26 @@ namespace CastleStoryRework.Garderobe
                 Fond(new Rect(f.x + Marge, f.y + Entete - 5f, w - 2f * Marge, 1f), new Color(0.80f, 0.62f, 0.27f, 0.6f));
                 Fond(new Rect(f.x + Marge, f.yMax - Pied + 1f, w - 2f * Marge, 1f), new Color(0.80f, 0.62f, 0.27f, 0.6f));
 
-                // paliers
-                Rect zone = new Rect(f.x + Marge, f.y + Entete, w - 2f * Marge, h - Entete - Pied);
-                float hauteurTotale = Catalogue.NombrePaliers * HauteurCarte + (Catalogue.NombrePaliers - 1) * Ecart;
-                bool defile = hauteurTotale > zone.height;
-                float largeurCarte = zone.width - (defile ? 20f : 0f);
-                if (defile) _defile = GUI.BeginScrollView(zone, _defile, new Rect(0f, 0f, largeurCarte, hauteurTotale));
-                else GUI.BeginGroup(zone);
-                for (int p = 1; p <= Catalogue.NombrePaliers; p++)
-                    DessinerLigne(p, new Rect(0f, (p - 1) * (HauteurCarte + Ecart), largeurCarte, HauteurCarte));
-                if (defile) GUI.EndScrollView();
-                else GUI.EndGroup();
+                // onglets (un par type de points), puis les cinq paliers de la voie de l'onglet
+                DessinerOnglets(new Rect(f.x + Marge, f.y + Entete, w - 2f * Marge, Onglets - 4f));
+                Rect zone = new Rect(f.x + Marge, f.y + Entete + Onglets, w - 2f * Marge, h - Entete - Onglets - Pied);
+                if (Points.VoieDuType(_onglet) == Catalogue.HorsVoie)
+                {
+                    GUI.Label(new Rect(zone.x, zone.y + 40f, zone.width, 40f), _aVenir, _sTitreLigne);
+                    GUI.Label(new Rect(zone.x, zone.y + 84f, zone.width, 30f), _aVenirDetail, _sTexte);
+                }
+                else
+                {
+                    float hauteurTotale = Catalogue.NombrePaliers * HauteurCarte + (Catalogue.NombrePaliers - 1) * Ecart;
+                    bool defile = hauteurTotale > zone.height;
+                    float largeurCarte = zone.width - (defile ? 20f : 0f);
+                    if (defile) _defile = GUI.BeginScrollView(zone, _defile, new Rect(0f, 0f, largeurCarte, hauteurTotale));
+                    else GUI.BeginGroup(zone);
+                    for (int p = 1; p <= Catalogue.NombrePaliers; p++)
+                        DessinerLigne(p, new Rect(0f, (p - 1) * (HauteurCarte + Ecart), largeurCarte, HauteurCarte));
+                    if (defile) GUI.EndScrollView();
+                    else GUI.EndGroup();
+                }
 
                 // pied
                 Rect pied = new Rect(f.x + Marge, f.yMax - Pied + 6f, w - 2f * Marge, Pied - 12f);
@@ -551,6 +559,32 @@ namespace CastleStoryRework.Garderobe
                 GUI.matrix = ancienne;
                 GUI.color = ancienneCouleur;
                 GUI.backgroundColor = ancienFond;
+            }
+        }
+
+        // bande des onglets : Invasion, Conquête, et Rival s'il y a lieu ; l'onglet actif est souligné d'or
+        static void DessinerOnglets(Rect r)
+        {
+            bool rival = OngletRival() || _onglet == Points.Rival;
+            float x = r.x, lo = 220f;
+            for (int type = Points.Invasion; type <= Points.Rival; type++)
+            {
+                if (type == Points.Rival && !rival) continue;
+                Rect b = new Rect(x, r.y, lo, r.height);
+                bool actif = type == _onglet;
+                if (actif)
+                {
+                    Fond(b, new Color(0.35f, 0.27f, 0.10f, 0.6f));
+                    Fond(new Rect(b.x, b.yMax - 2f, b.width, 2f), Jaune);
+                }
+                if (GUI.Button(b, _titresOnglets[type], actif ? _sOngletActif : _sOnglet) && !actif)
+                {
+                    _onglet = type;
+                    _dernierOnglet = type;
+                    _confirmerJusqua = -1f;
+                    _defile = Vector2.zero;
+                }
+                x += lo + 6f;
             }
         }
 
@@ -599,7 +633,7 @@ namespace CastleStoryRework.Garderobe
                 case 2: fond = new Color(0.25f, 0.20f, 0.12f, 0.85f); break;
                 default: fond = new Color(0.16f, 0.16f, 0.18f, 0.85f); break;
             }
-            if (p == _eclatPalier)
+            if (p == _eclatPalier && Points.VoieDuType(_onglet) == _eclatVoie)
             {
                 float e = 1f - (Time.realtimeSinceStartup - _eclatDebut) / DureeEclat;
                 if (e > 0f) fond = Color.Lerp(fond, new Color(0.55f, 0.75f, 0.45f, 0.95f), e);
@@ -619,49 +653,30 @@ namespace CastleStoryRework.Garderobe
             float gauche = r.x + 42f, droite = r.xMax - ColonneDroite;
             GUI.Label(new Rect(gauche, r.y + 2f, droite - gauche - 8f, 34f), l.Titre, _sTitreLigne);
 
-            // contenu
-            bool gris = l.Etat == 3;
+            // contenu : vignette du chapeau, pastille de la teinte, vignette de l'accessoire, puis leurs noms
+            bool gris = l.Etat != 0;
             Color teinteVerrou = new Color(0.45f, 0.45f, 0.45f, 0.8f);
-            if (p == Catalogue.PalierTeintes)
+            float x = gauche;
+            Vignette_(new Rect(x, r.y + 40f, Vignette, Vignette), l.Chapeau > 0 && !Catalogue.Chapeaux[l.Chapeau].Absent ? Miniatures.Cle(true, l.Chapeau) : -1, gris, teinteVerrou, l.InfoChapeau);
+            x += PasVignette;
+            if (l.Teinte > 0)
             {
+                Rect d = new Rect(x + 14f, r.y + 54f, 24f, 24f);
                 Texture disque = Ressources.Disque;
-                for (int t = 1; t < 13; t++)
-                {
-                    Rect d = new Rect(gauche + (t - 1) * 28f, r.y + 40f, 24f, 24f);
-                    Color c = Catalogue.CouleurTeinte(t);
-                    if (t == 9 || t == 10)
-                    {
-                        // anneau sombre autour du blanc et du noir
-                        GUI.color = gris ? teinteVerrou * new Color(0.05f, 0.05f, 0.05f, 1f) : new Color(0.05f, 0.05f, 0.05f, 1f);
-                        GUI.DrawTexture(d, disque);
-                        d = new Rect(d.x + 2f, d.y + 2f, d.width - 4f, d.height - 4f);
-                    }
-                    GUI.color = gris ? new Color(c.r * 0.45f, c.g * 0.45f, c.b * 0.45f, 0.8f) : c;
-                    GUI.DrawTexture(d, disque);
-                    GUI.color = Color.white;
-                    GUI.Label(new Rect(gauche + (t - 1) * 28f, r.y + 40f, 24f, 24f), _infosTeintes[t - 1]);
-                }
-                GUI.Label(new Rect(gauche, r.y + 68f, droite - gauche - 8f, 26f), l.Legende, _sPetit);
+                Color c = Catalogue.CouleurTeinte(l.Teinte);
+                GUI.color = new Color(0.05f, 0.05f, 0.05f, 1f);
+                GUI.DrawTexture(new Rect(d.x - 2f, d.y - 2f, d.width + 4f, d.height + 4f), disque);
+                GUI.color = gris ? new Color(c.r * 0.45f, c.g * 0.45f, c.b * 0.45f, 0.8f) : c;
+                GUI.DrawTexture(d, disque);
+                GUI.color = Color.white;
+                GUI.Label(new Rect(x, r.y + 40f, Vignette, Vignette), l.InfoTeinte);
+                x += PasVignette;
             }
-            else
-            {
-                int place = Mathf.Max(0, Mathf.FloorToInt((droite - gauche - 8f + (PasVignette - Vignette)) / PasVignette));
-                int n = Mathf.Min(l.Cles.Length, place);
-                for (int i = 0; i < n; i++)
-                {
-                    Rect v = new Rect(gauche + i * PasVignette, r.y + 40f, Vignette, Vignette);
-                    GUI.color = new Color(0f, 0f, 0f, 0.25f);
-                    GUI.DrawTexture(v, Ressources.Blanc);
-                    Texture img = Miniatures.Image(l.Cles[i]);
-                    GUI.color = gris ? teinteVerrou : Color.white;
-                    if (img != null) GUI.DrawTexture(v, img, ScaleMode.ScaleToFit);
-                    GUI.color = Color.white;
-                    GUI.Label(v, l.Infos[i]);
-                }
-                float xl = gauche + n * PasVignette + 6f;
-                float ll = droite - xl - 8f;
-                if (ll >= 140f) GUI.Label(new Rect(xl, r.y + 40f, ll, Vignette), l.Legende, _sPetit);
-            }
+            Vignette_(new Rect(x, r.y + 40f, Vignette, Vignette), l.Sac > 0 && !Catalogue.Accessoires[l.Sac].Absent ? Miniatures.Cle(false, l.Sac) : -1, gris, teinteVerrou, l.InfoSac);
+            x += PasVignette;
+            float xl = x + 6f;
+            float ll = droite - xl - 8f;
+            if (ll >= 140f) GUI.Label(new Rect(xl, r.y + 40f, ll, Vignette), l.Legende, _sPetit);
             GUI.color = Color.white;
 
             // colonne de droite : prix, bouton, état
@@ -689,9 +704,21 @@ namespace CastleStoryRework.Garderobe
             if (l.Statut != null) GUI.Label(new Rect(c2.x, r.y + 70f, c2.width, 26f), l.Statut, _sPetit);
         }
 
+        static void Vignette_(Rect v, int cle, bool gris, Color teinteVerrou, GUIContent info)
+        {
+            GUI.color = new Color(0f, 0f, 0f, 0.25f);
+            GUI.DrawTexture(v, Ressources.Blanc);
+            Texture img = cle < 0 ? null : Miniatures.Image(cle);
+            GUI.color = gris ? teinteVerrou : Color.white;
+            if (img != null) GUI.DrawTexture(v, img, ScaleMode.ScaleToFit);
+            GUI.color = Color.white;
+            GUI.Label(v, info);
+        }
+
         static void Cliquer(int p, bool confirme)
         {
-            if (p != Points.ProchainPalier) return;
+            int voie = Points.VoieDuType(_onglet);
+            if (voie == Catalogue.HorsVoie || p != Points.ProchainPalier(voie)) return;
             if (Plugin.ConfirmerDeblocage.Value && !confirme)
             {
                 _palierConfirme = p;
@@ -699,10 +726,11 @@ namespace CastleStoryRework.Garderobe
                 return;
             }
             _confirmerJusqua = -1f;
-            Points.Debloquer();
-            if (Points.PalierDebloque(p))
+            Points.Debloquer(voie);
+            if (Points.PalierDebloque(voie, p))
             {
                 _eclatPalier = p;
+                _eclatVoie = voie;
                 _eclatDebut = Time.realtimeSinceStartup;
             }
         }
@@ -723,13 +751,15 @@ namespace CastleStoryRework.Garderobe
             Fond(new Rect(r.xMax - 2f, r.y, 2f, r.height), c);
         }
 
-        // ------------------------------------------------------------------ boutons IMGUI (écran titre, menu Échap)
+        // ------------------------------------------------------------------ bouton IMGUI de repli (écran titre, menu Échap)
+        // Le bouton normal est la copie d'un bouton du menu, dans la colonne de gauche avant « Quitter » (BoutonTitre).
+        // Celui-ci n'est dessiné que si cette copie a échoué ou reste introuvable, et seulement menu affiché : un seul
+        // bouton visible à la fois.
         static void DessinerBoutons()
         {
-            if (!Plugin.Activer.Value) return;
-            // repli de l'écran titre : seulement quand le menu titre est affiché (pas pendant les logos et l'animation d'entrée)
-            bool titre = Plugin.BoutonEcranTitre.Value && BoutonTitre.Repli && BoutonTitre.MenuVisible && EcranTitre;
-            bool menu = !titre && Plugin.BoutonEnPartie.Value && Sources.NiveauPret && EnMenu();
+            if (!Plugin.Activer.Value || !BoutonTitre.Repli || !BoutonTitre.MenuVisible) return;
+            bool titre = Plugin.BoutonEcranTitre.Value && EcranTitre;
+            bool menu = !titre && BoutonsVisibles() && Sources.NiveauPret && EnMenu();
             if (!titre && !menu) return;
             Styles();
             int v = Langue.Version;
@@ -737,7 +767,6 @@ namespace CastleStoryRework.Garderobe
             {
                 _versionBoutons = v;
                 _bouton = Langue.T("Garde-robe", "Wardrobe");
-                _boutonEnPartie = Langue.T("Garde-robe", "Wardrobe");
             }
             Matrix4x4 ancienne = GUI.matrix;
             float k = Echelle;
@@ -745,28 +774,22 @@ namespace CastleStoryRework.Garderobe
             float W = Screen.width / k, H = Screen.height / k;
             try
             {
-                if (titre)
+                // hors de la colonne de gauche (qui le recouvrait) : à sa droite, aligné sur son bas ; colonne
+                // inconnue : en bas à droite de l'écran. Même taille que les boutons du jeu (255×59).
+                Rect r;
+                if (BoutonTitre.ColonneDroite >= 0f)
                 {
-                    // repli seulement : le bouton normal est la copie du bouton « Options » du menu (BoutonTitre).
-                    // Hors de la colonne de gauche (qui le recouvrait) : à sa droite, aligné sur son bas ; colonne
-                    // inconnue : en bas à droite de l'écran. Même taille que les boutons du jeu (255×59).
-                    Rect r;
-                    if (BoutonTitre.ColonneDroite >= 0f)
-                    {
-                        float x = Mathf.Min(BoutonTitre.ColonneDroite / k + 20f, W - 275f);
-                        float y = Mathf.Clamp(BoutonTitre.ColonneBas / k - 99f, 20f, H - 79f);
-                        r = new Rect(x, y, 255f, 59f);
-                    }
-                    else r = new Rect(W - 295f, H - 99f, 255f, 59f);
-                    Texture icone = Ressources.Image("garderobe_32");
-                    if (icone != null) GUI.DrawTexture(new Rect(r.x, r.y + 13f, 32f, 32f), icone);
-                    if (GUI.Button(new Rect(r.x + 40f, r.y, r.width - 40f, r.height), _bouton, _sBoutonTitre)) Ouvrir(OrigineTitre);
+                    float x = Mathf.Min(BoutonTitre.ColonneDroite / k + 20f, W - 275f);
+                    float y = Mathf.Clamp(BoutonTitre.ColonneBas / k - 99f, 20f, H - 79f);
+                    r = new Rect(x, y, 255f, 59f);
                 }
-                else
+                else r = new Rect(W - 295f, H - 99f, 255f, 59f);
+                Texture icone = Ressources.Image("garderobe_32");
+                if (icone != null) GUI.DrawTexture(new Rect(r.x, r.y + 13f, 32f, 32f), icone);
+                if (GUI.Button(new Rect(r.x + 40f, r.y, r.width - 40f, r.height), _bouton, _sBoutonTitre))
                 {
-                    // sous les boutons du menu du jeu : bas de l'écran, centré
-                    Rect r = new Rect((W - 260f) / 2f, H - 120f, 260f, 52f);
-                    if (GUI.Button(r, _boutonEnPartie, _sBoutonMenu))
+                    if (titre) Ouvrir(OrigineTitre);
+                    else
                     {
                         // le menu se ferme d'abord (sa propre pause et ses commandes), puis la fenêtre s'ouvre
                         try { InputModeController.ToggleMainMenu(); } catch { }

@@ -49,7 +49,8 @@ namespace CastleStoryRework.Garderobe
                 if (i > 0 && i < Catalogue.Accessoires.Length && Catalogue.Accessoires[i].Cle == "Scarf") return Ressources.Image("repli_echarpe_128");
                 return Ressources.Image("repli_sac_128");
             }
-            if (cle > 0 && cle < Catalogue.Chapeaux.Length && Catalogue.Chapeaux[cle].Palier >= 4) return Ressources.Image("repli_tete_128");
+            // index 5 à 10 : têtes de monstres et casques (vampire … extraterrestre)
+            if (cle >= 5 && cle < Catalogue.Chapeaux.Length) return Ressources.Image("repli_tete_128");
             return Ressources.Image("repli_chapeau_128");
         }
 

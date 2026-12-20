@@ -1,27 +1,36 @@
-// Bouton « Garde-robe » dans le vrai menu de l'écran titre (plan A de la fiche, revu).
-// Pourquoi pas une superposition Lua : l'écran titre n'est pas fait en LUI. Les fichiers Info/Lua/LUI/Menus/Title/*
+// Bouton « Garde-robe » dans la colonne de gauche du vrai menu du jeu : écran titre ET menu Échap en partie, toujours
+// au même endroit, juste avant « Quitter » (demande de l'utilisateur du 20/12/2026 : « laisser le bouton toujours au
+// même endroit dans la barre de gauche, même en jeu »).
+// Pourquoi pas une superposition Lua : ces menus ne sont pas faits en LUI. Les fichiers Info/Lua/LUI/Menus/Title/*
 // (TitleMenu.lua, BackgroundMenu.lua) ne sont chargés par personne : un bouton ajouté à TitleMenu.lua ne s'afficherait jamais.
-// Structure réelle (scène SceneMenu, prefab dans sharedassets1) : la colonne de gauche est un Container nommé
-// « Left: Main ». Ses boutons ne sont pas dans le prefab : Container.Populate les crée à l'exécution à partir de sa liste
-// `items` (Container.Item : localizeTitle « ##mainmenu_play », « ##mainmenu_options », « ##mainmenu_exit » pour le titre,
-// « Return », « Save Game », « Quit » pour le menu en partie, filtrés par menuContext), et Container.Apply écrit le texte
-// traduit dans Containee.title (majuscules : Item.IsTitleCaps). Aucun LegacySimpleTextLocalizer ne porte la clé sur le
-// bouton : c'est pour cela que la première recherche (par localiseur) ne trouvait rien.
-// Ce qui est fait : à l'écran titre, l'instance de l'item « Options » (repli : « Quitter ») est copiée dans le même parent,
-// juste avant « Quitter » (même police, même fond) :
+// Structure réelle (prefab dans sharedassets1) : la colonne de gauche est un Container (« Left: Main », aussi
+// « Left: Ingame »). Ses boutons ne sont pas dans le prefab : Container.Populate les crée à l'exécution à partir de sa
+// liste `items` (Container.Item : localizeTitle « ##mainmenu_play », « ##mainmenu_options », « ##mainmenu_exit » pour le
+// titre, « Return », « Save Game », « Quit » pour le menu en partie, filtrés par menuContext), et Container.Apply écrit
+// le texte traduit dans Containee.title (majuscules : Item.IsTitleCaps). Aucun LegacySimpleTextLocalizer ne porte la clé
+// sur le bouton : c'est pour cela que la première recherche (par localiseur) ne trouvait rien.
+// Ce qui est fait, dans chaque contexte (écran titre ; menu Échap en partie) : on cherche l'item « Quitter » affiché
+// (« ##mainmenu_exit » ou « Quit »), on copie un voisin du même parent (« Options », sinon « Save Game », « Return »,
+// sinon « Quitter » lui-même) et on pose la copie juste avant « Quitter » :
 //  - les localiseurs éventuels de la copie sont retirés et son texte devient « Garde-robe » / « Wardrobe » ;
 //  - la copie est détachée du Container (Containee.container = null, appels persistants vers un Containee ou vers un
-//    objet hors de la copie coupés) : un clic ne déclenche pas « Options » ; son clic ouvre la fenêtre et joue le son du menu ;
-//  - elle suit l'état actif et l'opacité de l'original et BoutonEcranTitre ; refaite si le menu est reconstruit.
-// Repli : si le bouton reste introuvable 15 s à l'écran titre, ou si la copie échoue, le bouton IMGUI de
-// GarderobeFenetre reprend, avec une ligne au journal (et, si rien n'est trouvé, un court relevé des boutons à l'écran).
-// Le bouton IMGUI n'est dessiné que quand le menu titre est affiché (MenuVisible : item du Container actif et opaque,
-// ou, si la colonne est introuvable, scène SceneMenu avec un bouton de menu opaque et actif), à droite de la colonne.
-// Sans allocation par image une fois la copie faite (recherche : toutes les 0,5 s, seulement à l'écran titre).
+//    objet hors de la copie coupés) : un clic ne déclenche pas « Options » ; son clic ouvre la fenêtre (en partie, après
+//    avoir refermé le menu) et joue le son du menu ;
+//  - elle suit l'état actif de « Quitter », l'opacité de son modèle, BoutonEcranTitre (titre) et BoutonEnPartie /
+//    CsrGarderobeBoutons (en partie) ; toutes les 0,5 s, elle est remise juste avant « Quitter » si le Container a
+//    réordonné ses boutons ; refaite si le menu est reconstruit ou si le contexte change.
+// Repli : si « Quitter » reste introuvable 15 s dans un menu affiché, ou si la copie échoue, le bouton IMGUI de
+// GarderobeFenetre reprend, à droite de la colonne, avec une ligne au journal (et, si rien n'est trouvé, un court relevé
+// des boutons à l'écran, une fois par contexte). Il n'est dessiné que quand le menu est affiché (MenuVisible).
+// Copie posée dès que « Quitter » est là (Container.OnEnable repeuple la colonne à chaque ouverture du menu) : la liste
+// de la colonne connue est relue à chaque image tant que la copie manque, sans allocation ; recherche dans toute la scène
+// toutes les 0,5 s seulement sans colonne connue. Colonne connue mais cachée (sous-menu) : ni recherche, ni délai de
+// repli, ni bouton de repli.
 using System;
 using System.Collections.Generic;
 using System.Text;
 using Brix.Audio;
+using Brix.Input;
 using Brix.UI.Scripts;
 using CastleStoryRework.Commun;
 using UnityEngine;
@@ -34,40 +43,75 @@ namespace CastleStoryRework.Garderobe
 {
     internal static class BoutonTitre
     {
-        static readonly string[] Modeles = { "##mainmenu_options", "##mainmenu_exit" };
+        static readonly string[] Quitter = { "##mainmenu_exit", "Quit" };
+        static readonly string[] Modeles = { "##mainmenu_options", "Save Game", "Return" };
         const float DelaiRepli = 15f;
+        internal const int Aucun = 0, Titre = 1, EnJeu = 2;
 
         static GameObject _copie, _modele;
+        static Transform _quitter;                    // « Quitter » devant lequel la copie est posée
         static CanvasGroup _groupeCopie, _groupeModele;
         static Text _texte;
         static Text[] _sousTextes, _echos;   // sous-titres du modèle / copies du texte principal (ombre, contour…)
-        static bool _majuscules, _copieFaite, _avertiEchec, _abandon;
-        static int _versionLangue = -1;
-        static float _prochainEssai, _debutRecherche = -1f;
-        static Container _conteneurSon, _colonne;   // conteneur des sons / colonne de gauche du menu titre
-        static Containee _ceVu;                       // dernier bouton modèle trouvé (test de visibilité sans recherche)
+        static bool _majuscules, _copieFaite, _avecDisposition, _avertiRang;
+        // par contexte (Aucun, Titre, EnJeu) : copie tombée en exception (plus d'essai), avertissement donné, copie annoncée
+        static readonly bool[] _abandon = new bool[3], _avertiEchec = new bool[3], _annonce = new bool[3];
+        static int _versionLangue = -1, _ctxCopie, _dernierCtx;
+        static float _prochainEssai, _prochainRang, _debutRecherche = -1f;
+        static Container _conteneurSon;                                  // conteneur des sons de la copie
+        static readonly Container[] _colonnes = new Container[3];       // colonne trouvée, par contexte
+        static Containee _ceVu;                       // dernier bouton de menu visible (test sans recherche)
         static bool _diagFait;
 
-        /// <summary>Vrai quand le bouton IMGUI de l'écran titre doit être dessiné (copie absente après le délai).</summary>
+        /// <summary>Vrai quand le bouton IMGUI de repli doit être dessiné (copie absente après le délai ou impossible).</summary>
         internal static bool Repli;
-        /// <summary>Vrai quand le menu titre est affiché et utilisable (pas pendant les logos ni l'animation d'entrée).</summary>
+        /// <summary>Vrai quand le menu (titre ou Échap) est affiché et utilisable (pas pendant les logos ni l'animation d'entrée).</summary>
         internal static bool MenuVisible;
+        /// <summary>Contexte du dernier menu vu : Titre ou EnJeu (pour le clic du bouton de repli).</summary>
+        internal static int Contexte;
         /// <summary>Bord droit et bas de la colonne de gauche, en pixels d'écran (x &lt; 0 : inconnue).</summary>
         internal static float ColonneDroite = -1f, ColonneBas = -1f;
 
+        // contexte où le bouton est voulu maintenant : écran titre, ou menu Échap ouvert en partie
+        static int ContexteActuel()
+        {
+            if (!Plugin.Activer.Value) return Aucun;
+            if (GarderobeFenetre.EcranTitre) return Plugin.BoutonEcranTitre.Value ? Titre : Aucun;
+            if (Sources.NiveauPret && GarderobeFenetre.BoutonsVisibles() && GarderobeFenetre.EnMenu()) return EnJeu;
+            return Aucun;
+        }
+
+        // la copie d'un contexte a-t-elle encore le droit d'exister (menu Échap fermé : oui, elle est cachée avec lui)
+        static bool Autorise(int ctx)
+        {
+            if (!Plugin.Activer.Value) return false;
+            if (ctx == Titre) return Plugin.BoutonEcranTitre.Value && GarderobeFenetre.EcranTitre;
+            if (ctx == EnJeu) return Sources.NiveauPret && GarderobeFenetre.BoutonsVisibles();
+            return false;
+        }
+
         internal static void Tick()
         {
-            bool titre = Plugin.Activer.Value && GarderobeFenetre.EcranTitre;
+            int ctx = ContexteActuel();
+            if (ctx != Aucun && ctx != _dernierCtx)
+            {
+                // nouveau contexte : délai de repli et relevé repartent de zéro
+                _dernierCtx = ctx;
+                Repli = false;
+                _diagFait = false;
+                _debutRecherche = -1f;
+                ColonneDroite = ColonneBas = -1f;
+            }
+            if (ctx != Aucun) Contexte = ctx;
+            else { MenuVisible = false; _debutRecherche = -1f; }
+
+            float t = Time.realtimeSinceStartup;
             if (_copieFaite)
             {
-                if (_copie == null || _modele == null)
-                {
-                    // scène rechargée ou menu reconstruit : on recommence
-                    Oublier();
-                }
+                if (_copie == null || _modele == null || _quitter == null) Oublier();   // menu reconstruit, scène rechargée
                 else
                 {
-                    bool visible = titre && Plugin.BoutonEcranTitre.Value && _modele.activeSelf;
+                    bool visible = Autorise(_ctxCopie) && _quitter.gameObject.activeSelf;
                     if (_copie.activeSelf != visible) _copie.SetActive(visible);
                     if (visible)
                     {
@@ -78,44 +122,79 @@ namespace CastleStoryRework.Garderobe
                             _groupeCopie.blocksRaycasts = _groupeModele.blocksRaycasts;
                         }
                         if (_versionLangue != Langue.Version) Textes();
+                        if (t >= _prochainRang) { _prochainRang = t + 0.5f; Rang(); }
+                        MenuVisible = ctx == _ctxCopie;
+                        return;
                     }
-                    return;
+                    // copie cachée : rien à faire hors menu ; dans le même contexte, on ne la refait que si un autre
+                    // « Quitter » est affiché (Container repeuplé pour un autre menu)
+                    if (ctx == Aucun) return;
+                    if (ctx == _ctxCopie)
+                    {
+                        if (t < _prochainEssai) return;
+                        _prochainEssai = t + 0.5f;
+                        Containee m; Container.Item im; string cm;
+                        Containee q = Chercher(ctx, true, out m, out im, out cm);
+                        if (q == null || q.transform == _quitter) return;
+                    }
+                    Oublier();
                 }
             }
-            if (!titre || !Plugin.BoutonEcranTitre.Value) { _debutRecherche = -1f; MenuVisible = false; return; }
+            if (ctx == Aucun) return;
 
-            float t = Time.realtimeSinceStartup;
-            if (t < _prochainEssai) return;
-            _prochainEssai = t + 0.5f;
+            // colonne connue mais cachée (sous-menu Jouer, Options, Save… ouvert) : le délai de repli n'avance pas et
+            // le bouton de repli ne se dessine pas par-dessus le sous-menu
+            Container cache = _colonnes[ctx];
+            if (cache != null && !cache.gameObject.activeInHierarchy)
+            {
+                _debutRecherche = -1f;
+                MenuVisible = false;
+                return;
+            }
+            // colonne connue et affichée : regardée à chaque image (sa liste seulement, sans allocation), pour poser la
+            // copie dès que Container.OnEnable a repeuplé la colonne ; recherche dans toute la scène toutes les 0,5 s
+            // (2 s une fois le repli affiché)
+            bool complet = t >= _prochainEssai;
+            if (cache == null && !complet) return;
+            if (complet) _prochainEssai = t + (Repli ? 2f : 0.5f);
             if (_debutRecherche < 0f) _debutRecherche = t;
 
+            Containee modele;
             Container.Item item;
             string cle;
-            Containee ce = Chercher(out item, out cle);
-            MenuVisible = ce != null ? Visible(ce) : AutreMenuVisible();
-            if (ce != null && MenuVisible) Colonne(ce);
-            // copie déjà tentée et tombée en exception : pas de nouvel Instantiate/Destroy, le bouton IMGUI reste
-            if (_abandon) { Repli = true; return; }
+            Containee quitter = Chercher(ctx, complet, out modele, out item, out cle);
+            // sans « Quitter », l'état du menu n'est réévalué qu'aux recherches complètes (AutreMenuVisible peut parcourir la scène)
+            if (quitter != null) MenuVisible = Visible(quitter);
+            else if (complet) MenuVisible = ctx == EnJeu || AutreMenuVisible();
+            if (quitter != null && MenuVisible) Colonne(quitter);
+            // copie déjà tentée et tombée en exception dans ce contexte : pas de nouvel Instantiate/Destroy, le bouton
+            // IMGUI reste (seulement menu affiché : MenuVisible)
+            if (_abandon[ctx]) { Repli = true; return; }
 
-            if (ce != null && MenuVisible && Copier(ce, item, cle))
+            // copie posée dès que « Quitter » est là, sans attendre la fin de l'animation d'entrée : elle suit l'opacité
+            // de son modèle
+            if (quitter != null && Copier(quitter, modele, item, cle, ctx))
             {
-                if (Repli) Plugin.Log.LogInfo("[Garde-robe] Bouton du menu titre trouvé après coup : le bouton IMGUI de repli s'efface.");
+                if (Repli) Plugin.Log.LogInfo("[Garde-robe] Bouton du menu trouvé après coup : le bouton IMGUI de repli s'efface.");
                 Repli = false;
                 return;
             }
-            if (!Repli && t - _debutRecherche > DelaiRepli)
+            if (!Repli && MenuVisible && t - _debutRecherche > DelaiRepli)
             {
                 Repli = true;
-                Plugin.Log.LogWarning("[Garde-robe] Bouton « Options » du menu titre introuvable après " + DelaiRepli +
+                Plugin.Log.LogWarning("[Garde-robe] Bouton « Quitter » du " + NomContexte(ctx) + " introuvable après " + DelaiRepli +
                                       " s : bouton IMGUI en repli, à droite de la colonne du menu (recherche poursuivie).");
-                if (ce == null && !_diagFait) { _diagFait = true; Diagnostic(); }
+                if (quitter == null && !_diagFait) { _diagFait = true; Diagnostic(ctx); }
             }
         }
+
+        static string NomContexte(int ctx) { return ctx == EnJeu ? "menu Échap" : "menu titre"; }
 
         static void Oublier()
         {
             if (_copie != null) UnityEngine.Object.Destroy(_copie);
             _copie = _modele = null;
+            _quitter = null;
             _groupeCopie = _groupeModele = null;
             _texte = null;
             _sousTextes = _echos = null;
@@ -125,42 +204,87 @@ namespace CastleStoryRework.Garderobe
             _debutRecherche = -1f;
         }
 
-        // l'item « Options » (sinon « Quitter ») d'un Container actif, avec son instance affichée
-        static Containee Chercher(out Container.Item item, out string cle)
+        // la copie reste juste avant « Quitter » si le Container réordonne ses boutons (Populate, retour d'un sous-menu)
+        static void Rang()
         {
+            if (!_avecDisposition) return;
+            Transform c = _copie.transform;
+            if (_quitter.parent != c.parent) return;
+            int q = _quitter.GetSiblingIndex(), i = c.GetSiblingIndex();
+            if (i == q - 1) return;
+            c.SetSiblingIndex(i > q ? q : q - 1);
+            if (!_avertiRang)
+            {
+                _avertiRang = true;
+                Plugin.Log.LogInfo("[Garde-robe] Bouton « Garde-robe » remis juste avant « Quitter » (boutons du menu réordonnés).");
+            }
+        }
+
+        // « Quitter » affiché dans la colonne du contexte (colonne en cache d'abord ; recherche complète sans cache),
+        // et le modèle à copier : un voisin du même parent, sinon « Quitter » lui-même
+        static Containee Chercher(int ctx, bool complet, out Containee modele, out Container.Item item, out string cle)
+        {
+            modele = null;
             item = null;
             cle = null;
-            if (_colonne != null && _colonne.gameObject.activeInHierarchy)
+            Container cache = _colonnes[ctx];
+            if (cache != null)
             {
-                Containee ce = DansConteneur(_colonne, out item, out cle);
-                if (ce != null) return ce;
+                // colonne cachée (sous-menu Jouer / Options affiché) : rien à chercher ailleurs
+                if (!cache.gameObject.activeInHierarchy) return null;
+                Containee q = DansConteneur(cache, out modele, out item, out cle);
+                if (q != null || !complet) return q;
             }
             Container[] cs = UnityEngine.Object.FindObjectsOfType<Container>();
             for (int i = 0; i < cs.Length; i++)
             {
-                if (cs[i] == null || cs[i] == _colonne) continue;
-                Containee ce = DansConteneur(cs[i], out item, out cle);
-                if (ce != null) { _colonne = cs[i]; return ce; }
+                if (cs[i] == null || cs[i] == cache) continue;
+                Containee q = DansConteneur(cs[i], out modele, out item, out cle);
+                if (q != null) { _colonnes[ctx] = cs[i]; return q; }
             }
             return null;
         }
 
-        static Containee DansConteneur(Container c, out Container.Item item, out string cle)
+        static bool EstQuitter(Container.Item it)
         {
+            for (int k = 0; k < Quitter.Length; k++)
+                if (it.localizeTitle == Quitter[k] || it.titleText == Quitter[k]) return true;
+            return false;
+        }
+
+        static bool Affiche(Container.Item it)
+        {
+            return it != null && it.instance != null && it.instance.gameObject.activeInHierarchy && it.instance.transform.parent != null;
+        }
+
+        static Containee DansConteneur(Container c, out Containee modele, out Container.Item item, out string cle)
+        {
+            modele = null;
             item = null;
             cle = null;
             if (c.items == null) return null;
-            for (int m = 0; m < Modeles.Length; m++)
+            Container.Item quitter = null;
+            for (int i = 0; i < c.items.Count && quitter == null; i++)
+                if (Affiche(c.items[i]) && EstQuitter(c.items[i])) quitter = c.items[i];
+            if (quitter == null) return null;
+            Transform parent = quitter.instance.transform.parent;
+            for (int m = 0; m < Modeles.Length && modele == null; m++)
                 for (int i = 0; i < c.items.Count; i++)
                 {
                     Container.Item it = c.items[i];
-                    if (it == null || it.instance == null || (it.localizeTitle != Modeles[m] && it.titleText != Modeles[m])) continue;
-                    if (!it.instance.gameObject.activeInHierarchy || it.instance.transform.parent == null) continue;
+                    if (!Affiche(it) || it.instance.transform.parent != parent || (it.localizeTitle != Modeles[m] && it.titleText != Modeles[m])) continue;
+                    modele = it.instance;
                     item = it;
                     cle = Modeles[m];
-                    return it.instance;
+                    break;
                 }
-            return null;
+            if (modele == null)
+            {
+                modele = quitter.instance;
+                item = quitter;
+                cle = string.IsNullOrEmpty(quitter.localizeTitle) ? quitter.titleText : quitter.localizeTitle;
+            }
+            return quitter.instance;
         }
 
         // opacité cumulée des CanvasGroup parents (l'animation d'entrée du menu part de 0)
@@ -184,7 +308,7 @@ namespace CastleStoryRework.Garderobe
             return Opacite(ce.transform) >= 0.9f;
         }
 
-        // colonne introuvable : scène du menu, et au moins un bouton de menu actif et opaque
+        // colonne introuvable à l'écran titre : scène du menu, et au moins un bouton de menu actif et opaque
         static bool AutreMenuVisible()
         {
             if (SceneManager.GetActiveScene().name != "SceneMenu") return false;
@@ -200,7 +324,8 @@ namespace CastleStoryRework.Garderobe
         static readonly Vector3[] _coins = new Vector3[4];
         static void Colonne(Containee ce)
         {
-            RectTransform r = (_colonne != null ? _colonne.transform : ce.transform.parent) as RectTransform;
+            Container col = _colonnes[Contexte];
+            RectTransform r = (col != null ? col.transform : ce.transform.parent) as RectTransform;
             if (r == null) return;
             Canvas canvas = r.GetComponentInParent<Canvas>();
             Camera cam = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
@@ -216,13 +341,13 @@ namespace CastleStoryRework.Garderobe
             ColonneBas = Mathf.Clamp(Screen.height - bas, 0f, Screen.height);   // y IMGUI (origine en haut)
         }
 
-        // relevé unique, au plus une trentaine de lignes, quand le bouton modèle reste introuvable
-        static void Diagnostic()
+        // relevé unique, au plus une trentaine de lignes, quand « Quitter » reste introuvable
+        static void Diagnostic(int ctx)
         {
             try
             {
                 var sb = new StringBuilder();
-                sb.Append("[Garde-robe] Relevé du menu titre (scène « ").Append(SceneManager.GetActiveScene().name).Append(" ») :");
+                sb.Append("[Garde-robe] Relevé du " + NomContexte(ctx) + " (scène « ").Append(SceneManager.GetActiveScene().name).Append(" ») :");
                 Container[] cs = UnityEngine.Object.FindObjectsOfType<Container>();
                 int lignes = 0;
                 for (int i = 0; i < cs.Length && lignes < 8; i++, lignes++)
@@ -254,7 +379,7 @@ namespace CastleStoryRework.Garderobe
                 sb.Append("\n  (").Append(n).Append(" sélectionnables actifs relevés sur ").Append(sel.Length).Append(")");
                 Plugin.Log.LogInfo(sb.ToString());
             }
-            catch (Exception e) { Plugin.Log.LogWarning("[Garde-robe] Relevé du menu titre impossible : " + e.Message); }
+            catch (Exception e) { Plugin.Log.LogWarning("[Garde-robe] Relevé du menu impossible : " + e.Message); }
         }
 
         // les quatre derniers niveaux de la hiérarchie suffisent à reconnaître un bouton
@@ -266,15 +391,23 @@ namespace CastleStoryRework.Garderobe
             return s;
         }
 
-        static bool Copier(Containee ceModele, Container.Item item, string cle)
+
+        static bool Copier(Containee ceQuitter, Containee ceModele, Container.Item item, string cle, int ctx)
         {
             GameObject go = null;
             try
             {
                 GameObject modele = ceModele.gameObject;
                 Transform parent = modele.transform.parent;
+                // copies égarées (menu repeuplé, scène rechargée) : retirées pour ne jamais en voir deux
+                for (int i = parent.childCount - 1; i >= 0; i--)
+                {
+                    Transform c = parent.GetChild(i);
+                    if (c.name.StartsWith("CsrGarderobeBouton", StringComparison.Ordinal)) UnityEngine.Object.DestroyImmediate(c.gameObject);
+                }
                 go = UnityEngine.Object.Instantiate(modele, parent, false);
-                go.name = "CsrGarderobeBoutonTitre";
+                go.name = "CsrGarderobeBoutonMenu";
+                if (!go.activeSelf) go.SetActive(true);
 
                 // texte principal : celui que le Containee désigne (Container.Apply y écrit le libellé traduit)
                 Containee ce = go.GetComponent<Containee>();
@@ -288,7 +421,7 @@ namespace CastleStoryRework.Garderobe
                 for (int i = 0; i < locs.Length; i++) UnityEngine.Object.DestroyImmediate(locs[i]);
                 string textePrincipal = principal.text ?? "";
 
-                // détaché du menu : un clic ne doit pas ouvrir « Options »
+                // détaché du menu : un clic ne doit pas ouvrir « Options » ni quitter
                 Containee[] ces = go.GetComponentsInChildren<Containee>(true);
                 _conteneurSon = ceModele.container;
                 for (int i = 0; i < ces.Length; i++) ces[i].container = null;
@@ -305,19 +438,21 @@ namespace CastleStoryRework.Garderobe
                 b.onClick.AddListener(Clic);
                 if (go.GetComponent<Survol>() == null) go.AddComponent<Survol>();
 
-                // place : juste avant « Quitter » s'il est dans le même parent, sinon après le modèle ;
-                // sans disposition automatique, sous le dernier bouton du parent
-                Transform quitter = Instance(_conteneurSon, "##mainmenu_exit");
+                // place : juste avant « Quitter » ; sans disposition automatique, sous le dernier bouton du parent
+                Transform quitter = ceQuitter.transform;
+                _avecDisposition = parent.GetComponent<LayoutGroup>() != null;
                 string place;
-                if (quitter != null && quitter.parent == parent && quitter != modele.transform)
+                if (quitter.parent == parent)
                 {
-                    go.transform.SetSiblingIndex(quitter.GetSiblingIndex());
+                    int q = quitter.GetSiblingIndex(), i = go.transform.GetSiblingIndex();
+                    go.transform.SetSiblingIndex(i > q ? q : q - 1);
                     place = "avant « " + quitter.name + " »";
                 }
                 else
                 {
                     go.transform.SetSiblingIndex(modele.transform.GetSiblingIndex() + 1);
                     place = "après « " + modele.name + " »";
+                    _avecDisposition = false;   // « Quitter » ailleurs : pas de remise en place
                 }
                 if (parent.GetComponent<LayoutGroup>() == null) place = Placer(go.GetComponent<RectTransform>(), modele.transform, parent);
 
@@ -336,42 +471,52 @@ namespace CastleStoryRework.Garderobe
 
                 _copie = go;
                 _modele = modele;
+                _quitter = quitter;
+                _ctxCopie = ctx;
                 _groupeModele = modele.GetComponent<CanvasGroup>();
                 _groupeCopie = go.GetComponent<CanvasGroup>();
                 _copieFaite = true;
+                _prochainRang = 0f;
                 Textes();
                 Habillage.DepuisBoutonDuJeu(principal, b.image);
-                Plugin.Log.LogInfo("[Garde-robe] Bouton « Garde-robe » ajouté au menu titre (copie de « " + modele.name + " », " + cle +
-                                   " du Container « " + (_conteneurSon != null ? _conteneurSon.name : "?") + " », " + place + ").");
+                // annoncé une fois par contexte : la colonne est repeuplée à chaque ouverture du menu
+                if (!_annonce[ctx])
+                {
+                    _annonce[ctx] = true;
+                    Plugin.Log.LogInfo("[Garde-robe] Bouton « Garde-robe » ajouté au " + NomContexte(ctx) + " (copie de « " + modele.name + " », " + cle +
+                                       " du Container « " + (_conteneurSon != null ? _conteneurSon.name : "?") + " », " + place + ").");
+                }
                 return true;
             }
             catch (Exception e)
             {
                 if (go != null) UnityEngine.Object.Destroy(go);
                 _copieFaite = false;
-                _abandon = true;
-                if (!_avertiEchec)
+                _abandon[ctx] = true;
+                if (!_avertiEchec[ctx])
                 {
-                    _avertiEchec = true;
-                    Plugin.Log.LogWarning("[Garde-robe] Copie du bouton du menu titre impossible : " + e.Message + " (bouton IMGUI en repli, plus d'essai).");
+                    _avertiEchec[ctx] = true;
+                    Plugin.Log.LogWarning("[Garde-robe] Copie du bouton du " + NomContexte(ctx) + " impossible : " + e.Message +
+                                          " (bouton IMGUI en repli, à droite de la colonne, plus d'essai).");
                 }
                 Repli = true;
                 return false;
             }
         }
 
-        // sans disposition automatique : sous le bouton le plus bas du parent, au pas qui sépare les deux derniers boutons
-        static Transform Instance(Container c, string cle)
+        static void Clic()
         {
-            if (c == null || c.items == null) return null;
-            for (int i = 0; i < c.items.Count; i++)
+            Son(MenuSound.Suffix.Select);
+            if (_ctxCopie == EnJeu)
             {
-                Container.Item it = c.items[i];
-                if (it != null && it.instance != null && (it.localizeTitle == cle || it.titleText == cle)) return it.instance.transform;
+                // le menu Échap se ferme d'abord (sa propre pause et ses commandes), puis la fenêtre s'ouvre
+                try { InputModeController.ToggleMainMenu(); } catch { }
+                GarderobeFenetre.Ouvrir(GarderobeFenetre.OrigineMenu);
             }
-            return null;
+            else GarderobeFenetre.Ouvrir(GarderobeFenetre.OrigineTitre);
         }
 
+        // sans disposition automatique : sous le bouton le plus bas du parent, au pas qui sépare les deux derniers boutons
         static string Placer(RectTransform r, Transform modele, Transform parent)
         {
             RectTransform rm = modele as RectTransform;
@@ -418,11 +563,6 @@ namespace CastleStoryRework.Garderobe
                     if (_sousTextes[i] != null) _sousTextes[i].text = Langue.T("Points et paliers de la garde-robe", "Wardrobe points and tiers");
         }
 
-        static void Clic()
-        {
-            Son(MenuSound.Suffix.Select);
-            GarderobeFenetre.Ouvrir(GarderobeFenetre.OrigineTitre);
-        }
 
         internal static void Son(MenuSound.Suffix s)
         {

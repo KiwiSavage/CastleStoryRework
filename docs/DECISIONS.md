@@ -696,3 +696,11 @@ Détail dans `docs/design/personnalisation-bricktrons.md` (sections V2 et « Ape
 6. **Prénoms retirés** (« enlève la possibilité de prénom, de toute façon ça ne fonctionne pas ») : plus de bouton
    « Prénom » ni de prénoms dans la fenêtre ; le palier 1 garde les teintes, **prix inchangé** ; « Appliquer à {prénom} »
    (point 5) devient « Appliquer au Bricktron ».
+7. **Refonte des paliers (points par mode)**, dans Wardrobe 0.1.2 (fiche, section « Refonte des paliers ») : deux
+   voies de cinq paliers, payées avec les points de leur mode (Invasion, Conquête ; Rival à venir) ; **un accessoire par
+   palier** ; **monstres pour l'Invasion, aventuriers pour la Conquête**, Jaune et Blanc réservés à Rival (#64) ;
+   **tout point gagné est rendu et tous les paliers sont reverrouillés** ; les tenues déjà portées sont **cachées, pas
+   effacées** ; prix **800 / 2 000 / 4 000 / 7 000 / 12 000**, nouvelles clés F1 `PrixMode1` à `PrixMode5`.
+   Après relecture : la **victoire en Conquête ne paie que s'il y avait au moins une faction adverse au début de la
+   partie** (pas de victoire gratuite sur une carte sans adversaire) ; un invité ne garde pas, d'un chargement à
+   l'autre, la liste des cristaux et de la victoire déjà payés (limite acceptée, pas de message réseau).

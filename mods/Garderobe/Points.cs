@@ -1,7 +1,14 @@
-// Points de la garde-robe : cumulés sur la machine, toutes parties confondues, dans
-// BepInEx\config\castlestoryrework.garderobe.points.json (écrit au plus toutes les 30 s, à la sauvegarde d'une
-// partie et à la sortie du jeu). Fichier illisible : renommé .bak, on repart de zéro (une ligne au journal).
-// Les paliers se débloquent dans l'ordre (1, 2, 3…) en dépensant leur prix (PrixPalier1…6 en F1).
+// Points de la garde-robe : cumulés sur la machine, toutes parties confondues, par type (Invasion, Conquête, Rival),
+// dans BepInEx\config\castlestoryrework.garderobe.points-modes.json (format v2, écrit au plus toutes les 30 s, à la
+// sauvegarde d'une partie et à la sortie du jeu). Fichier illisible : renommé .bak, on repart de zéro (une ligne au
+// journal), sans refaire la reprise.
+// Refonte des paliers (20/12/2026, fiche personnalisation-bricktrons.md, « Refonte des paliers ») :
+//  - le type d'un gain est celui du mode de la partie (TypeCourant, posé par Sources.LireMode) ; Aucun = pas de gain ;
+//  - deux voies de cinq paliers (Catalogue.VoieInvasion, VoieConquete), achetés dans l'ordre au sein d'une voie, payés
+//    avec les points du type de la voie (PrixMode1…5 en F1) ; ReserveCommune = un seul compteur (somme des trois types) ;
+//  - reprise unique de l'ancien fichier castlestoryrework.garderobe.points.json (v1, 0.1.1) : il n'est jamais modifié
+//    ni effacé ; ses points gagnés G sont rendus (Invasion = vagues + moitié du reste, arrondie au-dessus ; Conquête =
+//    l'autre moitié), tous les paliers sont à racheter ; drapeau reprise_v1 dans le fichier v2.
 // Plafonds journaliers (blocs, ressources) et blocs déjà comptés : remis à zéro à chaque aube (Sources.Tick).
 using System;
 using System.Collections.Generic;
@@ -15,46 +22,164 @@ namespace CastleStoryRework.Garderobe
 {
     internal static class Points
     {
-        // sources de points (index de Bandeau et des statistiques)
-        internal const int Blocs = 0, Ressources = 1, Vague = 2, Jour = 3;
+        // types de points (index de _total et des compteurs)
+        internal const int Aucun = 0, Invasion = 1, Conquete = 2, Rival = 3, NombreTypes = 4;
+        // sources de points (index de Bandeau et des compteurs)
+        internal const int Blocs = 0, Ressources = 1, Vague = 2, Jour = 3, Cristal = 4, Victoire = 5, NombreSources = 6;
         const float IntervalleEcriture = 30f, DelaiConfirmation = 10f;
         const int MaxBlocsRetenus = 50000;
 
-        internal static int Total;
-        static int _paliers;                                   // paliers débloqués : 1.._paliers
-        static long _blocs, _ressources, _vagues, _jours;      // points gagnés depuis le début, par source
-        static int _blocsJour, _ressourcesJour;                // points du jour de jeu en cours (plafonds)
+        static readonly int[] _total = new int[NombreTypes];
+        static readonly int[] _paliers = new int[Catalogue.NombreVoies + 1];          // par voie : paliers 1.._paliers débloqués
+        static readonly long[,] _gains = new long[NombreTypes, NombreSources];       // points gagnés depuis le début
+        static readonly bool[] _abordableSignale = new bool[Catalogue.NombreVoies + 1];
+        static int _blocsJour, _ressourcesJour;                                      // points du jour de jeu en cours (plafonds)
         static readonly HashSet<long> _blocsComptes = new HashSet<long>();
-        static bool _sale, _abordableSignale;
-        static bool _ecritureBloquee;                          // fichier présent mais illisible (disque) : ne pas l'écraser
+        static bool _sale, _autresModesRepris;
+        static bool _ecritureBloquee;                                                // fichier présent mais illisible (disque) : ne pas l'écraser
         static float _derniereEcriture = -1000f, _confirmerAvant = -1f;
+        static string _repriseFr, _repriseEn;                                        // message de reprise, montré au premier écran titre
 
-        // nom fixe, indépendant du GUID du plugin ; l'ancien nom est repris une fois
-        const string NomFichier = "castlestoryrework.garderobe.points.json";
-        static readonly string AncienNom = Commun.Rapport.AncienPrefixeGuid + "garderobe.points.json";
+        /// <summary>Type de points de la partie en cours (Aucun hors partie ou dans un mode sans points).</summary>
+        internal static int TypeCourant;
+
+        /// <summary>Augmente à chaque changement de points ou de paliers (signature de la fenêtre et de la roue).</summary>
+        internal static int Version;
+
+        // nom fixe, indépendant du GUID du plugin
+        const string NomFichier = "castlestoryrework.garderobe.points-modes.json";
+        // fichier de la 0.1.1 (et son nom plus ancien) : lus une fois pour la reprise, jamais écrits
+        const string NomFichierV1 = "castlestoryrework.garderobe.points.json";
+        static readonly string AncienNomV1 = Commun.Rapport.AncienPrefixeGuid + "garderobe.points.json";
         static string Chemin { get { return Path.Combine(Plugin.DossierConfig, NomFichier); } }
 
-        // ------------------------------------------------------------------ paliers
-        internal static bool PalierDebloque(int palier)
+        static readonly string[] Prefixes = { "", "invasion_", "conquete_", "rival_" };
+        static readonly string[] NomsSources = { "blocs", "ressources", "vagues", "jours", "cristaux", "victoires" };
+
+        // ------------------------------------------------------------------ types et voies
+        internal static int VoieDuType(int type)
         {
-            return palier <= 0 || Plugin.ToutDebloquer.Value || palier <= _paliers;
+            if (type == Invasion) return Catalogue.VoieInvasion;
+            if (type == Conquete) return Catalogue.VoieConquete;
+            return Catalogue.HorsVoie;
+        }
+
+        internal static int TypeDeVoie(int voie)
+        {
+            if (voie == Catalogue.VoieInvasion) return Invasion;
+            if (voie == Catalogue.VoieConquete) return Conquete;
+            return Rival;
+        }
+
+        /// <summary>Voie achetée par « Débloquer » dans la partie en cours (0 : rien à acheter dans ce mode).</summary>
+        internal static int VoieCourante { get { return VoieDuType(TypeCourant); } }
+
+        /// <summary>Points disponibles d'un type ; avec ReserveCommune, Invasion et Conquête montrent la somme des trois.</summary>
+        internal static int Solde(int type)
+        {
+            if (type <= Aucun || type >= NombreTypes) return 0;
+            if (Plugin.ReserveCommune.Value && type != Rival)
+            {
+                long s = (long)_total[Invasion] + _total[Conquete] + _total[Rival];
+                return s > int.MaxValue ? int.MaxValue : (int)s;
+            }
+            return _total[type];
+        }
+
+        /// <summary>Points propres d'un type (sans la réserve commune).</summary>
+        internal static int Propres(int type) { return type > Aucun && type < NombreTypes ? _total[type] : 0; }
+
+        internal static string NomTypeFr(int type)
+        {
+            switch (type) { case Invasion: return "Invasion"; case Conquete: return "Conquête"; case Rival: return "Rival"; default: return "aucun"; }
+        }
+
+        /// <summary>« 2 870 points d'Invasion » / « 2,870 Invasion points ».</summary>
+        internal static string TextePoints(int type, int n) { return Langue.Francais ? TextePointsFr(type, n) : TextePointsEn(type, n); }
+
+        internal static string TextePointsFr(int type, int n)
+        {
+            string de = type == Invasion ? "d'Invasion" : (type == Conquete ? "de Conquête" : "de Rival");
+            return Groupe(n, " ") + (n > 1 ? " points " : " point ") + de;
+        }
+
+        internal static string TextePointsEn(int type, int n)
+        {
+            string t = type == Invasion ? "Invasion" : (type == Conquete ? "Conquest" : "Rival");
+            return Groupe(n, ",") + " " + t + (n == 1 ? " point" : " points");
+        }
+
+        /// <summary>Nombre groupé par milliers (espace en français, virgule en anglais).</summary>
+        internal static string Nombre(int n) { return Groupe(n, Langue.T(" ", ",")); }
+
+        static string Groupe(long n, string sep)
+        {
+            string s = Math.Abs(n).ToString(CultureInfo.InvariantCulture);
+            if (s.Length > 3)
+            {
+                var sb = new StringBuilder(s.Length + 4);
+                int tete = s.Length % 3;
+                if (tete > 0) sb.Append(s, 0, tete);
+                for (int i = tete; i < s.Length; i += 3)
+                {
+                    if (sb.Length > 0) sb.Append(sep);
+                    sb.Append(s, i, 3);
+                }
+                s = sb.ToString();
+            }
+            return n < 0 ? "-" + s : s;
+        }
+
+        // ------------------------------------------------------------------ paliers
+        /// <summary>Palier débloqué dans sa voie ; voie 0 (Jaune, Blanc) : seulement avec ToutDebloquer.</summary>
+        internal static bool PalierDebloque(int voie, int palier)
+        {
+            if (Plugin.ToutDebloquer.Value) return true;
+            if (voie < 1 || voie > Catalogue.NombreVoies) return false;
+            return palier <= 0 || palier <= _paliers[voie];
+        }
+
+        /// <summary>Paliers achetés d'une voie (sans ToutDebloquer).</summary>
+        internal static int Achetes(int voie) { return voie >= 1 && voie <= Catalogue.NombreVoies ? _paliers[voie] : 0; }
+
+        internal static bool ChapeauDebloque(int i)
+        {
+            if (i <= 0) return true;
+            if (i >= Catalogue.Chapeaux.Length) return false;
+            return PalierDebloque(Catalogue.Chapeaux[i].Voie, Catalogue.Chapeaux[i].Palier);
+        }
+
+        internal static bool TeinteDebloquee(int i)
+        {
+            if (i <= 0) return true;                            // couleur d'origine : toujours libre
+            if (i >= Catalogue.NombreTeintes) return false;
+            return PalierDebloque(Catalogue.TeinteVoie[i], Catalogue.TeintePalier[i]);
+        }
+
+        internal static bool SacDebloque(int i)
+        {
+            if (i <= 0) return true;
+            if (i >= Catalogue.Accessoires.Length) return false;
+            return PalierDebloque(Catalogue.Accessoires[i].Voie, Catalogue.Accessoires[i].Palier);
         }
 
         internal static int Prix(int palier)
         {
             if (palier < 1 || palier > Catalogue.NombrePaliers) return 0;
-            return Math.Max(0, Plugin.PrixPalier[palier - 1].Value);
+            return Math.Max(0, Plugin.PrixMode[palier - 1].Value);
         }
 
-        /// <summary>Prochain palier à débloquer (1..6), 0 si tout est débloqué.</summary>
-        internal static int ProchainPalier
+        /// <summary>Prochain palier à acheter dans une voie (1..5), 0 si la voie est finie ou n'existe pas.</summary>
+        internal static int ProchainPalier(int voie)
         {
-            get { return _paliers < Catalogue.NombrePaliers ? _paliers + 1 : 0; }
+            if (voie < 1 || voie > Catalogue.NombreVoies) return 0;
+            return _paliers[voie] < Catalogue.NombrePaliers ? _paliers[voie] + 1 : 0;
         }
 
-        internal static bool ProchainAbordable
+        internal static bool Abordable(int voie)
         {
-            get { int p = ProchainPalier; return p > 0 && Total >= Prix(p); }
+            int p = ProchainPalier(voie);
+            return p > 0 && Solde(TypeDeVoie(voie)) >= Prix(p);
         }
 
         // ------------------------------------------------------------------ gains
@@ -65,6 +190,8 @@ namespace CastleStoryRework.Garderobe
                 case Blocs: return "blocs posés";
                 case Ressources: return "ressources récoltées";
                 case Vague: return "vague repoussée";
+                case Cristal: return "cristal capturé";
+                case Victoire: return "victoire";
                 default: return "jour survécu";
             }
         }
@@ -76,6 +203,8 @@ namespace CastleStoryRework.Garderobe
                 case Blocs: return "blocks placed";
                 case Ressources: return "resources gathered";
                 case Vague: return "wave repelled";
+                case Cristal: return "crystal captured";
+                case Victoire: return "victory";
                 default: return "day survived";
             }
         }
@@ -87,36 +216,40 @@ namespace CastleStoryRework.Garderobe
             return _blocsComptes.Add(cle);
         }
 
-        internal static void Gagner(int source, int n)
+        /// <summary>Crédite n points de la source au type de la partie en cours ; detail = numéro de vague (bandeau).</summary>
+        internal static void Gagner(int source, int n, int detail = 0)
         {
-            if (n <= 0 || !Plugin.Activer.Value) return;
+            int type = TypeCourant;
+            if (n <= 0 || !Plugin.Activer.Value || type <= Aucun || type >= NombreTypes) return;
             if (source == Blocs)
             {
                 int plafond = Plugin.PlafondBlocs.Value;
                 if (plafond > 0) { n = Math.Min(n, plafond - _blocsJour); if (n <= 0) return; }
-                _blocsJour += n; _blocs += n;
+                _blocsJour += n;
             }
             else if (source == Ressources)
             {
                 int plafond = Plugin.PlafondRessources.Value;
                 if (plafond > 0) { n = Math.Min(n, plafond - _ressourcesJour); if (n <= 0) return; }
-                _ressourcesJour += n; _ressources += n;
+                _ressourcesJour += n;
             }
-            else if (source == Vague) _vagues += n;
-            else _jours += n;
-
-            Total = Total > int.MaxValue - n ? int.MaxValue : Total + n;
+            if (source < 0 || source >= NombreSources) source = Jour;
+            _gains[type, source] += n;
+            _total[type] = _total[type] > int.MaxValue - n ? int.MaxValue : _total[type] + n;
             _sale = true;
-            Bandeau.Gain(source, n);
+            Version++;
+            Bandeau.Gain(type, source, n, detail);
             if (Plugin.JournalDetaille.Value)
-                Plugin.Log.LogInfo("[Garde-robe] +" + n + " (" + RaisonFr(source) + ") : total " + Total + ".");
-            if (!_abordableSignale && ProchainAbordable)
+                Plugin.Log.LogInfo("[Garde-robe] +" + n + " " + NomTypeFr(type) + " (" + RaisonFr(source) + ") : " + _total[type] + ".");
+            int voie = VoieDuType(type);
+            if (voie > 0 && !_abordableSignale[voie] && Abordable(voie))
             {
-                _abordableSignale = true;
-                int p = ProchainPalier;
-                Bandeau.Message("Nouvel objet abordable : " + Catalogue.PremierObjet(p, true),
-                                "New item affordable: " + Catalogue.PremierObjet(p, false));
-                Plugin.Log.LogInfo("[Garde-robe] Palier " + p + " abordable (" + Prix(p) + " points, total " + Total + ").");
+                _abordableSignale[voie] = true;
+                int p = ProchainPalier(voie);
+                Bandeau.Message("Nouvel objet abordable : " + Catalogue.PremierObjet(voie, p, true),
+                                "New item affordable: " + Catalogue.PremierObjet(voie, p, false));
+                Plugin.Log.LogInfo("[Garde-robe] Palier " + p + " de la voie " + Catalogue.NomVoie(voie, true) + " abordable (" +
+                                   Prix(p) + " points, " + Solde(type) + " " + NomTypeFr(type) + ").");
             }
         }
 
@@ -128,27 +261,56 @@ namespace CastleStoryRework.Garderobe
         }
 
         // ------------------------------------------------------------------ dépenses
-        internal static void Debloquer()
+        /// <summary>Achète le palier suivant d'une voie avec les points de son type (ReserveCommune : puis les autres).</summary>
+        internal static void Debloquer(int voie)
         {
-            int p = ProchainPalier;
+            if (voie < 1 || voie > Catalogue.NombreVoies)
+            {
+                Bandeau.Message("Pas de tenue à débloquer dans ce mode", "No outfit to unlock in this mode");
+                return;
+            }
+            int p = ProchainPalier(voie);
+            int type = TypeDeVoie(voie);
             if (p == 0)
             {
-                Bandeau.Message("Tous les paliers sont débloqués.", "All tiers are unlocked.");
+                Bandeau.Message("Toutes les tenues " + (type == Invasion ? "d'Invasion" : "de Conquête") + " sont débloquées",
+                                "All " + Catalogue.NomVoie(voie, false) + " outfits unlocked");
                 return;
             }
             int prix = Prix(p);
-            if (Total < prix)
+            int solde = Solde(type);
+            if (solde < prix)
             {
-                Bandeau.Message("Il manque " + (prix - Total) + " points", (prix - Total) + " more points needed");
+                int manque = prix - solde;
+                Bandeau.Message("Il manque " + TextePointsFr(type, manque), TextePointsEn(type, manque) + " more needed");
                 return;
             }
-            Total -= prix;
-            _paliers = p;
-            _abordableSignale = ProchainAbordable;   // déjà abordable : pas de nouvelle annonce
+            // débit : le type de la voie d'abord ; avec la réserve commune, puis l'autre voie, puis Rival
+            int reste = prix;
+            reste = Debiter(type, reste);
+            if (reste > 0 && Plugin.ReserveCommune.Value)
+            {
+                reste = Debiter(type == Invasion ? Conquete : Invasion, reste);
+                reste = Debiter(Rival, reste);
+            }
+            _paliers[voie] = p;
+            _abordableSignale[voie] = Abordable(voie);   // déjà abordable : pas de nouvelle annonce
             _sale = true;
+            Version++;
             Ecrire();
-            Bandeau.Message("Palier " + p + " débloqué !", "Tier " + p + " unlocked!");
-            Plugin.Log.LogInfo("[Garde-robe] Palier " + p + " débloqué (" + prix + " points) : reste " + Total + ".");
+            Bandeau.Message("Palier " + p + " débloqué : " + Catalogue.PremierObjet(voie, p, true) + " !",
+                            "Tier " + p + " unlocked: " + Catalogue.PremierObjet(voie, p, false) + "!");
+            Plugin.Log.LogInfo("[Garde-robe] Palier " + p + " de la voie " + Catalogue.NomVoie(voie, true) + " débloqué (" + prix +
+                               " points) : reste " + Solde(type) + " " + NomTypeFr(type) + ".");
+            // tenues notées mais cachées (objet reverrouillé) : remises dès que leur palier revient
+            Apparence.Reappliquer();
+        }
+
+        static int Debiter(int type, int montant)
+        {
+            int pris = Math.Min(montant, _total[type]);
+            _total[type] -= pris;
+            return montant - pris;
         }
 
         // case F1 « RemettreAZero » : se décoche seule ; deux fois en 10 s = remise à zéro
@@ -165,16 +327,22 @@ namespace CastleStoryRework.Garderobe
                 return;
             }
             _confirmerAvant = -1f;
-            Total = 0; _paliers = 0;
-            _blocs = _ressources = _vagues = _jours = 0;
-            _abordableSignale = false;
+            Vider();
             NouveauJour();
             Bandeau.ViderGains();
             _sale = true;
+            Version++;
             Ecrire();
             Bandeau.Message("Points et paliers remis à zéro.", "Points and tiers reset.");
-            Plugin.Log.LogInfo("[Garde-robe] Remise à zéro : points et déblocages effacés sur cette machine.");
-            Apparence.RetirerVerrouilles();
+            Plugin.Log.LogInfo("[Garde-robe] Remise à zéro : trois types de points et paliers des deux voies effacés sur cette machine.");
+            Apparence.Reappliquer();
+        }
+
+        static void Vider()
+        {
+            for (int i = 0; i < NombreTypes; i++) _total[i] = 0;
+            for (int i = 0; i < _paliers.Length; i++) { _paliers[i] = 0; _abordableSignale[i] = false; }
+            for (int i = 0; i < NombreTypes; i++) for (int s = 0; s < NombreSources; s++) _gains[i, s] = 0;
         }
 
         // ------------------------------------------------------------------ fichier
@@ -182,6 +350,12 @@ namespace CastleStoryRework.Garderobe
         {
             Bandeau.Tick();
             if (_sale && Time.realtimeSinceStartup - _derniereEcriture >= IntervalleEcriture) Ecrire();
+            // message de reprise : au premier écran titre (menu visible, pas de partie)
+            if (_repriseFr != null && BoutonTitre.MenuVisible && !Sources.NiveauPret && Time.realtimeSinceStartup > 3f)
+            {
+                Bandeau.Message(_repriseFr, _repriseEn, 15f);
+                _repriseFr = _repriseEn = null;
+            }
         }
 
         internal static void EcrireSiChange()
@@ -196,16 +370,22 @@ namespace CastleStoryRework.Garderobe
             string chemin = Chemin;
             try
             {
-                var sb = new StringBuilder(200);
+                CultureInfo ci = CultureInfo.InvariantCulture;
+                var sb = new StringBuilder(900);
                 sb.Append("{\n");
-                sb.Append("  \"v\": 1,\n");
-                sb.Append("  \"total\": ").Append(Total.ToString(CultureInfo.InvariantCulture)).Append(",\n");
-                sb.Append("  \"paliers\": ").Append(_paliers.ToString(CultureInfo.InvariantCulture)).Append(",\n");
-                sb.Append("  \"blocs\": ").Append(_blocs.ToString(CultureInfo.InvariantCulture)).Append(",\n");
-                sb.Append("  \"ressources\": ").Append(_ressources.ToString(CultureInfo.InvariantCulture)).Append(",\n");
-                sb.Append("  \"vagues\": ").Append(_vagues.ToString(CultureInfo.InvariantCulture)).Append(",\n");
-                sb.Append("  \"jours\": ").Append(_jours.ToString(CultureInfo.InvariantCulture)).Append(",\n");
-                sb.Append("  \"date\": \"").Append(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)).Append("\"\n");
+                sb.Append("  \"v\": 2,\n");
+                for (int type = Invasion; type < NombreTypes; type++)
+                {
+                    string pre = Prefixes[type];
+                    sb.Append("  \"").Append(pre).Append("total\": ").Append(_total[type].ToString(ci)).Append(",\n");
+                    int voie = VoieDuType(type);
+                    if (voie > 0) sb.Append("  \"").Append(pre).Append("paliers\": ").Append(_paliers[voie].ToString(ci)).Append(",\n");
+                    for (int s = 0; s < NombreSources; s++)
+                        sb.Append("  \"").Append(pre).Append(NomsSources[s]).Append("\": ").Append(_gains[type, s].ToString(ci)).Append(",\n");
+                }
+                sb.Append("  \"reprise_v1\": 1,\n");
+                sb.Append("  \"autres_modes_repris\": ").Append(_autresModesRepris ? "1" : "0").Append(",\n");
+                sb.Append("  \"date\": \"").Append(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", ci)).Append("\"\n");
                 sb.Append("}\n");
                 string tmp = chemin + ".tmp";
                 File.WriteAllText(tmp, sb.ToString(), new UTF8Encoding(false));
@@ -219,40 +399,55 @@ namespace CastleStoryRework.Garderobe
         internal static void Charger()
         {
             string chemin = Chemin;
-            Total = 0; _paliers = 0; _blocs = _ressources = _vagues = _jours = 0;
+            Vider();
             _ecritureBloquee = false;
+            _autresModesRepris = false;
             string lu = null;
             try
             {
-                // reprise de l'ancien nom (ancien préfixe de GUID), puis d'une écriture interrompue entre Delete et Move (.tmp seul)
-                string ancien = Path.Combine(Plugin.DossierConfig, AncienNom);
-                if (!File.Exists(chemin) && File.Exists(ancien))
-                {
-                    File.Move(ancien, chemin);
-                    Plugin.Log.LogInfo("[Garde-robe] fichier de points repris de " + AncienNom + ".");
-                }
+                // écriture interrompue entre Delete et Move : .tmp seul
                 lu = File.Exists(chemin) ? chemin : (File.Exists(chemin + ".tmp") ? chemin + ".tmp" : null);
-                if (lu == null) { Journal(); return; }
-                string texte = File.ReadAllText(lu, Encoding.UTF8);
-                long total, paliers;
-                if (!Lire(texte, "total", out total) || !Lire(texte, "paliers", out paliers) || total < 0 || paliers < 0)
-                    throw new FormatException("champs « total » / « paliers » absents ou invalides");
-                Total = (int)Math.Min(total, int.MaxValue);
-                _paliers = (int)Math.Min(paliers, Catalogue.NombrePaliers);
-                Lire(texte, "blocs", out _blocs);
-                Lire(texte, "ressources", out _ressources);
-                Lire(texte, "vagues", out _vagues);
-                Lire(texte, "jours", out _jours);
-                if (lu != chemin)
+                if (lu == null)
                 {
-                    Plugin.Log.LogInfo("[Garde-robe] points repris de la dernière écriture interrompue (" + Path.GetFileName(lu) + ").");
-                    _sale = true; // réécrit sous le bon nom au prochain passage
+                    // pas de fichier v2 : première fois avec la refonte, reprise unique de l'ancien fichier
+                    Reprendre();
+                    _sale = true;
+                }
+                else
+                {
+                    string texte = File.ReadAllText(lu, Encoding.UTF8);
+                    long v;
+                    if (!Lire(texte, "v", out v) || v != 2) throw new FormatException("version absente ou différente de 2");
+                    for (int type = Invasion; type < NombreTypes; type++)
+                    {
+                        string pre = Prefixes[type];
+                        long total;
+                        if (!Lire(texte, pre + "total", out total) || total < 0)
+                            throw new FormatException("champ « " + pre + "total » absent ou invalide");
+                        _total[type] = (int)Math.Min(total, int.MaxValue);
+                        int voie = VoieDuType(type);
+                        long paliers;
+                        if (voie > 0 && Lire(texte, pre + "paliers", out paliers))
+                            _paliers[voie] = (int)Math.Max(0, Math.Min(paliers, Catalogue.NombrePaliers));
+                        for (int s = 0; s < NombreSources; s++)
+                        {
+                            long g;
+                            if (Lire(texte, pre + NomsSources[s], out g) && g > 0) _gains[type, s] = g;
+                        }
+                    }
+                    long repris;
+                    _autresModesRepris = Lire(texte, "autres_modes_repris", out repris) && repris == 1;
+                    if (lu != chemin)
+                    {
+                        Plugin.Log.LogInfo("[Garde-robe] points repris de la dernière écriture interrompue (" + Path.GetFileName(lu) + ").");
+                        _sale = true; // réécrit sous le bon nom au prochain passage
+                    }
                 }
             }
             catch (FormatException e)
             {
-                // contenu abîmé : mis de côté en .bak, on repart de zéro
-                Total = 0; _paliers = 0; _blocs = _ressources = _vagues = _jours = 0;
+                // contenu abîmé : mis de côté en .bak, on repart de zéro, sans refaire la reprise de l'ancien fichier
+                Vider();
                 try
                 {
                     string bak = chemin + ".bak";
@@ -260,27 +455,109 @@ namespace CastleStoryRework.Garderobe
                     File.Move(lu, bak);
                 }
                 catch { }
+                _sale = true;
                 Plugin.Log.LogWarning("[Garde-robe] fichier de points illisible (" + e.Message + ") : renommé .bak, points repartis de zéro.");
             }
             catch (Exception e)
             {
                 // disque, droits, fichier verrouillé : on garde le fichier tel quel et on ne l'écrase pas de la session
-                Total = 0; _paliers = 0; _blocs = _ressources = _vagues = _jours = 0;
+                Vider();
                 _ecritureBloquee = true;
                 Plugin.Log.LogWarning("[Garde-robe] fichier de points inaccessible (" + e.Message + ") : gardé tel quel, " +
                                       "aucun point écrit pendant cette session.");
             }
+            RepriseAutresModes();
+            Version++;
             Journal();
+        }
+
+        // PointsBacASable (0.1.1) repris une fois dans PointsAutresModes : vrai devient « Invasion »
+        static void RepriseAutresModes()
+        {
+            if (_autresModesRepris) return;
+            _autresModesRepris = true;
+            _sale = true;
+            if (!Plugin.PointsBacASable.Value) return;
+            Plugin.PointsAutresModes.Value = Plugin.AutresModes.Invasion;
+            Plugin.PointsBacASable.Value = false; // ne pas refaire la reprise si le fichier v2 est perdu
+            Plugin.Log.LogInfo("[Garde-robe] PointsBacASable = vrai repris : PointsAutresModes = Invasion.");
+        }
+
+        // reprise de l'ancien fichier v1 (lecture seule) : points gagnés rendus, paliers reverrouillés
+        static void Reprendre()
+        {
+            string dossier = Plugin.DossierConfig;
+            string[] candidats =
+            {
+                Path.Combine(dossier, NomFichierV1), Path.Combine(dossier, NomFichierV1) + ".tmp", Path.Combine(dossier, AncienNomV1),
+            };
+            string v1 = null;
+            for (int i = 0; i < candidats.Length && v1 == null; i++) if (File.Exists(candidats[i])) v1 = candidats[i];
+            if (v1 == null)
+            {
+                Plugin.Log.LogInfo("[Garde-robe] Pas d'ancien fichier de points (0.1.1) : rien à reprendre.");
+                return;
+            }
+            try
+            {
+                string texte = File.ReadAllText(v1, Encoding.UTF8);
+                long blocs, ressources, vagues, jours, total, paliers;
+                bool b = Lire(texte, "blocs", out blocs), r = Lire(texte, "ressources", out ressources),
+                     va = Lire(texte, "vagues", out vagues), j = Lire(texte, "jours", out jours);
+                long g;
+                if (b || r || va || j)
+                    g = Math.Max(0, blocs) + Math.Max(0, ressources) + Math.Max(0, vagues) + Math.Max(0, jours);
+                else
+                {
+                    // compteurs absents : réserve + prix par défaut de la 0.1.1 des paliers achetés
+                    Lire(texte, "total", out total);
+                    Lire(texte, "paliers", out paliers);
+                    g = Math.Max(0, total);
+                    for (int p = 0; p < paliers && p < Plugin.AnciensPrixDefaut.Length; p++) g += Plugin.AnciensPrixDefaut[p];
+                    vagues = 0;
+                }
+                g = Math.Min(g, int.MaxValue);
+                vagues = Math.Max(0, Math.Min(vagues, g));
+                long reste = g - vagues;
+                long invasion = vagues + (reste + 1) / 2, conquete = reste / 2;
+                _total[Invasion] = (int)Math.Min(invasion, int.MaxValue);
+                _total[Conquete] = (int)Math.Min(conquete, int.MaxValue);
+                _total[Rival] = 0;
+                string fr = "Garde-robe : les paliers ont changé. Vos " + Groupe(g, " ") + " points gagnés sont rendus : " +
+                            Groupe(invasion, " ") + " points d'Invasion et " + Groupe(conquete, " ") + " points de Conquête. " +
+                            "Les tenues sont à racheter.";
+                string en = "Wardrobe: tiers have changed. Your " + Groupe(g, ",") + " earned points are refunded: " +
+                            Groupe(invasion, ",") + " Invasion points and " + Groupe(conquete, ",") + " Conquest points. " +
+                            "Outfits must be bought again.";
+                Plugin.Log.LogInfo("[Garde-robe] Reprise de " + Path.GetFileName(v1) + " (laissé intact) : " + fr);
+                if (g > 0) { _repriseFr = fr; _repriseEn = en; }
+            }
+            catch (IOException e) { ReprisePlusTard(e); }
+            catch (UnauthorizedAccessException e) { ReprisePlusTard(e); }
+            catch (Exception e)
+            {
+                Plugin.Log.LogWarning("[Garde-robe] ancien fichier de points illisible (" + e.Message + ") : rien repris, il est laissé tel quel.");
+            }
+        }
+
+        // ancien fichier verrouillé ou sans droits : pas de fichier v2 de la session, la reprise sera refaite au prochain lancement
+        static void ReprisePlusTard(Exception e)
+        {
+            _ecritureBloquee = true;
+            Plugin.Log.LogWarning("[Garde-robe] ancien fichier de points inaccessible (" + e.Message + ") : rien repris pour l'instant, " +
+                                  "aucun point écrit pendant cette session, reprise refaite au prochain lancement.");
         }
 
         static void Journal()
         {
-            _abordableSignale = ProchainAbordable;
-            Plugin.Log.LogInfo("[Garde-robe] Points chargés : " + Total + " (déblocages : " +
-                               (_paliers == 0 ? "aucun" : (_paliers == 1 ? "palier 1" : "paliers 1.." + _paliers)) + ").");
+            for (int v = 1; v <= Catalogue.NombreVoies; v++) _abordableSignale[v] = Abordable(v);
+            Plugin.Log.LogInfo("[Garde-robe] Points chargés : Invasion " + _total[Invasion] + " (paliers achetés : " +
+                               _paliers[Catalogue.VoieInvasion] + "/5), Conquête " + _total[Conquete] + " (paliers achetés : " +
+                               _paliers[Catalogue.VoieConquete] + "/5), Rival " + _total[Rival] +
+                               (Plugin.ReserveCommune.Value ? " ; réserve commune." : "."));
         }
 
-        // lecteur minimal : « "cle": 123 »
+        // lecteur minimal : « "cle": 123 » (la clé est cherchée avec ses guillemets)
         static bool Lire(string texte, string cle, out long valeur)
         {
             valeur = 0;

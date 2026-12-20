@@ -10,25 +10,33 @@ files on disk are not modified. **Cosmetic only**: no item changes a Bricktron's
 **requires the *CastleStoryRework_SmarterBricktrons* plugin** (0.42.0 or later).
 
 ## Features
-- **Points**, kept on your machine and shared by all your games: blocks finished by your Bricktrons, resources
-  dropped in your stockpiles (capped per in-game day), each dawn, each Corruptron wave repelled (Invasion). No points
-  in sandbox by default.
-- **Six tiers** to unlock with these points (100, 250, 500, 1000, 2000, 3000 by default): hat tints; bags;
-  cowboy, pirate, witch hats and clown wig; vampire, Frankenstein, werewolf and Halloween candy bags; pumpkin, giant
-  eye, alien head; scarf.
-- **Wardrobe window**: your points, the six tiers with a picture of each item, and the "Unlock" button of the next tier
-  (click again within 5 s to confirm). Open it from the **title screen** ("Wardrobe" button under "Options"), the **gear menu** of the HUD or
-  the **Escape menu** (button at the bottom). The game pauses while it is open (single player only). Escape or "Close"
+- **Points by game mode**, kept on your machine and shared by all your games: **Invasion points** (each Corruptron
+  wave repelled: 40) and **Conquest points** (first capture of each crystal: 40; victory against at least one opponent: 300), plus blocks finished
+  by your Bricktrons, resources dropped in your stockpiles (capped per in-game day) and each dawn, counted for the mode
+  of the game. Sandbox and the other modes give nothing by default (`PointsAutresModes`). Rival points: outfits to come.
+- **Two paths of five tiers**, each paid with the points of its mode (800, 2,000, 4,000, 7,000, 12,000 by default).
+  Each tier is a full outfit, a hat, a colour and an accessory:
+  - Invasion (monsters): vampire hair, red, bat candy bag; Frankenstein head, green, cat candy bag; werewolf head,
+    grey, spiderweb candy bag; giant eye, blue, eyes candy bag; pumpkin, orange, cauldron candy bag.
+  - Conquest (adventurers): cowboy hat, brown, pouch; clown wig, pink, bag; pirate hat, black, satchel; witch hat,
+    purple, backpack; alien head, cyan, scarf.
+- **Upgrading from an earlier 0.1.x**: your points are given back once, sorted by mode, and every tier must be bought
+  again. Outfits already worn are hidden, not erased: they come back as soon as their tier is bought back.
+- **Wardrobe window**: one tab per mode (Invasion, Conquest; Rival when you have Rival points or the Rival plugin),
+  its points and its five tiers with a picture of each item, and the "Unlock" button of the next tier
+  (click again within 5 s to confirm). Open it from the **title screen** or the **Escape menu** ("Wardrobe" button of the left column, just before "Quit"),
+  or from the **gear menu** of the HUD. The game pauses while it is open (single player only). Escape or "Close"
   closes it.
 - **"Wardrobe" button** in the action wheel: select **one** of your Bricktrons, hold right-click on it. Previous/next
-  hat, tint, bag, "apply to all", "remove all", "remove all (everyone)" (all your Bricktrons, click again within
-  8 s to confirm; points and tiers are kept), and "unlock the next tier" when you can afford it.
+  hat, tint, bag (unlocked items only), "apply to all", "remove all", "remove all (everyone)" (all your Bricktrons, click again within
+  8 s to confirm; points and tiers are kept), and "unlock the next tier" of the current game's mode.
 - A hat is hidden while the Bricktron wears a helmet or a profession hat, a bag while its slot is used; the banner says
   so when you choose it.
 - Appearances are saved next to each save, in `csr_garderobe.json`; the game save itself is not changed.
 - Small banner at the top of the screen for gains (at most one every 10 s).
-- Settings (section `[Garde-robe]`): `Activer`, `PointsParBloc`, `RessourcesParPoint`, `PointsParVague`,
-  `PointsParJour`, `PlafondBlocs`, `PlafondRessources`, `PointsBacASable`, `PrixPalier1`…`PrixPalier6`,
+- Settings (section `[Garde-robe]`): `Activer`, `PointsParBloc`, `RessourcesParPoint`, `PointsVagueInvasion`,
+  `PointsCristalConquete`, `PointsVictoireConquete`, `PointsParJour`, `PlafondBlocs`, `PlafondRessources`,
+  `PointsAutresModes`, `ReserveCommune` (one counter for both paths), `PrixMode1`…`PrixMode5`,
   `BandeauGains`, `ApparencesAuHasard` (random look for new Bricktrons), `JournalDetaille`, `RemettreAZero` (tick twice
   within 10 s), `RetirerToutesTenues` (removes every outfit of your Bricktrons: tick twice within 10 s, in game only),
   `ToutDebloquer` (for testing), `BoutonEcranTitre`, `BoutonEnPartie` (window buttons), `PauseFenetre`,
@@ -49,7 +57,7 @@ files on disk are not modified. **Cosmetic only**: no item changes a Bricktron's
 ## Settings
 `BepInEx\config\fr.kiwisavage.castlestoryrework.garderobe.cfg` (text file, edit it with the game closed), or **F1** in game
 with BepInEx.ConfigurationManager. Setting names and descriptions are in French. Points and unlocked tiers are in
-`BepInEx\config\castlestoryrework.garderobe.points.json`.
+`BepInEx\config\castlestoryrework.garderobe.points-modes.json` (the old `…garderobe.points.json` is left untouched).
 
 ## Compatibility
 - **Castle Story v1.8.8** (Steam), Windows, **BepInEx 5.4.x**, *CastleStoryRework_SmarterBricktrons* 0.42.0 or later. Works with the
@@ -77,27 +85,37 @@ sur le disque ne sont pas modifiés. **Purement visuel** : aucun objet ne change
 de Castle Story Rework : **nécessite le plugin *CastleStoryRework_SmarterBricktrons*** (0.42.0 ou plus récent).
 
 ### Fonctions
-- Des **points**, gardés sur votre machine et communs à toutes vos parties : blocs terminés par vos Bricktrons,
-  ressources déposées dans vos stocks (avec un plafond par jour de jeu), chaque aube, chaque vague de Corruptrons
-  repoussée (Invasion). Pas de points en bac à sable par défaut.
-- **Six paliers** à débloquer avec ces points (100, 250, 500, 1000, 2000, 3000 par défaut) : teintes de chapeau ;
-  sacs ; chapeaux de cowboy, de pirate, de sorcière et perruque de clown ; vampire, Frankenstein, loup-garou ;
-  citrouille, œil géant, tête d'extraterrestre ; écharpe. Les sacs de bonbons d'Halloween sont au palier 4.
-- **Fenêtre de la garde-robe** : vos points, les six paliers avec une image de chaque objet, et le bouton « Débloquer »
-  du palier suivant (cliquer encore dans les 5 s pour confirmer). Elle s'ouvre depuis l'**écran titre** (bouton
-  « Garde-robe » sous « Options »), le **menu de la roue dentée** du HUD ou le **menu Échap** (bouton en bas). La partie est en pause tant
-  qu'elle est ouverte (en solo seulement). Échap ou « Fermer » la ferme.
+- Des **points par mode**, gardés sur votre machine et communs à toutes vos parties : **points d'Invasion** (chaque
+  vague de Corruptrons repoussée : 40) et **points de Conquête** (première prise de chaque cristal : 40 ; victoire face à au moins un
+  adversaire : 300), plus les blocs terminés par vos Bricktrons, les ressources déposées dans vos stocks (avec un plafond par jour
+  de jeu) et chaque aube, comptés pour le mode de la partie. Le bac à sable et les autres modes ne rapportent rien par
+  défaut (`PointsAutresModes`). Points de Rival : tenues à venir.
+- **Deux voies de cinq paliers**, chacune payée avec les points de son mode (800, 2 000, 4 000, 7 000, 12 000 par
+  défaut). Chaque palier est une tenue complète, un chapeau, une teinte et un accessoire :
+  - Invasion (monstres) : coiffe de vampire, rouge, sac de bonbons chauves-souris ; tête de Frankenstein, vert, sac de
+    bonbons chat ; tête de loup-garou, gris, sac de bonbons toile d'araignée ; œil géant, bleu, sac de bonbons yeux ;
+    citrouille, orange, sac de bonbons chaudron.
+  - Conquête (aventuriers) : chapeau de cowboy, brun, bourse ; perruque de clown, rose, sac ; chapeau de pirate, noir,
+    besace ; chapeau de sorcière, violet, sac à dos ; tête d'extraterrestre, cyan, écharpe.
+- **Mise à jour depuis une 0.1.x** : vos points sont rendus une fois, rangés par mode, et tous les paliers sont à
+  racheter. Les tenues déjà portées sont cachées, pas effacées : elles reviennent dès le rachat de leur palier.
+- **Fenêtre de la garde-robe** : un onglet par mode (Invasion, Conquête ; Rival si vous avez des points de Rival ou le
+  plugin Rival), ses points et ses cinq paliers avec une image de chaque objet, et le bouton « Débloquer »
+  du palier suivant (cliquer encore dans les 5 s pour confirmer). Elle s'ouvre depuis l'**écran titre** ou le **menu
+  Échap** (bouton « Garde-robe » de la colonne de gauche, juste avant « Quitter »), ou depuis le **menu de la roue
+  dentée** du HUD. La partie est en pause tant qu'elle est ouverte (en solo seulement). Échap ou « Fermer » la ferme.
 - **Bouton « Garde-robe »** dans la roue : sélectionnez **un seul** de vos Bricktrons et maintenez le clic droit sur lui.
-  Chapeau précédent / suivant, teinte, sac, « à tous », « tout retirer », « tout retirer (tous) » (tous vos
+  Chapeau précédent / suivant, teinte, sac (objets débloqués seulement), « à tous », « tout retirer », « tout retirer (tous) » (tous vos
   Bricktrons, cliquer encore dans les 8 s pour confirmer ; points et paliers gardés), et « débloquer le palier
-  suivant » quand vous avez assez de points.
+  suivant » de la voie du mode de la partie.
 - Un chapeau est caché quand le Bricktron porte un casque ou un chapeau de métier, un sac quand sa place est prise ; le
   bandeau le signale quand vous le choisissez.
 - Les apparences sont sauvées à côté de chaque sauvegarde, dans `csr_garderobe.json` ; la sauvegarde du jeu n'est pas
   modifiée.
 - Petit bandeau en haut de l'écran pour les gains (au plus un toutes les 10 s).
-- Réglages (section `[Garde-robe]`) : `Activer`, `PointsParBloc`, `RessourcesParPoint`, `PointsParVague`,
-  `PointsParJour`, `PlafondBlocs`, `PlafondRessources`, `PointsBacASable`, `PrixPalier1`…`PrixPalier6`,
+- Réglages (section `[Garde-robe]`) : `Activer`, `PointsParBloc`, `RessourcesParPoint`, `PointsVagueInvasion`,
+  `PointsCristalConquete`, `PointsVictoireConquete`, `PointsParJour`, `PlafondBlocs`, `PlafondRessources`,
+  `PointsAutresModes`, `ReserveCommune` (un seul compteur pour les deux voies), `PrixMode1`…`PrixMode5`,
   `BandeauGains`, `ApparencesAuHasard` (apparence au hasard pour les nouveaux Bricktrons), `JournalDetaille`,
   `RemettreAZero` (cocher deux fois en 10 s), `RetirerToutesTenues` (retire toutes les tenues de vos Bricktrons :
   cocher deux fois en 10 s, en partie seulement), `ToutDebloquer` (pour les essais), `BoutonEcranTitre`, `BoutonEnPartie`
@@ -118,7 +136,7 @@ de Castle Story Rework : **nécessite le plugin *CastleStoryRework_SmarterBrickt
 ### Réglages
 `BepInEx\config\fr.kiwisavage.castlestoryrework.garderobe.cfg` (fichier texte, à modifier jeu fermé), ou **F1** en jeu avec
 BepInEx.ConfigurationManager. Les points et les paliers débloqués sont dans
-`BepInEx\config\castlestoryrework.garderobe.points.json`.
+`BepInEx\config\castlestoryrework.garderobe.points-modes.json` (l'ancien `…garderobe.points.json` n'est pas modifié).
 
 ### Compatibilité
 - **Castle Story v1.8.8** (Steam), Windows, **BepInEx 5.4.x**, *CastleStoryRework_SmarterBricktrons* 0.42.0 ou plus récent. Fonctionne

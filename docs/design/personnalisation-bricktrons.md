@@ -11,6 +11,19 @@ et à mesure qu'on gagne des points en jouant » (`docs/ROADMAP.md:128-139`). Po
 > l'aperçu, {prénom} se lit « le Bricktron » / {métier}. Fichier compagnon : le 8e champ (ancien index de prénom) est
 > toujours écrit à -1 et ignoré à la lecture.
 
+> **Paliers refondus (proposition du 20/12/2026)** : un chapeau et sa teinte par palier, points d'Invasion et points
+> de Conquête séparés, prix relevés. Voir « Refonte des paliers (points par mode) » plus bas ; elle remplace le
+> tableau du §3, la règle « les boutons suivant parcourent tous les objets » du §5 et le contenu des six lignes de la
+> fenêtre V2.
+
+> **Boutons d'entrée (20/12/2026, demande : « laisser le bouton toujours au même endroit dans la barre de gauche, même
+> en jeu »)**. Écran titre **et** menu Échap : un seul bouton « Garde-robe », copie d'un bouton du menu
+> (`mods/Garderobe/BoutonTitre.cs`), dans la colonne de gauche, **juste avant « Quitter »** (« ##mainmenu_exit » au
+> titre, « Quit » en partie), remis à cette place si le menu réordonne ses boutons. En partie, son clic referme le
+> menu Échap puis ouvre la fenêtre ; il suit `BoutonEnPartie`. Le bouton IMGUI en bas du menu Échap est retiré ; le
+> seul bouton IMGUI restant est le repli (copie impossible, ou « Quitter » introuvable 15 s), à droite de la colonne.
+> Le bouton de la roue dentée du HUD (Lua) reste. Les §§ « Ouverture » et « Vrai menu Échap » plus bas sont dépassés.
+
 ## Problème / objectif joueur
 
 Aujourd'hui, tous les Bricktrons d'un joueur se ressemblent : seul l'équipement de métier (casque du chevalier,
@@ -926,6 +939,321 @@ Décisions de l'utilisateur du 20/12/2026 (toutes les recommandations suivies, q
   explique qu'il suffit d'une partie.
 
 Aucune question ouverte pour la 0.1.3.
+
+## Refonte des paliers (points par mode)
+
+Demande de l'utilisateur du 20/12/2026 : « Il faut aussi revoir les paliers, un chapeau par palier et une couleur qui va
+avec, augmente aussi le nombre de points pour les gagner, il faudrait des points différents genre : d'invasion et
+conquête pour débloquer des tenues associées à chaque mode. Plus tard, ajouter des tenues au mode rival ».
+Le mode Rival lui-même (issue #64) n'est pas traité ici : le système accepte seulement un troisième type de points.
+
+### Problème joueur
+- **Paliers en vrac** : un palier donne aujourd'hui « toutes les teintes » (P1), « quatre sacs » (P2) ou « quatre
+  chapeaux » (P3). Le joueur ne sait pas ce qu'il achète, et une fois P1 payé les douze couleurs n'ont plus de valeur.
+- **Trop rapide** : avec les prix de la 0.1.2, l'utilisateur a acheté cinq paliers sur six en neuf jours de jeu et
+  garde 1 565 points (relevé ci-dessous) : il n'y a presque plus rien à viser.
+- **Aucun lien avec le mode** : construire en Invasion ou en Conquête rapporte la même chose et débloque les mêmes
+  tenues ; rien ne raconte « j'ai survécu aux vagues » ou « j'ai pris des cristaux ».
+
+Ressenti visé : chaque palier est une tenue reconnaissable (un chapeau, sa couleur, un accessoire) qu'on voit sur ses
+Bricktrons comme un trophée du mode où on l'a gagnée ; le prochain palier est un objectif de quelques parties, pas de
+quelques minutes.
+
+### Comportement d'origine (sources)
+- **Catalogue** : `mods/Garderobe/Catalogue.cs`, `NombrePaliers = 6` ; dix chapeaux (index 1 à 10 : cowboy, pirate,
+  sorcière, perruque de clown en P3 ; vampire, Frankenstein, loup-garou en P4 ; citrouille, œil géant, extraterrestre
+  en P5, ces trois derniers en « casque » qui cachent la tête, #43) ; douze teintes (index 1 à 12 : rouge, orange,
+  jaune, vert, cyan, bleu, rose, gris, blanc, noir, brun, violet), toutes en P1 (`PalierTeintes = 1`) ; accessoires
+  index 1 à 4 (sac à dos, bourse, besace, sac) en P2, 5 (écharpe) en P6, 6 à 10 (sacs de bonbons chauves-souris, chat,
+  yeux, toile d'araignée, chaudron) en P4. Les index sont ceux du fichier compagnon : ils ne changent pas.
+- **Points** : `mods/Garderobe/Points.cs` ; une seule réserve `Total`, un compteur `_paliers` (paliers achetés dans
+  l'ordre, `Debloquer()`), quatre compteurs par source (`_blocs`, `_ressources`, `_vagues`, `_jours`) ; fichier
+  `BepInEx/config/castlestoryrework.garderobe.points.json`, format v1
+  `{"v":1,"total","paliers","blocs","ressources","vagues","jours","date"}` ; un fichier illisible part en `.bak` et la
+  réserve repart de zéro.
+- **Sources** : `mods/Garderobe/Sources.cs` : blocs posés (`Blueprint.MorphToObject`, hôte ou solo), ressources
+  déposées (`CompoundRecepteur.AddRessource`, hôte), vague repoussée (fonction Lua `CsrGarderobeVague()` appelée dans
+  `_OnRemoveRaid` de `Gamemodes/invasion/invasion.lua:50-56`, superposition de
+  `mods/Garderobe/Superpositions/remplacements.txt`), jour passé (aube, au moins un Bricktron). Mode lu par
+  `Sources.LireMode` (`GameParam.Gamemode.shortCodename`) : rien dans l'éditeur, le tutoriel, l'île des crédits ;
+  rien en bac à sable sauf `PointsBacASable`.
+- **Prix** : `mods/Garderobe/Plugin.cs`, `PrixPalier1..6` = 100, 250, 500, 1 000, 2 000, 3 000 (6 850 au total).
+- **Roue** : `Apparence.ChapeauSuivant/TeinteSuivante/SacSuivant` (`mods/Garderobe/Apparence.cs:145-232`) parcourent
+  tous les objets, verrouillés compris (message « verrouillé, N points ») ; « Débloquer » achète le palier suivant
+  (`GarderobeRoue.cs:229-246`). Au chargement, `Compagnon.cs:164-166` retire d'une apparence les objets non débloqués.
+- **Conquête** : pas de vagues (les raids de `Gamemodes/conquest/serverside.lua` partent sur minuterie et ne sont pas
+  supprimés, `AutoDeleteDisabled = true`) ; la prise d'un cristal passe par `OnCrystalFactionChanged(self, old, new)`
+  (`Gamemodes/conquest/clientside.lua:81-135`, son de capture quand `new == clientFaction`) et la victoire par
+  `Hooks.Invoke(hk_OnVictory, {})` (`clientside.lua:131` et `:180`), côté client.
+- **Rival** : mode du plugin Rival, nom de code `rival`, mêmes fichiers que la conquête (`mods/Rival/ModeRival.cs:4`) :
+  `LireMode` le distingue de la conquête par son nom de code.
+- **Gains réels** (fichier de l'utilisateur, 20/12/2026 21:11) : réserve 1 565, cinq paliers achetés (3 850 dépensés),
+  blocs 2 500, ressources 2 500, vagues 325 (13 vagues à 25), jours 90 (9 jours à 10). Soit 5 415 points gagnés en
+  9 jours de jeu : **environ 600 points par jour**, dont 92 % par les blocs et les ressources (les deux plafonds
+  journaliers, 300 et 200, sont atteints), 6 % par les vagues (≈ 1,4 vague par jour) et 2 % par les jours.
+  La victoire en Invasion arrive à la vague 61 (`Gamemodes/invasion/config.lua`, `victoryWaveNumber`).
+
+### Comportement visé
+
+#### 1. Paliers : un chapeau, sa couleur, un accessoire
+Deux **voies** de cinq paliers, une par mode. Un palier débloque **ensemble** un chapeau, la teinte qui lui va et un
+accessoire. Ordre : du plus simple au plus spectaculaire, les trois « casques » (#43) en fin de voie.
+
+| Palier | Invasion (thème : monstres de la nuit) | Conquête (thème : aventuriers) |
+|---|---|---|
+| 1 | Coiffe de vampire + **Rouge** + sac de bonbons chauves-souris | Chapeau de cowboy + **Brun** + bourse |
+| 2 | Tête de Frankenstein + **Vert** + sac de bonbons chat | Perruque de clown + **Rose** + sac |
+| 3 | Tête de loup-garou + **Gris** + sac de bonbons toile d'araignée | Chapeau de pirate + **Noir** + besace |
+| 4 | Œil géant (casque) + **Bleu** + sac de bonbons yeux | Chapeau de sorcière + **Violet** + sac à dos |
+| 5 | Citrouille (casque) + **Orange** + sac de bonbons chaudron | Tête d'extraterrestre (casque) + **Cyan** + écharpe |
+
+Règles :
+- **Dix chapeaux, dix teintes, dix accessoires** : tout le catalogue est réparti, sans nouvel objet. **Jaune** et
+  **Blanc** restent hors voie, réservés à la future voie Rival (#64) ; d'ici là, `ToutDebloquer` seul les rend
+  portables.
+- **Couleur d'origine** : toujours libre (index 0), comme aujourd'hui ; ôter son chapeau ou son sac aussi.
+- **Une teinte débloquée vaut pour tous les chapeaux débloqués** : le rouge du vampire se porte aussi avec le chapeau
+  de cowboy. Le palier dit « ce qui va ensemble », pas « ce qui est permis ensemble ».
+- **Objets gagnés portables partout** : une tenue gagnée en Conquête se porte en Invasion, en bac à sable, sur la carte
+  d'un ami. Seul le **gain** dépend du mode.
+- **Casques** : la règle #43 (tête cachée, chapeau du jeu masqué) ne change pas.
+- **Sac à dos** (C4) : sans maillage en 1.8.8, il passe par le repli `Visuals/Held` déjà en place ; si ce repli manque
+  sur un métier, le palier reste valable (chapeau et teinte) et la carte ne montre pas de vignette de sac.
+- **Écharpe** (C5) : prend la teinte portée, sinon la couleur de faction (règle de la 0.1.3, critère 57).
+- **Achat dans l'ordre** au sein d'une voie (comme `Debloquer()` aujourd'hui) ; les deux voies sont indépendantes.
+- **Essai des objets verrouillés** dans l'aperçu 3D (Q3D-1) : inchangé ; le bandeau précise la voie, par exemple
+  « Essai – verrouillé (Conquête, palier 3) ».
+- **Apparences au hasard** (`ApparencesAuHasard`) : tirées parmi les objets débloqués des deux voies.
+
+#### 2. Points par mode
+Trois types de points : **Invasion**, **Conquête**, **Rival** (réservé). Le type d'un gain est celui du **mode de la
+partie en cours**, lu par `LireMode` : `invasion` → Invasion, `conquest` → Conquête, `rival` → Rival.
+
+| Source | Invasion | Conquête | Rival (#64) |
+|---|---|---|---|
+| Bloc posé (1 par bloc, plafond 300 par jour) | oui | oui | oui |
+| Ressources déposées (1 pour 5, plafond 200 par jour) | oui | oui | oui |
+| Jour passé (10) | oui | oui | oui |
+| Vague repoussée | **40** (était 25) | – | – |
+| Cristal capturé (nouveau) | – | **40**, première prise de chaque cristal dans la partie | – |
+| Victoire (nouveau) | – | **300** | – |
+
+- **Plafonds journaliers** : inchangés, communs à la journée de jeu (une seule partie à la fois).
+- **Cristal capturé** : nouvelle fonction Lua `CsrGarderobeCristal()` appelée par une superposition de
+  `Gamemodes/conquest/clientside.lua`, dans `OnCrystalFactionChanged`, seulement quand `new == clientFaction`. Une
+  reprise du même cristal après l'avoir perdu ne paie pas : la liste des cristaux déjà payés est gardée dans le fichier
+  compagnon de la partie (`csr_garderobe.json`, clé `cristaux`). Rien pendant les 20 premières secondes de la partie
+  (règle commune, évite de payer les cristaux de départ).
+  Au niveau prêt (`OnLevelReady`, nouvelle partie **ou partie rechargée**), les cristaux déjà à la faction du joueur
+  sont notés comme payés sans rien rapporter (`CsrGarderobeCristal(x, y, z, true)`), et un cristal n'est ajouté à la
+  liste que s'il est de départ ou s'il est payé (points actifs, partie de Conquête).
+- **Victoire en Conquête** : fonction Lua `CsrGarderobeVictoire()` appelée par la même superposition juste avant les
+  deux `Hooks.Invoke(hk_OnVictory, {})` ; une fois par partie (drapeau dans le fichier compagnon). Pas de points pour
+  une défaite. **Pas de points non plus s'il n'y avait aucune faction adverse au début de la partie** : au niveau prêt,
+  la superposition compte les foyers adverses selon le critère de victoire du jeu (`isFireflyHome` ou faction IA,
+  `IsEnemyTo`) et les transmet par `CsrGarderobeEnnemis(n)` (décision du 20/12/2026, après relecture).
+- **Partie Rival rechargée** : Rival enregistre ses parties sous le mode `conquest` ; la détection
+  (`sv_Settings.csrRival` → `CsrGarderobeRival()`) est donc faite dans `OnLevelReady`, qui passe aussi au chargement,
+  et non dans `OnNewLevelReady`.
+- **Rival** : les points de Rival sont gagnés et gardés dès maintenant (le mode existe), mais il n'y a pas de tenue à
+  acheter avant #64 ; le bandeau l'annonce (voir Textes). Les sources de Rival propres (cristaux, victoire) seront
+  décidées avec #64.
+- **Modes sans type** (bac à sable, Grab the Gems, `rttt`, tout mode inconnu) : **aucun point** par défaut. Le réglage
+  `PointsAutresModes` (Aucun / Invasion / Conquête) remplace `PointsBacASable` et choisit le type crédité. Éditeur,
+  tutoriel, île des crédits : jamais de points (inchangé).
+- **Réserve commune** (réglage `ReserveCommune`, faux par défaut) : vrai = un seul compteur comme en 0.1.2, affiché dans
+  les deux onglets et dépensé par les deux voies ; les sources restent celles du tableau.
+
+#### 3. Prix et rythme
+Prix communs aux deux voies (réglages `PrixMode1` à `PrixMode5`) :
+
+| Palier | Prix | Cumul | Rythme visé (≈ 600 points par jour de jeu) |
+|---|---|---|---|
+| 1 | 800 | 800 | un peu plus d'un jour : la première tenue dès la première partie |
+| 2 | 2 000 | 2 800 | ≈ 5 jours |
+| 3 | 4 000 | 6 800 | ≈ 11 jours |
+| 4 | 7 000 | 13 800 | ≈ 23 jours |
+| 5 | 12 000 | 25 800 | ≈ 43 jours |
+
+- Une voie complète vaut 25 800 points, **3,8 fois** les 6 850 de la 0.1.2 pour **moitié moins d'objets par voie** :
+  environ **7,5 fois plus long par objet**.
+- En Invasion, 43 jours font ≈ 60 vagues au rythme relevé (1,4 vague par jour), soit à peu près **une partie menée
+  jusqu'à la victoire (vague 61)** pour la voie entière ; le palier 1 tombe vers la deuxième vague.
+- En Conquête, le même total vient surtout de la construction ; les cristaux et la victoire (≈ 300 + 40 par cristal)
+  donnent l'équivalent d'un jour de plus par partie gagnée : finir des parties rapporte, sans que ce soit la seule voie.
+- Les valeurs sont à revoir après les premières parties de l'utilisateur ; les plages F1 permettent de régler sans
+  nouvelle version.
+
+#### 4. Fenêtre de la garde-robe
+- **Onglets** sous l'en-tête : « Invasion · 2 870 » et « Conquête · 2 545 » (points de chaque type), bande de 36 px.
+  L'onglet **Rival** n'apparaît que si le joueur a des points de Rival ou si le plugin Rival est chargé ; il montre
+  alors « Tenues à venir » à la place des cartes.
+- **Cinq cartes** de 100 px au lieu de six : 524 px au lieu de 630, ce qui libère la place des onglets dans les
+  760 px de la V2 ; la mise en page de la 0.1.2 (en-tête 96, pied 56, colonne de droite) et la colonne d'aperçu 3D
+  (1 240 de large) ne bougent pas.
+- **Carte** : titre « Palier 2 – Tête de Frankenstein » ; vignettes du chapeau, de la teinte (pastille) et de
+  l'accessoire ; prix « 2 000 points d'Invasion » ; trois états (acheté, abordable, trop cher) et confirmation au
+  second clic comme en V2.
+- **En-tête** : points de l'onglet actif et prochain palier de cette voie.
+- **Onglet ouvert par défaut** : celui du mode de la partie en cours ; à l'écran titre ou dans un mode sans type, le
+  dernier onglet regardé dans la session, sinon Invasion.
+- **Réserve commune** : les deux onglets montrent le même nombre.
+- Les colonnes d'objets (Chapeaux, Teintes, Accessoires) de la colonne de droite grisent les objets verrouillés et
+  disent dans l'infobulle quelle voie et quel palier les donnent.
+
+#### 5. Roue du jeu
+- **Chapeau suivant / Teinte suivante / Sac suivant** ne parcourent plus que les objets **débloqués** (plus de message
+  « verrouillé » en jeu) ; l'état « rien » (couleur d'origine, sans chapeau, sans sac) fait partie du cycle. Rien de
+  débloqué dans une catégorie : message « Aucun chapeau débloqué » (ou teinte, sac) et rien ne change. **Révise le §5**
+  et le critère 8.
+- **Débloquer** achète le palier suivant de la voie du **mode de la partie en cours**, avec les points de ce type. Mode
+  sans type (selon `PointsAutresModes`) ou voie Rival sans tenue : bouton grisé, infobulle « Pas de tenue à débloquer
+  dans ce mode ». Voie finie : grisé, « Toutes les tenues d'Invasion sont débloquées ».
+- **Infobulle** de la roue : points du type de la partie et prix du prochain palier de cette voie.
+
+#### 6. Reprise des points de la 0.1.2 (conversion)
+Une seule fois, au premier lancement de la nouvelle version :
+1. **Tout est rendu** : les points gagnés depuis le début, G = blocs + ressources + vagues + jours (compteurs du
+   fichier v1), et non la seule réserve. Si les compteurs manquent : réserve + prix par défaut de la 0.1.2 des paliers
+   achetés.
+2. **Répartition** : les points de vagues vont à l'Invasion (seule source propre à un mode) ; le reste est partagé
+   moitié-moitié : **Invasion = vagues + (G − vagues) / 2**, **Conquête = (G − vagues) / 2** (arrondi : l'unité en
+   trop va à l'Invasion). Rival : 0.
+3. **Tous les paliers sont reverrouillés** : le joueur rachète ce qu'il veut avec les nouveaux prix.
+4. **Message unique** au premier écran titre (et dans le journal) avec les chiffres.
+
+Pour l'utilisateur : G = 5 415, vagues 325 → **Invasion 2 870, Conquête 2 545**. Il peut racheter tout de suite I1 et I2
+(2 800, il reste 70) et C1 (800, il reste 1 745).
+
+### Réglages (section `Garde-robe`)
+De **nouvelles clés** sont nécessaires : BepInEx garde la valeur déjà enregistrée d'une clé existante, donc
+reprendre `PrixPalier1` avec un nouveau défaut laisserait 100 chez l'utilisateur. Les anciennes clés `PrixPalier1..6`,
+`PointsParVague` et `PointsBacASable` ne sont plus lues (leur description dit « remplacé par … »).
+
+| Clé | Défaut | 0.1.2 (« ancien comportement ») | Plage | Effet |
+|---|---|---|---|---|
+| `PrixMode1` … `PrixMode5` | 800, 2 000, 4 000, 7 000, 12 000 | 100, 250, 500, 1 000, 2 000 | 0 – 100 000 (0 = gratuit) | prix du palier N de chaque voie |
+| `PointsVagueInvasion` | 40 | 25 | 0 – 500 (0 = coupé) | points par vague repoussée |
+| `PointsCristalConquete` | 40 | 0 (n'existait pas) | 0 – 500 (0 = coupé) | première prise de chaque cristal |
+| `PointsVictoireConquete` | 300 | 0 (n'existait pas) | 0 – 5 000 (0 = coupé) | victoire en Conquête |
+| `PointsAutresModes` | Aucun | Aucun (`PointsBacASable = faux`) | Aucun / Invasion / Conquête | type crédité en bac à sable et modes sans type |
+| `ReserveCommune` | faux | vrai | booléen | un seul compteur pour les deux voies |
+
+`PointsAutresModes` reprend une fois `PointsBacASable` : vrai devient « Invasion », faux « Aucun ».
+`PointsParBloc`, `RessourcesParPoint`, `PointsParJour`, `PlafondBlocs`, `PlafondRessources` : inchangés.
+`ToutDebloquer` débloque tous les paliers des deux voies, plus Jaune et Blanc ; `RemettreAZero` remet à zéro les trois
+types et les paliers des deux voies.
+Les paliers et leur contenu ne sont pas des réglages (catalogue dans le code) : la valeur « 0.1.2 » ne rétablit pas les
+six anciens paliers, seulement leurs prix et la réserve unique.
+
+### Textes visibles (FR / EN)
+| Contexte | Français | English |
+|---|---|---|
+| Onglets | Invasion · {n} / Conquête · {n} / Rival · {n} | Invasion · {n} / Conquest · {n} / Rival · {n} |
+| Points (en-tête, infobulle) | {n} points d'Invasion / de Conquête / de Rival | {n} Invasion / Conquest / Rival points |
+| Titre de carte | Palier {n} – {chapeau} | Tier {n} – {hat} |
+| Prix de carte | {n} points d'Invasion | {n} Invasion points |
+| Bandeau vague | +{n} points d'Invasion (vague {v}) | +{n} Invasion points (wave {v}) |
+| Bandeau cristal | Cristal capturé : +{n} points de Conquête | Crystal captured: +{n} Conquest points |
+| Bandeau victoire | Victoire : +{n} points de Conquête | Victory: +{n} Conquest points |
+| Bandeau Rival | +{n} points de Rival (tenues à venir) | +{n} Rival points (outfits coming later) |
+| Onglet Rival vide | Tenues à venir | Outfits coming later |
+| Roue, rien à acheter | Pas de tenue à débloquer dans ce mode | No outfit to unlock in this mode |
+| Roue, voie finie | Toutes les tenues d'Invasion sont débloquées | All Invasion outfits unlocked |
+| Roue, catégorie vide | Aucun chapeau débloqué / Aucune teinte débloquée / Aucun sac débloqué | No hat unlocked / No colour unlocked / No bag unlocked |
+| Infobulle d'objet verrouillé | Débloqué au palier {n} de la voie Conquête | Unlocked at Conquest tier {n} |
+| Essai (aperçu 3D) | Essai – verrouillé (Conquête, palier {n}) | Preview – locked (Conquest, tier {n}) |
+| Message de reprise | Garde-robe : les paliers ont changé. Vos {g} points gagnés sont rendus : {i} points d'Invasion et {c} points de Conquête. Les tenues sont à racheter. | Wardrobe: tiers have changed. Your {g} earned points are refunded: {i} Invasion points and {c} Conquest points. Outfits must be bought again. |
+
+### Multijoueur, sauvegardes, performances
+- **Multijoueur** : les points restent locaux à chaque joueur (fichier sur sa machine). Blocs et ressources ne se
+  comptent toujours que chez l'hôte (inchangé) ; les cristaux et la victoire de Conquête sont vus **par chaque client**
+  (`clientside.lua`) : un invité gagne donc enfin des points de Conquête propres. Les cristaux comptent pour la faction
+  du joueur (`new == clientFaction`) : en équipe, chaque coéquipier est payé pour une prise de sa faction. Aucun
+  nouveau message réseau ; 9441/9442 restent prévus pour les apparences.
+- **Fichier des points** : nouveau fichier `castlestoryrework.garderobe.points-modes.json` (format v2), à clés plates
+  préfixées (`invasion_total`, `invasion_paliers`, `invasion_blocs`, … `conquete_…`, `rival_…`, `reprise_v1`, `date`)
+  car le lecteur minimal de `Points.cs` cherche la première occurrence d'une clé et ne gère pas les objets imbriqués.
+  L'ancien fichier v1 **n'est ni modifié ni effacé** : revenir à la 0.1.2 retrouve ses points d'avant, et la reprise
+  ne se refait pas tant que le fichier v2 existe (drapeau `reprise_v1`). Un v2 illisible : `.bak` et zéro, comme
+  aujourd'hui, sans relancer la reprise.
+- **Apparences déjà enregistrées** (fichier compagnon) : les index d'objets ne changent pas. Un objet devenu verrouillé
+  n'est **pas posé** mais **reste noté** dans l'apparence ; il réapparaît dès que son palier est racheté. Il n'est
+  effacé que si le joueur change ce Bricktron (roue, fenêtre) ou par `RetirerToutesTenues`. Cela **révise**
+  `Compagnon.cs:164-166` (retrait au chargement) ; sans ce changement, la reprise effacerait toutes les tenues des
+  parties de l'utilisateur.
+- **Fichier compagnon** : clés en plus `cristaux` (liste des cristaux déjà payés) et `victoire` (booléen) ; une partie
+  chargée sans le plugin les ignore, une ancienne partie sans ces clés les crée.
+- **Performances** : deux appels Lua de plus, seulement à une prise de cristal ou une victoire ; onglets dessinés comme
+  le reste de la fenêtre IMGUI. Rien par image.
+
+### Critères d'acceptation (suite)
+58. **Reprise** : avec le fichier v1 de l'utilisateur (vagues 325, gains 5 415), premier lancement → message
+    « 2 870 points d'Invasion et 2 545 points de Conquête », onglets à 2 870 et 2 545, aucun palier acheté ; le
+    fichier `…points-modes.json` est créé, le fichier v1 est intact (même contenu, même date).
+59. Deuxième lancement : pas de message, pas de nouvelle reprise, points inchangés.
+60. Retour à la 0.1.2 (ancienne DLL) : ses points d'avant (1 565, cinq paliers) sont là ; nouveau retour à la refonte :
+    les points v2 sont ceux laissés, pas de seconde reprise.
+61. **Paliers** : chaque carte montre exactement un chapeau, une teinte et un accessoire du tableau du §1 ; acheter I1
+    débloque la coiffe de vampire, le rouge et le sac de bonbons chauves-souris, rien d'autre.
+62. Le rouge débloqué en Invasion se porte avec le chapeau de cowboy débloqué en Conquête.
+63. Jaune et Blanc ne sont dans aucune carte ; ils ne sont portables qu'avec `ToutDebloquer`.
+64. On ne peut pas acheter I3 avant I2 ; acheter C1 ne change rien à la voie Invasion.
+65. **Gains en Invasion** : poser des blocs, déposer des ressources, passer un jour, repousser une vague créditent
+    l'onglet Invasion seul ; bandeau « +40 points d'Invasion (vague N) ».
+66. **Gains en Conquête** : blocs, ressources et jours créditent l'onglet Conquête seul ; la première prise d'un cristal
+    par sa faction donne « Cristal capturé : +40 points de Conquête » ; le perdre puis le reprendre ne donne rien.
+67. Sauvegarder après une prise, recharger, reprendre le même cristal (après l'avoir perdu) : rien. Les cristaux de
+    départ de la faction ne paient pas.
+68. Victoire en Conquête : « Victoire : +300 points de Conquête », une seule fois ; défaite : rien.
+69. Partie Rival : les gains vont aux points de Rival (bandeau « tenues à venir ») ; l'onglet Rival apparaît avec
+    « Tenues à venir » ; Invasion et Conquête ne bougent pas.
+70. Bac à sable et Grab the Gems avec `PointsAutresModes = Aucun` : aucun gain, aucun bandeau ; avec « Conquête » :
+    gains dans l'onglet Conquête.
+71. **Prix** : cartes à 800, 2 000, 4 000, 7 000, 12 000 points ; changer `PrixMode3` en F1 met à jour la carte à la
+    réouverture de la fenêtre. Les anciennes valeurs `PrixPalier…` du fichier de réglages n'ont plus d'effet.
+72. `PointsVagueInvasion`, `PointsCristalConquete`, `PointsVictoireConquete` à 0 : la source correspondante ne donne
+    plus rien ; les autres sources restent.
+73. `ReserveCommune = vrai` : les deux onglets montrent le même nombre ; acheter dans une voie le baisse dans les deux.
+74. **Fenêtre** : onglets visibles sous l'en-tête, cinq cartes entières sans barre de défilement à 900 × 760, et avec la
+    colonne d'aperçu 3D à 1 240 × 760 ; rien ne chevauche le pied ni l'en-tête.
+75. Fenêtre ouverte en Conquête : onglet Conquête actif ; à l'écran titre : dernier onglet regardé, Invasion au premier
+    affichage.
+76. Infobulle d'un objet verrouillé dans les colonnes de droite : « Débloqué au palier N de la voie … » exact.
+77. **Roue** : les trois boutons « suivant » ne proposent que des objets débloqués, plus l'état « rien » ; plus aucun
+    message « verrouillé » en jeu. Aucun chapeau débloqué : « Aucun chapeau débloqué », rien ne change.
+78. « Débloquer » en Invasion achète le palier suivant d'Invasion avec les points d'Invasion, même si la Conquête a plus
+    de points ; en bac à sable (Aucun) ou en Rival : grisé, « Pas de tenue à débloquer dans ce mode » ; voie finie :
+    « Toutes les tenues d'Invasion sont débloquées ».
+79. **Tenues gardées** : un Bricktron qui portait la citrouille avant la reprise apparaît sans elle (tête normale) ;
+    racheter I5 la lui remet sans rien faire ; le changer à la roue avant le rachat l'oublie pour de bon.
+80. `ToutDebloquer` : tous les paliers des deux voies et Jaune, Blanc portables ; `RemettreAZero` : trois types à 0,
+    tous les paliers reverrouillés, sans nouvelle reprise du fichier v1.
+81. Multijoueur, invité en Conquête : les prises de sa faction et la victoire lui donnent ses points de Conquête ; aucun
+    message réseau nouveau dans les journaux, aucune erreur chez un joueur sans le plugin.
+82. Jeu en anglais : onglets, cartes, bandeaux, infobulles de la roue et message de reprise en anglais.
+83. Apparences au hasard : aucun objet verrouillé tiré, Jaune et Blanc compris.
+
+### Limites connues (refonte)
+- **Invité** : il ne lit pas le fichier compagnon de l'hôte ; d'un chargement à l'autre, il ne garde donc ni la liste
+  des cristaux déjà payés ni la victoire déjà payée. Après un rechargement, un cristal repris (perdu puis repris) ou
+  une victoire déjà payée avant la sauvegarde peut lui rapporter de nouveau. Limite acceptée, sans message réseau.
+  L'hôte (et le solo) garde les deux dans `csr_garderobe.json`.
+
+### Décisions (refonte)
+Décisions de l'utilisateur du 20/12/2026, mises en œuvre dans Wardrobe 0.1.2 :
+1. **Accessoire dans chaque palier** : oui, un accessoire par palier ; le palier forme une tenue complète (chapeau,
+   teinte, accessoire).
+2. **Répartition des chapeaux** : monstres (vampire, Frankenstein, loup-garou, œil, citrouille) pour l'Invasion,
+   aventuriers (cowboy, clown, pirate, sorcière, extraterrestre) pour la Conquête ; Jaune et Blanc réservés à Rival
+   (issue #64), portables seulement avec `ToutDebloquer` d'ici là.
+3. **Reprise des points** : tout point gagné est rendu (Invasion = vagues + moitié du reste, arrondie au-dessus ;
+   Conquête = l'autre moitié) et tous les paliers sont reverrouillés ; l'ancien fichier n'est ni modifié ni effacé. Les tenues déjà portées sont
+   **cachées, pas effacées** : l'objet enregistré revient tout seul au rachat de son palier.
+4. **Prix** : 800 / 2 000 / 4 000 / 7 000 / 12 000, avec de nouvelles clés F1 (`PrixMode1` à `PrixMode5` ; les anciennes
+   `PrixPalier1` à `PrixPalier6` ne sont plus lues), à ajuster après les premières parties sans nouvelle version.
+5. **Victoire sans adversaire** (décision du 20/12/2026, après relecture) : la victoire en Conquête ne paie que s'il
+   y avait au moins une faction adverse au début de la partie.
 
 ## Questions ouvertes
 
