@@ -4,6 +4,8 @@
 
 Thanks for your interest in Castle Story Rework! Bug reports and ideas are the most useful contributions: use the
 [issue forms](https://github.com/KiwiSavage/CastleStoryRework/issues/new/choose) and attach the **Ctrl+F12** report folder for a bug.
+Questions go to the [Discussions (Q&A)](https://github.com/KiwiSavage/CastleStoryRework/discussions/categories/q-a). Everyone follows the
+[code of conduct](CODE_OF_CONDUCT.md).
 
 ## Ground rules
 
@@ -32,6 +34,8 @@ Building, folder layout and architecture: see the [Developers](https://github.co
 Merci de votre intérêt pour Castle Story Rework ! Les contributions les plus utiles sont les rapports de bug et les
 idées : utilisez les [formulaires de ticket](https://github.com/KiwiSavage/CastleStoryRework/issues/new/choose) et joignez le dossier de rapport **Ctrl+F12**
 pour un bug.
+Les questions se posent dans les [Discussions (Q&A)](https://github.com/KiwiSavage/CastleStoryRework/discussions/categories/q-a). Chacun respecte
+le [code de conduite](CODE_OF_CONDUCT.md#français).
 
 ## Règles
 
