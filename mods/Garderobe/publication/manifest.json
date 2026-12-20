@@ -5,6 +5,6 @@
   "description": "Wardrobe for Castle Story v1.8.8: earn points by playing and dress your Bricktrons with hats, tints, bags and names from the game's own assets. Cosmetic only. Requires Smarter Bricktrons.",
   "dependencies": [
     "BepInEx-BepInExPack-5.4.2305",
-    "KiwiSavage-CastleStoryRework_SmarterBricktrons-0.42.0"
+    "KiwiSavage-CastleStoryRework_SmarterBricktrons-0.43.0"
   ]
 }
