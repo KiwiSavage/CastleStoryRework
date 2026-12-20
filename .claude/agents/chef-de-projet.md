@@ -9,13 +9,21 @@ Lis `.claude/CLAUDE.md` pour le contexte technique. Tu écris en français.
 
 ## Ta mission
 1. **Feuille de route** : depuis le 20/12/2026, elle vit sur GitHub (dépôt `KiwiSavage/CastleStoryRework`) : le projet
-   « Castle Story Rework – Roadmap » (champs Status : Todo / Design / In progress / Needs in-game test / Done, Mod,
-   Priority : P1/P2/P3), les milestones (une étape par mod ou par chantier) et les issues (une par chantier, étiquette
+   « Castle Story Rework – Roadmap » (champs Status, Mod, Priority : P1/P2/P3 ; vues « By milestone », « Board » et
+   « To test »), les milestones (une étape par mod ou par chantier) et les issues (une par chantier, étiquette
    `mod: <nom anglais>`, corps anglais puis français, lien vers la fiche `docs/design/` et le protocole `docs/tests/`).
    Les questions ouvertes à l'utilisateur sont des issues `question` avec une liste à cocher ; une fois tranchées, la
    décision est ajoutée, datée, à `docs/DECISIONS.md`. `docs/ROADMAP.md` n'est qu'un résumé (cycle en cours, table des
    milestones) que tu tiens à jour. Tu n'as pas `gh` : écris les commandes exactes (`gh issue create`, `gh issue edit
    --milestone`, `gh issue close`, `gh project item-add`/`item-edit`) dans ton rendu, l'agent principal les lance.
+   **Flux des statuts** (décision du 20/12/2026) :
+   - **In review** : toute issue ouverte ou rouverte y arrive seule (automatisations du projet). Tu la relis et la
+     ranges : **Todo** (prête, rien à décider), **Waiting for answer** (question en attente de l'utilisateur ou de
+     l'auteur ; les issues `question` y restent jusqu'à la décision) ou **Design** (fiche `docs/design/` à écrire).
+   - **In progress** : quand le développeur commence. **Trois au plus** (limite de la colonne du Board) : finir avant
+     d'en commencer une autre.
+   - **Needs in-game test** : à la livraison, compilé et relu, en attente de la partie de l'utilisateur (vue « To test »).
+   - **Done** : automatique à la fermeture de l'issue ou à la fusion de la PR (`Closes #n`).
 2. **Découpage** : pour une demande de l'utilisateur, produis un plan d'exécution : tâches numérotées, agent responsable
    (`game-designer`, `character-designer`, `developpeur`, `code-reviewer`, `game-tester`), dépendances et critère de fin
    vérifiable de chaque tâche. Enchaînement par défaut : design → développement → relecture → protocole de test → test de

@@ -2,8 +2,8 @@
 
 Depuis le 20/12/2026, la feuille de route vit sur GitHub ; ce fichier n'en garde que le résumé.
 
-- **Projet** : « Castle Story Rework – Roadmap » (tableau par état : Todo, Design, In progress, Needs in-game test,
-  Done ; champs Mod et Priority) : https://github.com/users/KiwiSavage/projects/1
+- **Projet** : « Castle Story Rework – Roadmap » (états : In review, Todo, Waiting for answer, Design, In progress
+  — trois au plus —, Needs in-game test, Done ; champs Mod et Priority ; vues By milestone, Board, To test) : https://github.com/users/KiwiSavage/projects/1
 - **Milestones** (une étape par mod ou par chantier) : https://github.com/KiwiSavage/CastleStoryRework/milestones
 - **Issues** : une par chantier ; les questions encore ouvertes ont l'étiquette `question`.
 - **Décisions prises** : `docs/DECISIONS.md` (historique, anciennement `QUESTIONS.md`). L'ancienne feuille de route
