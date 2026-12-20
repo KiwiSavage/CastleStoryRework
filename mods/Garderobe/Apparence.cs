@@ -6,8 +6,9 @@
 //  - « Le métier passe avant » : vérifié deux fois par seconde, sans allocation ; le chapeau est masqué quand la prise
 //    de tête porte un vrai objet (casque…), le sac quand sa prise porte un vrai objet (carquois, écharpe d'origine…).
 //    Le rendu suit aussi le corps du Bricktron (brouillard de guerre : rendu du corps coupé = accessoires coupés).
-//  - Têtes « repliées » du jeu d'origine (citrouille, œil, extraterrestre) : la tête n'est pas repliée ici ; le facteur
-//    0,1 du repli est remis à la main pour garder la taille du modèle.
+//  - Têtes « repliées » du jeu d'origine (citrouille, œil, extraterrestre) : portées en casque, la tête du Bricktron est
+//    cachée (ShadowsOnly) par CacherTete au lieu d'être repliée ; le facteur 0,1 du repli est remis à la main pour garder
+//    la taille du modèle.
 //  - ApparencesAuHasard : nouveaux Bricktrons de sa faction (recensement toutes les 5 s) habillés au hasard parmi les
 //    objets débloqués ; les Bricktrons présents au chargement du niveau ne sont pas touchés.
 using System;
