@@ -1,7 +1,7 @@
 # Protocole de test : Voltrons (Ennemis 0.1.0)
 
 Ce protocole vérifie la V1 du plugin Ennemis : le Voltron, un Corruptron qui vole. Les références sont la fiche
-`docs/design/ennemis.md`, les choix du codage dans `docs/QUESTIONS.md` (section « Ennemis 0.1.0 ») et l'entrée de
+`docs/design/ennemis.md`, les choix du codage dans `docs/DECISIONS.md` (section « Ennemis 0.1.0 ») et l'entrée de
 `docs/CHANGELOG.md`. Le code est dans `mods/Ennemis/` : `Voltrons.cs` (vagues, registre, patchs), `Volant.cs` (vol)
 et `Cibles.cs` (toits, cibles). Les blocs Lua ajoutés sont dans `Superpositions/remplacements.txt`.
 

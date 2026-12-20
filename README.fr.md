@@ -5,6 +5,7 @@
 <!-- versions:debut -->
 [![Smarter Bricktrons 0.43.0](https://img.shields.io/badge/Smarter%20Bricktrons-0.43.0-2f6fb3)](VERSIONS.md#smarter-bricktrons) [![Logistics 0.2.0](https://img.shields.io/badge/Logistics-0.2.0-a0703c)](VERSIONS.md#logistics) [![Arcane 0.3.1](https://img.shields.io/badge/Arcane-0.3.1-7b3fb3)](VERSIONS.md#arcane) [![Performance 0.10.0](https://img.shields.io/badge/Performance-0.10.0-2e8b57)](VERSIONS.md#performance) [![Diagnostics 0.15.0](https://img.shields.io/badge/Diagnostics-0.15.0-6c757d)](VERSIONS.md#diagnostics) [![Weather 0.2.0](https://img.shields.io/badge/Weather-0.2.0-4a90b8)](VERSIONS.md#weather) [![Complete Pack 0.3.2](https://img.shields.io/badge/Complete%20Pack-0.3.2-b8860b)](VERSIONS.md#complete-pack) [![Configuration Manager 19.1.0](https://img.shields.io/badge/Configuration%20Manager-19.1.0-34495e)](VERSIONS.md#configuration-manager)
 <!-- versions:fin -->
+[![Checks](https://github.com/KiwiSavage/CastleStoryRework/actions/workflows/verifications.yml/badge.svg?branch=development)](https://github.com/KiwiSavage/CastleStoryRework/actions/workflows/verifications.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 **Des mods pour redonner vie à Castle Story** : des Bricktrons plus malins, un jeu plus fluide, du nouveau contenu.
 
@@ -141,7 +142,8 @@ elle fournit les DLL du jeu pour compiler et sert à essayer les mods non publi�
 
 ```powershell
 mods\AI\build.bat                               # compile un plugin et l'installe dans work\Castle Story
-mods\Logistique\build.bat                       # (Logistique et Magique : compiler l'IA d'abord)
+mods\Logistique\build.bat                       # les mods de contenu compilent l'IA d'abord (outils\Compiler-Mod.ps1)
+dotnet build CastleStoryRework.sln -c Release   # tous les plugins (s'ouvre aussi dans Visual Studio / Rider)
 dotnet build mods\AI\CastleStoryRework.AI.csproj -c Release -p:GameDir="D:\Jeux\Castle Story\"
 outils\Construire-Paquets.ps1                   # paquets Thunderstore / Nexus / GitHub dans dist\
 ```
@@ -149,6 +151,7 @@ outils\Construire-Paquets.ps1                   # paquets Thunderstore / Nexus /
 | Dossier | Contenu |
 |---|---|
 | `mods/AI`, `mods/Logistique`, `mods/Magique`, `mods/Meteo`, `mods/Agriculture`, `mods/Ennemis`, `mods/Rival`, `mods/Garderobe`, `mods/Perf`, `mods/Diag` | Les plugins (Logistique, Magique, Agriculture, Ennemis, Rival et Garderobe dépendent de l'IA) ; `publication/` contient le manifest, le README, le changelog joueur et l'icône de chaque paquet. |
+| `mods/Directory.Build.props`, `.targets` | Réglages de compilation et références communs à tous les plugins. |
 | `mods/Commun` | Code compilé dans chaque plugin : ligne de versions dans le journal, rapport Ctrl+F12. |
 | `mods/ConfigManager` | Copie de BepInEx.ConfigurationManager (LGPL) avec les noms de réglages en français : menu F1. |
 | `outils/`, `notes/tools/` | Génération des icônes et des superpositions, construction des paquets, analyse des DLL .NET. |
@@ -157,6 +160,9 @@ outils\Construire-Paquets.ps1                   # paquets Thunderstore / Nexus /
 Le code, les commentaires et les journaux sont en français. Les tests se font en jeu : il n'y a pas de tests
 automatisés. [CLAUDE.md](CLAUDE.md) décrit l'architecture en détail. Le travail se fait sur la branche `development` ;
 `main` ne reçoit, par pull request, que des versions validées en jeu.
+
+**Contribuer :** lire d'abord [CONTRIBUTING](.github/CONTRIBUTING.md). Le travail prévu est suivi dans les
+[tickets](../../issues), les [milestones](../../milestones) et le [tableau du projet](https://github.com/users/KiwiSavage/projects/1).
 
 ## Licence et mentions
 

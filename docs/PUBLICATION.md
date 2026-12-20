@@ -11,9 +11,11 @@ pas de page Nexus (`NEXUS_FILE_ID_CONFIGMANAGER` vide). Le paquet Thunderstore a
 refuse une dépendance dont le `review_status` vaut `rejected` dans la communauté castle-story (l'API par version
 répond 200 même pour un paquet rejeté).
 Toutes les plateformes renvoient les bugs vers un seul endroit : les issues GitHub
-(modèles dans `.github/ISSUE_TEMPLATE/`). Les étiquettes `mod: IA`, `mod: Logistique`, `mod: Magique`, `mod: Météo`, `mod: Perf` et
-`mod: Diag` sont posées automatiquement d'après la réponse « Mod » du formulaire (`.github/workflows/etiquettes.yml`) ;
-elles doivent exister dans le dépôt (Issues > Labels), sinon `gh issue edit` échoue.
+(modèles dans `.github/ISSUE_TEMPLATE/`). Les étiquettes `mod: <nom anglais>` (`mod: Smarter Bricktrons`, `mod: Logistics`,
+`mod: Arcane`, `mod: Weather`, `mod: Performance`, `mod: Diagnostics`, `mod: Farming`, `mod: Enemies`, `mod: Rival`,
+`mod: Wardrobe`, `mod: Complete Pack`) sont posées automatiquement d'après la réponse « Mod » du formulaire
+(`.github/workflows/etiquettes.yml`, renommées le 20/12/2026) ; elles doivent exister dans le dépôt (Issues > Labels),
+sinon `gh issue edit` échoue. Un nouveau mod demande son option dans les formulaires, sa ligne `ajouter` et son étiquette.
 
 **Dépendances (depuis IA 0.41.0).** Logistique (échelles, brouette) et Magique (cristal bleu, fournaise, portails)
 dépendent de l'IA : `[BepInDependency("fr.kiwisavage.castlestoryrework.ai")]` dans le code et
@@ -153,7 +155,7 @@ Pour chaque mod publié :
 - Menu F1 : tranché le 19/12/2026 (« oui lance les deux corrections ») : notre copie est publiée comme paquet
   `CastleStoryRework_ConfigurationManager`, dépendance du Complete Pack. Paquet rejeté par la modération Thunderstore
   (« Invalid submission ») : retiré des dépendances au pack 0.3.2 ; demander la raison aux modérateurs (Discord) pour
-  le remettre (voir `docs/QUESTIONS.md`).
+  le remettre (voir `docs/DECISIONS.md`).
 - Thunderstore Mod Manager : BepInExPack 5.4.2305 vise `UnityEngine.CoreModule.dll` (absent sous Unity 5.6) ; le patcher
   de Smarter Bricktrons (`mods/AI/Amorce`, 0.43.0) le corrige au premier lancement et fournit `SteamAppId`. Le numéro Steam
   par variable d'environnement reste à confirmer en jeu.

@@ -3,8 +3,9 @@
 # Roadmap
 
 What is planned for Castle Story Rework, in short. Nothing here has a date: a mod is published once it has been
-tested in game. The detailed roadmap, in French, is in
-[docs/ROADMAP.md](https://github.com/KiwiSavage/CastleStoryRework/blob/main/docs/ROADMAP.md).
+tested in game. The detailed plan is tracked on GitHub: the
+[project board](https://github.com/users/KiwiSavage/projects/1), the [milestones](https://github.com/KiwiSavage/CastleStoryRework/milestones) and the
+[issues](https://github.com/KiwiSavage/CastleStoryRework/issues).
 
 ## Published
 [[Smarter Bricktrons|Mod-AI]], [[Logistics|Mod-Logistique]], [[Arcane|Mod-Magique]], [[Weather|Mod-Meteo]], [[Performance|Mod-Perf]],

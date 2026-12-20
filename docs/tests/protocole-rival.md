@@ -2,7 +2,7 @@
 
 Ce protocole vérifie la V1 du plugin Rival : une Conquête solo contre une couleur Bricktron menée par le plugin. Les
 références sont la fiche `docs/design/rival.md` (critères d'acceptation 1 à 10), les choix du codage en fin de
-`docs/QUESTIONS.md` (section « Rival 0.1.0 ») et l'entrée de `docs/CHANGELOG.md`, avec son paragraphe « Relecture ».
+`docs/DECISIONS.md` (section « Rival 0.1.0 ») et l'entrée de `docs/CHANGELOG.md`, avec son paragraphe « Relecture ».
 Le code est dans `mods/Rival/` :
 - `Cerveau.cs` : fonctions Lua, journal, messages à l'écran ;
 - `RivalBase.cs` : pose et réparation de la base ;

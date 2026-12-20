@@ -17,11 +17,14 @@ See also: [[Architecture|Architecture]] · [[Adding content|Adding-content]]
 ## Building
 ```powershell
 mods\AI\build.bat                 # builds a plugin and installs it into work\Castle Story
-mods\Logistique\build.bat         # Logistics and Arcane build Smarter Bricktrons (mods\AI) first
+mods\Logistique\build.bat         # content mods build Smarter Bricktrons (mods\AI) first
+dotnet build CastleStoryRework.sln -c Release -nologo       # every plugin
 dotnet build mods\AI\CastleStoryRework.AI.csproj -c Release -nologo
 dotnet build mods\AI\CastleStoryRework.AI.csproj -c Release -p:GameDir="D:\Games\Castle Story\"
 ```
 The plugins reference the game's and BepInEx's DLLs from `$(GameDir)`. The game must be closed to replace a DLL.
+Every `build.bat` calls `outils\Compiler-Mod.ps1 -Mod <folder> -Installer`; the settings and references shared by all
+plugins are in `mods\Directory.Build.props` and `mods\Directory.Build.targets`.
 
 ## Checking
 There are no automated tests of the game: every change is validated **in game**. The only automatic check, without the

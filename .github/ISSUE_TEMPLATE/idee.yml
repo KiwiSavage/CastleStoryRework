@@ -18,6 +18,7 @@ body:
         - Enemies (CastleStoryRework.Enemies)
         - Rival (CastleStoryRework.Rival)
         - Wardrobe (CastleStoryRework.Wardrobe)
+        - Complete Pack (CastleStoryRework_CompletePack)
         - Nouveau / New
     validations:
       required: true

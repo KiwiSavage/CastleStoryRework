@@ -1,79 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+  <!-- Réglages communs : mods\Directory.Build.props (propriétés) et .targets (code commun, références, superpositions) -->
   <PropertyGroup>
-    <!-- Unity 5.6 (Mono) = profil .NET 3.5 -->
-    <TargetFramework>net35</TargetFramework>
-    <LangVersion>latest</LangVersion>
     <AssemblyName>CastleStoryRework.Farming</AssemblyName>
     <RootNamespace>CastleStoryRework.Agriculture</RootNamespace>
-    <Nullable>disable</Nullable>
-    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
-    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
-    <!-- Dossier du jeu modifié (work\) -->
-    <GameDir>$(MSBuildThisFileDirectory)..\..\work\Castle Story\</GameDir>
+    <!-- Plugin de contenu : dépend de l'IA (compilée avant, référence ajoutée par mods\Directory.Build.targets) -->
+    <CsrDependIA>true</CsrDependIA>
   </PropertyGroup>
-
-  <ItemGroup>
-    <!-- Permet de compiler pour .NET 3.5 sans l'installer (téléchargé une fois depuis NuGet) -->
-    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <!-- Modifications des fichiers du jeu appliquées en mémoire (vérifiées par outils\Generer-Superpositions.py) -->
-    <EmbeddedResource Include="Superpositions\**\*" LogicalName="Csr/%(RecursiveDir)%(Filename)%(Extension)" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <!-- Code commun aux plugins (en-tête du journal, rapport de bug) -->
-    <Compile Include="..\Commun\*.cs" Link="Commun\%(Filename)%(Extension)" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Reference Include="UnityEngine">
-      <HintPath>$(GameDir)Castle Story_Data\Managed\UnityEngine.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <Reference Include="Assembly-CSharp-firstpass">
-      <HintPath>$(GameDir)Castle Story_Data\Managed\Assembly-CSharp-firstpass.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <Reference Include="Brix.Core">
-      <HintPath>$(GameDir)Castle Story_Data\Managed\Brix.Core.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <Reference Include="brix-common">
-      <HintPath>$(GameDir)Castle Story_Data\Managed\brix-common.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <Reference Include="Smooth.Foundations">
-      <HintPath>$(GameDir)Castle Story_Data\Managed\Smooth.Foundations.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <Reference Include="MoonSharp.Interpreter">
-      <HintPath>$(GameDir)Castle Story_Data\Managed\MoonSharp.Interpreter.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <Reference Include="UnityEngine.UI">
-      <HintPath>$(GameDir)Castle Story_Data\Managed\UnityEngine.UI.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <Reference Include="UnityEngine.Networking">
-      <HintPath>$(GameDir)Castle Story_Data\Managed\UnityEngine.Networking.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <!-- Plugin IA (outils communs, superpositions) : compilé avant, présent dans BepInEx\plugins en jeu -->
-    <Reference Include="CastleStoryRework.SmarterBricktrons">
-      <HintPath>$(MSBuildThisFileDirectory)..\AI\bin\Release\CastleStoryRework.SmarterBricktrons.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <Reference Include="BepInEx">
-      <HintPath>$(GameDir)BepInEx\core\BepInEx.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <Reference Include="0Harmony">
-      <HintPath>$(GameDir)BepInEx\core\0Harmony.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-  </ItemGroup>
 
 </Project>

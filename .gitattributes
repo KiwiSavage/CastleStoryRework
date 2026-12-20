@@ -1,0 +1,20 @@
+# Fins de ligne : LF dans le dépôt, celles du poste à l'extraction (comme core.autocrlf, mais pour tous les clones).
+# Les superpositions (mods/*/Superpositions) restent du texte : le moteur (mods/AI/Superpositions.cs) accepte LF et
+# CRLF, et le dépôt les garde déjà en LF.
+* text=auto
+
+# cmd.exe a besoin de CRLF (étiquettes, blocs entre parenthèses).
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.sln text eol=crlf
+
+# Binaires : jamais de conversion ni de diff texte.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.dll binary
+*.exe binary
+*.pdb binary
+*.zip binary

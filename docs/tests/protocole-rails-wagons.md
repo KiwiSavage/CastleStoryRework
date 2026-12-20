@@ -2,7 +2,7 @@
 
 Ce protocole vérifie la V1 des rails et des wagons. Références :
 - fiche `docs/design/rails-wagons.md` (critères d'acceptation 1 à 13) ;
-- choix et écarts du codage en fin de `docs/QUESTIONS.md` (section « Logistique 0.1.2 : rails et wagons ») ;
+- choix et écarts du codage en fin de `docs/DECISIONS.md` (section « Logistique 0.1.2 : rails et wagons ») ;
 - entrée Logistique 0.1.2 de `docs/CHANGELOG.md`, paragraphes « Rails et wagons (V1) », « À observer (rails et
   wagons) » et « Relecture (rails et wagons) ».
 

@@ -1,9 +1,9 @@
-# Questions en attente
+# Décisions de conception
 
-Questions posées pendant l'enchaînement de la feuille de route (demande du 13/12/2026 : « enchaîne la roadmap, poste
-tes questions dans un fichier à part, j'y répondrai plus tard »). Pour ne pas bloquer, chaque question est traitée
-**avec la valeur recommandée** (marquée « appliqué ») ; tout passe par un réglage F1 quand c'est possible, pour pouvoir
-changer d'avis sans recoder. Réponds directement sous chaque question (« Réponse : … »).
+Historique des questions posées pendant les cycles (depuis la demande du 13/12/2026 : « poste tes questions dans un
+fichier à part ») et des décisions prises. Anciennement `QUESTIONS.md`. Depuis le 20/12/2026, les questions encore
+ouvertes sont suivies sur GitHub par des issues `question` (projet « Castle Story Rework – Roadmap ») ; ce fichier
+garde l'historique et reçoit chaque décision prise, avec sa date.
 
 ## Météo (nouveau mod, `docs/design/meteo.md`)
 Développement lancé avec les recommandations de la fiche :

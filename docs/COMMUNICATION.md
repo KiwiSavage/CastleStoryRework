@@ -75,7 +75,7 @@ Chaque image a une légende d'une ligne en anglais, puis en français.
   - le hub communautaire Steam de Castle Story (captures et GIF, onglet Captures / Illustrations, plus un guide
     « How to install the mods ») ;
   - les communautés de joueurs (subreddit et serveurs Discord consacrés au jeu, s'ils sont actifs) ;
-  - la page « auteur » Nexus, complétée (voir `QUESTIONS.md`, « Profil Nexus »).
+  - la page « auteur » Nexus, complétée (voir `DECISIONS.md`, « Profil Nexus »).
 - **Un lien partout vers tout** : chaque page de mod renvoie aux cinq autres par leurs écussons (bandeau « More from
   CastleStoryRework »), et le README du dépôt montre les six vignettes côte à côte.
 

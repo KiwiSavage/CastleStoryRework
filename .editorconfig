@@ -1,0 +1,36 @@
+# Mise en forme commune (Visual Studio, Rider, VS Code). Voir aussi .gitattributes pour les fins de ligne.
+root = true
+
+[*]
+charset = utf-8
+indent_style = space
+indent_size = 4
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{yml,yaml,json,csproj,props,targets,config,nuspec,xml}]
+indent_size = 2
+
+[*.md]
+# Deux espaces en fin de ligne = saut de ligne en Markdown.
+trim_trailing_whitespace = false
+
+[*.{bat,cmd,sln}]
+end_of_line = crlf
+
+[*.ps1]
+# Windows PowerShell 5 lit sans BOM en ANSI : garder le BOM pour les accents.
+charset = utf-8-bom
+
+# Ancres copiées du jeu : à garder telles quelles (espaces, tabulations, fins de ligne).
+[**/Superpositions/**]
+indent_style = unset
+indent_size = unset
+trim_trailing_whitespace = false
+insert_final_newline = unset
+
+# Copie amont (LGPL) : garder sa propre mise en forme.
+[mods/ConfigManager/src/**]
+indent_style = unset
+indent_size = unset
+trim_trailing_whitespace = false

@@ -41,7 +41,7 @@ désactivable dans F1, aucun asset ajouté (textures générées par le code, co
   `Mobile/…`, `Sprites/Default`, `Particles/Additive` (`MeteoRendu.cs:301-326`), journalisé au chargement
   (`MeteoRendu.cs:135-142`).
 - Limite connue et acceptée en V1 : « la pluie traverse les toits » (`docs/design/meteo.md:226-227`, question 7 ;
-  `docs/QUESTIONS.md:16` ; `docs/CHANGELOG.md:15`). L'arrêt par les toits était annoncé comme « première amélioration
+  `docs/DECISIONS.md:16` ; `docs/CHANGELOG.md:15`). L'arrêt par les toits était annoncé comme « première amélioration
   de la V2 » (`meteo.md:440-441`, `meteo.md:497-498`).
 - Neige : même principe, 800 flocons, vie 12 s, vitesse 2,5, bruit (`MeteoRendu.cs:214, 261-283`). Elle traverse aussi
   les toits.
@@ -347,7 +347,7 @@ EN (pour le README et la traduction F1 à venir) : « Rain stopped by roofs », 
 
 ## Traces de pas mouillées (proposition, demande du 18/12/2026)
 Demande de l'utilisateur : « ajouter, si possible, la trace des pas derrière les bricktrons sous la pluie (avec le même
-effet d'eau qui tombe au sol que tu as déjà fait) ». Questions reprises dans `docs/QUESTIONS.md`, « Traces de pas
+effet d'eau qui tombe au sol que tu as déjà fait) ». Questions reprises dans `docs/DECISIONS.md`, « Traces de pas
 (Météo, 18/12) ». Même plugin, même version 0.1.0 (pas encore publiée).
 
 ### Problème / objectif joueur

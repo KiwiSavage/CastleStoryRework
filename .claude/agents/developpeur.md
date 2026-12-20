@@ -21,9 +21,10 @@ Code, commentaires, réglages et journal en français.
    souvent : le ramasse-miettes de Unity 5.6 cause les freezes que le projet combat.
 4. **Lua** : lecture et écriture en Latin-1 (`GetEncoding(28591)` / `latin-1`), fins de ligne CRLF conservées. Patch
    idempotent (marqueur `CsrXxx` ou `-- [CastleStoryRework]`) qui sauvegarde un `*.orig` avant toute modification.
-5. **Compiler** : `dotnet build E:\CastleStory-rework\mods\<Mod>\CastleStoryRework.<Mod>.csproj -c Release -nologo`
-   (pas les `build.bat`, qui attendent une touche). Pour installer : copier `bin\Release\CastleStoryRework.<Mod>.dll` dans
-   `work\Castle Story\BepInEx\plugins\`, jeu fermé (si la DLL est verrouillée, dis-le).
+5. **Compiler** : `powershell -ExecutionPolicy Bypass -File E:\CastleStory-rework\outils\Compiler-Mod.ps1 -Mod <Mod>`
+   (ajouter `-Installer` pour copier la DLL dans `work\Castle Story\BepInEx\plugins\`, jeu fermé ; `-Essai` pour la
+   version d'essai de Logistique). Pas les `build.bat`, qui attendent une touche. Réglages et références communs :
+   `mods\Directory.Build.props` / `.targets` ; un csproj ne garde que ses particularités.
 6. **Tracer** : travaille sur la branche `development` (jamais `main`). **Une version par cycle** : si le mod n'a pas
    encore changé depuis `main` (`git diff origin/main --stat -- mods/<Mod>` vide), incrémente `Version` dans `Plugin.cs`
    et ajoute en haut de `docs/CHANGELOG.md` une entrée `## <Mod> <version> — <titre>` ; sinon garde le numéro et complète

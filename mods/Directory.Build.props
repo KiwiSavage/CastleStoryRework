@@ -1,0 +1,30 @@
+<Project>
+
+  <!-- Réglages communs aux plugins de mods\ (importé automatiquement par chaque csproj, avant son contenu).
+       Un csproj ne garde que AssemblyName, RootNamespace et ses particularités (superpositions, référence à l'IA…).
+       mods\ConfigManager\src a son propre Directory.Build.props, plus proche, et n'hérite donc pas de celui-ci.
+       Un projet qui n'est pas un plugin (le patcher de mods\AI\Amorce) met CsrPlugin à false : il n'a alors ni le code
+       commun ni les références du jeu. Changer ce fichier ne demande pas de nouvelle version des mods, sauf s'il change
+       ce qui est compilé (voir CLAUDE.md, « Branches et versions »). Les éléments sont dans Directory.Build.targets. -->
+  <PropertyGroup>
+    <!-- Unity 5.6 (Mono) = profil .NET 3.5 -->
+    <TargetFramework>net35</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <!-- Dossier du jeu de travail (work\), remplaçable par -p:GameDir="D:\Jeux\Castle Story\" -->
+    <GameDir Condition="'$(GameDir)' == ''">$(MSBuildThisFileDirectory)..\work\Castle Story\</GameDir>
+    <CsrPlugin Condition="'$(CsrPlugin)' == ''">true</CsrPlugin>
+    <JeuManaged>$(GameDir)Castle Story_Data\Managed\</JeuManaged>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Permet de compiler pour .NET 3.5 sans l'installer (téléchargé une fois depuis NuGet) -->
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+
+  <!-- Code commun, références du jeu et superpositions : Directory.Build.targets, importé après le csproj et les
+       fichiers .cs du projet, pour garder l'ordre de compilation (et donc des DLL identiques). -->
+
+</Project>

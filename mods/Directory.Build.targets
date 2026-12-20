@@ -1,0 +1,40 @@
+<Project>
+
+  <!-- Éléments communs aux plugins de mods\ (importé automatiquement après le contenu de chaque csproj ; propriétés
+       dans Directory.Build.props). L'ordre est celui des anciens csproj : superpositions, code commun, puis références
+       du jeu, de l'IA et de BepInEx. Le changer change l'ordre des types dans les DLL. -->
+
+  <!-- Modifications des fichiers du jeu appliquées en mémoire (vérifiées par outils\Generer-Superpositions.py) -->
+  <ItemGroup Condition="'$(CsrPlugin)' == 'true' And Exists('$(MSBuildProjectDirectory)\Superpositions')">
+    <EmbeddedResource Include="Superpositions\**\*" LogicalName="Csr/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(CsrPlugin)' == 'true'">
+    <!-- Code commun aux plugins (en-tête du journal, rapport de bug) ; chemin relatif au csproj (mods\<Mod>\), comme avant -->
+    <Compile Include="..\Commun\*.cs" Link="Commun\%(Filename)%(Extension)" />
+
+    <Reference Include="UnityEngine" HintPath="$(JeuManaged)UnityEngine.dll" Private="false" />
+    <Reference Include="Assembly-CSharp-firstpass" HintPath="$(JeuManaged)Assembly-CSharp-firstpass.dll" Private="false" />
+    <Reference Include="Brix.Core" HintPath="$(JeuManaged)Brix.Core.dll" Private="false" />
+    <Reference Include="brix-common" HintPath="$(JeuManaged)brix-common.dll" Private="false" />
+    <Reference Include="Smooth.Foundations" HintPath="$(JeuManaged)Smooth.Foundations.dll" Private="false" />
+    <Reference Include="MoonSharp.Interpreter" HintPath="$(JeuManaged)MoonSharp.Interpreter.dll" Private="false" />
+    <Reference Include="UnityEngine.UI" HintPath="$(JeuManaged)UnityEngine.UI.dll" Private="false" />
+    <Reference Include="UnityEngine.Networking" HintPath="$(JeuManaged)UnityEngine.Networking.dll" Private="false" />
+  </ItemGroup>
+
+  <!-- Plugins de contenu (CsrDependIA) : DLL de l'IA (outils communs, superpositions), compilée avant eux -->
+  <ItemGroup Condition="'$(CsrDependIA)' == 'true'">
+    <Reference Include="CastleStoryRework.SmarterBricktrons" HintPath="$(MSBuildThisFileDirectory)AI\bin\Release\CastleStoryRework.SmarterBricktrons.dll" Private="false" />
+    <!-- Ordre de compilation seulement (solution, compilation parallèle) : rien n'est ajouté aux références -->
+    <ProjectReference Include="$(MSBuildThisFileDirectory)AI\CastleStoryRework.AI.csproj" ReferenceOutputAssembly="false" Private="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="BepInEx" HintPath="$(GameDir)BepInEx\core\BepInEx.dll" Private="false" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(CsrPlugin)' == 'true'">
+    <Reference Include="0Harmony" HintPath="$(GameDir)BepInEx\core\0Harmony.dll" Private="false" />
+  </ItemGroup>
+
+</Project>

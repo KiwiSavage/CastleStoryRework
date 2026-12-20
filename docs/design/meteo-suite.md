@@ -508,7 +508,7 @@ les lots A à E (la demande d'orage côté Ennemis sera une tâche de la fiche E
 
 ## 9. Questions ouvertes
 
-Reportées dans `docs/QUESTIONS.md`, section « Suite de la Météo (18/12) », chacune avec ma recommandation :
+Reportées dans `docs/DECISIONS.md`, section « Suite de la Météo (18/12) », chacune avec ma recommandation :
 1. Ordre des lots : A (socle et vent) avant les surfaces mouillées ?
 2. Surfaces mouillées en cas B (assombrissement seul, sans brillance) : le garder ou abandonner ?
 3. Inclure la nature (arbres, rochers) dans le sol mouillé plus tard, au prix d'un suivi des copies de matériaux ?
