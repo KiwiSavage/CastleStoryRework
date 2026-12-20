@@ -24,7 +24,7 @@ files on disk are not modified. **Cosmetic only**: no item changes a Bricktron's
   again. Outfits already worn are hidden, not erased: they come back as soon as their tier is bought back.
 - **Wardrobe window**: one tab per mode (Invasion, Conquest; Rival when you have Rival points or the Rival plugin),
   its points and its five tiers with a picture of each item, and the "Unlock" button of the next tier
-  (click again within 5 s to confirm). Open it from the **title screen** or the **Escape menu** ("Wardrobe" button of the left column, just before "Quit"),
+  (click again within 5 s to confirm). Open it from the **title screen** or the **Escape menu** ("Wardrobe" button of the left column, just before "Quit", or just before "Back" in a submenu),
   or from the **gear menu** of the HUD. The game pauses while it is open (single player only). Escape or "Close"
   closes it.
 - **"Wardrobe" button** in the action wheel: select **one** of your Bricktrons, hold right-click on it. Previous/next
@@ -102,7 +102,7 @@ de Castle Story Rework : **nécessite le plugin *CastleStoryRework_SmarterBrickt
 - **Fenêtre de la garde-robe** : un onglet par mode (Invasion, Conquête ; Rival si vous avez des points de Rival ou le
   plugin Rival), ses points et ses cinq paliers avec une image de chaque objet, et le bouton « Débloquer »
   du palier suivant (cliquer encore dans les 5 s pour confirmer). Elle s'ouvre depuis l'**écran titre** ou le **menu
-  Échap** (bouton « Garde-robe » de la colonne de gauche, juste avant « Quitter »), ou depuis le **menu de la roue
+  Échap** (bouton « Garde-robe » de la colonne de gauche, juste avant « Quitter », ou juste avant « Retour » dans un sous-menu), ou depuis le **menu de la roue
   dentée** du HUD. La partie est en pause tant qu'elle est ouverte (en solo seulement). Échap ou « Fermer » la ferme.
 - **Bouton « Garde-robe »** dans la roue : sélectionnez **un seul** de vos Bricktrons et maintenez le clic droit sur lui.
   Chapeau précédent / suivant, teinte, sac (objets débloqués seulement), « à tous », « tout retirer », « tout retirer (tous) » (tous vos

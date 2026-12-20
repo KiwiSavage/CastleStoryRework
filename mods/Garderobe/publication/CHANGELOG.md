@@ -37,10 +37,14 @@ Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans 
   Citrouille, œil géant et tête d'extraterrestre se portent en casque : la tête du Bricktron ne dépasse plus.
 - New icons for the buttons of the wardrobe wheel, one per action.
   Nouvelles icônes pour les boutons de la roue de la garde-robe, une par action.
-- The "Wardrobe" button is now a real button of the left column, always just before "Quit": title screen and Escape menu.
-  Le bouton « Garde-robe » est maintenant un vrai bouton de la colonne de gauche, toujours juste avant « Quitter » : écran titre et menu Échap.
+- The "Wardrobe" button is now a real button of the left column, in every submenu too: just before "Quit" in the main columns,
+  just before "Back" in submenus (Play, Options…), on the title screen and in the Escape menu.
+  Le bouton « Garde-robe » est maintenant un vrai bouton de la colonne de gauche, aussi dans chaque sous-menu : juste avant
+  « Quitter » dans les colonnes principales, juste avant « Retour » dans les sous-menus (Jouer, Options…), à l'écran titre et dans le menu Échap.
 - The wardrobe window and the banner take the look of the game (dark wood, gold, game font).
   La fenêtre de la garde-robe et le bandeau prennent l'allure du jeu (bois sombre, or, police du jeu).
+- Sharper wardrobe window: text, icons, frames and outfit previews are drawn at the real screen resolution.
+  Fenêtre de la garde-robe plus nette : texte, icônes, cadres et aperçus des tenues dessinés à la vraie résolution de l'écran.
 - Bricktron names (they did not work): the "Name" button of the wheel is gone. Saved outfits still load.
   Prénoms des Bricktrons (ils ne fonctionnaient pas) : le bouton « Prénom » de la roue disparaît. Les tenues
   sauvegardées se chargent toujours.

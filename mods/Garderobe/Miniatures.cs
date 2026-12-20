@@ -4,9 +4,13 @@
 //    cherché de 31 à 8) ; Castle Story les nomme tous : calque 31 par défaut, l'isolement vient alors de l'espace
 //    (rien d'autre à y = -5000, plans de coupe serrés autour de l'objet) et les lumières de la scène sont éteintes
 //    pendant Render(). Caméra désactivée et lumière directionnelle limitées à ce calque, angle trois quarts (lacet 30°,
-//    tangage 15°), cadrage sur les bounds ; RenderTexture 128×128 (ARGB32, profondeur 16) rendue deux fois, sur fond
+//    tangage 15°), cadrage sur les bounds ; RenderTexture carrée (ARGB32, profondeur 16) rendue deux fois, sur fond
 //    noir puis blanc, pour retrouver la transparence ; copie dans une Texture2D gardée en cache. Tout est créé et
 //    détruit dans la même image, avant le rendu des caméras du jeu.
+//  - Netteté (20/12/2026) : rendu à trois fois la taille affichée en pixels (au moins 128), puis réduit par moyenne de
+//    surface à la taille affichée exacte (Ressources.ReduireTableau) : anticrénelage par sur-échantillonnage, aucune
+//    mipmap, image dessinée pixel pour pixel. La taille affichée vient de la fenêtre (Demander) ; si elle change
+//    (autre résolution), les miniatures sont refaites à l'ouverture suivante. Silhouettes de repli réduites de même.
 //  - Étalé : un objet (deux rendus) par image, seulement fenêtre ouverte ; rien n'est rendu tant qu'elle n'a pas été
 //    ouverte. En attendant, ou en cas d'échec (shader absent, exception, rendu vide), silhouette de repli
 //    (Ressources : repli_chapeau / repli_tete / repli_sac / repli_echarpe).
@@ -21,7 +25,11 @@ namespace CastleStoryRework.Garderobe
 {
     internal static class Miniatures
     {
-        const int Taille = 128;
+        const int SurEchantillonnage = 3, RenduMinimum = 128, RenduMaximum = 512;
+        static int _affichee = 52, _rendu = 156;   // taille affichée (pixels) et taille du rendu
+
+        internal static int TailleAffichee { get { return _affichee; } }
+        internal static int TailleRendu { get { return _rendu; } }
         const int CleAccessoire = 1000;          // clé = index du chapeau, ou 1000 + index de l'accessoire
 
         static readonly Dictionary<int, Texture2D> _faites = new Dictionary<int, Texture2D>();
@@ -46,17 +54,26 @@ namespace CastleStoryRework.Garderobe
             if (cle >= CleAccessoire)
             {
                 int i = cle - CleAccessoire;
-                if (i > 0 && i < Catalogue.Accessoires.Length && Catalogue.Accessoires[i].Cle == "Scarf") return Ressources.Image("repli_echarpe_128");
-                return Ressources.Image("repli_sac_128");
+                if (i > 0 && i < Catalogue.Accessoires.Length && Catalogue.Accessoires[i].Cle == "Scarf") return Ressources.Reduite("repli_echarpe_128", _affichee);
+                return Ressources.Reduite("repli_sac_128", _affichee);
             }
             // index 5 à 10 : têtes de monstres et casques (vampire … extraterrestre)
-            if (cle >= 5 && cle < Catalogue.Chapeaux.Length) return Ressources.Image("repli_tete_128");
-            return Ressources.Image("repli_chapeau_128");
+            if (cle >= 5 && cle < Catalogue.Chapeaux.Length) return Ressources.Reduite("repli_tete_128", _affichee);
+            return Ressources.Reduite("repli_chapeau_128", _affichee);
         }
 
-        /// <summary>À l'ouverture de la fenêtre : met en file les miniatures pas encore faites.</summary>
-        internal static void Demander()
+        /// <summary>À l'ouverture de la fenêtre : taille affichée des vignettes (pixels), et file des miniatures pas
+        /// encore faites (toutes, si la taille a changé).</summary>
+        internal static void Demander(int affichee)
         {
+            affichee = Mathf.Max(8, affichee);
+            if (affichee != _affichee)
+            {
+                _affichee = affichee;
+                foreach (var paire in _faites) if (paire.Value != null) UnityEngine.Object.Destroy(paire.Value);
+                _faites.Clear();
+            }
+            _rendu = Mathf.Clamp(_affichee * SurEchantillonnage, RenduMinimum, RenduMaximum);
             if (!Plugin.MiniaturesRendues.Value) return;
             _attente.Clear();
             for (int i = 1; i < Catalogue.Chapeaux.Length; i++) Mettre(Cle(true, i));
@@ -175,24 +192,26 @@ namespace CastleStoryRework.Garderobe
                     if (lumieres[k] != l) lumieres[k].enabled = false;
                 }
 
-                rt = RenderTexture.GetTemporary(Taille, Taille, 16, RenderTextureFormat.ARGB32);
+                int taille = _rendu, finale = Mathf.Min(_affichee, taille);
+                rt = RenderTexture.GetTemporary(taille, taille, 16, RenderTextureFormat.ARGB32);
+                rt.filterMode = FilterMode.Bilinear;
                 cam.targetTexture = rt;
 
                 // fond blanc puis fond noir : alpha = 1 - (blanc - noir), couleur = noir / alpha
                 cam.backgroundColor = new Color(1f, 1f, 1f, 0f);
                 cam.Render();
                 RenderTexture.active = rt;
+                if (_lectureBlanc != null && _lectureBlanc.width != taille) { UnityEngine.Object.Destroy(_lectureBlanc); _lectureBlanc = null; }
                 if (_lectureBlanc == null)
-                    _lectureBlanc = new Texture2D(Taille, Taille, TextureFormat.RGBA32, false) { hideFlags = HideFlags.DontUnloadUnusedAsset };
-                _lectureBlanc.ReadPixels(new Rect(0f, 0f, Taille, Taille), 0, 0, false);
+                    _lectureBlanc = new Texture2D(taille, taille, TextureFormat.RGBA32, false) { hideFlags = HideFlags.DontUnloadUnusedAsset };
+                _lectureBlanc.ReadPixels(new Rect(0f, 0f, taille, taille), 0, 0, false);
                 Color32[] blanc = _lectureBlanc.GetPixels32();
 
                 cam.backgroundColor = new Color(0f, 0f, 0f, 0f);
                 cam.Render();
                 RenderTexture.active = rt;
-                var image = new Texture2D(Taille, Taille, TextureFormat.RGBA32, false);
-                image.ReadPixels(new Rect(0f, 0f, Taille, Taille), 0, 0, false);
-                Color32[] noir = image.GetPixels32();
+                _lectureBlanc.ReadPixels(new Rect(0f, 0f, taille, taille), 0, 0, false);
+                Color32[] noir = _lectureBlanc.GetPixels32();
 
                 int visibles = 0;
                 for (int p = 0; p < noir.Length; p++)
@@ -205,9 +224,13 @@ namespace CastleStoryRework.Garderobe
                     noir[p] = new Color32((byte)Mathf.Min(255, n.r * 255 / a), (byte)Mathf.Min(255, n.g * 255 / a),
                                           (byte)Mathf.Min(255, n.b * 255 / a), (byte)a);
                 }
-                if (visibles < 40) { UnityEngine.Object.Destroy(image); throw new Exception("rendu vide"); }
-                image.SetPixels32(noir);
+                if (visibles < 40) throw new Exception("rendu vide");
+                // réduction à la taille affichée exacte (moyenne par surface) : anticrénelage, puis dessin pixel pour pixel
+                Color32[] reduit = Ressources.ReduireTableau(noir, taille, finale);
+                var image = new Texture2D(finale, finale, TextureFormat.RGBA32, false);
+                image.SetPixels32(reduit);
                 image.Apply(false, false);
+                image.filterMode = FilterMode.Bilinear;
                 image.name = "CsrGarderobeMiniature" + cle;
                 image.wrapMode = TextureWrapMode.Clamp;
                 image.hideFlags = HideFlags.DontUnloadUnusedAsset;

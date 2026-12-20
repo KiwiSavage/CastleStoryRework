@@ -22,6 +22,10 @@ et à mesure qu'on gagne des points en jouant » (`docs/ROADMAP.md:128-139`). Po
 > titre, « Quit » en partie), remis à cette place si le menu réordonne ses boutons. En partie, son clic referme le
 > menu Échap puis ouvre la fenêtre ; il suit `BoutonEnPartie`. Le bouton IMGUI en bas du menu Échap est retiré ; le
 > seul bouton IMGUI restant est le repli (copie impossible, ou « Quitter » introuvable 15 s), à droite de la colonne.
+> **Complément (20/12/2026, demande : « le bouton dans tous les sous-menus »)** : une copie par colonne « Left: … »
+> (Jouer, Options, Réglages, Touches, Solo, Multijoueur…, et Options du menu Échap), juste avant « Retour » dans un
+> sous-menu, avant « Quitter » dans une colonne principale, en dernier (avec un avertissement) sans bouton de retour
+> reconnu ; une seule copie visible à la fois ; pas de repli IMGUI pendant les transitions.
 > Le bouton de la roue dentée du HUD (Lua) reste. Les §§ « Ouverture » et « Vrai menu Échap » plus bas sont dépassés.
 
 ## Problème / objectif joueur

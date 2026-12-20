@@ -282,6 +282,87 @@ toujours au même endroit dans la barre de gauche ? même en jeu ? ») :
   seule fois par contexte** ; la ligne « remis juste avant « Quitter » » est possible si le menu réordonne ses boutons,
   mais pas attendue ; aucun avertissement « introuvable après 15 s ».
 
+Bouton dans tous les sous-menus de la colonne de gauche (retour de l'utilisateur sur la DLL du commit 2f8a44c : après
+« Jouer », le bouton disparaît et ne revient qu'avec « Retour » ; il le veut aussi dans Jouer, Options et les autres
+sous-menus, avant « Retour ») :
+- Cause : la copie n'existait que dans la colonne principale (« Left: Main », « Left: Ingame ») ; chaque sous-menu est
+  une autre colonne « Left: … » (Play, Options, Settings, Keybindings, Play: Single Player, Play: Multiplayer…), que
+  l'ancien code cachait sans y poser de bouton.
+- `BoutonTitre` réécrit : une copie **par colonne** (« Left: … » ou colonne qui contient « Quitter »), gardée en cache
+  par contexte (écran titre, menu Échap) ; une seule visible, celle de la colonne affichée (opaque d'abord, puis la plus
+  profonde, nom le plus long), toutes les autres cachées. Place : juste avant « Quitter » dans les colonnes principales,
+  juste avant « Retour » (`##mainmenu_back`, `##mainmenu_options_back`, `##gamemenu_return`, ou titre Back / Return /
+  Retour) dans les sous-menus ; sans bouton de retour reconnu, en dernier, avec un avertissement unique.
+- Pas de recherche dans toute la scène à chaque image : tant qu'une colonne connue est affichée, rien n'est cherché ;
+  un sous-menu jamais vu est trouvé par un nouveau relevé limité à une fois par seconde (toutes les 3 s après cinq
+  relevés vains). Pendant une transition (aucune colonne affichée alors que des colonnes sont connues), ni repli IMGUI
+  ni délai : le repli ne vient que si aucune colonne n'a jamais été trouvée en 15 s, ou si la copie échoue dans la
+  colonne affichée (abandon pour cette colonne seulement).
+- Clic depuis n'importe quelle colonne : la fenêtre s'ouvre ; en partie, le menu Échap est refermé d'abord
+  (`ToggleMainMenu`, comme avant).
+- Journal (une ligne par colonne, une seule fois) : « Bouton « Garde-robe » ajouté dans « Left: … » (contexte, copie de
+  …, clé, place) ; boutons de la colonne : … » ; avertissement « … en dernier, après « X » (aucun bouton « Retour »
+  reconnu) » ; pour tout autre `Container` rencontré, une ligne « … pas une colonne de gauche » avec son chemin et ses
+  boutons, pour identifier les menus non couverts (Sauvegarder, Charger…).
+- À observer : « Garde-robe » dans Jouer, Options (et ses onglets Réglages, Touches), Solo, Multijoueur, et dans les
+  Options du menu Échap, toujours juste avant « Retour » ; dans les colonnes principales, toujours avant « Quitter » ;
+  un seul bouton à l'écran ; aucun bouton IMGUI pendant les transitions ; au premier passage dans un sous-menu, le
+  bouton peut arriver avec jusqu'à une seconde de retard (relevé limité), puis tout de suite les fois suivantes ; le
+  clic depuis un sous-menu ouvre la fenêtre (en partie, le menu Échap se ferme) ; au journal, la liste des colonnes
+  et des boutons, et les éventuels avertissements « en dernier ».
+
+Netteté de la fenêtre (retour de l'utilisateur : « L'affichage des gardes robes manque de netteté, les éléments sont
+assez flous ») :
+- Cause : la fenêtre était dessinée à la taille 1080p puis agrandie ou réduite par `GUI.matrix` ; texte, textures de
+  l'habillage et icônes étaient donc rééchantillonnés (flou à toute résolution autre que 1080p). Les miniatures 3D
+  étaient rendues à 128 px puis affichées à 52 px sans mipmaps (réduction par simple échantillonnage), le disque de
+  teinte de 64 px réduit de même, et les pictogrammes étirés à la taille demandée.
+- Plus de `GUI.matrix` : la mise en page reste en unités de référence (1080p), mais chaque rectangle est converti en
+  pixels réels et arrondi (`Mathf.Round`), et chaque police reçoit sa taille réelle en pixels (police dynamique du jeu,
+  sans étirement). Info-bulle, barre de progression, barre de défilement et bandeau suivent la même règle.
+- Habillage : les textures dessinées par le code (cadres, dégradés) sont refaites à un facteur entier
+  (`max(1, arrondi(échelle))`) et posées en 9 tranches (`GUIStyle.border` multiplié d'autant) ; `wrapMode = Clamp`,
+  sans mipmaps ni filtrage anisotrope. La bordure du sprite du jeu reste à 1:1.
+- Pictogrammes : chaque icône est prise à sa taille exacte en pixels (variantes 16, 24, 32, 64, 128) ou réduite une
+  seule fois par moyenne de surface (alpha prémultiplié) depuis la variante supérieure, puis mise en cache ; nouvelles
+  variantes 64 px de la coche, du cadenas et des points (`outils/Generer-Icones-Garderobe.py`). Le disque de teinte est
+  dessiné à sa taille finale.
+- Miniatures 3D : rendu suréchantillonné ×3 (128 à 512 px) puis réduit par moyenne de surface exactement à la taille
+  affichée, dessinées pixel pour pixel ; refaites si la taille affichée change.
+- Journal (une ligne par échelle) : « [Garde-robe] Netteté de la fenêtre : écran W×H, échelle k (sans GUI.matrix) ;
+  polices … px ; textures de l'habillage ×F en 9 tranches ; miniatures affichées N px, rendues M px puis réduites. »
+- À observer : texte, icônes et cadres nets en 1080p, 1440p et 4K (et sur un petit écran, échelle 0,75) ; allure
+  bois et or inchangée ; miniatures nettes et sans crénelage ; disque de teinte bien rond ; info-bulle et barre de
+  défilement à leur place ; éventuel décalage d'un pixel entre deux zones voisines (arrondis séparés).
+
+Suites de la relecture (bouton des sous-menus et netteté) :
+- Sprite de l'habillage : `Habillage.DepuisBoutonDuJeu` n'est plus appelé que pour une colonne principale (celle de
+  « Quitter »), et le sprite n'est lu qu'une fois ; les trois anciennes copies sont détruites avant remplacement. Avant,
+  chaque aller-retour entre la colonne principale et un sous-menu (autre sprite) relisait la texture (ReadPixels),
+  faisait alterner le fond des boutons de la fenêtre et laissait trois textures en mémoire.
+- Recherche : elle se lance aussi quand la colonne retenue est fondue ou fermée (« Left: Main » encore active pendant
+  l'ouverture de « Left: Play » : avant, le sous-menu n'était jamais découvert) ; les essais repartent de zéro dès
+  qu'une colonne est affichée, et l'intervalle passe à 10 s après cinq essais vains si des colonnes sont déjà connues
+  (panneau sans colonne). Pendant un fondu croisé, la colonne déjà retenue est gardée.
+- Modèle copié : jamais « Retour » ni « Quitter » s'il existe un autre bouton dans la colonne (« Return » retiré des
+  modèles préférés). Sur la copie, tout MonoBehaviour qui ne vient pas de Unity est retiré (sauf `Containee`, détaché),
+  pour qu'aucun script du jeu (annulation par Échap, raccourci) ne déclenche la garde-robe ; la ligne « Bouton … ajouté »
+  donne la liste des composants de la copie et des scripts retirés.
+- Opacité des colonnes (remontée des `CanvasGroup`) gardée 0,2 s par objet, sans allocation.
+- Facteur des textures arrondi vers le bas (`FloorToInt(échelle + 0,25)` : ×2 à partir de l'échelle 1,75) et curseur
+  de défilement d'au moins ses deux bords (padding vertical), pour que ses 9 tranches ne se chevauchent jamais.
+- Changement de résolution : icônes réduites, silhouettes et disques refaits à la nouvelle taille (`Ressources.ViderTailles`),
+  défilement remis en haut, miniatures redemandées si leur taille change fenêtre ouverte, nouvelle ligne « Netteté ».
+  `Ressources.Disque` (64 px, plus utilisé) est retiré.
+- Clic depuis un sous-menu du menu Échap : `InputModeController.ToggleMainMenu` n'émet que le signal
+  `GameSignals.OnMenuToggleRequest`, dont le récepteur n'est pas dans le code décompilé : impossible de vérifier dans le
+  code qu'il ferme proprement le menu depuis « Left: Options ».
+- À observer : naviguer plusieurs fois entre la colonne principale et les sous-menus (titre et Échap) : fond des boutons
+  de la fenêtre stable, pas de ligne « Habillage » répétée au journal ; « Garde-robe » apparaît dans « Left: Play »
+  au plus une seconde après son ouverture ; Échap dans un sous-menu revient en arrière sans ouvrir la garde-robe ;
+  clic sur « Garde-robe » depuis Options du menu Échap : le menu se ferme entièrement et la fenêtre s'ouvre (sinon,
+  noter ce qui reste affiché) ; changer de résolution fenêtre ouverte, puis la rouvrir : tout reste net.
+
 Refonte des paliers (points par mode) (fiche, section « Refonte des paliers », critères 58 à 83 ; décisions de
 l'utilisateur du 20/12 : un accessoire par palier, monstres pour l'Invasion et aventuriers pour la Conquête, tout
 rendre et tout reverrouiller, tenues cachées et non effacées, prix 800 / 2 000 / 4 000 / 7 000 / 12 000) :

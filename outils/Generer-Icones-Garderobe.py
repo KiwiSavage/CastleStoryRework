@@ -336,9 +336,9 @@ def roue_debloquer(taille):
 
 ICONES = (
     ("garderobe", garderobe, (64, 32, 24)),
-    ("coche", coche, (32, 24)),
-    ("cadenas", cadenas, (32, 24)),
-    ("points", points, (32, 24, 16)),
+    ("coche", coche, (64, 32, 24)),
+    ("cadenas", cadenas, (64, 32, 24)),
+    ("points", points, (64, 32, 24, 16)),
     ("repli_chapeau", repli_chapeau, (128,)),
     ("repli_tete", repli_tete, (128,)),
     ("repli_sac", repli_sac, (128,)),

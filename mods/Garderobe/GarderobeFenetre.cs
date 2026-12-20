@@ -122,7 +122,8 @@ namespace CastleStoryRework.Garderobe
             int type = Points.TypeCourant;
             _onglet = type == Points.Invasion || type == Points.Conquete || (type == Points.Rival && OngletRival()) ? type : _dernierOnglet;
             if (_onglet == Points.Rival && !OngletRival()) _onglet = Points.Invasion;
-            Miniatures.Demander();
+            Miniatures.Demander(TailleVignette());
+            JournalNettete();
             Bloqueur(true);
             _etaitMenu = _pret && EnMenu();
             _vuHorsMenu = !_etaitMenu;
@@ -436,35 +437,73 @@ namespace CastleStoryRework.Garderobe
         static readonly Color Jaune = Habillage.Or, Clair = Habillage.Clair;
         static int _versionStyles = -1;
 
+        // Netteté (20/12/2026, retour : « les éléments sont assez flous ») : plus de GUI.matrix, qui tramait texte et
+        // textures à la taille de référence avant de les étirer. La mise en page reste en unités de référence (écran de
+        // 1080 px de haut) ; chaque rectangle passe par P (pixels réels, arrondis à l'entier) et chaque police est créée
+        // à sa taille réelle (T). Images à leur taille exacte : Ressources.Icone, Ressources.DisqueDe, Miniatures.
+        static float _k = 1f, _kJournal = -1f;
+
+        static int T(int taille) { return Mathf.Max(1, Mathf.RoundToInt(taille * _k)); }
+        static Rect P(Rect r) { return P(r.x, r.y, r.width, r.height); }
+        static Rect P(float x, float y, float w, float h)
+        {
+            return new Rect(Mathf.Round(x * _k), Mathf.Round(y * _k),
+                            w > 0f ? Mathf.Max(1f, Mathf.Round(w * _k)) : 0f, h > 0f ? Mathf.Max(1f, Mathf.Round(h * _k)) : 0f);
+        }
+
+        /// <summary>Côté des vignettes en pixels réels (taille de rendu des miniatures).</summary>
+        static int TailleVignette() { return Mathf.Max(1, Mathf.RoundToInt(Vignette * Habillage.Echelle)); }
+
+        static void JournalNettete()
+        {
+            float k = Habillage.Echelle;
+            if (k == _kJournal) return;
+            _kJournal = k;
+            Plugin.Log.LogInfo("[Garde-robe] Netteté de la fenêtre : écran " + Screen.width + "×" + Screen.height + ", échelle " +
+                               k.ToString("0.00") + " (sans GUI.matrix) ; polices " + Mathf.RoundToInt(26 * k) + " / " +
+                               Mathf.RoundToInt(16 * k) + " / " + Mathf.RoundToInt(14 * k) + " px (titre, texte, petit), police " +
+                               (Habillage.Police != null ? "du jeu « " + Habillage.Police.name + " »" : "IMGUI par défaut") +
+                               " ; textures de l'habillage ×" + Habillage.Facteur + " en 9 tranches ; miniatures affichées " +
+                               Miniatures.TailleAffichee + " px, rendues " + Miniatures.TailleRendu + " px puis réduites.");
+        }
+
         static void Styles()
         {
             Habillage.Preparer();
+            float k = Habillage.Echelle;
+            if (k != _k)
+            {
+                // résolution changée : icônes, disques et miniatures refaits à la nouvelle taille, défilement remis en haut
+                _k = k;
+                Ressources.ViderTailles();
+                _defile = Vector2.zero;
+                if (Ouverte && TailleVignette() != Miniatures.TailleAffichee) Miniatures.Demander(TailleVignette());
+                if (Ouverte) JournalNettete();
+            }
             if (_sTitre != null && _versionStyles == Habillage.Version) return;
             _versionStyles = Habillage.Version;
-            _sTitre = Habillage.Texte(26, FontStyle.Bold, Jaune, TextAnchor.MiddleLeft, false);
-            _sTotal = Habillage.Texte(28, FontStyle.Bold, Jaune, TextAnchor.MiddleLeft, false);
-            _sTexte = Habillage.Texte(16, FontStyle.Normal, Clair, TextAnchor.MiddleLeft, true);
-            _sPetit = Habillage.Texte(14, FontStyle.Normal, Clair, TextAnchor.MiddleLeft, true);
-            _sTitreLigne = Habillage.Texte(20, FontStyle.Bold, Clair, TextAnchor.MiddleLeft, false);
-            _sBouton = Habillage.Bouton(16);
-            _sBoutonInactif = Habillage.BoutonInactif(16);
-            _sBoutonConfirmer = Habillage.BoutonConfirmer(16);
-            _sFermer = Habillage.Bouton(16);
-            _sCroix = Habillage.Croix(18);
-            _sInfo = Habillage.Infobulle(14);
-            _sBoutonTitre = Habillage.Texte(24, FontStyle.Normal, Jaune, TextAnchor.MiddleLeft, false);
+            _sTitre = Habillage.Texte(T(26), FontStyle.Bold, Jaune, TextAnchor.MiddleLeft, false);
+            _sTotal = Habillage.Texte(T(28), FontStyle.Bold, Jaune, TextAnchor.MiddleLeft, false);
+            _sTexte = Habillage.Texte(T(16), FontStyle.Normal, Clair, TextAnchor.MiddleLeft, true);
+            _sPetit = Habillage.Texte(T(14), FontStyle.Normal, Clair, TextAnchor.MiddleLeft, true);
+            _sTitreLigne = Habillage.Texte(T(20), FontStyle.Bold, Clair, TextAnchor.MiddleLeft, false);
+            _sBouton = Habillage.Bouton(T(16));
+            _sBoutonInactif = Habillage.BoutonInactif(T(16));
+            _sBoutonConfirmer = Habillage.BoutonConfirmer(T(16));
+            _sFermer = Habillage.Bouton(T(16));
+            _sCroix = Habillage.Croix(T(18));
+            _sInfo = Habillage.Infobulle(T(14));
+            _sBoutonTitre = Habillage.Texte(T(24), FontStyle.Normal, Jaune, TextAnchor.MiddleLeft, false);
             _sBoutonTitre.hover.textColor = Color.white;
             _sPanneau = Habillage.Fond(Habillage.Panneau, 12);
             _sCarte = Habillage.Fond(Habillage.Carte, 8);
             _sBarre = Habillage.Fond(Habillage.BarreFond, 4);
-            _sOnglet = Habillage.Texte(18, FontStyle.Normal, Clair, TextAnchor.MiddleCenter, false);
+            _sOnglet = Habillage.Texte(T(18), FontStyle.Normal, Clair, TextAnchor.MiddleCenter, false);
             _sOnglet.hover.textColor = Jaune;
-            _sOngletActif = Habillage.Texte(18, FontStyle.Bold, Jaune, TextAnchor.MiddleCenter, false);
+            _sOngletActif = Habillage.Texte(T(18), FontStyle.Bold, Jaune, TextAnchor.MiddleCenter, false);
         }
 
         // ------------------------------------------------------------------ dessin
-        static float Echelle { get { return Mathf.Clamp(Screen.height / 1080f, 0.75f, 2f); } }
-
         /// <summary>Appelé depuis Plugin.OnGUI, avant le bandeau.</summary>
         internal static void Dessiner()
         {
@@ -484,12 +523,9 @@ namespace CastleStoryRework.Garderobe
                 _textesPrets = true;
             }
 
-            Matrix4x4 ancienne = GUI.matrix;
             Color ancienneCouleur = GUI.color, ancienFond = GUI.backgroundColor;
             GUISkin ancienSkin = GUI.skin;
-            float k = Echelle;
-            GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(k, k, 1f));
-            float W = Screen.width / k, H = Screen.height / k;
+            float W = Screen.width / _k, H = Screen.height / _k;   // écran en unités de référence
             try
             {
                 GUI.skin = Habillage.Skin(ancienSkin);
@@ -501,8 +537,9 @@ namespace CastleStoryRework.Garderobe
                 Fond(new Rect(0f, 0f, W, H), new Color(0f, 0f, 0f, 0.55f));
 
                 float w = Mathf.Min(LargeurRef, W * 0.92f), h = Mathf.Min(HauteurRef, H * 0.92f);
-                Rect f = new Rect((W - w) / 2f, (H - h) / 2f, w, h);
-                if (Event.current.type == EventType.Repaint) _sPanneau.Draw(f, false, false, false, false);
+                Rect f = new Rect(Mathf.Round((W - w) / 2f), Mathf.Round((H - h) / 2f), Mathf.Round(w), Mathf.Round(h));
+                w = f.width; h = f.height;
+                if (Event.current.type == EventType.Repaint) _sPanneau.Draw(P(f), false, false, false, false);
 
                 DessinerEntete(new Rect(f.x + Marge, f.y + 8f, w - 2f * Marge, Entete - 8f));
                 // filet doré sous l'en-tête et au-dessus du pied
@@ -514,16 +551,17 @@ namespace CastleStoryRework.Garderobe
                 Rect zone = new Rect(f.x + Marge, f.y + Entete + Onglets, w - 2f * Marge, h - Entete - Onglets - Pied);
                 if (Points.VoieDuType(_onglet) == Catalogue.HorsVoie)
                 {
-                    GUI.Label(new Rect(zone.x, zone.y + 40f, zone.width, 40f), _aVenir, _sTitreLigne);
-                    GUI.Label(new Rect(zone.x, zone.y + 84f, zone.width, 30f), _aVenirDetail, _sTexte);
+                    GUI.Label(P(zone.x, zone.y + 40f, zone.width, 40f), _aVenir, _sTitreLigne);
+                    GUI.Label(P(zone.x, zone.y + 84f, zone.width, 30f), _aVenirDetail, _sTexte);
                 }
                 else
                 {
                     float hauteurTotale = Catalogue.NombrePaliers * HauteurCarte + (Catalogue.NombrePaliers - 1) * Ecart;
                     bool defile = hauteurTotale > zone.height;
                     float largeurCarte = zone.width - (defile ? 20f : 0f);
-                    if (defile) _defile = GUI.BeginScrollView(zone, _defile, new Rect(0f, 0f, largeurCarte, hauteurTotale));
-                    else GUI.BeginGroup(zone);
+                    // groupe en pixels ; ses enfants, en unités relatives au groupe, passent aussi par P
+                    if (defile) _defile = GUI.BeginScrollView(P(zone), _defile, P(0f, 0f, largeurCarte, hauteurTotale));
+                    else GUI.BeginGroup(P(zone));
                     for (int p = 1; p <= Catalogue.NombrePaliers; p++)
                         DessinerLigne(p, new Rect(0f, (p - 1) * (HauteurCarte + Ecart), largeurCarte, HauteurCarte));
                     if (defile) GUI.EndScrollView();
@@ -532,19 +570,21 @@ namespace CastleStoryRework.Garderobe
 
                 // pied
                 Rect pied = new Rect(f.x + Marge, f.yMax - Pied + 6f, w - 2f * Marge, Pied - 12f);
-                GUI.Label(new Rect(pied.x, pied.y, pied.width - 170f, pied.height), _piedTexte, _sPetit);
-                if (GUI.Button(new Rect(pied.xMax - 150f, pied.y + (pied.height - 36f) / 2f, 150f, 36f), _fermer, _sFermer)) { Fermer(false); return; }
+                GUI.Label(P(pied.x, pied.y, pied.width - 170f, pied.height), _piedTexte, _sPetit);
+                if (GUI.Button(P(pied.xMax - 150f, pied.y + (pied.height - 36f) / 2f, 150f, 36f), _fermer, _sFermer)) { Fermer(false); return; }
 
-                // infobulle
+                // infobulle (taille mesurée en pixels, posée en pixels)
                 string info = GUI.tooltip;
                 if (!string.IsNullOrEmpty(info))
                 {
                     _contenu.text = info;
                     Vector2 t = _sInfo.CalcSize(_contenu);
                     Vector2 souris = ev.mousePosition;
-                    Rect r = new Rect(souris.x + 16f, souris.y + 18f, t.x + 16f, t.y + 8f);
-                    if (r.xMax > W) r.x = W - r.width;
-                    if (r.yMax > H) r.y = souris.y - r.height - 4f;
+                    float ecartX = Mathf.Round(16f * _k), ecartY = Mathf.Round(18f * _k);
+                    Rect r = new Rect(Mathf.Round(souris.x + ecartX), Mathf.Round(souris.y + ecartY),
+                                      Mathf.Ceil(t.x + 16f * _k), Mathf.Ceil(t.y + 8f * _k));
+                    if (r.xMax > Screen.width) r.x = Screen.width - r.width;
+                    if (r.yMax > Screen.height) r.y = Mathf.Round(souris.y - r.height - 4f * _k);
                     GUI.color = Color.white;
                     GUI.Box(r, _contenu, _sInfo);
                 }
@@ -556,7 +596,6 @@ namespace CastleStoryRework.Garderobe
             finally
             {
                 GUI.skin = ancienSkin;
-                GUI.matrix = ancienne;
                 GUI.color = ancienneCouleur;
                 GUI.backgroundColor = ancienFond;
             }
@@ -577,7 +616,7 @@ namespace CastleStoryRework.Garderobe
                     Fond(b, new Color(0.35f, 0.27f, 0.10f, 0.6f));
                     Fond(new Rect(b.x, b.yMax - 2f, b.width, 2f), Jaune);
                 }
-                if (GUI.Button(b, _titresOnglets[type], actif ? _sOngletActif : _sOnglet) && !actif)
+                if (GUI.Button(P(b), _titresOnglets[type], actif ? _sOngletActif : _sOnglet) && !actif)
                 {
                     _onglet = type;
                     _dernierOnglet = type;
@@ -588,37 +627,53 @@ namespace CastleStoryRework.Garderobe
             }
         }
 
+        // icône « prefixe » dans un carré de « cote » unités, dessinée à sa taille exacte en pixels ; faux si absente
+        static bool Icone(string prefixe, float x, float y, float cote)
+        {
+            Rect r = P(x, y, cote, cote);
+            Texture2D t = Ressources.Icone(prefixe, (int)r.width);
+            if (t == null) return false;
+            if (t.width != (int)r.width)
+            {
+                // variante plus petite que le carré (aucune plus grande) : taille native, centrée
+                float n = Mathf.Min(t.width, r.width);
+                r = new Rect(Mathf.Round(r.x + (r.width - n) / 2f), Mathf.Round(r.y + (r.height - n) / 2f), n, n);
+            }
+            GUI.DrawTexture(r, t);
+            return true;
+        }
+
         static void DessinerEntete(Rect r)
         {
-            Texture icone = Ressources.Image("garderobe_32");
             float x = r.x;
-            if (icone != null) { GUI.DrawTexture(new Rect(x, r.y + 4f, 32f, 32f), icone); x += 40f; }
-            GUI.Label(new Rect(x, r.y, 300f, 40f), _titreFenetre, _sTitre);
-            if (_essai != null) GUI.Label(new Rect(x + 210f, r.y + 6f, r.width - x + r.x - 260f, 30f), _essai, _sPetit);
-            if (GUI.Button(new Rect(r.xMax - 32f, r.y + 4f, 32f, 32f), "X", _sCroix)) { Fermer(false); return; }
+            if (Icone("garderobe", x, r.y + 4f, 32f)) x += 40f;
+            GUI.Label(P(x, r.y, 300f, 40f), _titreFenetre, _sTitre);
+            if (_essai != null) GUI.Label(P(x + 210f, r.y + 6f, r.width - x + r.x - 260f, 30f), _essai, _sPetit);
+            if (GUI.Button(P(r.xMax - 32f, r.y + 4f, 32f, 32f), "X", _sCroix)) { Fermer(false); return; }
 
             float y = r.y + 44f;
             x = r.x;
-            Texture piece = Ressources.Image("points_24");
-            if (piece != null) { GUI.DrawTexture(new Rect(x, y + 6f, 24f, 24f), piece); x += 30f; }
+            if (Icone("points", x, y + 6f, 24f)) x += 30f;
             _contenu.text = _total;
-            float lt = _sTotal.CalcSize(_contenu).x;
-            GUI.Label(new Rect(x, y, lt + 4f, 36f), _total, _sTotal);
+            float lt = Mathf.Ceil(_sTotal.CalcSize(_contenu).x / _k);
+            GUI.Label(P(x, y, lt + 4f, 36f), _total, _sTotal);
             x += lt + 24f;
             _contenu.text = _prochain;
-            float lp = _sTexte.CalcSize(_contenu).x;
-            GUI.Label(new Rect(x, y, lp + 4f, 36f), _prochain, _sTexte);
+            float lp = Mathf.Ceil(_sTexte.CalcSize(_contenu).x / _k);
+            GUI.Label(P(x, y, lp + 4f, 36f), _prochain, _sTexte);
             x += lp + 20f;
             if (_progression >= 0f && x + 230f <= r.xMax)
             {
                 Rect barre = new Rect(x, y + 10f, 170f, 16f);
                 if (Event.current.type == EventType.Repaint)
                 {
-                    _sBarre.Draw(barre, false, false, false, false);
-                    float plein = (barre.width - 4f) * _progression;
-                    if (plein > 0.5f) GUI.DrawTexture(new Rect(barre.x + 2f, barre.y + 2f, plein, barre.height - 4f), Habillage.BarreRemplie);
+                    Rect pb = P(barre);
+                    _sBarre.Draw(pb, false, false, false, false);
+                    float bord = Mathf.Max(1f, Mathf.Round(2f * _k));
+                    float plein = Mathf.Round((pb.width - 2f * bord) * _progression);
+                    if (plein >= 1f) GUI.DrawTexture(new Rect(pb.x + bord, pb.y + bord, plein, pb.height - 2f * bord), Habillage.BarreRemplie);
                 }
-                GUI.Label(new Rect(barre.xMax + 8f, y, 60f, 36f), _pourcent, _sTexte);
+                GUI.Label(P(barre.xMax + 8f, y, 60f, 36f), _pourcent, _sTexte);
             }
         }
 
@@ -642,16 +697,15 @@ namespace CastleStoryRework.Garderobe
             {
                 Color avant = GUI.backgroundColor;
                 GUI.backgroundColor = new Color(fond.r * 1.6f, fond.g * 1.6f, fond.b * 1.6f, fond.a);
-                _sCarte.Draw(r, false, false, false, false);
+                _sCarte.Draw(P(r), false, false, false, false);
                 GUI.backgroundColor = avant;
             }
             if (l.Etat == 1) Cadre(r, Jaune);
 
             // pictogramme et titre
-            Texture picto = Ressources.Image(l.Etat == 0 ? "coche_24" : l.Etat == 3 ? "cadenas_24" : "points_24");
-            if (picto != null) GUI.DrawTexture(new Rect(r.x + 10f, r.y + 8f, 24f, 24f), picto);
+            Icone(l.Etat == 0 ? "coche" : l.Etat == 3 ? "cadenas" : "points", r.x + 10f, r.y + 8f, 24f);
             float gauche = r.x + 42f, droite = r.xMax - ColonneDroite;
-            GUI.Label(new Rect(gauche, r.y + 2f, droite - gauche - 8f, 34f), l.Titre, _sTitreLigne);
+            GUI.Label(P(gauche, r.y + 2f, droite - gauche - 8f, 34f), l.Titre, _sTitreLigne);
 
             // contenu : vignette du chapeau, pastille de la teinte, vignette de l'accessoire, puis leurs noms
             bool gris = l.Etat != 0;
@@ -661,58 +715,64 @@ namespace CastleStoryRework.Garderobe
             x += PasVignette;
             if (l.Teinte > 0)
             {
-                Rect d = new Rect(x + 14f, r.y + 54f, 24f, 24f);
-                Texture disque = Ressources.Disque;
+                // pastille et son contour sombre dessinés à leur taille exacte en pixels
+                Rect d = P(x + 14f, r.y + 54f, 24f, 24f);
+                float b = Mathf.Max(1f, Mathf.Round(2f * _k));
+                Rect dc = new Rect(d.x - b, d.y - b, d.width + 2f * b, d.height + 2f * b);
                 Color c = Catalogue.CouleurTeinte(l.Teinte);
                 GUI.color = new Color(0.05f, 0.05f, 0.05f, 1f);
-                GUI.DrawTexture(new Rect(d.x - 2f, d.y - 2f, d.width + 4f, d.height + 4f), disque);
+                GUI.DrawTexture(dc, Ressources.DisqueDe((int)dc.width));
                 GUI.color = gris ? new Color(c.r * 0.45f, c.g * 0.45f, c.b * 0.45f, 0.8f) : c;
-                GUI.DrawTexture(d, disque);
+                GUI.DrawTexture(d, Ressources.DisqueDe((int)d.width));
                 GUI.color = Color.white;
-                GUI.Label(new Rect(x, r.y + 40f, Vignette, Vignette), l.InfoTeinte);
+                GUI.Label(P(x, r.y + 40f, Vignette, Vignette), l.InfoTeinte);
                 x += PasVignette;
             }
             Vignette_(new Rect(x, r.y + 40f, Vignette, Vignette), l.Sac > 0 && !Catalogue.Accessoires[l.Sac].Absent ? Miniatures.Cle(false, l.Sac) : -1, gris, teinteVerrou, l.InfoSac);
             x += PasVignette;
             float xl = x + 6f;
             float ll = droite - xl - 8f;
-            if (ll >= 140f) GUI.Label(new Rect(xl, r.y + 40f, ll, Vignette), l.Legende, _sPetit);
+            if (ll >= 140f) GUI.Label(P(xl, r.y + 40f, ll, Vignette), l.Legende, _sPetit);
             GUI.color = Color.white;
 
             // colonne de droite : prix, bouton, état
             Rect c2 = new Rect(droite, r.y, ColonneDroite - 10f, r.height);
             if (l.Etat == 0)
             {
-                Texture coche = Ressources.Image("coche_32");
-                if (coche != null) GUI.DrawTexture(new Rect(c2.x, r.y + 34f, 32f, 32f), coche);
-                GUI.Label(new Rect(c2.x + 40f, r.y + 30f, c2.width - 40f, 40f), l.Statut, _sTitreLigne);
+                Icone("coche", c2.x, r.y + 34f, 32f);
+                GUI.Label(P(c2.x + 40f, r.y + 30f, c2.width - 40f, 40f), l.Statut, _sTitreLigne);
                 return;
             }
-            Texture piece = Ressources.Image("points_16");
             float xp = c2.x;
-            if (piece != null) { GUI.DrawTexture(new Rect(xp, r.y + 12f, 16f, 16f), piece); xp += 22f; }
-            GUI.Label(new Rect(xp, r.y + 4f, c2.width - (xp - c2.x), 30f), l.Prix, _sTexte);
+            if (Icone("points", xp, r.y + 12f, 16f)) xp += 22f;
+            GUI.Label(P(xp, r.y + 4f, c2.width - (xp - c2.x), 30f), l.Prix, _sTexte);
             if (l.Etat == 1 || l.Etat == 2)
             {
                 bool confirme = Time.realtimeSinceStartup < _confirmerJusqua && _palierConfirme == p;
                 bool ancienEtat = GUI.enabled;
                 GUI.enabled = l.Etat == 1;
                 GUIStyle st = l.Etat != 1 ? _sBoutonInactif : confirme ? _sBoutonConfirmer : _sBouton;
-                if (GUI.Button(new Rect(c2.x, r.y + 34f, 170f, 34f), l.Bouton, st)) Cliquer(p, confirme);
+                if (GUI.Button(P(c2.x, r.y + 34f, 170f, 34f), l.Bouton, st)) Cliquer(p, confirme);
                 GUI.enabled = ancienEtat;
             }
-            if (l.Statut != null) GUI.Label(new Rect(c2.x, r.y + 70f, c2.width, 26f), l.Statut, _sPetit);
+            if (l.Statut != null) GUI.Label(P(c2.x, r.y + 70f, c2.width, 26f), l.Statut, _sPetit);
         }
 
+        // vignette : fond sombre, puis la miniature (déjà à la taille de la vignette en pixels : dessinée pixel pour pixel)
         static void Vignette_(Rect v, int cle, bool gris, Color teinteVerrou, GUIContent info)
         {
+            Rect pv = P(v);
             GUI.color = new Color(0f, 0f, 0f, 0.25f);
-            GUI.DrawTexture(v, Ressources.Blanc);
+            GUI.DrawTexture(pv, Ressources.Blanc);
             Texture img = cle < 0 ? null : Miniatures.Image(cle);
             GUI.color = gris ? teinteVerrou : Color.white;
-            if (img != null) GUI.DrawTexture(v, img, ScaleMode.ScaleToFit);
+            if (img != null)
+            {
+                if (img.width == (int)pv.width && img.height == (int)pv.height) GUI.DrawTexture(pv, img);
+                else GUI.DrawTexture(pv, img, ScaleMode.ScaleToFit);
+            }
             GUI.color = Color.white;
-            GUI.Label(v, info);
+            GUI.Label(pv, info);
         }
 
         static void Cliquer(int p, bool confirme)
@@ -735,11 +795,12 @@ namespace CastleStoryRework.Garderobe
             }
         }
 
+        // aplat de couleur (rectangle en unités de référence, posé en pixels entiers)
         static void Fond(Rect r, Color c)
         {
             Color avant = GUI.color;
             GUI.color = c;
-            GUI.DrawTexture(r, Ressources.Blanc);
+            GUI.DrawTexture(P(r), Ressources.Blanc);
             GUI.color = avant;
         }
 
@@ -752,7 +813,8 @@ namespace CastleStoryRework.Garderobe
         }
 
         // ------------------------------------------------------------------ bouton IMGUI de repli (écran titre, menu Échap)
-        // Le bouton normal est la copie d'un bouton du menu, dans la colonne de gauche avant « Quitter » (BoutonTitre).
+        // Le bouton normal est la copie d'un bouton du menu, dans la colonne de gauche affichée, avant « Quitter » ou
+        // « Retour » (BoutonTitre).
         // Celui-ci n'est dessiné que si cette copie a échoué ou reste introuvable, et seulement menu affiché : un seul
         // bouton visible à la fois.
         static void DessinerBoutons()
@@ -768,11 +830,8 @@ namespace CastleStoryRework.Garderobe
                 _versionBoutons = v;
                 _bouton = Langue.T("Garde-robe", "Wardrobe");
             }
-            Matrix4x4 ancienne = GUI.matrix;
-            float k = Echelle;
-            GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(k, k, 1f));
+            float k = _k;
             float W = Screen.width / k, H = Screen.height / k;
-            try
             {
                 // hors de la colonne de gauche (qui le recouvrait) : à sa droite, aligné sur son bas ; colonne
                 // inconnue : en bas à droite de l'écran. Même taille que les boutons du jeu (255×59).
@@ -784,9 +843,8 @@ namespace CastleStoryRework.Garderobe
                     r = new Rect(x, y, 255f, 59f);
                 }
                 else r = new Rect(W - 295f, H - 99f, 255f, 59f);
-                Texture icone = Ressources.Image("garderobe_32");
-                if (icone != null) GUI.DrawTexture(new Rect(r.x, r.y + 13f, 32f, 32f), icone);
-                if (GUI.Button(new Rect(r.x + 40f, r.y, r.width - 40f, r.height), _bouton, _sBoutonTitre))
+                Icone("garderobe", r.x, r.y + 13f, 32f);
+                if (GUI.Button(P(r.x + 40f, r.y, r.width - 40f, r.height), _bouton, _sBoutonTitre))
                 {
                     if (titre) Ouvrir(OrigineTitre);
                     else
@@ -797,7 +855,6 @@ namespace CastleStoryRework.Garderobe
                     }
                 }
             }
-            finally { GUI.matrix = ancienne; }
         }
 
         // ------------------------------------------------------------------ pont Lua (Sources.RegisterClassPostfix)

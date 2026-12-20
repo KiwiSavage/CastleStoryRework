@@ -5,6 +5,8 @@
 //    d'Invasion (vague 12) », « Cristal capturé : +40 points de Conquête ») ; blocs, ressources et jours au plus un
 //    toutes les 10 s, cumulés entre deux (« +12 points de Conquête : blocs posés ») ; en Rival « (tenues à venir) ».
 // Les deux langues sont gardées et le texte est choisi au dessin (Commun/Langue) : un changement de langue est suivi.
+// Netteté (20/12/2026) : police et dimensions à l'échelle de l'écran (Habillage.Echelle, comme la fenêtre), rectangle
+// arrondi au pixel entier.
 using CastleStoryRework.Commun;
 using UnityEngine;
 
@@ -96,12 +98,13 @@ namespace CastleStoryRework.Garderobe
             if (_style == null || _versionStyle != Habillage.Version)
             {
                 // habillage de la fenêtre (bois sombre, liseré doré, police du jeu) ; refait si la police du jeu arrive
-                _style = Habillage.StyleBandeau(16);
+                _style = Habillage.StyleBandeau(Mathf.Max(1, Mathf.RoundToInt(16f * Habillage.Echelle)));
                 _versionStyle = Habillage.Version;
                 _largeur = -1f;
             }
-            if (_largeur < 0f) _largeur = Mathf.Max(260f, _style.CalcSize(_contenu).x + 40f);
-            GUI.Box(new Rect((Screen.width - _largeur) / 2f, 86f, _largeur, 34f), _contenu, _style);
+            float k = Habillage.Echelle;
+            if (_largeur < 0f) _largeur = Mathf.Ceil(Mathf.Max(260f * k, _style.CalcSize(_contenu).x + 40f * k));
+            GUI.Box(new Rect(Mathf.Round((Screen.width - _largeur) / 2f), Mathf.Round(86f * k), _largeur, Mathf.Round(34f * k)), _contenu, _style);
         }
     }
 }
