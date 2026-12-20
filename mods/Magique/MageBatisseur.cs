@@ -1243,6 +1243,7 @@ namespace CastleStoryRework.Magique
             float now = Time.realtimeSinceStartup;
             if (_etats.TryGetValue(tb, out e) && now < e.Expire) return e;
             bool avant = e.Baguette;
+            bool mageAvant = e.Baguette && !e.Tireur;
             bool connu = e.Expire > 0f;
             e.Porteur = false; e.Baguette = false; e.Tireur = false;
             Examiner(tb.Head, ref e); Examiner(tb.Neck, ref e); Examiner(tb.Front, ref e); Examiner(tb.RightHand, ref e);
@@ -1254,8 +1255,9 @@ namespace CastleStoryRework.Magique
                 string nom = Nom(tb);
                 if (e.Baguette) Plugin.Log.LogInfo("[Mage] " + nom + " s'équipe de la baguette : mage bâtisseur" + (Actif ? "." : " (Actif = false : ouvrier ordinaire)."));
                 else Plugin.Log.LogInfo("[Mage] " + nom + " a rangé sa baguette : ouvrier.");
-                MageNom.Maj(tb);   // 0.3.3 : « Mage bâtisseur » sous son nom, ou effacé
             }
+            // 0.3.3 : « Mage bâtisseur » sous son nom, ou effacé (aussi quand un outil de tireur s'y ajoute ou s'en va)
+            if ((e.Baguette && !e.Tireur) != mageAvant && (connu || e.Baguette)) MageNom.Maj(tb);
             return e;
         }
 

@@ -44,7 +44,8 @@ Until 0.40.1, this content was inside the AI plugin (now Smarter Bricktrons). Wi
   from a storage up to 20 cells away; within 11 cells of the block he builds without walking (farther, he walks only
   until in range). He carries up to 3 loads by magic, orbiting around him. Storage too far: he walks. By default he only builds: no tidying up, litter, transforming or repairing (setting *Specialise*); even with
   *Specialise* off he never digs, mines, levels, chops, harvests, carves stairs or demolishes. An archer, crossbowman,
-  alchemist or artificer wearing a mage piece keeps his job. Section *Mage bâtisseur*. The flight effects are shown on
+  alchemist or artificer wearing a mage piece keeps his job. « Builder mage » shows under his name above his head; with
+  Logistics he takes neither upgraded toolkits nor wheelbarrows. Section *Mage bâtisseur*. The flight effects are shown on
   the host; the orbiting loads are seen by every player who has the plugin.
 
 ## Installation
@@ -117,7 +118,8 @@ récent). Jusqu'à la version 0.40.1, ce contenu était dans le plugin IA (aujou
   il marche. Par défaut il ne fait que construire : ni rangement, ni détritus, ni transformation, ni
   réparation (réglage *Specialise*) ; même avec *Specialise* désactivé, il ne creuse, ne mine, n'aplanit, n'abat, ne
   récolte, ne taille d'escaliers ni ne démolit jamais. Un archer, arbalétrier, alchimiste ou artificier qui porte une
-  pièce du mage garde son métier. Section *Mage bâtisseur*. Les
+  pièce du mage garde son métier. « Mage bâtisseur » s'affiche sous son nom au-dessus de sa tête ; avec Logistics, il
+  ne prend ni trousse d'outils améliorés ni brouette. Section *Mage bâtisseur*. Les
   effets de vol sont affichés chez l'hôte ; les charges en orbite sont vues par tous les joueurs qui ont le plugin.
 
 ### Installation

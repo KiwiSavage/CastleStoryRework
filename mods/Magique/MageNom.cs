@@ -53,6 +53,9 @@ namespace CastleStoryRework.Magique
                 var post = new HarmonyMethod(typeof(MageNom).GetMethod("AffichagePostfix"));
                 h.Patch(AccessTools.Method(_driver, "InitValues"), postfix: post);
                 h.Patch(AccessTools.Method(_driver, "OnNameChanged"), postfix: post);
+                // « Actif » changé par F1 en cours de partie : les mages redeviennent ouvriers (ou l'inverse) sans changer
+                // de baguette ; on repasse alors sur toutes les étiquettes (rare, FindObjectsOfType acceptable)
+                if (Plugin.MageActif != null) Plugin.MageActif.SettingChanged += (s, a) => Toutes();
                 Plugin.Log.LogInfo("Patch OK : mage bâtisseur (nom « Mage bâtisseur » sous le nom du Bricktron, étiquette " +
                     _overhead.Name + "." + _champTag.Name + (_get != null ? ".Get" : "") + ")");
             }
@@ -77,7 +80,24 @@ namespace CastleStoryRework.Magique
                 Component d = tb.GetComponentInParent(_driver) ?? tb.GetComponentInChildren(_driver);
                 if (d != null) Maj(d);
             }
-            catch { }
+            catch (Exception e)
+            {
+                if (_erreurs++ < 3) Plugin.Log.LogWarning("[Mage] nom affiché : " + e.Message);
+            }
+        }
+
+        static void Toutes()
+        {
+            if (!_pret) return;
+            try
+            {
+                foreach (UnityEngine.Object o in UnityEngine.Object.FindObjectsOfType(_driver))
+                    Maj(o as Component);
+            }
+            catch (Exception e)
+            {
+                if (_erreurs++ < 3) Plugin.Log.LogWarning("[Mage] nom affiché : " + e.Message);
+            }
         }
 
         static void Maj(Component driver)
@@ -89,7 +109,9 @@ namespace CastleStoryRework.Magique
                 Labor l = driver.GetComponentInParent<Labor>() ?? driver.GetComponentInChildren<Labor>();
                 bool mage = l != null && MageBatisseur.EstMage(l);
                 if (!mage && !_ecrites.Contains(id)) return;
-                if (!(bool)_aMoi.GetValue(driver, null)) { _ecrites.Remove(id); return; }   // le jeu y met le nom du joueur
+                // unité d'un autre joueur : le jeu y met le nom du joueur, on n'y touche pas (identifiant gardé : si
+                // l'unité nous revient, la ligne sera effacée ou réécrite)
+                if (!(bool)_aMoi.GetValue(driver, null)) return;
                 object od = _overhead.GetValue(driver);
                 if (od == null) return;
                 object tag = _champTag.GetValue(od);

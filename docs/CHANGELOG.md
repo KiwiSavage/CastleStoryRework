@@ -15,7 +15,8 @@ Décisions de l'utilisateur du 20/12 sur les questions de #39 : « Nom affiché 
   vide pour les nôtres (`NoContext`). Pour un mage du joueur, la 2e ligne dit « Mage bâtisseur » (« Builder mage » si le
   jeu est en anglais, `Commun.Langue.T`). Écrite par un postfixe sur `InitValues` et `OnNameChanged` (le jeu y réécrit
   l'étiquette) et par `MageBatisseur.Lire` quand le Bricktron prend ou range la baguette (ligne effacée par
-  `NoContext`). Champs trouvés par réflexion (champ de type `OverheadDisplay` du driver, `NameTag`, accesseur `Get` s'il
+  `NoContext`), y compris quand un outil de tireur s'ajoute à la baguette (le Bricktron redevient archer…) ; changer
+  *Actif* par F1 repasse sur toutes les étiquettes (`SettingChanged`). Champs trouvés par réflexion (champ de type `OverheadDisplay` du driver, `NameTag`, accesseur `Get` s'il
   existe). Les mages des autres joueurs gardent le nom de leur joueur. Journal : `Patch OK : mage bâtisseur (nom
   « Mage bâtisseur » sous le nom du Bricktron, étiquette …)` ; au plus 3 lignes `[Mage] nom affiché : …` en cas d'erreur.
 - `MageBatisseur.Init` : le mage est inscrit dans `Ouvriers.Exclus` (point d'extension de l'IA, 0.41.2) : Logistique ne
