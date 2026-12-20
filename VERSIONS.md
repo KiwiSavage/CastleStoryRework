@@ -11,7 +11,7 @@ changé dans le dépôt entre deux versions d'un mod.
 |---|---|---|---|---|
 | [Smarter Bricktrons](#smarter-bricktrons) | [0.43.0](https://github.com/KiwiSavage/CastleStoryRework/tree/smarter-v0.43.0) | — | [joueurs](mods/AI/publication/CHANGELOG.md) · [détaillé](docs/changelog/ai.md) | [README](mods/AI/publication/README.md) |
 | [Logistics](#logistics) | [0.2.1](https://github.com/KiwiSavage/CastleStoryRework/tree/logistics-v0.2.1) | Smarter Bricktrons 0.43.0 ou plus récente | [joueurs](mods/Logistique/publication/CHANGELOG.md) · [détaillé](docs/changelog/logistique.md) | [README](mods/Logistique/publication/README.md) |
-| [Arcane](#arcane) | [0.3.1](https://github.com/KiwiSavage/CastleStoryRework/tree/arcane-v0.3.1) | Smarter Bricktrons 0.43.0 ou plus récente | [joueurs](mods/Magique/publication/CHANGELOG.md) · [détaillé](docs/changelog/magique.md) | [README](mods/Magique/publication/README.md) |
+| [Arcane](#arcane) | [0.3.2](https://github.com/KiwiSavage/CastleStoryRework/tree/arcane-v0.3.2) | Smarter Bricktrons 0.43.0 ou plus récente | [joueurs](mods/Magique/publication/CHANGELOG.md) · [détaillé](docs/changelog/magique.md) | [README](mods/Magique/publication/README.md) |
 | [Performance](#performance) | [0.10.0](https://github.com/KiwiSavage/CastleStoryRework/tree/performance-v0.10.0) | — | [joueurs](mods/Perf/publication/CHANGELOG.md) · [détaillé](docs/changelog/perf.md) | [README](mods/Perf/publication/README.md) |
 | [Diagnostics](#diagnostics) | [0.15.0](https://github.com/KiwiSavage/CastleStoryRework/tree/diagnostics-v0.15.0) | — | [joueurs](mods/Diag/publication/CHANGELOG.md) · [détaillé](docs/changelog/diag.md) | [README](mods/Diag/publication/README.md) |
 | [Weather](#weather) | [0.2.0](https://github.com/KiwiSavage/CastleStoryRework/tree/weather-v0.2.0) | — | [joueurs](mods/Meteo/publication/CHANGELOG.md) · [détaillé](docs/changelog/meteo.md) | [README](mods/Meteo/publication/README.md) |
@@ -52,6 +52,7 @@ changé dans le dépôt entre deux versions d'un mod.
 
 | Version | Contenu | Dans le dépôt |
 |---|---|---|
+| 0.3.2 | portrait du mage bâtisseur recadré | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/arcane-v0.3.2) · [comparer avec 0.3.1](https://github.com/KiwiSavage/CastleStoryRework/compare/arcane-v0.3.1...arcane-v0.3.2) |
 | 0.3.1 | retrait du diagnostic des adjectifs des palettes | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/arcane-v0.3.1) · [comparer avec 0.3.0](https://github.com/KiwiSavage/CastleStoryRework/compare/arcane-v0.3.0...arcane-v0.3.1) |
 | 0.3.0 | renommage anglais (anciennement Magique) | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/arcane-v0.3.0) · [comparer avec 0.2.3](https://github.com/KiwiSavage/CastleStoryRework/compare/magique-v0.2.3...arcane-v0.3.0) |
 | 0.2.3 | lien vers le Complete Pack dans la description | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/magique-v0.2.3) · [comparer avec 0.2.2](https://github.com/KiwiSavage/CastleStoryRework/compare/magique-v0.2.2...magique-v0.2.3) |

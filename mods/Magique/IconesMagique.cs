@@ -118,8 +118,16 @@ namespace CastleStoryRework.Magique
                         if (px[i].a < 0.5f) px[i] = new Color(noir.r, noir.g, noir.b, Mathf.Max(px[i].a, 0.55f));
                     }
                 }
-            Plugin.Log.LogInfo("[Icônes] mage bâtisseur : portrait d'artificier du jeu repeint (" + w + "x" + h + " → " + w + "x" + H + ", chapeau " + xmin + "-" + xmax + ", emblème recoloré au-dessus de la rangée " + bordHaut + ").");
-            return Icones.Make("CsrMageIcon", px, w, H);
+            // Arcane 0.3.2 (capture du 20/12 : « le mage dépasse du cadre » dans le menu Fabriquer de l'autel) : l'icône
+            // w x H, plus haute que large, était mise à la largeur des autres et débordait en hauteur. On la pose, centrée,
+            // sur un carré de côté max(w, H) : même proportions que les icônes du jeu.
+            int C = Mathf.Max(w, H), dx0 = (C - w) / 2, dy0 = (C - H) / 2;
+            var carre = new Color[C * C];
+            for (int y = 0; y < H; y++)
+                for (int x = 0; x < w; x++)
+                    carre[(y + dy0) * C + x + dx0] = px[y * w + x];
+            Plugin.Log.LogInfo("[Icônes] mage bâtisseur : portrait d'artificier du jeu repeint (" + w + "x" + h + " → " + w + "x" + H + " sur un carré de " + C + ", chapeau " + xmin + "-" + xmax + ", emblème recoloré au-dessus de la rangée " + bordHaut + ").");
+            return Icones.Make("CsrMageIcon", carre, C, C);
         }
 
         // feu orangé → feu bleu ; la pierre (couleurs neutres) et le contour sombre ne changent pas

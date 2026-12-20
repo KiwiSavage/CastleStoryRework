@@ -15,7 +15,7 @@ namespace CastleStoryRework.Magique
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "fr.kiwisavage.castlestoryrework.magique";
-        public const string Version = "0.3.1";
+        public const string Version = "0.3.2";
 
         internal static ConfigEntry<bool> BlueCrystals;
         internal static ConfigEntry<float> BlueCrystalThreshold;

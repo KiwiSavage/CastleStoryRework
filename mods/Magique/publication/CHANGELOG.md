@@ -3,6 +3,13 @@
 Player-facing summary. Full technical log: `docs/CHANGELOG.md` in the GitHub repository.
 Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans le dépôt GitHub.
 
+## 0.3.2
+### Fixed / Corrigé
+- The builder mage's portrait no longer sticks out of its frame in the altar's Craft menu: it is now square like the
+  game's icons.
+  Le portrait du mage bâtisseur ne dépasse plus de son cadre dans le menu Fabriquer de l'autel : il est maintenant carré,
+  comme les icônes du jeu.
+
 ## 0.3.1
 ### Fixed / Corrigé
 - Three error lines `AdjectiveInfo … could not be found` no longer appear in the BepInEx log at startup (a leftover

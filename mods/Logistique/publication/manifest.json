@@ -5,6 +5,6 @@
   "description": "Ladders Bricktrons climb even while carrying, wheelbarrows, improved toolkits (faster chopping and mining). Requires Smarter Bricktrons. Castle Story v1.8.8.",
   "dependencies": [
     "BepInEx-BepInExPack-5.4.2305",
-    "KiwiSavage-CastleStoryRework_SmarterBricktrons-0.42.0"
+    "KiwiSavage-CastleStoryRework_SmarterBricktrons-0.43.0"
   ]
 }

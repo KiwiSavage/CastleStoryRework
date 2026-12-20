@@ -1,9 +1,19 @@
 # Journal détaillé : Arcane
 
 Page générée par `python outils/Generer-Versions.py` à partir de [docs/CHANGELOG.md](../CHANGELOG.md) (toutes les
-entrées dont le titre nomme Arcane) : ne pas la modifier à la main. Version actuelle : **0.3.1**.
+entrées dont le titre nomme Arcane) : ne pas la modifier à la main. Version actuelle : **0.3.2**.
 Résumé pour les joueurs : [CHANGELOG de publication](../../mods/Magique/publication/CHANGELOG.md) ; versions et
 liens « comparer » : [VERSIONS.md](../../VERSIONS.md#arcane).
+
+## Arcane 0.3.2 — portrait du mage bâtisseur recadré
+
+Capture de l'utilisateur du 20/12 (menu Fabriquer de l'autel) : « en effet le mage dépasse du cadre » (point ouvert de #39). Le portrait est celui de l'artificier du jeu, rehaussé de 29 % pour la pointe du chapeau (w × 1,29 h) : le menu le mettait à la largeur des autres icônes, et il débordait en hauteur.
+
+- `IconesMagique.MageDuJeu` : l'image repeinte est posée, centrée, sur un carré de côté max(w, H) avant `Icones.Make` ; la ligne du journal indique la taille du carré. Le dessin de repli (64 × 64) était déjà carré.
+
+## Complete Pack 0.3.3 — Logistics 0.2.1, Arcane 0.3.2
+
+- Dépendances `KiwiSavage-CastleStoryRework_Logistics-0.2.1` et `KiwiSavage-CastleStoryRework_Arcane-0.3.2`, tableau du README, liens de la source du ConfigManager au tag `pack-v0.3.3`.
 
 ## Arcane 0.3.1 — retrait du diagnostic des adjectifs des palettes
 
