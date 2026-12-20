@@ -33,3 +33,6 @@ __pycache__/
 
 # Captures brutes déposées par l'utilisateur (triées ensuite dans docs/captures/)
 /captures/
+
+# Notes privées (communication, profil Nexus, Steam) : sur le poste seulement.
+/prive/

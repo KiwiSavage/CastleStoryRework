@@ -436,6 +436,8 @@ def verifier_page_versions():
 
 
 RE_LIEN_WIKI = re.compile(r"\[\[(?:[^\]|]*\|)?([^\]|]+)\]\]")
+# Lien Markdown vers une autre page du wiki : [texte](Page), sans « / », « . », « # » ni « : » dans la cible.
+RE_LIEN_MD_WIKI = re.compile(r"\]\(([^)/.#:\s]+)\)")
 RE_ADRESSE = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")
 
 
@@ -453,6 +455,13 @@ def verifier_wiki():
         for cible in RE_LIEN_WIKI.findall(texte):
             if cible.strip() not in pages:
                 erreur(f"wiki/{nom}.md : le lien [[…|{cible}]] ne mène à aucune page de wiki/")
+        for cible in RE_LIEN_MD_WIKI.findall(texte):
+            if cible not in pages:
+                erreur(f"wiki/{nom}.md : le lien (…)({cible}) ne mène à aucune page de wiki/")
+        for i, ligne in enumerate(texte.splitlines(), 1):
+            if ligne.lstrip().startswith("|") and "[[" in ligne:
+                erreur(f"wiki/{nom}.md:{i} : lien [[…|…]] dans un tableau (la barre coupe la cellule) : "
+                       "écrire [texte](Page)")
         if "notes/decompiled" in texte.replace("\\", "/").lower():
             erreur(f"wiki/{nom}.md : chemin du code décompilé (notes/decompiled)")
         for adresse in RE_ADRESSE.findall(texte):

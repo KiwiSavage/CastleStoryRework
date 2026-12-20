@@ -19,6 +19,13 @@
 > [Wikipedia](https://en.wikipedia.org/wiki/Castle_Story).
 > **Unofficial** fan project, not affiliated with or endorsed by the studio.
 
+| | |
+|:---:|:---:|
+| ![Snow (Weather)](docs/captures/weather-neige.jpg) | ![Wheelbarrows (Logistics)](docs/captures/logistics-brouettes.jpg) |
+| *Weather: snow* | *Logistics: wheelbarrows* |
+| ![Puddles reflecting the sky (Weather)](docs/captures/weather-flaques-reflet.jpg) | ![Blue crystal (Arcane)](docs/captures/arcane-cristal-bleu.jpg) |
+| *Weather: puddles after the rain* | *Arcane: the blue crystal* |
+
 ---
 
 ## What is it?
@@ -164,6 +171,7 @@ Code, comments and logs are in French. Testing happens in game: there are no aut
 
 **Contributing:** read [CONTRIBUTING](.github/CONTRIBUTING.md) first. Planned work is tracked in the
 [issues](../../issues), [milestones](../../milestones) and the [project board](https://github.com/users/KiwiSavage/projects/1).
+Questions and help: [Discussions](../../discussions/categories/q-a).
 
 ## License and credits
 

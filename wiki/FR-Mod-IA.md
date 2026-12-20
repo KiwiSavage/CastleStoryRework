@@ -40,7 +40,7 @@ Moyenne / Basse ne pesaient presque rien.
 | F7 | Aller au Bricktron bloqué suivant |
 | + / − du pavé numérique | Monter / baisser la priorité du chantier sélectionné |
 | F9 | Écrire les capacités de port dans le journal (diagnostic) |
-| Ctrl+F12 | [[Rapport de bug|FR-Signaler-un-bug]] |
+| Ctrl+F12 | [Rapport de bug](FR-Signaler-un-bug) |
 
 ## Compatibilité
 - **Multijoueur** : tous les joueurs ont besoin de la même version. Certaines fonctions ne tournent que chez l'hôte.

@@ -39,7 +39,7 @@ almost nothing.
 | F7 | Go to the next stuck Bricktron |
 | Keypad + / − | Raise / lower the priority of the selected build site |
 | F9 | Write carrying capacities to the log (diagnostics) |
-| Ctrl+F12 | [[Bug report|Reporting-a-bug]] |
+| Ctrl+F12 | [Bug report](Reporting-a-bug) |
 
 ## Compatibility
 - **Multiplayer**: every player needs the same version. Some features run on the host only. All players must have the

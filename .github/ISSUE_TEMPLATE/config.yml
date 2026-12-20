@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
+  - name: Questions & help / Questions et aide
+    url: https://github.com/KiwiSavage/CastleStoryRework/discussions/categories/q-a
+    about: Ask a question or get help in the Discussions (Q&A). / Poser une question ou demander de l'aide dans les Discussions.
   - name: Installation / Installer
     url: https://github.com/KiwiSavage/CastleStoryRework/wiki/Installing
     about: How to install the mods with r2modman, Gale or by hand. / Comment installer les mods.

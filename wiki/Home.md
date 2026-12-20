@@ -17,13 +17,13 @@ Steam; the mods contain no game files.
 
 | Mod | In short | Pages |
 |---|---|---|
-| **Complete Pack** | Every published mod below (except Diagnostics) in one install, with BepInEx and the F1 settings menu. The simplest way to start. | [[Complete Pack|Complete-Pack]] |
-| **Smarter Bricktrons** | Bricktrons that get back to work, tasks chosen by distance and access, priorities that matter, stuck Bricktrons found with F7, speeds up to ×4. Required by Logistics and Arcane. | [[Mod|Mod-AI]] · [[Settings|Settings-AI]] |
-| **Logistics** | Ladders you can climb while carrying, wheelbarrows and their shed, improved toolkits. | [[Mod|Mod-Logistique]] · [[Settings|Settings-Logistique]] |
-| **Arcane** | Blue crystals, the magic furnace, teleport portals, the builder mage. | [[Mod|Mod-Magique]] · [[Settings|Settings-Magique]] |
-| **Weather** | Rain, thunderstorms, snow, fog and low mist, wet ground and puddles. Standalone. | [[Mod|Mod-Meteo]] · [[Settings|Settings-Meteo]] |
-| **Performance** | Fewer freezes and faster loading, gameplay unchanged. | [[Mod|Mod-Perf]] · [[Settings|Settings-Perf]] |
-| **Diagnostics** | Troubleshooting tool: install it only if a bug report asks for it. | [[Mod|Mod-Diag]] · [[Settings|Settings-Diag]] |
+| **Complete Pack** | Every published mod below (except Diagnostics) in one install, with BepInEx and the F1 settings menu. The simplest way to start. | [Complete Pack](Complete-Pack) |
+| **Smarter Bricktrons** | Bricktrons that get back to work, tasks chosen by distance and access, priorities that matter, stuck Bricktrons found with F7, speeds up to ×4. Required by Logistics and Arcane. | [Mod](Mod-AI) · [Settings](Settings-AI) |
+| **Logistics** | Ladders you can climb while carrying, wheelbarrows and their shed, improved toolkits. | [Mod](Mod-Logistique) · [Settings](Settings-Logistique) |
+| **Arcane** | Blue crystals, the magic furnace, teleport portals, the builder mage. | [Mod](Mod-Magique) · [Settings](Settings-Magique) |
+| **Weather** | Rain, thunderstorms, snow, fog and low mist, wet ground and puddles. Standalone. | [Mod](Mod-Meteo) · [Settings](Settings-Meteo) |
+| **Performance** | Fewer freezes and faster loading, gameplay unchanged. | [Mod](Mod-Perf) · [Settings](Settings-Perf) |
+| **Diagnostics** | Troubleshooting tool: install it only if a bug report asks for it. | [Mod](Mod-Diag) · [Settings](Settings-Diag) |
 
 The mods install separately (Performance alone, Smarter Bricktrons + Performance, everything…) or all at once with the Complete Pack.
 
