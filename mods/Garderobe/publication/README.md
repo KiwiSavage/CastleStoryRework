@@ -5,7 +5,7 @@
 **⚠ REQUIRES the [CastleStoryRework_SmarterBricktrons](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_SmarterBricktrons/) plugin: install it first, without it this mod does not load.**
 
 Personalize your Bricktrons in **Castle Story v1.8.8** with items **earned by playing**. Everything comes from the
-game's own files (the Halloween 2016 hats shipped with the game, the game's bags and scarf, its name list); the game
+game's own files (the Halloween 2016 hats shipped with the game, the game's bags and scarf); the game
 files on disk are not modified. **Cosmetic only**: no item changes a Bricktron's skills. Part of Castle Story Rework:
 **requires the *CastleStoryRework_SmarterBricktrons* plugin** (0.42.0 or later).
 
@@ -13,7 +13,7 @@ files on disk are not modified. **Cosmetic only**: no item changes a Bricktron's
 - **Points**, kept on your machine and shared by all your games: blocks finished by your Bricktrons, resources
   dropped in your stockpiles (capped per in-game day), each dawn, each Corruptron wave repelled (Invasion). No points
   in sandbox by default.
-- **Six tiers** to unlock with these points (100, 250, 500, 1000, 2000, 3000 by default): names and hat tints; bags;
+- **Six tiers** to unlock with these points (100, 250, 500, 1000, 2000, 3000 by default): hat tints; bags;
   cowboy, pirate, witch hats and clown wig; vampire, Frankenstein, werewolf and Halloween candy bags; pumpkin, giant
   eye, alien head; scarf.
 - **Wardrobe window**: your points, the six tiers with a picture of each item, and the "Unlock" button of the next tier
@@ -21,7 +21,7 @@ files on disk are not modified. **Cosmetic only**: no item changes a Bricktron's
   the **Escape menu** (button at the bottom). The game pauses while it is open (single player only). Escape or "Close"
   closes it.
 - **"Wardrobe" button** in the action wheel: select **one** of your Bricktrons, hold right-click on it. Previous/next
-  hat, tint, bag, name, "apply to all", "remove all", "remove all (everyone)" (all your Bricktrons, click again within
+  hat, tint, bag, "apply to all", "remove all", "remove all (everyone)" (all your Bricktrons, click again within
   8 s to confirm; points and tiers are kept), and "unlock the next tier" when you can afford it.
 - A hat is hidden while the Bricktron wears a helmet or a profession hat, a bag while its slot is used; the banner says
   so when you choose it.
@@ -72,7 +72,7 @@ this package contains none of them.
 **⚠ NÉCESSITE le plugin [CastleStoryRework_SmarterBricktrons](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_SmarterBricktrons/) : installez-le d'abord, sans lui ce mod ne se charge pas.**
 
 Personnalisez vos Bricktrons dans **Castle Story v1.8.8** avec des objets **gagnés en jouant**. Tout vient des fichiers
-du jeu (chapeaux d'Halloween 2016 livrés avec le jeu, sacs et écharpe du jeu, sa liste de prénoms) ; les fichiers du jeu
+du jeu (chapeaux d'Halloween 2016 livrés avec le jeu, sacs et écharpe du jeu) ; les fichiers du jeu
 sur le disque ne sont pas modifiés. **Purement visuel** : aucun objet ne change les capacités d'un Bricktron. Fait partie
 de Castle Story Rework : **nécessite le plugin *CastleStoryRework_SmarterBricktrons*** (0.42.0 ou plus récent).
 
@@ -80,15 +80,15 @@ de Castle Story Rework : **nécessite le plugin *CastleStoryRework_SmarterBrickt
 - Des **points**, gardés sur votre machine et communs à toutes vos parties : blocs terminés par vos Bricktrons,
   ressources déposées dans vos stocks (avec un plafond par jour de jeu), chaque aube, chaque vague de Corruptrons
   repoussée (Invasion). Pas de points en bac à sable par défaut.
-- **Six paliers** à débloquer avec ces points (100, 250, 500, 1000, 2000, 3000 par défaut) : prénoms et teintes de
-  chapeau ; sacs ; chapeaux de cowboy, de pirate, de sorcière et perruque de clown ; vampire, Frankenstein, loup-garou ;
+- **Six paliers** à débloquer avec ces points (100, 250, 500, 1000, 2000, 3000 par défaut) : teintes de chapeau ;
+  sacs ; chapeaux de cowboy, de pirate, de sorcière et perruque de clown ; vampire, Frankenstein, loup-garou ;
   citrouille, œil géant, tête d'extraterrestre ; écharpe. Les sacs de bonbons d'Halloween sont au palier 4.
 - **Fenêtre de la garde-robe** : vos points, les six paliers avec une image de chaque objet, et le bouton « Débloquer »
   du palier suivant (cliquer encore dans les 5 s pour confirmer). Elle s'ouvre depuis l'**écran titre** (bouton
   « Garde-robe » sous « Options »), le **menu de la roue dentée** du HUD ou le **menu Échap** (bouton en bas). La partie est en pause tant
   qu'elle est ouverte (en solo seulement). Échap ou « Fermer » la ferme.
 - **Bouton « Garde-robe »** dans la roue : sélectionnez **un seul** de vos Bricktrons et maintenez le clic droit sur lui.
-  Chapeau précédent / suivant, teinte, sac, prénom, « à tous », « tout retirer », « tout retirer (tous) » (tous vos
+  Chapeau précédent / suivant, teinte, sac, « à tous », « tout retirer », « tout retirer (tous) » (tous vos
   Bricktrons, cliquer encore dans les 8 s pour confirmer ; points et paliers gardés), et « débloquer le palier
   suivant » quand vous avez assez de points.
 - Un chapeau est caché quand le Bricktron porte un casque ou un chapeau de métier, un sac quand sa place est prise ; le

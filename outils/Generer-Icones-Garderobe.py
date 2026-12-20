@@ -292,17 +292,6 @@ def roue_sac(taille):
     return t.finir()
 
 
-def roue_prenom(taille):
-    # Étiquette crème inclinée, œillet et ficelle, deux lignes d'écriture.
-    t = Toile(taille)
-    t.trait([(10, 8), (18, 20)], 2.2, CUIR)                                          # ficelle
-    t.poly([(18, 16), (58, 36), (50, 54), (8, 34), (8, 22)], CREME)                 # étiquette
-    t.ellipse((13, 23, 19, 29), CONTOUR, contour=False)                              # œillet
-    t.trait([(24, 30), (46, 41)], 2.4, BRUN_SOMBRE, contour=False)                  # écriture
-    t.trait([(22, 37), (40, 46)], 2.4, BRUN_SOMBRE, contour=False)
-    return t.finir()
-
-
 def roue_tous(taille):
     # Trois chapeaux identiques en rang : la même tenue copiée sur plusieurs Bricktrons.
     t = Toile(taille)
@@ -358,7 +347,6 @@ ICONES = (
     ("roue_chapeau_suiv", roue_chapeau_suiv, (64,)),
     ("roue_teinte", roue_teinte, (64,)),
     ("roue_sac", roue_sac, (64,)),
-    ("roue_prenom", roue_prenom, (64,)),
     ("roue_tous", roue_tous, (64,)),
     ("roue_retirer", roue_retirer, (64,)),
     ("roue_retirer_tous", roue_retirer_tous, (64,)),

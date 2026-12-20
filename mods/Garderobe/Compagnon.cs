@@ -6,7 +6,9 @@
 //  - lecture : postfix Asset_Map.Disk_ReadPlants, puis attribution 3 s après que le niveau est prêt : chaque entrée va
 //    au Bricktron de sa faction le plus proche de la position enregistrée (2 blocs au plus), du même métier si possible.
 //    Les Bricktrons n'ont pas d'identifiant stable d'une partie à l'autre : la position est le seul repère.
-// Format : {"v":1,"bricktrons":[[x,y,z,metier,chapeau,teinte,sac,prenom],…]} (position ×10 arrondie).
+// Format : {"v":1,"bricktrons":[[x,y,z,metier,chapeau,teinte,sac,-1],…]} (position ×10 arrondie).
+// Le 8e champ était le prénom (fonction retirée le 20/12/2026) : toujours écrit à -1 pour garder le format v1, ignoré à la
+// lecture. Le prénom n'a jamais été donné au Bricktron du jeu (seulement affiché par la garde-robe) : rien à remettre.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -27,7 +29,7 @@ namespace CastleStoryRework.Garderobe
         struct Entree
         {
             public Vector3 Position;
-            public int Metier, Chapeau, Teinte, Sac, Prenom;
+            public int Metier, Chapeau, Teinte, Sac;
         }
 
         static readonly List<Entree> _attente = new List<Entree>();
@@ -67,7 +69,7 @@ namespace CastleStoryRework.Garderobe
                       .Append(',').Append(Mathf.RoundToInt(p.z * 10f).ToString(ci))
                       .Append(',').Append(Apparence.Metier(t.Bricktron).ToString(ci))
                       .Append(',').Append(t.Chapeau.ToString(ci)).Append(',').Append(t.Teinte.ToString(ci))
-                      .Append(',').Append(t.Sac.ToString(ci)).Append(',').Append(t.Prenom.ToString(ci)).Append(']');
+                      .Append(',').Append(t.Sac.ToString(ci)).Append(",-1]");   // ancien champ « prénom »
                 }
                 sb.Append("]}");
                 if (n == 0)
@@ -114,7 +116,6 @@ namespace CastleStoryRework.Garderobe
                         Chapeau = x[4] >= 0 && x[4] < Catalogue.Chapeaux.Length ? x[4] : 0,
                         Teinte = x[5] >= 0 && x[5] < Catalogue.NombreTeintes ? x[5] : 0,
                         Sac = x[6] >= 0 && x[6] < Catalogue.Accessoires.Length ? x[6] : 0,
-                        Prenom = x[7] >= 0 ? x[7] : -1,
                     });
                 }
                 _enAttente = _attente.Count > 0;
@@ -163,8 +164,7 @@ namespace CastleStoryRework.Garderobe
                 int chapeau = en.Chapeau > 0 && Points.PalierDebloque(Catalogue.Chapeaux[en.Chapeau].Palier) ? en.Chapeau : 0;
                 int sac = en.Sac > 0 && Points.PalierDebloque(Catalogue.Accessoires[en.Sac].Palier) ? en.Sac : 0;
                 int teinte = Points.PalierDebloque(Catalogue.PalierTeintes) ? en.Teinte : 0;
-                int prenom = Points.PalierDebloque(Catalogue.PalierPrenoms) ? en.Prenom : -1;
-                Apparence.Remettre(l, chapeau, teinte, sac, prenom);
+                Apparence.Remettre(l, chapeau, teinte, sac);
                 remis++;
             }
             Plugin.Log.LogInfo("[Garde-robe] Apparences rechargées : " + remis + " (non retrouvés : " + perdus + ").");

@@ -112,7 +112,6 @@ namespace CastleStoryRework.Garderobe
             _surveillerMenuJusqua = 0;
             _pauseARetirer = false;
             _textesPrets = false;
-            ChoisirExemples();
             Miniatures.Demander();
             Bloqueur(true);
             _etaitMenu = _pret && EnMenu();
@@ -300,7 +299,6 @@ namespace CastleStoryRework.Garderobe
         static float _progression;
         static readonly GUIContent[] _infosTeintes = new GUIContent[12];
         static readonly GUIContent _contenu = new GUIContent();
-        static readonly List<string> _exemples = new List<string>(3);
         static string _bouton, _boutonEnPartie;
         static int _versionBoutons = -1;
 
@@ -346,21 +344,6 @@ namespace CastleStoryRework.Garderobe
 
         static string Points_(int n) { return Nombre(n) + " points"; }
 
-        static void ChoisirExemples()
-        {
-            _exemples.Clear();
-            List<string> noms = Catalogue.Prenoms;
-            if (noms == null || noms.Count == 0) { _textesPrets = false; return; }
-            var tirage = new System.Random();
-            for (int essai = 0; essai < 40 && _exemples.Count < 3; essai++)
-            {
-                string n = noms[tirage.Next(noms.Count)];
-                if (n == "Bob" && noms.Count > 3) continue;
-                if (!_exemples.Contains(n)) _exemples.Add(n);
-            }
-            _textesPrets = false;
-        }
-
         static void Refaire()
         {
             bool tout = Plugin.ToutDebloquer.Value;
@@ -392,7 +375,8 @@ namespace CastleStoryRework.Garderobe
 
             for (int t = 1; t < 13; t++)
                 _infosTeintes[t - 1] = new GUIContent(string.Empty, Catalogue.NomTeinte(t));
-            _defaultLegende1 = Langue.T("Exemples : ", "Examples: ") + string.Join(", ", _exemples.ToArray());
+            _defaultLegende1 = Langue.T("Douze teintes pour les chapeaux (survolez une pastille pour son nom)",
+                                         "Twelve colours for hats (hover a dot to see its name)");
 
             for (int p = 1; p <= Catalogue.NombrePaliers; p++)
             {
@@ -743,7 +727,8 @@ namespace CastleStoryRework.Garderobe
         static void DessinerBoutons()
         {
             if (!Plugin.Activer.Value) return;
-            bool titre = Plugin.BoutonEcranTitre.Value && BoutonTitre.Repli && EcranTitre;
+            // repli de l'écran titre : seulement quand le menu titre est affiché (pas pendant les logos et l'animation d'entrée)
+            bool titre = Plugin.BoutonEcranTitre.Value && BoutonTitre.Repli && BoutonTitre.MenuVisible && EcranTitre;
             bool menu = !titre && Plugin.BoutonEnPartie.Value && Sources.NiveauPret && EnMenu();
             if (!titre && !menu) return;
             Styles();
@@ -762,9 +747,17 @@ namespace CastleStoryRework.Garderobe
             {
                 if (titre)
                 {
-                    // repli seulement : le bouton normal est la copie du bouton « Options » du menu (BoutonTitre)
-                    // sous la colonne de boutons du jeu, à gauche, même taille (255×59), texte jaune château police 24
-                    Rect r = new Rect(40f, H - 99f, 255f, 59f);
+                    // repli seulement : le bouton normal est la copie du bouton « Options » du menu (BoutonTitre).
+                    // Hors de la colonne de gauche (qui le recouvrait) : à sa droite, aligné sur son bas ; colonne
+                    // inconnue : en bas à droite de l'écran. Même taille que les boutons du jeu (255×59).
+                    Rect r;
+                    if (BoutonTitre.ColonneDroite >= 0f)
+                    {
+                        float x = Mathf.Min(BoutonTitre.ColonneDroite / k + 20f, W - 275f);
+                        float y = Mathf.Clamp(BoutonTitre.ColonneBas / k - 99f, 20f, H - 79f);
+                        r = new Rect(x, y, 255f, 59f);
+                    }
+                    else r = new Rect(W - 295f, H - 99f, 255f, 59f);
                     Texture icone = Ressources.Image("garderobe_32");
                     if (icone != null) GUI.DrawTexture(new Rect(r.x, r.y + 13f, 32f, 32f), icone);
                     if (GUI.Button(new Rect(r.x + 40f, r.y, r.width - 40f, r.height), _bouton, _sBoutonTitre)) Ouvrir(OrigineTitre);

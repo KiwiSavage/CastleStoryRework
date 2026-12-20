@@ -4,7 +4,7 @@
 // V1 :
 //  - points cumulés sur la machine (Points.cs, fichier castlestoryrework.garderobe.points.json du dossier config)
 //    gagnés en posant des blocs, en récoltant des ressources, en repoussant des vagues et en passant les nuits (Sources.cs) ;
-//  - six paliers à débloquer en dépensant ces points (Catalogue.cs) : prénoms et teintes, sacs, chapeaux d'Halloween 2016
+//  - six paliers à débloquer en dépensant ces points (Catalogue.cs) : teintes, sacs, chapeaux d'Halloween 2016
 //    (modèles du jeu, Info/Lua/Mods/halloween2016), écharpe ;
 //  - apparence purement visuelle et locale de chaque Bricktron (Apparence.cs) : rien pour l'IA, les métiers ni la
 //    sauvegarde du jeu ; « le métier passe avant » (chapeau masqué sous un casque, sac masqué sous un carquois) ;
@@ -52,7 +52,7 @@ namespace CastleStoryRework.Garderobe
 
             Activer = Config.Bind(Section, "Activer", true,
                 "Bricktrons personnalisés : points gagnés en jouant, bouton « Garde-robe » de la roue (clic droit maintenu sur " +
-                "un Bricktron sélectionné seul), chapeaux, teintes, sacs et prénoms. Purement visuel. " +
+                "un Bricktron sélectionné seul), chapeaux, teintes et sacs. Purement visuel. " +
                 "Jeu d'origine : false (rien de tout cela).");
             PointsParBloc = Config.Bind(Section, "PointsParBloc", 1,
                 new ConfigDescription("Points pour un bloc terminé par vos Bricktrons (un bloc reposé au même endroit le même " +
@@ -84,7 +84,7 @@ namespace CastleStoryRework.Garderobe
                 "Petit bandeau en haut de l'écran : « +25 points : vague repoussée », au plus un toutes les 10 s (les gains se " +
                 "cumulent). Jeu d'origine : false. false = seulement les messages des boutons de la garde-robe.");
             ApparencesAuHasard = Config.Bind(Section, "ApparencesAuHasard", false,
-                "Les nouveaux Bricktrons de votre faction reçoivent un chapeau, une teinte, un sac et un prénom au hasard parmi " +
+                "Les nouveaux Bricktrons de votre faction reçoivent un chapeau, une teinte et un sac au hasard parmi " +
                 "les objets débloqués. Jeu d'origine : false.");
             JournalDetaille = Config.Bind(Section, "JournalDetaille", false,
                 "Écrit chaque gain de points au journal BepInEx (« [Garde-robe] +N (source) »). Jeu d'origine : false.");
@@ -92,7 +92,7 @@ namespace CastleStoryRework.Garderobe
                 "Case qui se décoche seule : cocher deux fois en 10 s remet à zéro les points ET les paliers débloqués de cette " +
                 "machine. Jeu d'origine : sans objet.");
             RetirerToutesTenues = Config.Bind(Section, "RetirerToutesTenues", false,
-                "Case qui se décoche seule : cocher deux fois en 10 s retire chapeau, teinte, sac et prénom de TOUS les " +
+                "Case qui se décoche seule : cocher deux fois en 10 s retire chapeau, teinte et sac de TOUS les " +
                 "Bricktrons de votre faction (comme « Tout retirer (tous) » dans la roue du Bricktron). Points et paliers " +
                 "débloqués inchangés. En partie seulement : cochée à l'écran titre, elle se décoche sans rien faire. " +
                 "Jeu d'origine : sans objet.");

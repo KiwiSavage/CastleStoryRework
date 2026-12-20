@@ -1,27 +1,33 @@
 // Bouton « Garde-robe » dans le vrai menu de l'écran titre (plan A de la fiche, revu).
-// Pourquoi pas une superposition Lua : l'écran titre n'est pas fait en LUI. C'est un prefab uGUI (scène level1 et
-// sharedassets1) : un Container dont chaque bouton (Containee + Button) porte un LegacySimpleTextLocalizer
-// (TextValue « ##mainmenu_play », « ##mainmenu_options »…). Les fichiers Info/Lua/LUI/Menus/Title/* (TitleMenu.lua,
-// BackgroundMenu.lua) ne sont chargés par personne : un bouton ajouté à TitleMenu.lua ne s'afficherait jamais.
-// Ce qui est fait : à l'écran titre, le bouton « Options » du menu (repli : « Quitter ») est copié à côté de lui,
-// dans le même parent (même police, même fond, mêmes animations de survol) :
-//  - les localiseurs de la copie sont retirés (sinon un changement de langue réécrirait « OPTIONS ») et son texte devient
-//    « GARDE-ROBE » / « WARDROBE » (majuscules si le jeu en met) ;
-//  - la copie est détachée du Container (Containee.container = null : un clic ne déclenche pas « Options ») ; les appels
-//    persistants de ses événements qui visent un objet hors de la copie sont coupés ; son clic ouvre la fenêtre et joue le
-//    son du menu ;
-//  - elle suit l'état actif de l'original (sous-menus) et BoutonEcranTitre ; refaite si le menu est reconstruit.
-// Repli : si le bouton du jeu reste introuvable 15 s à l'écran titre, ou si la copie échoue, le bouton IMGUI de
-// GarderobeFenetre (en bas à gauche) reprend, avec une ligne au journal ; la recherche continue toutes les 2 s.
-// Sans allocation par image une fois la copie faite (recherche : toutes les 0,5 s, puis 2 s, seulement à l'écran titre).
+// Pourquoi pas une superposition Lua : l'écran titre n'est pas fait en LUI. Les fichiers Info/Lua/LUI/Menus/Title/*
+// (TitleMenu.lua, BackgroundMenu.lua) ne sont chargés par personne : un bouton ajouté à TitleMenu.lua ne s'afficherait jamais.
+// Structure réelle (scène SceneMenu, prefab dans sharedassets1) : la colonne de gauche est un Container nommé
+// « Left: Main ». Ses boutons ne sont pas dans le prefab : Container.Populate les crée à l'exécution à partir de sa liste
+// `items` (Container.Item : localizeTitle « ##mainmenu_play », « ##mainmenu_options », « ##mainmenu_exit » pour le titre,
+// « Return », « Save Game », « Quit » pour le menu en partie, filtrés par menuContext), et Container.Apply écrit le texte
+// traduit dans Containee.title (majuscules : Item.IsTitleCaps). Aucun LegacySimpleTextLocalizer ne porte la clé sur le
+// bouton : c'est pour cela que la première recherche (par localiseur) ne trouvait rien.
+// Ce qui est fait : à l'écran titre, l'instance de l'item « Options » (repli : « Quitter ») est copiée dans le même parent,
+// juste avant « Quitter » (même police, même fond) :
+//  - les localiseurs éventuels de la copie sont retirés et son texte devient « Garde-robe » / « Wardrobe » ;
+//  - la copie est détachée du Container (Containee.container = null, appels persistants vers un Containee ou vers un
+//    objet hors de la copie coupés) : un clic ne déclenche pas « Options » ; son clic ouvre la fenêtre et joue le son du menu ;
+//  - elle suit l'état actif et l'opacité de l'original et BoutonEcranTitre ; refaite si le menu est reconstruit.
+// Repli : si le bouton reste introuvable 15 s à l'écran titre, ou si la copie échoue, le bouton IMGUI de
+// GarderobeFenetre reprend, avec une ligne au journal (et, si rien n'est trouvé, un court relevé des boutons à l'écran).
+// Le bouton IMGUI n'est dessiné que quand le menu titre est affiché (MenuVisible : item du Container actif et opaque,
+// ou, si la colonne est introuvable, scène SceneMenu avec un bouton de menu opaque et actif), à droite de la colonne.
+// Sans allocation par image une fois la copie faite (recherche : toutes les 0,5 s, seulement à l'écran titre).
 using System;
 using System.Collections.Generic;
+using System.Text;
 using Brix.Audio;
 using Brix.UI.Scripts;
 using CastleStoryRework.Commun;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.EventSystems;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace CastleStoryRework.Garderobe
@@ -38,10 +44,16 @@ namespace CastleStoryRework.Garderobe
         static bool _majuscules, _copieFaite, _avertiEchec, _abandon;
         static int _versionLangue = -1;
         static float _prochainEssai, _debutRecherche = -1f;
-        static Container _conteneurSon;
+        static Container _conteneurSon, _colonne;   // conteneur des sons / colonne de gauche du menu titre
+        static Containee _ceVu;                       // dernier bouton modèle trouvé (test de visibilité sans recherche)
+        static bool _diagFait;
 
         /// <summary>Vrai quand le bouton IMGUI de l'écran titre doit être dessiné (copie absente après le délai).</summary>
         internal static bool Repli;
+        /// <summary>Vrai quand le menu titre est affiché et utilisable (pas pendant les logos ni l'animation d'entrée).</summary>
+        internal static bool MenuVisible;
+        /// <summary>Bord droit et bas de la colonne de gauche, en pixels d'écran (x &lt; 0 : inconnue).</summary>
+        internal static float ColonneDroite = -1f, ColonneBas = -1f;
 
         internal static void Tick()
         {
@@ -70,15 +82,22 @@ namespace CastleStoryRework.Garderobe
                     return;
                 }
             }
-            if (!titre || !Plugin.BoutonEcranTitre.Value) { _debutRecherche = -1f; return; }
-            // copie déjà tentée et tombée en exception : pas de nouvel Instantiate/Destroy, le bouton IMGUI reste
-            if (_abandon) return;
+            if (!titre || !Plugin.BoutonEcranTitre.Value) { _debutRecherche = -1f; MenuVisible = false; return; }
 
             float t = Time.realtimeSinceStartup;
             if (t < _prochainEssai) return;
-            _prochainEssai = t + (Repli ? 2f : 0.5f);
+            _prochainEssai = t + 0.5f;
             if (_debutRecherche < 0f) _debutRecherche = t;
-            if (Copier())
+
+            Container.Item item;
+            string cle;
+            Containee ce = Chercher(out item, out cle);
+            MenuVisible = ce != null ? Visible(ce) : AutreMenuVisible();
+            if (ce != null && MenuVisible) Colonne(ce);
+            // copie déjà tentée et tombée en exception : pas de nouvel Instantiate/Destroy, le bouton IMGUI reste
+            if (_abandon) { Repli = true; return; }
+
+            if (ce != null && MenuVisible && Copier(ce, item, cle))
             {
                 if (Repli) Plugin.Log.LogInfo("[Garde-robe] Bouton du menu titre trouvé après coup : le bouton IMGUI de repli s'efface.");
                 Repli = false;
@@ -88,7 +107,8 @@ namespace CastleStoryRework.Garderobe
             {
                 Repli = true;
                 Plugin.Log.LogWarning("[Garde-robe] Bouton « Options » du menu titre introuvable après " + DelaiRepli +
-                                      " s : bouton IMGUI en repli, en bas à gauche (recherche poursuivie toutes les 2 s).");
+                                      " s : bouton IMGUI en repli, à droite de la colonne du menu (recherche poursuivie).");
+                if (ce == null && !_diagFait) { _diagFait = true; Diagnostic(); }
             }
         }
 
@@ -100,76 +120,206 @@ namespace CastleStoryRework.Garderobe
             _texte = null;
             _sousTextes = _echos = null;
             _conteneurSon = null;
+            _ceVu = null;
             _copieFaite = false;
             _debutRecherche = -1f;
         }
 
-        static Button Chercher(out string cle)
+        // l'item « Options » (sinon « Quitter ») d'un Container actif, avec son instance affichée
+        static Containee Chercher(out Container.Item item, out string cle)
         {
+            item = null;
             cle = null;
-            LegacySimpleTextLocalizer[] locs = UnityEngine.Object.FindObjectsOfType<LegacySimpleTextLocalizer>();
+            if (_colonne != null && _colonne.gameObject.activeInHierarchy)
+            {
+                Containee ce = DansConteneur(_colonne, out item, out cle);
+                if (ce != null) return ce;
+            }
+            Container[] cs = UnityEngine.Object.FindObjectsOfType<Container>();
+            for (int i = 0; i < cs.Length; i++)
+            {
+                if (cs[i] == null || cs[i] == _colonne) continue;
+                Containee ce = DansConteneur(cs[i], out item, out cle);
+                if (ce != null) { _colonne = cs[i]; return ce; }
+            }
+            return null;
+        }
+
+        static Containee DansConteneur(Container c, out Container.Item item, out string cle)
+        {
+            item = null;
+            cle = null;
+            if (c.items == null) return null;
             for (int m = 0; m < Modeles.Length; m++)
-                for (int i = 0; i < locs.Length; i++)
+                for (int i = 0; i < c.items.Count; i++)
                 {
-                    if (locs[i] == null || locs[i].TextValue != Modeles[m]) continue;
-                    Button b = locs[i].GetComponentInParent<Button>();
-                    if (b == null || !b.gameObject.activeInHierarchy || b.transform.parent == null) continue;
+                    Container.Item it = c.items[i];
+                    if (it == null || it.instance == null || (it.localizeTitle != Modeles[m] && it.titleText != Modeles[m])) continue;
+                    if (!it.instance.gameObject.activeInHierarchy || it.instance.transform.parent == null) continue;
+                    item = it;
                     cle = Modeles[m];
-                    return b;
+                    return it.instance;
                 }
             return null;
         }
 
-        static bool Copier()
+        // opacité cumulée des CanvasGroup parents (l'animation d'entrée du menu part de 0)
+        static float Opacite(Transform t)
+        {
+            float a = 1f;
+            for (; t != null; t = t.parent)
+            {
+                CanvasGroup g = t.GetComponent<CanvasGroup>();
+                if (g == null) continue;
+                a *= g.alpha;
+                if (g.ignoreParentGroups) break;
+            }
+            return a;
+        }
+
+        static bool Visible(Containee ce)
+        {
+            if (ce == null || !ce.gameObject.activeInHierarchy || ce.currentState == Containee.State.Closed) return false;
+            if (ce.button != null && !ce.button.IsInteractable()) return false;
+            return Opacite(ce.transform) >= 0.9f;
+        }
+
+        // colonne introuvable : scène du menu, et au moins un bouton de menu actif et opaque
+        static bool AutreMenuVisible()
+        {
+            if (SceneManager.GetActiveScene().name != "SceneMenu") return false;
+            if (_ceVu != null && Visible(_ceVu)) return true;
+            _ceVu = null;
+            Containee[] ces = UnityEngine.Object.FindObjectsOfType<Containee>();
+            for (int i = 0; i < ces.Length; i++)
+                if (ces[i] != null && ces[i].button != null && Visible(ces[i])) { _ceVu = ces[i]; return true; }
+            return false;
+        }
+
+        // rectangle de la colonne de gauche à l'écran, pour poser le bouton IMGUI à côté
+        static readonly Vector3[] _coins = new Vector3[4];
+        static void Colonne(Containee ce)
+        {
+            RectTransform r = (_colonne != null ? _colonne.transform : ce.transform.parent) as RectTransform;
+            if (r == null) return;
+            Canvas canvas = r.GetComponentInParent<Canvas>();
+            Camera cam = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
+            r.GetWorldCorners(_coins);
+            float droite = float.MinValue, bas = float.MaxValue;
+            for (int i = 0; i < 4; i++)
+            {
+                Vector2 p = RectTransformUtility.WorldToScreenPoint(cam, _coins[i]);
+                if (p.x > droite) droite = p.x;
+                if (p.y < bas) bas = p.y;
+            }
+            ColonneDroite = Mathf.Clamp(droite, 0f, Screen.width);
+            ColonneBas = Mathf.Clamp(Screen.height - bas, 0f, Screen.height);   // y IMGUI (origine en haut)
+        }
+
+        // relevé unique, au plus une trentaine de lignes, quand le bouton modèle reste introuvable
+        static void Diagnostic()
+        {
+            try
+            {
+                var sb = new StringBuilder();
+                sb.Append("[Garde-robe] Relevé du menu titre (scène « ").Append(SceneManager.GetActiveScene().name).Append(" ») :");
+                Container[] cs = UnityEngine.Object.FindObjectsOfType<Container>();
+                int lignes = 0;
+                for (int i = 0; i < cs.Length && lignes < 8; i++, lignes++)
+                {
+                    sb.Append("\n  Container « ").Append(Chemin(cs[i].transform)).Append(" », items :");
+                    if (cs[i].items != null)
+                        for (int j = 0; j < cs[i].items.Count && j < 8; j++)
+                        {
+                            Container.Item it = cs[i].items[j];
+                            if (it == null) continue;
+                            sb.Append(' ').Append(string.IsNullOrEmpty(it.localizeTitle) ? it.titleText : it.localizeTitle)
+                              .Append(it.instance == null ? "(-)" : it.instance.gameObject.activeInHierarchy ? "(actif)" : "(inactif)");
+                        }
+                }
+                Selectable[] sel = UnityEngine.Object.FindObjectsOfType<Selectable>();
+                int n = 0;
+                for (int i = 0; i < sel.Length && n < 20; i++)
+                {
+                    if (sel[i] == null || !sel[i].gameObject.activeInHierarchy) continue;
+                    n++;
+                    Text tx = sel[i].GetComponentInChildren<Text>();
+                    sb.Append("\n  ").Append(sel[i].GetType().Name).Append(" « ").Append(Chemin(sel[i].transform)).Append(" » texte « ")
+                      .Append(tx != null ? tx.text : "").Append(" » [");
+                    Component[] comps = sel[i].GetComponents<Component>();
+                    for (int k = 0; k < comps.Length && k < 8; k++)
+                        if (comps[k] != null) sb.Append(k > 0 ? ", " : "").Append(comps[k].GetType().Name);
+                    sb.Append("] opacité ").Append(Opacite(sel[i].transform).ToString("0.00"));
+                }
+                sb.Append("\n  (").Append(n).Append(" sélectionnables actifs relevés sur ").Append(sel.Length).Append(")");
+                Plugin.Log.LogInfo(sb.ToString());
+            }
+            catch (Exception e) { Plugin.Log.LogWarning("[Garde-robe] Relevé du menu titre impossible : " + e.Message); }
+        }
+
+        // les quatre derniers niveaux de la hiérarchie suffisent à reconnaître un bouton
+        static string Chemin(Transform t)
+        {
+            string s = t.name;
+            int k = 0;
+            for (Transform p = t.parent; p != null && k < 3; p = p.parent, k++) s = p.name + "/" + s;
+            return s;
+        }
+
+        static bool Copier(Containee ceModele, Container.Item item, string cle)
         {
             GameObject go = null;
             try
             {
-                string cle;
-                Button modele = Chercher(out cle);
-                if (modele == null) return false;
+                GameObject modele = ceModele.gameObject;
                 Transform parent = modele.transform.parent;
-                go = UnityEngine.Object.Instantiate(modele.gameObject, parent, false);
+                go = UnityEngine.Object.Instantiate(modele, parent, false);
                 go.name = "CsrGarderobeBoutonTitre";
 
-                // texte principal : celui que le Containee désigne, sinon celui du localiseur du modèle
+                // texte principal : celui que le Containee désigne (Container.Apply y écrit le libellé traduit)
                 Containee ce = go.GetComponent<Containee>();
                 Text principal = ce != null ? ce.title : null;
-                LegacyBaseTextLocalizer[] locs = go.GetComponentsInChildren<LegacyBaseTextLocalizer>(true);
-                _majuscules = false;
-                bool casseConnue = false;
-                for (int i = 0; i < locs.Length; i++)
-                {
-                    if (principal == null && locs[i] is LegacySimpleTextLocalizer && ((LegacySimpleTextLocalizer)locs[i]).TextValue == cle) principal = locs[i].Text;
-                    // casse : seulement celle du localiseur du texte principal
-                    if (principal != null && locs[i].Text == principal) { _majuscules = locs[i].ToUpper; casseConnue = true; }
-                    UnityEngine.Object.DestroyImmediate(locs[i]);
-                }
                 if (principal == null) principal = go.GetComponentInChildren<Text>(true);
                 if (principal == null) throw new Exception("aucun texte dans le bouton copié");
+                // casse : celle de l'item du modèle (Item.IsTitleCaps)
+                _majuscules = item != null && item.IsTitleCaps;
+                // localiseurs éventuels retirés (sinon un changement de langue réécrirait le libellé)
+                LegacyBaseTextLocalizer[] locs = go.GetComponentsInChildren<LegacyBaseTextLocalizer>(true);
+                for (int i = 0; i < locs.Length; i++) UnityEngine.Object.DestroyImmediate(locs[i]);
                 string textePrincipal = principal.text ?? "";
-                if (!casseConnue) _majuscules = textePrincipal.Length > 0 && textePrincipal == textePrincipal.ToUpper() && textePrincipal != textePrincipal.ToLower();
 
                 // détaché du menu : un clic ne doit pas ouvrir « Options »
                 Containee[] ces = go.GetComponentsInChildren<Containee>(true);
-                Containee ceModele = modele.GetComponent<Containee>();
-                _conteneurSon = ceModele != null ? ceModele.container : null;
+                _conteneurSon = ceModele.container;
                 for (int i = 0; i < ces.Length; i++) ces[i].container = null;
                 EventTrigger[] declencheurs = go.GetComponentsInChildren<EventTrigger>(true);
                 for (int i = 0; i < declencheurs.Length; i++)
                     if (declencheurs[i].triggers != null)
                         for (int j = 0; j < declencheurs[i].triggers.Count; j++) CouperExterieurs(declencheurs[i].triggers[j].callback, go.transform);
 
-                Button b = go.GetComponent<Button>();
+                Button b = ce != null && ce.button != null ? ce.button : go.GetComponent<Button>();
                 if (b == null) b = go.GetComponentInChildren<Button>(true);
+                if (b == null) throw new Exception("aucun Button dans le bouton copié");
+                CouperExterieurs(b.onClick, go.transform);
                 b.onClick = new Button.ButtonClickedEvent();
                 b.onClick.AddListener(Clic);
                 if (go.GetComponent<Survol>() == null) go.AddComponent<Survol>();
 
-                // place : juste après le modèle ; sans disposition automatique, sous le dernier bouton du parent
-                go.transform.SetSiblingIndex(modele.transform.GetSiblingIndex() + 1);
-                string place = "après « " + modele.name + " »";
-                if (parent.GetComponent<LayoutGroup>() == null) place = Placer(go.GetComponent<RectTransform>(), modele, parent);
+                // place : juste avant « Quitter » s'il est dans le même parent, sinon après le modèle ;
+                // sans disposition automatique, sous le dernier bouton du parent
+                Transform quitter = Instance(_conteneurSon, "##mainmenu_exit");
+                string place;
+                if (quitter != null && quitter.parent == parent && quitter != modele.transform)
+                {
+                    go.transform.SetSiblingIndex(quitter.GetSiblingIndex());
+                    place = "avant « " + quitter.name + " »";
+                }
+                else
+                {
+                    go.transform.SetSiblingIndex(modele.transform.GetSiblingIndex() + 1);
+                    place = "après « " + modele.name + " »";
+                }
+                if (parent.GetComponent<LayoutGroup>() == null) place = Placer(go.GetComponent<RectTransform>(), modele.transform, parent);
 
                 _texte = principal;
                 // autres textes : même texte que le principal (ombre, contour) → même libellé ; sinon sous-titre
@@ -185,13 +335,14 @@ namespace CastleStoryRework.Garderobe
                 _sousTextes = sous.ToArray();
 
                 _copie = go;
-                _modele = modele.gameObject;
+                _modele = modele;
                 _groupeModele = modele.GetComponent<CanvasGroup>();
                 _groupeCopie = go.GetComponent<CanvasGroup>();
                 _copieFaite = true;
                 Textes();
                 Habillage.DepuisBoutonDuJeu(principal, b.image);
-                Plugin.Log.LogInfo("[Garde-robe] Bouton « Garde-robe » ajouté au menu titre (copie de « " + modele.name + " », " + cle + ", " + place + ").");
+                Plugin.Log.LogInfo("[Garde-robe] Bouton « Garde-robe » ajouté au menu titre (copie de « " + modele.name + " », " + cle +
+                                   " du Container « " + (_conteneurSon != null ? _conteneurSon.name : "?") + " », " + place + ").");
                 return true;
             }
             catch (Exception e)
@@ -210,15 +361,26 @@ namespace CastleStoryRework.Garderobe
         }
 
         // sans disposition automatique : sous le bouton le plus bas du parent, au pas qui sépare les deux derniers boutons
-        static string Placer(RectTransform r, Button modele, Transform parent)
+        static Transform Instance(Container c, string cle)
         {
-            RectTransform rm = modele.GetComponent<RectTransform>();
+            if (c == null || c.items == null) return null;
+            for (int i = 0; i < c.items.Count; i++)
+            {
+                Container.Item it = c.items[i];
+                if (it != null && it.instance != null && (it.localizeTitle == cle || it.titleText == cle)) return it.instance.transform;
+            }
+            return null;
+        }
+
+        static string Placer(RectTransform r, Transform modele, Transform parent)
+        {
+            RectTransform rm = modele as RectTransform;
             if (r == null || rm == null) return "position du modèle";
             float bas = rm.anchoredPosition.y, pas = 0f;
             for (int i = 0; i < parent.childCount; i++)
             {
                 Transform c = parent.GetChild(i);
-                if (c == r.transform || !c.gameObject.activeSelf || c.GetComponent<Button>() == null) continue;
+                if (c == r.transform || !c.gameObject.activeSelf || (c.GetComponent<Button>() == null && c.GetComponent<Containee>() == null)) continue;
                 RectTransform rc = c as RectTransform;
                 if (rc == null) continue;
                 float ecart = Mathf.Abs(rc.anchoredPosition.y - rm.anchoredPosition.y);
@@ -237,7 +399,8 @@ namespace CastleStoryRework.Garderobe
             {
                 UnityEngine.Object cible = ev.GetPersistentTarget(i);
                 Transform t = cible is Component ? ((Component)cible).transform : cible is GameObject ? ((GameObject)cible).transform : null;
-                if (t == null || !t.IsChildOf(racine)) ev.SetPersistentListenerState(i, UnityEventCallState.Off);
+                // hors de la copie, ou vers un Containee détaché (Hover/Click appelleraient un Container nul)
+                if (t == null || !t.IsChildOf(racine) || cible is Containee) ev.SetPersistentListenerState(i, UnityEventCallState.Off);
             }
         }
 

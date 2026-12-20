@@ -167,10 +167,42 @@ Suites de la seconde relecture :
 - `Habillage` : le fond repris du bouton du jeu garde trois états (normal ; survol éclairci ×1,25 ; appui assombri
   ×0,75), lus une fois par sprite (copie par `RenderTexture`) ; un sprite presque transparent (alpha moyen < 0,15) ou
   illisible fait repasser au fond dessiné, avec la raison au journal.
-- `BoutonTitre` : la casse (majuscules) ne vient que du localiseur du texte principal ; un autre `Text` du modèle qui
+- `BoutonTitre` : la casse (majuscules) ne vient que du texte principal (voir plus bas : `Item.IsTitleCaps`) ; un autre `Text` du modèle qui
   portait le même texte (ombre, contour) reçoit « Garde-robe », les autres seulement le sous-titre ; une copie tombée
   en exception n'est plus retentée (plus d'Instantiate/Destroy toutes les 2 s, bouton IMGUI de repli).
 - `Apparence.Vider` : les confirmations « Tout retirer (tous) » en attente sont oubliées au changement de partie.
+
+Bouton de l'écran titre (retour du test de 20:17 : « Le bouton n'est pas accessible (la barre de gauche passe
+par-dessus) dans le menu principal et il s'affiche pendant les animations de lancement du jeu » ; journal : « Bouton
+« Options » du menu titre introuvable après 15 s ») :
+- Cause : les boutons de la colonne de gauche (`Container` « Left: Main ») ne sont pas dans la scène : `Container.Populate`
+  les crée au lancement depuis sa liste `items` (`##mainmenu_play`, `##mainmenu_options`, `##mainmenu_exit`) et
+  `Container.Apply` écrit le texte traduit dans `Containee.title` ; aucun localiseur ne porte la clé sur le bouton,
+  d'où l'échec de la recherche par localiseur. Le repli IMGUI s'affichait après un simple délai, pendant les
+  animations, en bas à gauche, sous la colonne.
+- `BoutonTitre` cherche maintenant dans `Container.items` l'élément `##mainmenu_options` (sinon `##mainmenu_exit`), copie
+  son `Containee` dans le même parent, juste avant « Quitter », coupe les appels du conteneur (`Containee.container` vidé,
+  appels persistants vers un `Containee` retirés) ; la casse vient de `Item.IsTitleCaps`.
+- Le repli IMGUI n'apparaît que si le menu titre est vraiment affiché et utilisable (`Containee` actif, état différent
+  de `Closed`, bouton interactif, opacité des `CanvasGroup` parents ≥ 0,9), et se place à droite de la colonne du menu
+  (coins de son `RectTransform`), à défaut en bas à droite.
+- Diagnostic unique au journal si rien n'est trouvé après 15 s : scène, `Container` (chemins, clés de leurs éléments),
+  20 `Selectable` actifs au plus (chemin, texte, composants, opacité).
+- À observer : « Garde-robe » entre « Options » et « Quitter » dans la colonne de gauche, même allure et même son que
+  ses voisins, absent pendant les animations de lancement ; journal « Bouton « Garde-robe » ajouté au menu titre
+  (copie de … du Container « Left: Main » …) ». Sinon le bouton de repli à droite de la colonne, une fois le menu affiché, et le bloc de diagnostic.
+
+Prénoms retirés (demande de l'utilisateur : « enlève la possibilité de prénom, de toute façon ça ne fonctionne pas ») :
+- Le prénom n'était qu'affiché par la garde-robe (titre de la roue, bandeau), jamais donné au Bricktron du jeu.
+- Retirés : le bouton `CsrGarderobePrenom` des trois menus et sa déclaration (superpositions), ses deux textes dans
+  les deux `language.csv`, la commande `Event_CsrGarderobe_Prenom` (n° 4 laissé libre, numéros suivants inchangés),
+  l'icône `roue_prenom_64.png`, `Apparence.PrenomSuivant`, `Catalogue.Prenoms` (lecture de `Info/Name.csv`) et
+  `PalierPrenoms`, les prénoms d'exemple de la fenêtre ; « Tout retirer » ne parle plus de prénom.
+- Palier 1 : il garde les teintes de chapeau, renommé « Teintes » / "Colours", **prix inchangé** (100 points).
+- Sauvegardes : le 8e champ de `csr_garderobe.json` (ancien index de prénom) est toujours écrit à -1 et ignoré à la
+  lecture : une tenue sauvée avec un prénom se recharge sans erreur ; points déjà dépensés inchangés.
+- À observer : la roue de la garde-robe a 8 boutons ; une partie sauvée avec la 0.1.1 ou une version précédente de la
+  0.1.2 recharge chapeaux, teintes et sacs (« Apparences rechargées : N »).
 
 ## Complete Pack 0.3.4 — Arcane 0.3.3
 

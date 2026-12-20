@@ -4,6 +4,13 @@ Fiche de game design. Demande de l'utilisateur du 13/12/2026 : « un système de
 et à mesure qu'on gagne des points en jouant » (`docs/ROADMAP.md:128-139`). Point de départ : recommandations de
 `docs/DECISIONS.md:229-244`.
 
+> **Prénoms retirés le 20/12/2026** (demande de l'utilisateur : « enlève la possibilité de prénom, de toute façon ça ne
+> fonctionne pas »). Plus de bouton « Prénom » dans la roue, plus de prénoms d'exemple ni de légende {prénom} dans la
+> fenêtre ; le palier 1 ne contient plus que les teintes de chapeau, **prix inchangé** (100 points). Les mentions des
+> prénoms plus bas sont gardées pour l'historique et ne décrivent plus le mod ; dans les textes de la fenêtre et de
+> l'aperçu, {prénom} se lit « le Bricktron » / {métier}. Fichier compagnon : le 8e champ (ancien index de prénom) est
+> toujours écrit à -1 et ignoré à la lecture.
+
 ## Problème / objectif joueur
 
 Aujourd'hui, tous les Bricktrons d'un joueur se ressemblent : seul l'équipement de métier (casque du chevalier,
@@ -99,7 +106,7 @@ aucune trace (ni bouton, ni fichier, ni objet).
 Tous les objets débloqués restent acquis pour toujours (sur la machine). Prix réglables par palier en F1.
 | Palier | Prix | Objets |
 |---|---|---|
-| 1 | 100 | Prénoms (tirés de `names.json` / `Name.csv`), couleur du chapeau (8 teintes de la palette des écharpes + blanc, noir, brun, violet) |
+| 1 | 100 | ~~Prénoms (tirés de `names.json` / `Name.csv`)~~ (retirés le 20/12/2026), couleur du chapeau (8 teintes de la palette des écharpes + blanc, noir, brun, violet) |
 | 2 | 250 | Sacs : Backpack, Pouch, Sachel, Bag (Backpack : `Accessories.Backpack` sans maillage en 1.8.8, essai de `Visuals.Backpack` puis `Accessories.HeldBackpack`, sinon retiré du palier sans erreur) |
 | 3 | 500 | Chapeaux : Cowboy, Pirate, Sorcière, Clown |
 | 4 | 1 000 | Chapeaux : Vampire, Frankenstein, Loup-garou ; 5 sacs de bonbons |
@@ -110,7 +117,7 @@ Un palier se débloque d'un coup (tous ses objets) : moins de clics, des étapes
 carquois et la cape / baguette du mage sont **exclus** du catalogue (lisibilité).
 
 ### 4. L'apparence d'un Bricktron
-- Chaque Bricktron de **sa** faction peut recevoir : un chapeau, une teinte de chapeau, un sac, un prénom.
+- Chaque Bricktron de **sa** faction peut recevoir : un chapeau, une teinte de chapeau, un sac (le prénom, retiré le 20/12/2026).
 - **Ce n'est pas un outil** : objet purement visuel et local (MeshFilter + MeshRenderer, sans `Tool`, sans
   `NetworkIdentity`), rattaché à la prise de tête (ou de dos) du Bricktron, placé avec la matrice de prise d'origine
   (`halloween2016/clientside.lua.off`). Conséquences : le métier, l'IA, les ordres, les râteliers et la sauvegarde du
@@ -119,7 +126,7 @@ carquois et la cape / baguette du mage sont **exclus** du catalogue (lisibilité
   chapeau de mage…), le chapeau cosmétique est **masqué** et réapparaît dès que l'outil est rendu. Idem pour le sac
   si le dos porte un vrai objet (carquois, bouclier dans le dos, cape du mage) ou si le Bricktron porte une charge sur
   le dos (brouette, sac de ressources).
-- **Le prénom** : affiché dans l'infobulle de survol du Bricktron et en titre de la roue quand on le sélectionne seul
+- **Le prénom** (retiré le 20/12/2026) : affiché dans l'infobulle de survol du Bricktron et en titre de la roue quand on le sélectionne seul
   (« Bilbo, bâtisseur »). Jamais au-dessus des têtes (pas de surcharge visuelle).
 - **Mort** : l'apparence disparaît avec le Bricktron ; les objets débloqués restent dans la garde-robe.
 - **Corruptrons, Biftrons, Bricktrons d'une autre faction** : jamais personnalisables.

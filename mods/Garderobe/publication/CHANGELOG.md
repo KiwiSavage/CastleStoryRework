@@ -28,6 +28,10 @@ Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans 
   À l'écran titre, le bouton « Garde-robe » est maintenant un vrai bouton du menu principal, sous « Options ».
 - The wardrobe window and the banner take the look of the game (dark wood, gold, game font).
   La fenêtre de la garde-robe et le bandeau prennent l'allure du jeu (bois sombre, or, police du jeu).
+- Bricktron names (they did not work): the "Name" button of the wheel is gone; tier 1 now holds the hat tints only,
+  same price. Saved outfits still load.
+  Prénoms des Bricktrons (ils ne fonctionnaient pas) : le bouton « Prénom » de la roue disparaît ; le palier 1 ne
+  contient plus que les teintes de chapeau, même prix. Les tenues sauvegardées se chargent toujours.
 
 ## 0.1.1
 ### Changed / Modifié

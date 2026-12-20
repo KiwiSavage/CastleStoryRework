@@ -693,3 +693,6 @@ Détail dans `docs/design/personnalisation-bricktrons.md` (sections V2 et « Ape
    disponible ensuite jusqu'à la fermeture du jeu ; **pas de chargement forcé** des modèles à l'écran titre.
 5. Objets verrouillés **essayables** sur le mannequin ; bouton **« Appliquer à {prénom} »** (révise QV2-6) ; **sélecteur
    de métier** ; rotation lente au repos ; fenêtre élargie à 1240.
+6. **Prénoms retirés** (« enlève la possibilité de prénom, de toute façon ça ne fonctionne pas ») : plus de bouton
+   « Prénom » ni de prénoms dans la fenêtre ; le palier 1 garde les teintes, **prix inchangé** ; « Appliquer à {prénom} »
+   (point 5) devient « Appliquer au Bricktron ».

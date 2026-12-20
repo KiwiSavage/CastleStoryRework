@@ -30,7 +30,6 @@
 >		Button: CsrGarderobeChapeauSuiv
 >		Button: CsrGarderobeTeinte
 >		Button: CsrGarderobeSac
->		Button: CsrGarderobePrenom
 >		Button: CsrGarderobeTous
 >		Button: CsrGarderobeRetirer
 >		Button: CsrGarderobeRetirerTous
@@ -51,7 +50,6 @@
 >		Button: CsrGarderobeChapeauSuiv
 >		Button: CsrGarderobeTeinte
 >		Button: CsrGarderobeSac
->		Button: CsrGarderobePrenom
 >		Button: CsrGarderobeTous
 >		Button: CsrGarderobeRetirer
 >		Button: CsrGarderobeRetirerTous
@@ -72,7 +70,6 @@
 >		Button: CsrGarderobeChapeauSuiv
 >		Button: CsrGarderobeTeinte
 >		Button: CsrGarderobeSac
->		Button: CsrGarderobePrenom
 >		Button: CsrGarderobeTous
 >		Button: CsrGarderobeRetirer
 >		Button: CsrGarderobeRetirerTous
@@ -117,12 +114,6 @@
 >	Icon : _Take_Here
 >	Tooltip : ##gamemenu_csr_wardrobe_bag_text
 >
->	BUTTON CsrGarderobePrenom
->	Name : ##gamemenu_csr_wardrobe_name
->	Effect: Event_CsrGarderobe_Prenom
->	Icon : _Bricktron
->	Tooltip : ##gamemenu_csr_wardrobe_name_text
->
 >	BUTTON CsrGarderobeTous
 >	Name : ##gamemenu_csr_wardrobe_all
 >	Effect: Event_CsrGarderobe_Tous
@@ -165,8 +156,6 @@
 >##gamemenu_csr_wardrobe_tint_text,Changes the hat color.,
 >##gamemenu_csr_wardrobe_bag,Bag or scarf,
 >##gamemenu_csr_wardrobe_bag_text,Shows the next bag or scarf.,
->##gamemenu_csr_wardrobe_name,Name,
->##gamemenu_csr_wardrobe_name_text,Gives this Bricktron a name.,
 >##gamemenu_csr_wardrobe_all,Apply to all,
 >##gamemenu_csr_wardrobe_all_text,Copies this appearance to your Bricktrons of the same profession that have none yet.,
 >##gamemenu_csr_wardrobe_remove,Remove all,
@@ -191,8 +180,6 @@
 >##gamemenu_csr_wardrobe_tint_text,Change la couleur du chapeau.,
 >##gamemenu_csr_wardrobe_bag,Sac ou écharpe,
 >##gamemenu_csr_wardrobe_bag_text,Montre le sac ou l'écharpe suivant.,
->##gamemenu_csr_wardrobe_name,Prénom,
->##gamemenu_csr_wardrobe_name_text,Donne un prénom à ce Bricktron.,
 >##gamemenu_csr_wardrobe_all,Appliquer à tous,
 >##gamemenu_csr_wardrobe_all_text,Copie cette apparence sur vos Bricktrons du même métier qui n'en ont pas encore.,
 >##gamemenu_csr_wardrobe_remove,Tout retirer,

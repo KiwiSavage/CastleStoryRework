@@ -1,9 +1,9 @@
 // Garde-robe dans la roue du clic droit maintenu sur SON Bricktron (menus BuilderSelf, KnightSelf, ArcherSelf : un seul
 // Bricktron sélectionné, roue ouverte sur lui-même).
 // Les superpositions du plugin remplacent le premier emplacement vide (« Hole ») de ces trois menus par :
-//   If: Condition_CsrGarderobe_<Archer|Batisseur|Chevalier>  →  Submenu: CsrGarderobe (9 boutons)   Else: Hole
+//   If: Condition_CsrGarderobe_<Archer|Batisseur|Chevalier>  →  Submenu: CsrGarderobe (8 boutons)   Else: Hole
 // Boutons du sous-menu (BUTTON CsrGarderobe… de PieMenu_Buttons.txt, effets Event_CsrGarderobe_…) :
-//   chapeau précédent / suivant, teinte, sac, prénom, appliquer à tous, tout retirer, tout retirer (tous : second clic
+//   chapeau précédent / suivant, teinte, sac, appliquer à tous, tout retirer, tout retirer (tous : second clic
 //   dans les 8 s pour confirmer), débloquer le palier suivant (grisé par Condition_CsrGarderobe_Abordable si les points
 //   manquent, titre « Il manque N points »).
 // Titres et infobulles sont réécrits à l'ouverture de la roue (postfix PieContenu.GetButtonData, « && » = texte tel
@@ -32,7 +32,7 @@ namespace CastleStoryRework.Garderobe
         static readonly string[] Conds = { "Condition_CsrGarderobe_Archer", "Condition_CsrGarderobe_Batisseur", "Condition_CsrGarderobe_Chevalier" };
         const string CondAbordable = "Condition_CsrGarderobe_Abordable";
         const string CmdChapeauPrec = "Event_CsrGarderobe_ChapeauPrec", CmdChapeauSuiv = "Event_CsrGarderobe_ChapeauSuiv",
-                     CmdTeinte = "Event_CsrGarderobe_Teinte", CmdSac = "Event_CsrGarderobe_Sac", CmdPrenom = "Event_CsrGarderobe_Prenom",
+                     CmdTeinte = "Event_CsrGarderobe_Teinte", CmdSac = "Event_CsrGarderobe_Sac",
                      CmdTous = "Event_CsrGarderobe_Tous", CmdRetirer = "Event_CsrGarderobe_Retirer",
                      CmdRetirerTous = "Event_CsrGarderobe_RetirerTous", CmdDebloquer = "Event_CsrGarderobe_Debloquer";
         static readonly object Vrai = true, Faux = false;
@@ -92,7 +92,7 @@ namespace CastleStoryRework.Garderobe
                 _commandes[CmdChapeauSuiv] = new Action(() => Executer(1));
                 _commandes[CmdTeinte] = new Action(() => Executer(2));
                 _commandes[CmdSac] = new Action(() => Executer(3));
-                _commandes[CmdPrenom] = new Action(() => Executer(4));
+                // n° 4 : ancien bouton « Prénom », retiré le 20/12/2026 (numéros suivants inchangés)
                 _commandes[CmdTous] = new Action(() => Executer(5));
                 _commandes[CmdRetirer] = new Action(() => Executer(6));
                 _commandes[CmdDebloquer] = new Action(() => Executer(7));
@@ -101,7 +101,7 @@ namespace CastleStoryRework.Garderobe
                 _conditions[CondAbordable] = new Func<object>(Abordable);
                 if (_journalCommande) return;
                 _journalCommande = true;
-                Plugin.Log.LogInfo("[Garde-robe] roue : 9 boutons et 4 conditions enregistrés ; " + _commandes.Count + " commandes, " + _conditions.Count + " conditions.");
+                Plugin.Log.LogInfo("[Garde-robe] roue : 8 boutons et 4 conditions enregistrés ; " + _commandes.Count + " commandes, " + _conditions.Count + " conditions.");
             }
             catch (Exception e) { _echec = true; Plugin.Log.LogError("[Garde-robe] roue : enregistrement des boutons échoué : " + e); }
         }
@@ -152,7 +152,6 @@ namespace CastleStoryRework.Garderobe
                     case 1: Apparence.ChapeauSuivant(l, 1); break;
                     case 2: Apparence.TeinteSuivante(l); break;
                     case 3: Apparence.SacSuivant(l); break;
-                    case 4: Apparence.PrenomSuivant(l); break;
                     case 5: Apparence.AppliquerATous(l); break;
                     case 6: Apparence.ToutRetirer(l); break;
                 }
@@ -164,8 +163,7 @@ namespace CastleStoryRework.Garderobe
 
         static string Nom(Labor l)
         {
-            string p = Apparence.Prenom(Apparence.Trouver(l));
-            return (p ?? "Bricktron") + ", " + Apparence.NomMetier(l);
+            return Apparence.NomMetier(l);
         }
 
         // ---------------------------------------------------------------- textes
@@ -213,14 +211,6 @@ namespace CastleStoryRework.Garderobe
                              + Langue.T(". Un carquois ou un objet de métier passe avant.", ". A quiver or profession item takes priority.");
                         break;
                     }
-                    case "CsrGarderobePrenom":
-                    {
-                        string p = Apparence.Prenom(t);
-                        titre = Langue.T("Prénom", "Name") + Etat(Catalogue.PalierPrenoms);
-                        aide = p == null ? Langue.T("Donner un prénom à ce Bricktron.", "Give this Bricktron a name.")
-                                         : Langue.T("Actuel : ", "Current: ") + p + Langue.T(". Cliquer pour le suivant.", ". Click for the next one.");
-                        break;
-                    }
                     case "CsrGarderobeTous":
                         titre = Langue.T("Appliquer à tous", "Apply to all");
                         aide = Langue.T("Copie le chapeau, la teinte et le sac de ce Bricktron sur vos Bricktrons du même métier qui n'ont encore rien.",
@@ -228,13 +218,13 @@ namespace CastleStoryRework.Garderobe
                         break;
                     case "CsrGarderobeRetirer":
                         titre = Langue.T("Tout retirer", "Remove all");
-                        aide = Langue.T("Retire chapeau, teinte, sac et prénom de ce Bricktron.", "Removes this Bricktron's hat, tint, bag and name.");
+                        aide = Langue.T("Retire chapeau, teinte et sac de ce Bricktron.", "Removes this Bricktron's hat, tint and bag.");
                         break;
                     case "CsrGarderobeRetirerTous":
                         titre = Apparence.ConfirmationTousRoue ? Langue.T("Confirmer : tout retirer (tous)", "Confirm: remove all (everyone)")
                                                                : Langue.T("Tout retirer (tous)", "Remove all (everyone)");
-                        aide = Langue.T("Retire chapeau, teinte, sac et prénom de tous vos Bricktrons. Second clic dans les 8 s pour confirmer ; points et paliers gardés.",
-                                        "Removes hat, tint, bag and name from all your Bricktrons. Click again within 8 s to confirm; points and tiers are kept.");
+                        aide = Langue.T("Retire chapeau, teinte et sac de tous vos Bricktrons. Second clic dans les 8 s pour confirmer ; points et paliers gardés.",
+                                        "Removes hat, tint and bag from all your Bricktrons. Click again within 8 s to confirm; points and tiers are kept.");
                         break;
                     case "CsrGarderobeDebloquer":
                     {
@@ -282,7 +272,6 @@ namespace CastleStoryRework.Garderobe
                 case "CsrGarderobeChapeauSuiv": return "roue_chapeau_suiv_64";
                 case "CsrGarderobeTeinte": return "roue_teinte_64";
                 case "CsrGarderobeSac": return "roue_sac_64";
-                case "CsrGarderobePrenom": return "roue_prenom_64";
                 case "CsrGarderobeTous": return "roue_tous_64";
                 case "CsrGarderobeRetirer": return "roue_retirer_64";
                 case "CsrGarderobeRetirerTous": return "roue_retirer_tous_64";

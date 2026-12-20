@@ -1,4 +1,4 @@
-// Catalogue de la garde-robe : paliers, chapeaux, teintes, sacs, prénoms, et chargement paresseux de leurs modèles.
+// Catalogue de la garde-robe : paliers, chapeaux, teintes, sacs, et chargement paresseux de leurs modèles.
 //  - Chapeaux : modèles de l'événement Halloween 2016 livrés avec le jeu (Info/Lua/Mods/halloween2016, script désactivé
 //    clientside.lua.off). Même maillage, mêmes textures, même matériau Shader Forge et même matrice de prise que ce script,
 //    chargés à la première utilisation (ObjImporter du jeu), une fois. Un modèle introuvable retire le chapeau du
@@ -10,7 +10,7 @@
 //  - Sacs de bonbons (palier 4) : modèle Candybag d'Halloween 2016 (un maillage, cinq textures), même matériau
 //    (FalloffBumpDiffuse) et même matrice de prise que clientside.lua.off ; portés à la main gauche (le script d'origine
 //    les créait depuis fy_EmptyProp, objet absent de la version 1.8.8 : son emplacement n'est pas connu).
-//  - Prénoms : Info/Name.csv du jeu (lignes « Intégré »), lus une fois.
+//  - Prénoms retirés le 20/12/2026 (demande de l'utilisateur) : le palier 1 ne contient plus que les teintes, prix inchangé.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -100,7 +100,7 @@ namespace CastleStoryRework.Garderobe
             new Color(0.1f, 0.8f, 0.85f), new Color(0f, 0.45f, 1f), new Color(1f, 0.45f, 0.7f), new Color(0.55f, 0.55f, 0.55f),
             new Color(1f, 1f, 1f), new Color(0.12f, 0.12f, 0.14f), new Color(0.45f, 0.28f, 0.12f), new Color(0.55f, 0.2f, 0.8f),
         };
-        internal const int PalierTeintes = 1, PalierPrenoms = 1;
+        internal const int PalierTeintes = 1;
         internal static int NombreTeintes { get { return Teintes.Length; } }
         internal static Color CouleurTeinte(int i) { return i <= 0 || i >= Teintes.Length ? Color.white : Teintes[i]; }
 
@@ -143,7 +143,7 @@ namespace CastleStoryRework.Garderobe
         {
             switch (i)
             {
-                case 0: return "prénoms et teintes de chapeau";
+                case 0: return "teintes de chapeau";
                 case 1: return "sac à dos, bourse, besace, sac";
                 case 2: return "chapeaux de cowboy, de pirate, de sorcière, perruque de clown";
                 case 3: return "vampire, Frankenstein, loup-garou, sacs de bonbons";
@@ -157,7 +157,7 @@ namespace CastleStoryRework.Garderobe
         {
             switch (palier)
             {
-                case 1: return Langue.T("Prénoms et teintes", "Names and colours");
+                case 1: return Langue.T("Teintes", "Colours");
                 case 2: return Langue.T("Sacs", "Bags");
                 case 3: return Langue.T("Chapeaux", "Hats");
                 case 4: return Langue.T("Têtes de monstres", "Monster heads");
@@ -169,7 +169,7 @@ namespace CastleStoryRework.Garderobe
         // premier objet d'un palier, pour « Nouvel objet abordable : … »
         internal static string PremierObjet(int palier, bool fr)
         {
-            if (palier == PalierPrenoms) return fr ? "Prénoms et teintes" : "Names and tints";
+            if (palier == PalierTeintes) return fr ? "Teintes de chapeau" : "Hat colours";
             // chapeaux d'abord : le palier 4 annonce la coiffe de vampire, pas un sac de bonbons
             for (int i = 1; i < Chapeaux.Length; i++) if (Chapeaux[i].Palier == palier) return fr ? Chapeaux[i].Fr : Chapeaux[i].En;
             for (int i = 1; i < Accessoires.Length; i++) if (Accessoires[i].Palier == palier) return fr ? Accessoires[i].Fr : Accessoires[i].En;
@@ -507,36 +507,6 @@ namespace CastleStoryRework.Garderobe
                 Enfants = enfants.ToArray(),
             };
             return m;
-        }
-
-        // ------------------------------------------------------------------ prénoms
-        static List<string> _prenoms;
-
-        internal static List<string> Prenoms
-        {
-            get
-            {
-                if (_prenoms != null) return _prenoms;
-                _prenoms = new List<string>();
-                try
-                {
-                    string chemin = Path.Combine(Path.Combine(DossierJeu, "Info"), "Name.csv");
-                    string[] lignes = File.ReadAllLines(chemin, Encoding.UTF8);
-                    for (int i = 1; i < lignes.Length; i++)
-                    {
-                        string[] c = lignes[i].Split(',');
-                        if (c.Length < 2) continue;
-                        string nom = c[0].Trim();
-                        if (nom.Length == 0 || nom.Length > 20) continue;
-                        if (!c[1].Trim().StartsWith("Int", StringComparison.OrdinalIgnoreCase)) continue;   // « Intégré »
-                        if (!_prenoms.Contains(nom)) _prenoms.Add(nom);
-                    }
-                    Plugin.Log.LogInfo("[Garde-robe] " + _prenoms.Count + " prénoms lus dans Info/Name.csv.");
-                }
-                catch (Exception e) { Plugin.Log.LogWarning("[Garde-robe] prénoms illisibles (Info/Name.csv) : " + e.Message); }
-                if (_prenoms.Count == 0) _prenoms.Add("Bob");
-                return _prenoms;
-            }
         }
     }
 }

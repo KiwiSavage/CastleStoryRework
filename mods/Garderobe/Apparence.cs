@@ -1,4 +1,4 @@
-// Apparence des Bricktrons du joueur : chapeau (et sa teinte), sac ou écharpe, prénom.
+// Apparence des Bricktrons du joueur : chapeau (et sa teinte), sac ou écharpe (prénoms retirés le 20/12/2026).
 //  - Objets purement visuels et locaux : un GameObject « CsrGarderobe… » avec MeshFilter + MeshRenderer, rattaché à la
 //    prise (GripSocket) de la tête ou du dos, placé comme Grip.AlignToSocket le ferait (socketMatrix × prise⁻¹). Aucun
 //    composant Tool, NetworkIdentity ni GameComponent : l'IA, les métiers, les râteliers et la sauvegarde du jeu ne les
@@ -28,7 +28,7 @@ namespace CastleStoryRework.Garderobe
     {
         public Labor Bricktron;
         public int Id;
-        public int Chapeau, Teinte, Sac, Prenom = -1;
+        public int Chapeau, Teinte, Sac;
         public int VueChapeau, VueSac;                 // objet montré par « suivant » (verrouillés compris)
         public GameObject ObjChapeau, ObjSac;
         public int ChapeauFait, TeinteFaite, SacFait;  // ce qui est construit
@@ -38,7 +38,7 @@ namespace CastleStoryRework.Garderobe
         public ShadowCastingMode OmbreTete;            // réglage d'origine, remis quand la tête réapparaît
         public bool TeteCachee;
 
-        public bool Vide { get { return Chapeau == 0 && Teinte == 0 && Sac == 0 && Prenom < 0; } }
+        public bool Vide { get { return Chapeau == 0 && Teinte == 0 && Sac == 0; } }
     }
 
     internal static class Apparence
@@ -141,13 +141,6 @@ namespace CastleStoryRework.Garderobe
             go = null;
         }
 
-        internal static string Prenom(Tenue t)
-        {
-            if (t == null || t.Prenom < 0) return null;
-            List<string> p = Catalogue.Prenoms;
-            return p[t.Prenom % p.Count];
-        }
-
         // ------------------------------------------------------------------ boutons de la garde-robe
         static string Verrouille(string fr, string en, int palier, out string enOut)
         {
@@ -238,22 +231,6 @@ namespace CastleStoryRework.Garderobe
             MessageSac(t, a.Fr, a.En);
         }
 
-        internal static void PrenomSuivant(Labor l)
-        {
-            if (!Points.PalierDebloque(Catalogue.PalierPrenoms))
-            {
-                string en;
-                string fr = Verrouille("Prénoms", "Names", Catalogue.PalierPrenoms, out en);
-                Bandeau.Message(fr, en);
-                return;
-            }
-            Tenue t = Obtenir(l);
-            int n = Catalogue.Prenoms.Count;
-            t.Prenom = t.Prenom < 0 ? _hasard.Next(n) : (t.Prenom + 1) % n;
-            string p = Prenom(t);
-            Bandeau.Message("Prénom : " + p, "Name: " + p);
-        }
-
         internal static void ToutRetirer(Labor l)
         {
             Tenue t = Trouver(l);
@@ -287,7 +264,7 @@ namespace CastleStoryRework.Garderobe
             ToutRetirerTous(depuisCase ? "case F1" : "roue");
         }
 
-        // retire chapeau, teinte, sac et prénom de tous les Bricktrons de sa faction ; points et paliers inchangés
+        // retire chapeau, teinte et sac de tous les Bricktrons de sa faction ; points et paliers inchangés
         internal static int ToutRetirerTous(string origine)
         {
             Recenser();
@@ -338,7 +315,7 @@ namespace CastleStoryRework.Garderobe
             Bandeau.Message(fr, en);
         }
 
-        // copie chapeau, teinte et sac (pas le prénom) sur les Bricktrons de sa faction, du même métier, qui n'ont encore rien
+        // copie chapeau, teinte et sac sur les Bricktrons de sa faction, du même métier, qui n'ont encore rien
         internal static void AppliquerATous(Labor l)
         {
             Tenue s = Trouver(l);
@@ -398,7 +375,6 @@ namespace CastleStoryRework.Garderobe
                 if (t.Chapeau > 0 && !Points.PalierDebloque(Catalogue.Chapeaux[t.Chapeau].Palier)) { t.Chapeau = 0; t.VueChapeau = 0; change = true; }
                 if (t.Sac > 0 && !Points.PalierDebloque(Catalogue.Accessoires[t.Sac].Palier)) { t.Sac = 0; t.VueSac = 0; change = true; }
                 if (t.Teinte > 0 && !Points.PalierDebloque(Catalogue.PalierTeintes)) { t.Teinte = 0; change = true; }
-                if (t.Prenom >= 0 && !Points.PalierDebloque(Catalogue.PalierPrenoms)) { t.Prenom = -1; change = true; }
                 if (!change) continue;
                 retires++;
                 if (t.Vide) Supprimer(t);
@@ -639,7 +615,6 @@ namespace CastleStoryRework.Garderobe
                 if (Points.PalierDebloque(Catalogue.Accessoires[i].Palier) && !Catalogue.Accessoires[i].Absent) _choix.Add(i);
             t.Sac = t.VueSac = _choix[_hasard.Next(_choix.Count)];
             if (Points.PalierDebloque(Catalogue.PalierTeintes)) t.Teinte = _hasard.Next(Catalogue.NombreTeintes);
-            if (Points.PalierDebloque(Catalogue.PalierPrenoms)) t.Prenom = _hasard.Next(Catalogue.Prenoms.Count);
             if (t.Vide) { Supprimer(t); return; }
             Construire(t);
         }
@@ -659,13 +634,12 @@ namespace CastleStoryRework.Garderobe
         }
 
         /// <summary>Remet une apparence lue dans le fichier compagnon (indices déjà vérifiés par l'appelant).</summary>
-        internal static void Remettre(Labor l, int chapeau, int teinte, int sac, int prenom)
+        internal static void Remettre(Labor l, int chapeau, int teinte, int sac)
         {
             Tenue t = Obtenir(l);
             t.Chapeau = t.VueChapeau = chapeau;
             t.Teinte = teinte;
             t.Sac = t.VueSac = sac;
-            t.Prenom = prenom;
             if (t.Vide) { Supprimer(t); return; }
             _vus.Add(l.GetInstanceID());
             Construire(t);
