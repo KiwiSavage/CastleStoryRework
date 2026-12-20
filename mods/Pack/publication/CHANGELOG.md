@@ -5,6 +5,13 @@ changed in it.
 Résumé pour les joueurs. Le pack change de version dès que l'un de ses mods change ; le journal de chaque mod dit ce
 qui a changé dans ce mod.
 
+## 0.3.4
+### Changed / Modifié
+- Arcane 0.3.3: the builder mage shows « Builder mage » under his name, and no longer takes upgraded toolkits or
+  wheelbarrows (with Logistics).
+  Arcane 0.3.3 : le mage bâtisseur affiche « Mage bâtisseur » sous son nom, et ne prend plus de trousse d'outils
+  améliorés ni de brouette (avec Logistics).
+
 ## 0.3.3
 ### Changed / Modifié
 - Logistics 0.2.1: the wheelbarrow shed blueprint is no longer installed.

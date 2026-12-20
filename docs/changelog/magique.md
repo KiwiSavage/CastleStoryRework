@@ -1,9 +1,34 @@
 # Journal détaillé : Arcane
 
 Page générée par `python outils/Generer-Versions.py` à partir de [docs/CHANGELOG.md](../CHANGELOG.md) (toutes les
-entrées dont le titre nomme Arcane) : ne pas la modifier à la main. Version actuelle : **0.3.2**.
+entrées dont le titre nomme Arcane) : ne pas la modifier à la main. Version actuelle : **0.3.3**.
 Résumé pour les joueurs : [CHANGELOG de publication](../../mods/Magique/publication/CHANGELOG.md) ; versions et
 liens « comparer » : [VERSIONS.md](../../VERSIONS.md#arcane).
+
+## Complete Pack 0.3.4 — Arcane 0.3.3
+
+- Dépendance `KiwiSavage-CastleStoryRework_Arcane-0.3.3`, tableau du README, liens de la source du ConfigManager au tag `pack-v0.3.4`.
+
+## Arcane 0.3.3 — nom « Mage bâtisseur » affiché, mage exclu des trousses et des brouettes
+
+Décisions de l'utilisateur du 20/12 sur les questions de #39 : « Nom affiché » et « Oui, l'exclure » (trousses).
+
+- `MageNom` (nouveau) : le jeu n'affiche aucun texte de métier pour une unité (aucune clé de traduction de métier dans
+  ses DLL ; `TaskbarProjectCrewPanel.lua` et la boussole ne montrent que des portraits). Le seul texte est l'étiquette au-dessus
+  de la tête (`BricktronOverheadDisplayDriver` → `NameTag`), visible au survol, à la sélection ou avec la touche des
+  étiquettes : 1re ligne, le nom du Bricktron ; 2e ligne (`SetContext`), le nom du joueur pour les unités des autres,
+  vide pour les nôtres (`NoContext`). Pour un mage du joueur, la 2e ligne dit « Mage bâtisseur » (« Builder mage » si le
+  jeu est en anglais, `Commun.Langue.T`). Écrite par un postfixe sur `InitValues` et `OnNameChanged` (le jeu y réécrit
+  l'étiquette) et par `MageBatisseur.Lire` quand le Bricktron prend ou range la baguette (ligne effacée par
+  `NoContext`). Champs trouvés par réflexion (champ de type `OverheadDisplay` du driver, `NameTag`, accesseur `Get` s'il
+  existe). Les mages des autres joueurs gardent le nom de leur joueur. Journal : `Patch OK : mage bâtisseur (nom
+  « Mage bâtisseur » sous le nom du Bricktron, étiquette …)` ; au plus 3 lignes `[Mage] nom affiché : …` en cas d'erreur.
+- `MageBatisseur.Init` : le mage est inscrit dans `Ouvriers.Exclus` (point d'extension de l'IA, 0.41.2) : Logistique ne
+  lui donne plus de trousse d'outils améliorés (`OutilsAmeliores`) ni de brouette à pousser ou vider, quel que soit
+  `Specialise`. Il n'y avait jusqu'ici que les pousseurs de wagons dans cette liste.
+- À observer : survoler ou sélectionner un mage montre « Mage bâtisseur » sous son nom ; ranger sa baguette au râtelier
+  efface la ligne ; un ouvrier ordinaire n'a pas de 2e ligne ; une partie rechargée avec un mage montre la ligne ; avec
+  Logistics, une trousse commandée à la forge va à un ouvrier, jamais au mage, et le mage ne pousse pas de brouette.
 
 ## Arcane 0.3.2 — portrait du mage bâtisseur recadré, kit du mage pièce par pièce
 

@@ -185,6 +185,10 @@ namespace CastleStoryRework.Magique
 
         internal static void Init(Harmony h)
         {
+            // 0.3.3 : le mage est écarté des travaux automatiques des autres plugins (trousses d'outils améliorés et
+            // brouettes de Logistique), point d'extension Ouvriers.Exclus de l'IA ; décision du 20/12/2026 (#39)
+            Ouvriers.Exclus.Add(l => EstMage(l));
+
             // recette : après la fournaise (même méthode patchée, enregistrée après elle → numéros de recette stables)
             try
             {
@@ -208,6 +212,7 @@ namespace CastleStoryRework.Magique
             Patch(h, typeof(Toolbag), "CompileToolStatistics", "EquipementPostfix", null, "métier recalculé à chaque changement d'équipement");
             Patch(h, typeof(Toolbag), "SelectBestTool", null, "SelectBestToolPostfix", "kit d'artificier inchangé");
             Patch(h, typeof(Builder), "get_Icon32", null, "IconePostfix", "icône du mage");
+            MageNom.Init(h);   // 0.3.3 : nom affiché dans l'étiquette au-dessus de la tête (#39)
             // file de fabrication : le jeu met un kit en file pièce par pièce (3 commandes), chacune affichée et retirable
             // seule (numéros Lua 104-106) ; la lecture de la file sert encore à suivre l'autel
             PatchLambda(h, "<lua_GetQueue>", null, "FileLuaPostfix", "file de l'atelier : suivi de l'autel");
@@ -1249,6 +1254,7 @@ namespace CastleStoryRework.Magique
                 string nom = Nom(tb);
                 if (e.Baguette) Plugin.Log.LogInfo("[Mage] " + nom + " s'équipe de la baguette : mage bâtisseur" + (Actif ? "." : " (Actif = false : ouvrier ordinaire)."));
                 else Plugin.Log.LogInfo("[Mage] " + nom + " a rangé sa baguette : ouvrier.");
+                MageNom.Maj(tb);   // 0.3.3 : « Mage bâtisseur » sous son nom, ou effacé
             }
             return e;
         }

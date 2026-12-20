@@ -1,13 +1,13 @@
 {
   "name": "CastleStoryRework_CompletePack",
-  "version_number": "0.3.3",
+  "version_number": "0.3.4",
   "website_url": "https://github.com/KiwiSavage/CastleStoryRework",
   "description": "Every Castle Story Rework mod in one install, for Castle Story v1.8.8: Smarter Bricktrons, Logistics, Arcane (crystals and portals), Weather and Performance. Pulls each mod and BepInEx; no DLL of its own.",
   "dependencies": [
     "BepInEx-BepInExPack-5.4.2305",
     "KiwiSavage-CastleStoryRework_SmarterBricktrons-0.43.0",
     "KiwiSavage-CastleStoryRework_Logistics-0.2.1",
-    "KiwiSavage-CastleStoryRework_Arcane-0.3.2",
+    "KiwiSavage-CastleStoryRework_Arcane-0.3.3",
     "KiwiSavage-CastleStoryRework_Weather-0.2.0",
     "KiwiSavage-CastleStoryRework_Performance-0.10.0"
   ]
