@@ -163,7 +163,7 @@ Code, comments and logs are in French. Testing happens in game: there are no aut
 `main` only receives versions validated in game, through pull requests.
 
 **Contributing:** read [CONTRIBUTING](.github/CONTRIBUTING.md) first. Planned work is tracked in the
-[issues](../../issues), [milestones](../../milestones) and the [project board](PROJET_URL).
+[issues](../../issues), [milestones](../../milestones) and the [project board](https://github.com/users/KiwiSavage/projects/1).
 
 ## License and credits
 

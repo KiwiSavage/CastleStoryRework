@@ -4,7 +4,7 @@
 
 What is planned for Castle Story Rework, in short. Nothing here has a date: a mod is published once it has been
 tested in game. The detailed plan is tracked on GitHub: the
-[project board](PROJET_URL), the [milestones](https://github.com/KiwiSavage/CastleStoryRework/milestones) and the
+[project board](https://github.com/users/KiwiSavage/projects/1), the [milestones](https://github.com/KiwiSavage/CastleStoryRework/milestones) and the
 [issues](https://github.com/KiwiSavage/CastleStoryRework/issues).
 
 ## Published

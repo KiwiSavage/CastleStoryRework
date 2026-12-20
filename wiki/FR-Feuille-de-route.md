@@ -3,7 +3,7 @@
 # Feuille de route
 
 Ce qui est prévu pour Castle Story Rework, en bref. Rien n'a de date : un mod est publié une fois testé en jeu. Le
-détail est suivi sur GitHub : le [tableau du projet](PROJET_URL), les
+détail est suivi sur GitHub : le [tableau du projet](https://github.com/users/KiwiSavage/projects/1), les
 [milestones](https://github.com/KiwiSavage/CastleStoryRework/milestones) et les
 [tickets](https://github.com/KiwiSavage/CastleStoryRework/issues).
 
