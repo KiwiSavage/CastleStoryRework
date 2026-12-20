@@ -137,10 +137,10 @@ described in [`.claude/agents/`](.claude/agents/) (in French).
 ## For developers
 
 C# plugins (`net35`, Unity 5.6 profile) with [HarmonyX](https://github.com/BepInEx/HarmonyX). Requirements: .NET 8 SDK
-and a copy of Castle Story **outside the Steam folder** (the scripts refuse `steamapps\common`), with BepInEx installed.
+and a copy of Castle Story **outside the Steam folder** (the scripts refuse `steamapps\common`), with BepInEx 5 x64 installed:
+it provides the game's DLLs to build against and runs the unreleased mods. Released mods are tested from Thunderstore.
 
 ```powershell
-Installer.bat                                   # copies the game from Steam, installs BepInEx, builds everything
 mods\AI\build.bat                               # builds a plugin and installs it into work\Castle Story
 mods\Logistique\build.bat                       # (Logistique and Magique: build AI first)
 dotnet build mods\AI\CastleStoryRework.AI.csproj -c Release -p:GameDir="D:\Jeux\Castle Story\"
@@ -152,7 +152,6 @@ outils\Construire-Paquets.ps1                   # Thunderstore / Nexus / GitHub 
 | `mods/AI`, `mods/Logistique`, `mods/Magique`, `mods/Meteo`, `mods/Agriculture`, `mods/Ennemis`, `mods/Rival`, `mods/Garderobe`, `mods/Perf`, `mods/Diag` | The plugins (Logistique, Magique, Agriculture, Ennemis, Rival and Garderobe depend on AI); `publication/` holds each package's manifest, README, player changelog and icon. |
 | `mods/Commun` | Code compiled into every plugin: version line in the log, Ctrl+F12 report. |
 | `mods/ConfigManager` | Copy of BepInEx.ConfigurationManager (LGPL) with setting names in French: F1 menu. |
-| `patches/` | Old method (modifying game files on disk), replaced by AI's in-memory overlays; kept for already-patched copies. |
 | `outils/`, `notes/tools/` | Icon and overlay generation, package building, .NET DLL analysis. |
 | `docs/` | Technical log, [publishing](docs/PUBLICATION.md), design sheets. |
 

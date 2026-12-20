@@ -15,10 +15,9 @@ est dans les protocoles déjà écrits, cités à chaque séance.
 **Le jeu écrase `LogOutput.log` à chaque lancement** (la séance d'avant passe dans `LogOutput.log.1`, puis elle est perdue) :
 prévenez-moi après chaque séance, ou au plus tard après deux, pour que je copie le journal.
 
-## Séance 1 : nouveaux identifiants, second lancement (2 min, priorité)
-`docs/tests/protocole-guid.md`, section « Second lancement ».
-- Lancer le jeu jusqu'au menu, puis fermer.
-- À voir : **aucune** ligne `Réglages repris de l'ancien fichier` ; les réglages changés dans F1 sont toujours là.
+## Séance 1 : nouveaux identifiants (validée, versions publiées)
+Les mods publiés se testent désormais depuis Thunderstore ; les séances suivantes ne concernent que ce qui n'est pas
+encore publié ou validé.
 
 ## Séance 2 : Logistique 0.1.3, ce qui reste (30 à 45 min, priorité)
 1. **Trousse renforcée et rangement** (`protocole-logistique-0.1.2.md`, étape 7) : fabriquer une trousse renforcée

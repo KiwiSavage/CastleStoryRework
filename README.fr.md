@@ -136,10 +136,10 @@ utilisés sont décrits dans [`.claude/agents/`](.claude/agents/).
 ## Pour les développeurs
 
 Plugins C# (`net35`, profil Unity 5.6) avec [HarmonyX](https://github.com/BepInEx/HarmonyX). Prérequis : SDK .NET 8 et
-une copie de Castle Story **hors du dossier Steam** (les scripts refusent `steamapps\common`), avec BepInEx installé.
+une copie de Castle Story **hors du dossier Steam** (les scripts refusent `steamapps\common`), avec BepInEx 5 x64 installé :
+elle fournit les DLL du jeu pour compiler et sert à essayer les mods non publiés. Les mods publiés se testent depuis Thunderstore.
 
 ```powershell
-Installer.bat                                   # copie le jeu depuis Steam, installe BepInEx, compile tout
 mods\AI\build.bat                               # compile un plugin et l'installe dans work\Castle Story
 mods\Logistique\build.bat                       # (Logistique et Magique : compiler l'IA d'abord)
 dotnet build mods\AI\CastleStoryRework.AI.csproj -c Release -p:GameDir="D:\Jeux\Castle Story\"
@@ -151,7 +151,6 @@ outils\Construire-Paquets.ps1                   # paquets Thunderstore / Nexus /
 | `mods/AI`, `mods/Logistique`, `mods/Magique`, `mods/Meteo`, `mods/Agriculture`, `mods/Ennemis`, `mods/Rival`, `mods/Garderobe`, `mods/Perf`, `mods/Diag` | Les plugins (Logistique, Magique, Agriculture, Ennemis, Rival et Garderobe dépendent de l'IA) ; `publication/` contient le manifest, le README, le changelog joueur et l'icône de chaque paquet. |
 | `mods/Commun` | Code compilé dans chaque plugin : ligne de versions dans le journal, rapport Ctrl+F12. |
 | `mods/ConfigManager` | Copie de BepInEx.ConfigurationManager (LGPL) avec les noms de réglages en français : menu F1. |
-| `patches/` | Ancienne méthode (modification des fichiers du jeu sur disque), remplacée par les superpositions en mémoire de l'IA ; gardée pour les copies déjà patchées. |
 | `outils/`, `notes/tools/` | Génération des icônes et des superpositions, construction des paquets, analyse des DLL .NET. |
 | `docs/` | Journal technique, [publication](docs/PUBLICATION.md), fiches de design. |
 

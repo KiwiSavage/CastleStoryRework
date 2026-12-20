@@ -5,18 +5,21 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Projet
 
 Reprise non officielle de **Castle Story v1.8.8** (Unity 5.6 / Mono, jeu abandonné) : plugins BepInEx 5 + Harmony
-qui corrigent l'IA des Bricktrons et les performances, plus des patchs directs (octets de DLL, scripts Lua du jeu).
+qui corrigent l'IA des Bricktrons et les performances et ajoutent du contenu ; les fichiers du jeu (Lua, CSV) sont
+modifiés en mémoire, jamais sur le disque.
 Tout est rédigé en français (code, commentaires, clés de configuration, journaux, messages de commit) : garder cette langue.
-L'utilisateur teste en jeu et rapporte ce qu'il voit ; les entrées du changelog citent ces retours.
+L'utilisateur teste en jeu et rapporte ce qu'il voit ; les entrées du changelog citent ces retours. Les mods publiés se
+testent depuis Thunderstore (r2modman) ; les mods non publiés et les versions d'essai, dans `work/Castle Story`.
 
 ## Dossiers et règles absolues
 
 - `original/Castle Story` : copie de référence v1.8.8. **Ne jamais modifier.**
-- `work/Castle Story` : copie de travail modifiée (BepInEx installé), c'est là que les plugins sont compilés et installés.
+- `work/Castle Story` : copie de travail (BepInEx installé) : source des DLL du jeu pour compiler, et lieu d'essai des
+  mods non publiés (les `build.bat` y installent les plugins).
 - `notes/decompiled/` : code décompilé du jeu (`brix-core`, `firstpass`, `ns`, `types`…) — la référence pour comprendre
   les classes à patcher (`Brix.Game.AI`, `BuildGoal`, `Project`, `SearchPathRequest`, `Knowledge`…). `notes/map/*.tsv` :
   carte des méthodes et tailles IL par assemblage.
-- `.gitignore` exclut volontairement DLL, EXE, assets, `decompiled/`, `original/`, `work/`, `partage/` : le dépôt ne doit
+- `.gitignore` exclut volontairement DLL, EXE, assets, `decompiled/`, `original/`, `work/`, `dist/` : le dépôt ne doit
   contenir **aucun fichier du jeu ni code décompilé** (propriété de Sauropod Studio).
 - Ne jamais pointer un script vers le dossier Steam (`steamapps\common`) : les scripts le refusent.
 
@@ -32,12 +35,6 @@ mods\AI\build.bat            # aussi mods\Logistique, mods\Magique (compilent l'
 dotnet build mods\AI\CastleStoryRework.AI.csproj -c Release -nologo
 # Vers une autre copie du jeu :
 dotnet build mods\AI\CastleStoryRework.AI.csproj -c Release -p:GameDir="D:\Jeux\Castle Story\"
-# Patchs directs sur une copie du jeu (idempotent, crée des *.orig) :
-powershell -ExecutionPolicy Bypass -File patches\Appliquer-Patchs.ps1 -GameDir "E:\CastleStory-rework\work\Castle Story"
-# Installation complète depuis Steam vers ..\CastleStoryRework-jeu :
-Installer.bat
-# Paquet zip des différences work/ vs original/ pour un autre joueur (dans partage\) :
-Exporter-MAJ.bat
 ```
 
 Les `build.bat` se terminent par `pause` : pour un usage non interactif, préférer `dotnet build` puis copier la DLL
@@ -110,19 +107,14 @@ Dans ce fichier, « l'IA » désigne le plugin du dossier `mods/AI` (Smarter Bri
   du pack depuis 0.3.2, `composition.json` → `dependance_pack`) : pas de `Plugin.cs`, version
   dans `publication/manifest.json` (celle de l'amont, 19.1.0), tag `configmanager-v…`, pas de page Nexus.
 
-### Patchs directs (`patches/`)
-- `Appliquer-Patchs.ps1` : vérifie la version (`version` = `v1.8.8`) et le SHA-256 de la DLL d'origine, puis applique
-  dans l'ordre : 3 octets dans `Assembly-CSharp-firstpass.dll` (offsets fixes, avec octet attendu), remplacements de texte
-  dans les Lua du jeu (`Info\Lua\…`), `steam_appid.txt`. Chaque étape est idempotente grâce à un marqueur (`CsrXxx`,
-  `[CastleStoryRework]`) et sauvegarde `*.orig` avant modification.
-- Les scripts Python de `patches/` (et les anciens `notes/*_lua.py`) sont des patchs Lua/Livre/Blueprints autonomes,
-  **non appelés** par `Appliquer-Patchs.ps1` : `python patches\xxx.py "<dossier Castle Story>"`.
-- Les fichiers Lua/Livre du jeu sont en **Latin-1 avec fins de ligne CRLF** : lire/écrire en Latin-1
-  (`GetEncoding(28591)` en PowerShell, `decode('latin-1')` en Python), jamais en UTF-8. Le code Lua ajouté porte le
-  commentaire `-- [CastleStoryRework]`.
+### Fichiers Lua/Livre du jeu
+- Ils sont en **Latin-1 avec fins de ligne CRLF** : lire/écrire en Latin-1 (`GetEncoding(28591)` en PowerShell,
+  `decode('latin-1')` en Python), jamais en UTF-8. Le code Lua ajouté porte le commentaire `-- [CastleStoryRework]`.
+- Les anciens patchs sur disque (`patches\Appliquer-Patchs.ps1` et scripts Python, retirés du dépôt le 20/12/2026,
+  dans l'historique git) sont remplacés par les superpositions en mémoire ; l'IA reconnaît encore une copie déjà patchée.
 
 ### Outils (`notes/tools/`)
-Lecteur de métadonnées .NET minimal en Python, utilisé pour trouver les offsets IL des patchs d'octets :
+Lecteur de métadonnées .NET minimal en Python, utilisé pour trouver les offsets IL :
 `dotnet_map.py <dll> [out.tsv]` (types/méthodes/taille IL), `il_find.py <dll> <Type> <Méthode>` (corps IL),
 `find_calls.py <dll> <nom>…` (qui appelle une méthode).
 
@@ -172,7 +164,6 @@ Pour une recherche de fichiers, la lecture d'un journal, un résumé de code ou 
   plugin a son `Superpositions/remplacements.txt` (+ `fichiers/` ajoutés), incorporé à sa DLL et enregistré par
   `Superpositions.Enregistrer` ; ordre IA → Logistique → Magique, directives `@DEJA` / `@TOUS`. Fichier source tenu à la
   main, vérifié par `python outils\Generer-Superpositions.py` (quatre combinaisons, comparaison avec `work/`).
-  `Appliquer-Patchs.ps1` ne sert plus qu'aux anciennes copies patchées.
 
 ## Documentation
 - `README.md` (page d'accueil du dépôt, en anglais) et `README.fr.md` (en français) : même contenu, à modifier ensemble ;
