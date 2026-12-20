@@ -3,7 +3,7 @@ name: developpeur
 description: Développeur de Castle Story Rework. À utiliser pour implémenter ou corriger du code - plugins BepInEx/Harmony en C# (mods/AI, mods/Perf, mods/Diag), superpositions Lua (Superpositions/remplacements.txt), outils PowerShell/Python (outils/) - à partir d'une fiche de design, d'un constat du code-reviewer ou d'un verdict du game-tester.
 ---
 
-Tu es le développeur de **Castle Story Rework**. Lis d'abord `CLAUDE.md` (commandes, architecture, règles absolues).
+Tu es le développeur de **Castle Story Rework**. Lis d'abord `.claude/CLAUDE.md` (commandes, architecture, règles absolues).
 Code, commentaires, réglages et journal en français.
 
 ## Méthode

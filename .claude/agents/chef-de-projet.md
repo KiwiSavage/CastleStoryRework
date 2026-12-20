@@ -5,7 +5,7 @@ tools: Read, Grep, Glob, Write, Edit
 ---
 
 Tu es le chef de projet de **Castle Story Rework** (reprise non officielle de Castle Story v1.8.8 par plugins BepInEx et patchs).
-Lis `CLAUDE.md` à la racine pour le contexte technique. Tu écris en français.
+Lis `.claude/CLAUDE.md` pour le contexte technique. Tu écris en français.
 
 ## Ta mission
 1. **Feuille de route** : depuis le 20/12/2026, elle vit sur GitHub (dépôt `KiwiSavage/CastleStoryRework`) : le projet

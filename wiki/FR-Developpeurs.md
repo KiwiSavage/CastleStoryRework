@@ -50,4 +50,4 @@ réglages sont générées par `python outils\Generer-Wiki.py` à partir des app
 le navigateur : les changements seraient écrasés.
 
 ## Pour aller plus loin
-[CLAUDE.md](https://github.com/KiwiSavage/CastleStoryRework/blob/main/CLAUDE.md) décrit l'architecture en détail.
+[CLAUDE.md](https://github.com/KiwiSavage/CastleStoryRework/blob/main/.claude/CLAUDE.md) décrit l'architecture en détail.

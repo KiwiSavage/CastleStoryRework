@@ -23,7 +23,7 @@ Thanks for your interest in Castle Story Rework! Bug reports and ideas are the m
   `needs in-game test` label.
 
 Building, folder layout and architecture: see the [Developers](https://github.com/KiwiSavage/CastleStoryRework/wiki/Developers) wiki page and
-[CLAUDE.md](https://github.com/KiwiSavage/CastleStoryRework/blob/main/CLAUDE.md). Planned work is tracked in the issues, milestones and the project board.
+[CLAUDE.md](https://github.com/KiwiSavage/CastleStoryRework/blob/main/.claude/CLAUDE.md). Planned work is tracked in the issues, milestones and the project board.
 
 ---
 
@@ -51,4 +51,4 @@ pour un bug.
   ajoutez l'étiquette `needs in-game test`.
 
 Compilation, dossiers et architecture : page [Développeurs](https://github.com/KiwiSavage/CastleStoryRework/wiki/FR-Developpeurs) du wiki et
-[CLAUDE.md](https://github.com/KiwiSavage/CastleStoryRework/blob/main/CLAUDE.md). Le travail prévu est suivi dans les tickets, les milestones et le tableau du projet.
+[CLAUDE.md](https://github.com/KiwiSavage/CastleStoryRework/blob/main/.claude/CLAUDE.md). Le travail prévu est suivi dans les tickets, les milestones et le tableau du projet.

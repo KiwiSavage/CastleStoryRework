@@ -158,7 +158,7 @@ outils\Construire-Paquets.ps1                   # paquets Thunderstore / Nexus /
 | `docs/` | Journal technique, [publication](docs/PUBLICATION.md), fiches de design. |
 
 Le code, les commentaires et les journaux sont en français. Les tests se font en jeu : il n'y a pas de tests
-automatisés. [CLAUDE.md](CLAUDE.md) décrit l'architecture en détail. Le travail se fait sur la branche `development` ;
+automatisés. [CLAUDE.md](.claude/CLAUDE.md) décrit l'architecture en détail. Le travail se fait sur la branche `development` ;
 `main` ne reçoit, par pull request, que des versions validées en jeu.
 
 **Contribuer :** lire d'abord [CONTRIBUTING](.github/CONTRIBUTING.md). Le travail prévu est suivi dans les

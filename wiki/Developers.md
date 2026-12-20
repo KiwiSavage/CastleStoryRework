@@ -50,4 +50,4 @@ English descriptions are in `wiki/sources/reglages-en.json`. Do not edit the wik
 overwritten.
 
 ## Further reading
-[CLAUDE.md](https://github.com/KiwiSavage/CastleStoryRework/blob/main/CLAUDE.md) describes the architecture in detail (in French).
+[CLAUDE.md](https://github.com/KiwiSavage/CastleStoryRework/blob/main/.claude/CLAUDE.md) describes the architecture in detail (in French).
