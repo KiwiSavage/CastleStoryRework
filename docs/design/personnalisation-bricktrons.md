@@ -249,6 +249,8 @@ Les prénoms ne se traduisent pas. Descriptions F1 en français (convention du p
    palier et retire son prix du total.
 9. Un chapeau de cowboy posé sur un bâtisseur apparaît bien placé sur la tête (pas flottant, pas enfoncé) ; il
    disparaît quand le Bricktron devient chevalier (casque) et revient quand il redevient bâtisseur.
+   La citrouille, l'œil et la tête d'extraterrestre se portent en casque : la tête du Bricktron est cachée dessous
+   et réapparaît quand on change de chapeau (décidé le 20/12/2026, #43 ; Wardrobe 0.1.2).
 10. Un Bricktron personnalisé travaille, se déplace et choisit ses outils exactement comme avant (aucun changement de
     métier, le râtelier ne lui retire rien, aucune ligne d'erreur).
 11. Le chapeau cosmétique d'un Bricktron caché par le brouillard de guerre n'est pas visible.

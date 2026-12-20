@@ -35,7 +35,7 @@ namespace CastleStoryRework.Garderobe
             public string Fr, En, Dossier, Obj, Prefixe, Shader;
             public int Palier;
             public Vector3 Position, Euler, Echelle = Vector3.one, RotationObj;
-            public bool Replie;                    // tête repliée dans le jeu d'origine (Alien, Œil, Citrouille)
+            public bool Replie;                    // tête repliée dans le jeu d'origine (Alien, Œil, Citrouille) : porté en casque, tête cachée
             public string Speculaire;              // nom de fichier de _Specular s'il diffère de <Prefixe>_Specular.jpg
             public bool Emission, Reflet;
             public Color Falloff, CouleurEmission;

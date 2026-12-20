@@ -1,5 +1,20 @@
 # Journal des modifications de work/
 
+## Wardrobe 0.1.2 — bouton « Il manque N points », chapeaux d'Halloween en casque
+
+Décisions de l'utilisateur du 20/12 sur les questions de #43 : « bouton grisé » et « en casque ».
+
+- `GarderobeRoue` : le bouton « Débloquer » était déjà grisé par sa condition (`Condition_CsrGarderobe_Abordable`, clé
+  `accept` de `PieContenu.GetButtonData`) ; son titre disait encore « Débloquer le palier N (prix) ». Il affiche
+  maintenant « Il manque N points » (texte prévu par la fiche), l'infobulle gardant le palier, son prix et son contenu.
+- `Apparence.CacherTete` : sous la citrouille, l'œil géant et la tête d'extraterrestre (`Chapeau.Replie`), le maillage de
+  la prise de tête passe en `ShadowCastingMode.ShadowsOnly` (ombre gardée, maillage invisible). Le brouillard de guerre
+  (`GripSocket.AdjustFactionVision`) ne touche qu'à `Renderer.enabled` : pas de conflit. Le réglage d'origine est remis
+  quand le chapeau change, est caché (casque de métier, brouillard), quand la garde-robe est coupée et avant que la
+  réserve d'objets reprenne le Bricktron (`Supprimer`). Jamais appliqué au `SkinnedMeshRenderer` du corps entier.
+- Points à observer : la tête ne dépasse plus des trois chapeaux, et réapparaît dès qu'on change de chapeau ou que le
+  Bricktron devient chevalier ; le titre du bouton « Débloquer » suit le total de points.
+
 ## Complete Pack 0.3.4 — Arcane 0.3.3
 
 - Dépendance `KiwiSavage-CastleStoryRework_Arcane-0.3.3`, tableau du README, liens de la source du ConfigManager au tag `pack-v0.3.4`.

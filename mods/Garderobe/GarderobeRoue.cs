@@ -4,7 +4,7 @@
 //   If: Condition_CsrGarderobe_<Archer|Batisseur|Chevalier>  →  Submenu: CsrGarderobe (8 boutons)   Else: Hole
 // Boutons du sous-menu (BUTTON CsrGarderobe… de PieMenu_Buttons.txt, effets Event_CsrGarderobe_…) :
 //   chapeau précédent / suivant, teinte, sac, prénom, appliquer à tous, tout retirer, débloquer le palier suivant
-//   (grisé par Condition_CsrGarderobe_Abordable si les points manquent).
+//   (grisé par Condition_CsrGarderobe_Abordable si les points manquent, titre « Il manque N points »).
 // Titres et infobulles sont réécrits à l'ouverture de la roue (postfix PieContenu.GetButtonData, « && » = texte tel
 // quel) : objet actuel, prochain objet, points, prix ; le texte des language.csv n'est qu'un repli.
 // Commandes et conditions enregistrées dans Brix.Legacy.Instructions comme PortailRoue (plugin Magique).
@@ -232,9 +232,16 @@ namespace CastleStoryRework.Garderobe
                         }
                         else
                         {
-                            titre = string.Format(Langue.T("Débloquer le palier {0} ({1} points)", "Unlock tier {0} ({1} points)"), p, Points.Prix(p));
-                            aide = string.Format(Langue.T("Contenu : {0}. Points : {1}.", "Contents: {0}. Points: {1}."),
-                                                 Catalogue.PremierObjet(p, Langue.Francais), Points.Total);
+                            string debloquer = string.Format(Langue.T("Débloquer le palier {0} ({1} points)", "Unlock tier {0} ({1} points)"), p, Points.Prix(p));
+                            string contenu = string.Format(Langue.T("Contenu : {0}. Points : {1}.", "Contents: {0}. Points: {1}."),
+                                                           Catalogue.PremierObjet(p, Langue.Francais), Points.Total);
+                            if (Points.ProchainAbordable) { titre = debloquer; aide = contenu; }
+                            else
+                            {
+                                // bouton grisé par la condition (décision du 20/12/2026, #43) : le titre dit ce qui manque
+                                titre = string.Format(Langue.T("Il manque {0} points", "{0} more points needed"), Points.Prix(p) - Points.Total);
+                                aide = debloquer + ". " + contenu;
+                            }
                         }
                         break;
                     }

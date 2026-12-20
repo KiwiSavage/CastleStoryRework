@@ -18,7 +18,7 @@ changé dans le dépôt entre deux versions d'un mod.
 | [Farming](#farming) | [0.1.1](https://github.com/KiwiSavage/CastleStoryRework/tree/farming-v0.1.1) | Smarter Bricktrons 0.43.0 ou plus récente | [joueurs](mods/Agriculture/publication/CHANGELOG.md) · [détaillé](docs/changelog/agriculture.md) | [README](mods/Agriculture/publication/README.md) |
 | [Enemies](#enemies) | [0.1.1](https://github.com/KiwiSavage/CastleStoryRework/tree/enemies-v0.1.1) | Smarter Bricktrons 0.43.0 ou plus récente | [joueurs](mods/Ennemis/publication/CHANGELOG.md) · [détaillé](docs/changelog/ennemis.md) | [README](mods/Ennemis/publication/README.md) |
 | [Rival](#rival) | [0.1.1](https://github.com/KiwiSavage/CastleStoryRework/tree/rival-v0.1.1) | Smarter Bricktrons 0.43.0 ou plus récente | [joueurs](mods/Rival/publication/CHANGELOG.md) · [détaillé](docs/changelog/rival.md) | [README](mods/Rival/publication/README.md) |
-| [Wardrobe](#wardrobe) | [0.1.1](https://github.com/KiwiSavage/CastleStoryRework/tree/wardrobe-v0.1.1) | Smarter Bricktrons 0.43.0 ou plus récente | [joueurs](mods/Garderobe/publication/CHANGELOG.md) · [détaillé](docs/changelog/garderobe.md) | [README](mods/Garderobe/publication/README.md) |
+| [Wardrobe](#wardrobe) | [0.1.2](https://github.com/KiwiSavage/CastleStoryRework/tree/wardrobe-v0.1.2) | Smarter Bricktrons 0.43.0 ou plus récente | [joueurs](mods/Garderobe/publication/CHANGELOG.md) · [détaillé](docs/changelog/garderobe.md) | [README](mods/Garderobe/publication/README.md) |
 | [Complete Pack](#complete-pack) | [0.3.4](https://github.com/KiwiSavage/CastleStoryRework/tree/pack-v0.3.4) | mods publiés ([composition](mods/Pack/composition.json)) | [joueurs](mods/Pack/publication/CHANGELOG.md) | [README](mods/Pack/publication/README.md) |
 | [Configuration Manager](#configuration-manager) | [19.1.0](https://github.com/KiwiSavage/CastleStoryRework/tree/configmanager-v19.1.0) | — | [joueurs](mods/ConfigManager/publication/CHANGELOG.md) | [README](mods/ConfigManager/publication/README.md) |
 
@@ -117,6 +117,7 @@ changé dans le dépôt entre deux versions d'un mod.
 
 | Version | Contenu | Dans le dépôt |
 |---|---|---|
+| 0.1.2 | bouton « Il manque N points », chapeaux d'Halloween en casque | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/wardrobe-v0.1.2) · [comparer avec 0.1.1](https://github.com/KiwiSavage/CastleStoryRework/compare/wardrobe-v0.1.1...wardrobe-v0.1.2) |
 | 0.1.1 | renommage anglais (anciennement Garderobe, non publié) | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/wardrobe-v0.1.1) · [comparer avec 0.1.0](https://github.com/KiwiSavage/CastleStoryRework/compare/wardrobe-v0.1.0...wardrobe-v0.1.1) |
 | 0.1.0 | nouveau plugin : une garde-robe pour les Bricktrons, gagnée en jouant | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/wardrobe-v0.1.0) |
 

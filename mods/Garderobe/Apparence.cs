@@ -19,6 +19,7 @@ using Brix.Lifecycle.Pooling;
 using Brix.External.Factories;
 using CastleStoryRework.Commun;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace CastleStoryRework.Garderobe
 {
@@ -32,6 +33,9 @@ namespace CastleStoryRework.Garderobe
         public int ChapeauFait, TeinteFaite, SacFait;  // ce qui est construit
         public Renderer Corps;
         public bool ChapeauVisible, SacVisible;
+        public Renderer Tete;                          // maillage de la tête, caché sous un chapeau « casque »
+        public ShadowCastingMode OmbreTete;            // réglage d'origine, remis quand la tête réapparaît
+        public bool TeteCachee;
 
         public bool Vide { get { return Chapeau == 0 && Teinte == 0 && Sac == 0 && Prenom < 0; } }
     }
@@ -48,7 +52,7 @@ namespace CastleStoryRework.Garderobe
         static bool _premierRecensement = true;
         static int _niveau;
         static readonly System.Random _hasard = new System.Random();
-        static bool _avertiConstruction;
+        static bool _avertiConstruction, _avertiTete;
 
         /// <summary>Bricktrons de la faction du joueur au dernier recensement (toutes les 5 s).</summary>
         internal static int NombreBricktrons { get { return _miens.Count; } }
@@ -123,6 +127,7 @@ namespace CastleStoryRework.Garderobe
 
         static void Supprimer(Tenue t)
         {
+            CacherTete(t, false);
             Detruire(ref t.ObjChapeau);
             Detruire(ref t.ObjSac);
             _tenues.Remove(t);
@@ -321,6 +326,7 @@ namespace CastleStoryRework.Garderobe
                 if (t.ObjChapeau != null) t.ObjChapeau.SetActive(false);
                 if (t.ObjSac != null) t.ObjSac.SetActive(false);
                 t.ChapeauVisible = t.SacVisible = false;
+                CacherTete(t, false);
             }
         }
 
@@ -470,6 +476,43 @@ namespace CastleStoryRework.Garderobe
                 Catalogue.Accessoire a = Catalogue.Accessoires[t.Sac];
                 bool v = actif && (sac == null || sac.ToolAt(a.Emplacement) == null);
                 if (v != t.SacVisible || t.ObjSac.activeSelf != v) { t.SacVisible = v; t.ObjSac.SetActive(v); }
+            }
+            CacherTete(t, t.ChapeauVisible && t.ObjChapeau != null && t.ChapeauFait > 0 && Catalogue.Chapeaux[t.ChapeauFait].Replie);
+        }
+
+        // Chapeaux « casque » (citrouille, œil, extraterrestre ; décision du 20/12/2026, #43) : la tête, qui dépassait,
+        // ne garde que son ombre (ShadowsOnly). Le brouillard de guerre (GripSocket.AdjustFactionVision) ne touche qu'à
+        // Renderer.enabled : il reste maître de la visibilité, et Visibilite le lit toujours dans Corps.enabled.
+        // Seul le maillage propre à la prise de tête est caché, jamais le SkinnedMeshRenderer du corps entier.
+        static void CacherTete(Tenue t, bool cacher)
+        {
+            if (cacher == t.TeteCachee) return;
+            try
+            {
+                if (cacher)
+                {
+                    Toolbag sac = t.Bricktron == null ? null : t.Bricktron.toolbag;
+                    GripSocket prise = sac == null || sac.Head == null ? null : sac.Head.Limb;
+                    Renderer r = prise == null ? null : prise.GetComponent<Renderer>();
+                    if (r == null || r is SkinnedMeshRenderer) return;
+                    t.Tete = r;
+                    t.OmbreTete = r.shadowCastingMode;
+                    r.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
+                    t.TeteCachee = true;
+                }
+                else
+                {
+                    if (t.Tete != null) t.Tete.shadowCastingMode = t.OmbreTete;
+                    t.Tete = null;
+                    t.TeteCachee = false;
+                }
+            }
+            catch (Exception e)
+            {
+                t.TeteCachee = false;
+                if (_avertiTete) return;
+                _avertiTete = true;
+                Plugin.Log.LogWarning("[Garde-robe] tête sous un chapeau « casque » : " + e.Message);
             }
         }
 

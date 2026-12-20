@@ -3,6 +3,13 @@
 Player-facing summary. Full technical log: `docs/CHANGELOG.md` in the GitHub repository.
 Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans le dépôt GitHub.
 
+## 0.1.2
+### Changed / Modifié
+- The "Unlock" button of the wardrobe wheel, greyed out while points are missing, now says "N more points needed".
+  Le bouton « Débloquer » de la roue, grisé tant que les points manquent, affiche « Il manque N points ».
+- Pumpkin, giant eye and alien head are worn as helmets: the Bricktron's head no longer pokes through.
+  Citrouille, œil géant et tête d'extraterrestre se portent en casque : la tête du Bricktron ne dépasse plus.
+
 ## 0.1.1
 ### Changed / Modifié
 - English name **Wardrobe**: the file is now `CastleStoryRework.Wardrobe.dll` (delete the old `CastleStoryRework.Garderobe.dll`).

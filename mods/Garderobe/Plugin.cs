@@ -24,7 +24,7 @@ namespace CastleStoryRework.Garderobe
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "fr.kiwisavage.castlestoryrework.garderobe";
-        public const string Version = "0.1.1";
+        public const string Version = "0.1.2";
         const string Section = "Garde-robe";
 
         internal static ConfigEntry<bool> Activer, PointsBacASable, BandeauGains, ApparencesAuHasard, JournalDetaille,

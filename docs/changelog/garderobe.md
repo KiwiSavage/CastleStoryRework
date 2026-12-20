@@ -1,9 +1,24 @@
 # Journal détaillé : Wardrobe
 
 Page générée par `python outils/Generer-Versions.py` à partir de [docs/CHANGELOG.md](../CHANGELOG.md) (toutes les
-entrées dont le titre nomme Wardrobe) : ne pas la modifier à la main. Version actuelle : **0.1.1**.
+entrées dont le titre nomme Wardrobe) : ne pas la modifier à la main. Version actuelle : **0.1.2**.
 Résumé pour les joueurs : [CHANGELOG de publication](../../mods/Garderobe/publication/CHANGELOG.md) ; versions et
 liens « comparer » : [VERSIONS.md](../../VERSIONS.md#wardrobe).
+
+## Wardrobe 0.1.2 — bouton « Il manque N points », chapeaux d'Halloween en casque
+
+Décisions de l'utilisateur du 20/12 sur les questions de #43 : « bouton grisé » et « en casque ».
+
+- `GarderobeRoue` : le bouton « Débloquer » était déjà grisé par sa condition (`Condition_CsrGarderobe_Abordable`, clé
+  `accept` de `PieContenu.GetButtonData`) ; son titre disait encore « Débloquer le palier N (prix) ». Il affiche
+  maintenant « Il manque N points » (texte prévu par la fiche), l'infobulle gardant le palier, son prix et son contenu.
+- `Apparence.CacherTete` : sous la citrouille, l'œil géant et la tête d'extraterrestre (`Chapeau.Replie`), le maillage de
+  la prise de tête passe en `ShadowCastingMode.ShadowsOnly` (ombre gardée, maillage invisible). Le brouillard de guerre
+  (`GripSocket.AdjustFactionVision`) ne touche qu'à `Renderer.enabled` : pas de conflit. Le réglage d'origine est remis
+  quand le chapeau change, est caché (casque de métier, brouillard), quand la garde-robe est coupée et avant que la
+  réserve d'objets reprenne le Bricktron (`Supprimer`). Jamais appliqué au `SkinnedMeshRenderer` du corps entier.
+- Points à observer : la tête ne dépasse plus des trois chapeaux, et réapparaît dès qu'on change de chapeau ou que le
+  Bricktron devient chevalier ; le titre du bouton « Débloquer » suit le total de points.
 
 ## Wardrobe 0.1.1 — renommage anglais (anciennement Garderobe, non publié)
 
