@@ -1,5 +1,14 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Castle Story sur Nexus Mods
+  - name: Installation / Installer
+    url: https://github.com/KiwiSavage/CastleStoryRework/wiki/Installing
+    about: How to install the mods with r2modman, Gale or by hand. / Comment installer les mods.
+  - name: FAQ
+    url: https://github.com/KiwiSavage/CastleStoryRework/wiki/FAQ
+    about: Common questions and known issues. / Questions fréquentes et problèmes connus.
+  - name: Complete Pack on Thunderstore
+    url: https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_CompletePack/
+    about: All published mods in one package. / Tous les mods publiés en un paquet.
+  - name: Castle Story on Nexus Mods
     url: https://www.nexusmods.com/games/castlestory
-    about: Pages des mods sur Nexus Mods (les bugs se signalent ici, sur GitHub).
+    about: Mod pages on Nexus Mods (report bugs here, on GitHub). / Pages Nexus (les bugs se signalent ici, sur GitHub).

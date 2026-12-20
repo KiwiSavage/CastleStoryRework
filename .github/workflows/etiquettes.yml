@@ -1,5 +1,6 @@
-# Pose les étiquettes « mod: IA / Logistique / Magique / Perf / Diag / Météo / Agriculture / Ennemis / Rival / Garderobe » d'après la réponse « Mod » des modèles de ticket
+# Pose les étiquettes « mod: <nom anglais> » d'après la réponse « Mod » des modèles de ticket
 # (un formulaire de ticket ne peut pas le faire seul).
+# Les identifiants cherchés sont ceux de outils/versions_mods.py (IDENT) : garder les deux listes ensemble.
 name: Étiquettes des tickets
 
 on:
@@ -22,16 +23,18 @@ jobs:
           # Section « ### Mod » du formulaire, jusqu'au titre suivant.
           MOD=$(printf '%s\n' "$CORPS" | awk '/^### Mod[[:space:]]*$/{f=1;next} /^### /{f=0} f')
           AJOUTS=()
-          grep -q 'CastleStoryRework\.AI'   <<<"$MOD" && AJOUTS+=(--add-label "mod: IA")
-          grep -q 'CastleStoryRework\.Logistique' <<<"$MOD" && AJOUTS+=(--add-label "mod: Logistique")
-          grep -q 'CastleStoryRework\.Magique' <<<"$MOD" && AJOUTS+=(--add-label "mod: Magique")
-          grep -q 'CastleStoryRework\.Perf' <<<"$MOD" && AJOUTS+=(--add-label "mod: Perf")
-          grep -q 'CastleStoryRework\.Diag' <<<"$MOD" && AJOUTS+=(--add-label "mod: Diag")
-          grep -q 'CastleStoryRework\.Meteo' <<<"$MOD" && AJOUTS+=(--add-label "mod: Météo")
-          grep -q 'CastleStoryRework\.Agriculture' <<<"$MOD" && AJOUTS+=(--add-label "mod: Agriculture")
-          grep -q 'CastleStoryRework\.Ennemis' <<<"$MOD" && AJOUTS+=(--add-label "mod: Ennemis")
-          grep -q 'CastleStoryRework\.Rival' <<<"$MOD" && AJOUTS+=(--add-label "mod: Rival")
-          grep -q 'CastleStoryRework\.Garderobe' <<<"$MOD" && AJOUTS+=(--add-label "mod: Garderobe")
+          ajouter() { grep -qE "CastleStoryRework[._]$1\b" <<<"$MOD" && AJOUTS+=(--add-label "mod: $2"); return 0; }
+          ajouter SmarterBricktrons "Smarter Bricktrons"
+          ajouter Logistics   "Logistics"
+          ajouter Arcane      "Arcane"
+          ajouter Performance "Performance"
+          ajouter Diagnostics "Diagnostics"
+          ajouter Weather     "Weather"
+          ajouter Farming     "Farming"
+          ajouter Enemies     "Enemies"
+          ajouter Rival       "Rival"
+          ajouter Wardrobe    "Wardrobe"
+          ajouter CompletePack "Complete Pack"
           if [ ${#AJOUTS[@]} -gt 0 ]; then
             gh issue edit "$NUMERO" --repo "$GITHUB_REPOSITORY" "${AJOUTS[@]}"
           fi

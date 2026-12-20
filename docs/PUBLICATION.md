@@ -11,9 +11,11 @@ pas de page Nexus (`NEXUS_FILE_ID_CONFIGMANAGER` vide). Le paquet Thunderstore a
 refuse une dépendance dont le `review_status` vaut `rejected` dans la communauté castle-story (l'API par version
 répond 200 même pour un paquet rejeté).
 Toutes les plateformes renvoient les bugs vers un seul endroit : les issues GitHub
-(modèles dans `.github/ISSUE_TEMPLATE/`). Les étiquettes `mod: IA`, `mod: Logistique`, `mod: Magique`, `mod: Météo`, `mod: Perf` et
-`mod: Diag` sont posées automatiquement d'après la réponse « Mod » du formulaire (`.github/workflows/etiquettes.yml`) ;
-elles doivent exister dans le dépôt (Issues > Labels), sinon `gh issue edit` échoue.
+(modèles dans `.github/ISSUE_TEMPLATE/`). Les étiquettes `mod: <nom anglais>` (`mod: Smarter Bricktrons`, `mod: Logistics`,
+`mod: Arcane`, `mod: Weather`, `mod: Performance`, `mod: Diagnostics`, `mod: Farming`, `mod: Enemies`, `mod: Rival`,
+`mod: Wardrobe`, `mod: Complete Pack`) sont posées automatiquement d'après la réponse « Mod » du formulaire
+(`.github/workflows/etiquettes.yml`, renommées le 20/12/2026) ; elles doivent exister dans le dépôt (Issues > Labels),
+sinon `gh issue edit` échoue. Un nouveau mod demande son option dans les formulaires, sa ligne `ajouter` et son étiquette.
 
 **Dépendances (depuis IA 0.41.0).** Logistique (échelles, brouette) et Magique (cristal bleu, fournaise, portails)
 dépendent de l'IA : `[BepInDependency("fr.kiwisavage.castlestoryrework.ai")]` dans le code et
