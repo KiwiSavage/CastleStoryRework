@@ -4,11 +4,20 @@ Player-facing summary. Full technical log: `docs/CHANGELOG.md` in the GitHub rep
 Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans le dépôt GitHub.
 
 ## 0.1.2
+### Added / Ajouté
+- Wardrobe window: see your points and the six tiers, and unlock the next one, from the title screen, the gear menu of
+  the HUD or the Escape menu. The game pauses while it is open (single player).
+  Fenêtre de la garde-robe : voir ses points et les six paliers, et débloquer le suivant, depuis l'écran titre, le menu
+  de la roue dentée du HUD ou le menu Échap. La partie est en pause tant qu'elle est ouverte (solo).
+- Five Halloween candy bags in tier 4.
+  Cinq sacs de bonbons d'Halloween au palier 4.
 ### Changed / Modifié
 - The "Unlock" button of the wardrobe wheel, greyed out while points are missing, now says "N more points needed".
   Le bouton « Débloquer » de la roue, grisé tant que les points manquent, affiche « Il manque N points ».
 - Pumpkin, giant eye and alien head are worn as helmets: the Bricktron's head no longer pokes through.
   Citrouille, œil géant et tête d'extraterrestre se portent en casque : la tête du Bricktron ne dépasse plus.
+- New icons for the buttons of the wardrobe wheel, one per action.
+  Nouvelles icônes pour les boutons de la roue de la garde-robe, une par action.
 
 ## 0.1.1
 ### Changed / Modifié

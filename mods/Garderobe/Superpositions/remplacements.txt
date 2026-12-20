@@ -80,6 +80,7 @@
 >	End
 @FIN
 # Boutons du sous-menu ; titres et infobulles réécrits à l'ouverture de la roue (GarderobeRoue.cs), textes ci-dessous en repli.
+# Icônes : dessins du plugin posés par GarderobeRoue ; les Icon ci-dessous (icônes du jeu, sans doublon) sont le repli.
 @FICHIER Info/Livre/PieMenu_Buttons.txt
 @BLOC 1
 @DEJA BUTTON CsrGarderobe
@@ -92,19 +93,19 @@
 >	BUTTON CsrGarderobeChapeauPrec
 >	Name : ##gamemenu_csr_wardrobe_hat_prev
 >	Effect: Event_CsrGarderobe_ChapeauPrec
->	Icon : _Bricktron_TurnAround
+>	Icon : Radius_Decrease
 >	Tooltip : ##gamemenu_csr_wardrobe_hat_prev_text
 >
 >	BUTTON CsrGarderobeChapeauSuiv
 >	Name : ##gamemenu_csr_wardrobe_hat_next
 >	Effect: Event_CsrGarderobe_ChapeauSuiv
->	Icon : _Bricktron
+>	Icon : Radius_Increase
 >	Tooltip : ##gamemenu_csr_wardrobe_hat_next_text
 >
 >	BUTTON CsrGarderobeTeinte
 >	Name : ##gamemenu_csr_wardrobe_tint
 >	Effect: Event_CsrGarderobe_Teinte
->	Icon : _Fabric
+>	Icon : UI_PlantBrush
 >	Tooltip : ##gamemenu_csr_wardrobe_tint_text
 >
 >	BUTTON CsrGarderobeSac
@@ -116,7 +117,7 @@
 >	BUTTON CsrGarderobePrenom
 >	Name : ##gamemenu_csr_wardrobe_name
 >	Effect: Event_CsrGarderobe_Prenom
->	Icon : _Bricktron_Jump
+>	Icon : _Bricktron
 >	Tooltip : ##gamemenu_csr_wardrobe_name_text
 >
 >	BUTTON CsrGarderobeTous
@@ -128,14 +129,14 @@
 >	BUTTON CsrGarderobeRetirer
 >	Name : ##gamemenu_csr_wardrobe_remove
 >	Effect: Event_CsrGarderobe_Retirer
->	Icon : _Cleanup
+>	Icon : UI_Trash
 >	Tooltip : ##gamemenu_csr_wardrobe_remove_text
 >
 >	BUTTON CsrGarderobeDebloquer
 >	Name : ##gamemenu_csr_wardrobe_unlock
 >	Effect: Event_CsrGarderobe_Debloquer
 >	Condition : Condition_CsrGarderobe_Abordable
->	Icon : _Altar
+>	Icon : Unlock
 >	Tooltip : ##gamemenu_csr_wardrobe_unlock_text
 >
 >	BUTTON Cleanup Now
@@ -187,4 +188,54 @@
 >##gamemenu_csr_wardrobe_remove_text,Retire l'apparence de ce Bricktron.,
 >##gamemenu_csr_wardrobe_unlock,Débloquer le palier suivant,
 >##gamemenu_csr_wardrobe_unlock_text,Dépense des points de garde-robe pour débloquer le palier suivant.,
+@FIN
+# Roue dentée du HUD (menu « settings ») : bouton « Garde-robe » après « Muet », qui ouvre la fenêtre de la garde-robe
+# (CsrGarderobeOuvrir, publiée par Sources.cs) ; caché si BoutonEnPartie = false (CsrGarderobeBoutons). Icône du plugin
+# (CsrIcon de l'IA), repli : icône des réglages du jeu.
+@FICHIER Info/Lua/LUI/Menus/GameMenu.lua
+@BLOC 1
+@DEJA CsrGarderobeOuvrir
+<---mute
+<do
+<local h = ButtonHandle.New()
+<h.Icon = ||Sound.mute and IconKeys.UI_Mute:Get64() or IconKeys.UI_VolumeHigh:Get64()
+<h.IconColor = ||CastleYellow
+<h.IconSize = ||32
+<h.Label = ||GetLocalized("##gamemenu_topmenu_mute")
+<h.hasFgLabel = true
+<h.OnAction = function() Sound.mute = not Sound.mute; h.ev_refresh:Invoke() end
+<h.ev_refresh = Event.New()
+<
+<_m.mg.settings:AddChild(h)
+<_m.mh.settings.onLoad:AddListener(function(m) m.AddMenuHandleToggle(h, _m.sh.settings) end)
+<end
+>---mute
+>do
+>local h = ButtonHandle.New()
+>h.Icon = ||Sound.mute and IconKeys.UI_Mute:Get64() or IconKeys.UI_VolumeHigh:Get64()
+>h.IconColor = ||CastleYellow
+>h.IconSize = ||32
+>h.Label = ||GetLocalized("##gamemenu_topmenu_mute")
+>h.hasFgLabel = true
+>h.OnAction = function() Sound.mute = not Sound.mute; h.ev_refresh:Invoke() end
+>h.ev_refresh = Event.New()
+>
+>_m.mg.settings:AddChild(h)
+>_m.mh.settings.onLoad:AddListener(function(m) m.AddMenuHandleToggle(h, _m.sh.settings) end)
+>end
+>
+>---wardrobe -- [CastleStoryRework] Garderobe : fenetre de la garde-robe
+>do
+>local h = ButtonHandle.New()
+>h.Visible = ||CsrGarderobeBoutons ~= nil and CsrGarderobeBoutons()
+>h.Icon = ||(CsrIcon ~= nil and CsrIcon("CsrGarderobe")) or IconKeys.UI_Settings:Get64()
+>h.IconColor = ||White
+>h.IconSize = ||32
+>h.Label = ||GetLocalized("##gamemenu_csr_wardrobe")
+>h.hasFgLabel = true
+>h.OnAction = function() if CsrGarderobeOuvrir ~= nil then CsrGarderobeOuvrir() end end
+>
+>_m.mg.settings:AddChild(h)
+>_m.mh.settings.onLoad:AddListener(function(m) m.AddMenuHandleToggle(h, _m.sh.settings) end)
+>end
 @FIN

@@ -1,6 +1,7 @@
 # Génère les pictogrammes de la fenêtre de la garde-robe (Wardrobe, mods/Garderobe) dans mods/Garderobe/Ressources/ :
 # icône du bouton (cintre et écharpe), états Débloqué (coche) / Verrouillé (cadenas), points (pièce frappée d'une
-# brique) et silhouettes de repli des miniatures (chapeau, tête, sac, écharpe). Fiche : docs/design/
+# brique), silhouettes de repli des miniatures (chapeau, tête, sac, écharpe) et icônes des huit boutons du sous-menu
+# « Garde-robe » de la roue du Bricktron (roue_*_64, posées par GarderobeRoue sur les boutons CsrGarderobe*). Fiche : docs/design/
 # personnalisation-bricktrons.md, « Fenêtre de la garde-robe (V2) », « Icônes (dessin original, Pillow) ».
 # Dessin 100 % original (aucun fichier du jeu) : chaque icône est tracée sur une grille de 64 unités, suréchantillonnée
 # 8 fois puis réduite (LANCZOS) pour l'anticrénelage ; la grille garde une marge pour que rien ne soit coupé.
@@ -31,6 +32,9 @@ CREME_OMBRE = (206, 188, 150)
 ARDOISE_CLAIR = (160, 164, 172)
 ARDOISE_OMBRE = (92, 96, 104)
 VERT_CLAIR = (140, 220, 130)
+ROUGE = (205, 64, 52)
+BLEU = (80, 140, 225)
+ROSE = (225, 95, 160)
 
 
 class Toile:
@@ -228,6 +232,108 @@ def repli_echarpe(taille):
     return t.finir()
 
 
+# ---------------------------------------------------------------- boutons de la roue (64 px)
+
+def _chapeau(t, dx, dy, k, coul=CUIR, ombre=BRUN_SOMBRE):
+    # petit chapeau à bord (calotte et ruban), décalé de (dx, dy), échelle k
+    def q(pts):
+        return [(dx + x * k, dy + y * k) for x, y in pts]
+    t.poly(q([(2, 34), (46, 34), (46, 40), (2, 40)]), coul)                         # bord
+    t.poly(q([(11, 35), (13, 12), (18, 7), (24, 10), (30, 7), (35, 12), (37, 35)]), coul)
+    t.poly(q([(12, 27), (36, 27), (36.6, 33), (11.4, 33)]), ombre, contour=False)   # ruban
+
+
+def _fleche(t, vers_droite, y=50):
+    # flèche jaune horizontale sous le chapeau
+    if vers_droite:
+        t.poly([(8, y - 4), (40, y - 4), (40, y - 11), (58, y), (40, y + 11), (40, y + 4), (8, y + 4)], JAUNE)
+    else:
+        t.poly([(56, y - 4), (24, y - 4), (24, y - 11), (6, y), (24, y + 11), (24, y + 4), (56, y + 4)], JAUNE)
+
+
+def roue_chapeau_prec(taille):
+    # Chapeau brun, flèche jaune vers la gauche.
+    t = Toile(taille)
+    _chapeau(t, 8, 0, 1.0)
+    _fleche(t, False)
+    return t.finir()
+
+
+def roue_chapeau_suiv(taille):
+    # Chapeau brun, flèche jaune vers la droite.
+    t = Toile(taille)
+    _chapeau(t, 8, 0, 1.0)
+    _fleche(t, True)
+    return t.finir()
+
+
+def roue_teinte(taille):
+    # Pinceau en diagonale (manche cuir, virole ardoise, poils trempés) et trois gouttes de couleur.
+    t = Toile(taille)
+    t.trait([(52, 6), (30, 28)], 7, CUIR)                                            # manche
+    t.poly([(27, 23), (35, 31), (30, 36), (22, 28)], ARDOISE)                       # virole
+    t.poly([(22, 28), (30, 36), (20, 46), (10, 50), (14, 40)], ROSE)                # poils
+    t.ellipse((40, 42, 50, 52), BLEU)                                                # gouttes
+    t.ellipse((50, 30, 58, 38), JAUNE)
+    t.ellipse((30, 50, 38, 58), VERT)
+    return t.finir()
+
+
+def roue_sac(taille):
+    # Sac de toile brun noué d'un cordon crème.
+    t = Toile(taille)
+    t.poly([(22, 5), (32, 10), (42, 5), (40, 19), (24, 19)], CUIR_CLAIR)
+    t.ellipse((9, 17, 55, 61), CUIR)
+    t.poly([(23, 14), (41, 14), (45, 25), (19, 25)], CUIR)
+    t.trait([(21, 19), (43, 19)], 4, CREME)
+    t.trait([(43, 19), (49, 28)], 2.5, CREME)
+    if t.detail:
+        t.trait(arc(32, 40, 16, 60, 130, 10), 2, CUIR_CLAIR, contour=False)
+    return t.finir()
+
+
+def roue_prenom(taille):
+    # Étiquette crème inclinée, œillet et ficelle, deux lignes d'écriture.
+    t = Toile(taille)
+    t.trait([(10, 8), (18, 20)], 2.2, CUIR)                                          # ficelle
+    t.poly([(18, 16), (58, 36), (50, 54), (8, 34), (8, 22)], CREME)                 # étiquette
+    t.ellipse((13, 23, 19, 29), CONTOUR, contour=False)                              # œillet
+    t.trait([(24, 30), (46, 41)], 2.4, BRUN_SOMBRE, contour=False)                  # écriture
+    t.trait([(22, 37), (40, 46)], 2.4, BRUN_SOMBRE, contour=False)
+    return t.finir()
+
+
+def roue_tous(taille):
+    # Trois chapeaux identiques en rang : la même tenue copiée sur plusieurs Bricktrons.
+    t = Toile(taille)
+    _chapeau(t, 0, 4, 0.55, CUIR_CLAIR)
+    _chapeau(t, 36, 4, 0.55, CUIR_CLAIR)
+    _chapeau(t, 15, 26, 0.72)
+    return t.finir()
+
+
+def roue_retirer(taille):
+    # Chapeau brun barré d'une croix rouge.
+    t = Toile(taille)
+    _chapeau(t, 8, 4, 1.0)
+    t.trait([(12, 12), (52, 52)], 7, ROUGE)
+    t.trait([(52, 12), (12, 52)], 7, ROUGE)
+    return t.finir()
+
+
+def roue_debloquer(taille):
+    # Cadenas jaune ouvert (anse relevée à droite).
+    t = Toile(taille)
+    anse = [(20, 30)] + arc(32, 19, 12, 180, 360) + [(44, 22)]
+    t.trait(anse, 7, ARDOISE)
+    t.rect((11, 30, 53, 60), 6, JAUNE)
+    t.rect((14, 33, 50, 38), 2.5, JAUNE_CLAIR, contour=False)
+    t.rect((14, 54, 50, 57), 2.5, JAUNE_OMBRE, contour=False)
+    t.ellipse((27.5, 39.5, 36.5, 48.5), CONTOUR, contour=False)
+    t.poly([(29.5, 46), (34.5, 46), (36, 54), (28, 54)], CONTOUR, contour=False)
+    return t.finir()
+
+
 ICONES = (
     ("garderobe", garderobe, (64, 32, 24)),
     ("coche", coche, (32, 24)),
@@ -237,6 +343,14 @@ ICONES = (
     ("repli_tete", repli_tete, (128,)),
     ("repli_sac", repli_sac, (128,)),
     ("repli_echarpe", repli_echarpe, (128,)),
+    ("roue_chapeau_prec", roue_chapeau_prec, (64,)),
+    ("roue_chapeau_suiv", roue_chapeau_suiv, (64,)),
+    ("roue_teinte", roue_teinte, (64,)),
+    ("roue_sac", roue_sac, (64,)),
+    ("roue_prenom", roue_prenom, (64,)),
+    ("roue_tous", roue_tous, (64,)),
+    ("roue_retirer", roue_retirer, (64,)),
+    ("roue_debloquer", roue_debloquer, (64,)),
 )
 
 

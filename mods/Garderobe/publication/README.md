@@ -14,7 +14,12 @@ files on disk are not modified. **Cosmetic only**: no item changes a Bricktron's
   dropped in your stockpiles (capped per in-game day), each dawn, each Corruptron wave repelled (Invasion). No points
   in sandbox by default.
 - **Six tiers** to unlock with these points (100, 250, 500, 1000, 2000, 3000 by default): names and hat tints; bags;
-  cowboy, pirate, witch hats and clown wig; vampire, Frankenstein, werewolf; pumpkin, giant eye, alien head; scarf.
+  cowboy, pirate, witch hats and clown wig; vampire, Frankenstein, werewolf and Halloween candy bags; pumpkin, giant
+  eye, alien head; scarf.
+- **Wardrobe window**: your points, the six tiers with a picture of each item, and the "Unlock" button of the next tier
+  (click again within 5 s to confirm). Open it from the **title screen** (bottom left), the **gear menu** of the HUD or
+  the **Escape menu** (button at the bottom). The game pauses while it is open (single player only). Escape or "Close"
+  closes it.
 - **"Wardrobe" button** in the action wheel: select **one** of your Bricktrons, hold right-click on it. Previous/next
   hat, tint, bag, name, "apply to all", "remove all", and "unlock the next tier" when you can afford it.
 - A hat is hidden while the Bricktron wears a helmet or a profession hat, a bag while its slot is used.
@@ -23,7 +28,8 @@ files on disk are not modified. **Cosmetic only**: no item changes a Bricktron's
 - Settings (section `[Garde-robe]`): `Activer`, `PointsParBloc`, `RessourcesParPoint`, `PointsParVague`,
   `PointsParJour`, `PlafondBlocs`, `PlafondRessources`, `PointsBacASable`, `PrixPalier1`…`PrixPalier6`,
   `BandeauGains`, `ApparencesAuHasard` (random look for new Bricktrons), `JournalDetaille`, `RemettreAZero` (tick twice
-  within 10 s), `ToutDebloquer` (for testing).
+  within 10 s), `ToutDebloquer` (for testing), `BoutonEcranTitre`, `BoutonEnPartie` (window buttons), `PauseFenetre`,
+  `ConfirmerDeblocage`, `MiniaturesRendues` (3D pictures or simple silhouettes).
 
 ## Limits of this first version
 - **Multiplayer**: appearances are only visible on your own screen; block points are counted by the host only.
@@ -73,7 +79,11 @@ de Castle Story Rework : **nécessite le plugin *CastleStoryRework_SmarterBrickt
   repoussée (Invasion). Pas de points en bac à sable par défaut.
 - **Six paliers** à débloquer avec ces points (100, 250, 500, 1000, 2000, 3000 par défaut) : prénoms et teintes de
   chapeau ; sacs ; chapeaux de cowboy, de pirate, de sorcière et perruque de clown ; vampire, Frankenstein, loup-garou ;
-  citrouille, œil géant, tête d'extraterrestre ; écharpe.
+  citrouille, œil géant, tête d'extraterrestre ; écharpe. Les sacs de bonbons d'Halloween sont au palier 4.
+- **Fenêtre de la garde-robe** : vos points, les six paliers avec une image de chaque objet, et le bouton « Débloquer »
+  du palier suivant (cliquer encore dans les 5 s pour confirmer). Elle s'ouvre depuis l'**écran titre** (en bas à
+  gauche), le **menu de la roue dentée** du HUD ou le **menu Échap** (bouton en bas). La partie est en pause tant
+  qu'elle est ouverte (en solo seulement). Échap ou « Fermer » la ferme.
 - **Bouton « Garde-robe »** dans la roue : sélectionnez **un seul** de vos Bricktrons et maintenez le clic droit sur lui.
   Chapeau précédent / suivant, teinte, sac, prénom, « à tous », « tout retirer », et « débloquer le palier suivant »
   quand vous avez assez de points.
@@ -84,7 +94,8 @@ de Castle Story Rework : **nécessite le plugin *CastleStoryRework_SmarterBrickt
 - Réglages (section `[Garde-robe]`) : `Activer`, `PointsParBloc`, `RessourcesParPoint`, `PointsParVague`,
   `PointsParJour`, `PlafondBlocs`, `PlafondRessources`, `PointsBacASable`, `PrixPalier1`…`PrixPalier6`,
   `BandeauGains`, `ApparencesAuHasard` (apparence au hasard pour les nouveaux Bricktrons), `JournalDetaille`,
-  `RemettreAZero` (cocher deux fois en 10 s), `ToutDebloquer` (pour les essais).
+  `RemettreAZero` (cocher deux fois en 10 s), `ToutDebloquer` (pour les essais), `BoutonEcranTitre`, `BoutonEnPartie`
+  (boutons de la fenêtre), `PauseFenetre`, `ConfirmerDeblocage`, `MiniaturesRendues` (images 3D ou simples silhouettes).
 
 ### Limites de cette première version
 - **Multijoueur** : les apparences ne se voient que sur votre écran ; les points de blocs ne sont comptés que par l'hôte.

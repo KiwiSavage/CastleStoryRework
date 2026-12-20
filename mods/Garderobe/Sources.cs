@@ -18,6 +18,7 @@ using Brix.Game.AI;
 using Brix.Game.Components;
 using Brix.Game.Storage;
 using Brix.Lua;
+using CastleStoryRework.Commun;
 using HarmonyLib;
 using MoonSharp.Interpreter;
 using UnityEngine;
@@ -184,6 +185,20 @@ namespace CastleStoryRework.Garderobe
                 }));
             }
             catch (Exception e) { Plugin.Log.LogWarning("[Garde-robe] CsrGarderobeVague non publiée : " + e.Message); }
+
+            // fenêtre de la garde-robe : bouton de la roue dentée du HUD (GameMenu.lua)
+            try
+            {
+                script.Globals.Set("CsrGarderobeOuvrir", DynValue.NewCallback((ScriptExecutionContext c, CallbackArguments a) =>
+                {
+                    try { GarderobeFenetre.Basculer(GarderobeFenetre.OrigineRoue); }
+                    catch (Exception e) { Plugin.Log.LogWarning("[Garde-robe] ouverture de la fenêtre : " + e.Message); }
+                    return DynValue.Nil;
+                }));
+                script.Globals.Set("CsrGarderobeBoutons", DynValue.NewCallback((ScriptExecutionContext c, CallbackArguments a) =>
+                    GarderobeFenetre.BoutonsVisibles() ? DynValue.True : DynValue.False));
+            }
+            catch (Exception e) { Plugin.Log.LogWarning("[Garde-robe] fonctions de la fenêtre non publiées : " + e.Message); }
         }
 
         // _OnRemoveRaid part aussi quand le niveau se décharge (raids détruits avec la carte) : la vague est mise en

@@ -5,7 +5,11 @@
 //    catalogue (une ligne au journal).
 //  - Teintes : copie teintée de la texture diffuse, une par couple chapeau / teinte, faite à la première demande.
 //  - Sacs et écharpe : accessoires du jeu (Accessories.Backpack, Pouch, Sachel, Bag, Scarf) dont on recopie seulement
-//    les maillages et matériaux (aucun composant Tool ni NetworkIdentity).
+//    les maillages et matériaux (aucun composant Tool ni NetworkIdentity). Sans maillage (Backpack en 1.8.8), essai de
+//    Visuals.<Clé> puis Accessories.Held<Clé> ; sinon accessoire retiré du catalogue, arbre du modèle au journal.
+//  - Sacs de bonbons (palier 4) : modèle Candybag d'Halloween 2016 (un maillage, cinq textures), même matériau
+//    (FalloffBumpDiffuse) et même matrice de prise que clientside.lua.off ; portés à la main gauche (le script d'origine
+//    les créait depuis fy_EmptyProp, objet absent de la version 1.8.8 : son emplacement n'est pas connu).
 //  - Prénoms : Info/Name.csv du jeu (lignes « Intégré »), lus une fois.
 using System;
 using System.Collections.Generic;
@@ -44,7 +48,10 @@ namespace CastleStoryRework.Garderobe
             public bool Charge, Absent;
             public Mesh Maillage;
             public Texture2D Diffuse, Normales, Spec, Emis;
-            public Matrix4x4 Locale;
+            public Matrix4x4 PriseInverse;
+            // place sous la prise ; le décalage du casque est relu tant que les fabriques du jeu ne sont pas prêtes
+            // (chapeau chargé depuis l'écran titre pour une miniature de la fenêtre)
+            public Matrix4x4 Locale { get { return PriseInverse * DecalageCasque(); } }
         }
 
         // index 0 = sans chapeau
@@ -95,6 +102,7 @@ namespace CastleStoryRework.Garderobe
         };
         internal const int PalierTeintes = 1, PalierPrenoms = 1;
         internal static int NombreTeintes { get { return Teintes.Length; } }
+        internal static Color CouleurTeinte(int i) { return i <= 0 || i >= Teintes.Length ? Color.white : Teintes[i]; }
 
         // ------------------------------------------------------------------ sacs et écharpe (index 0 = rien)
         internal sealed class Accessoire
@@ -104,6 +112,10 @@ namespace CastleStoryRework.Garderobe
             public bool Charge, Absent;
             public Slot Emplacement;
             public ModeleVisuel Modele;
+            // sac de bonbons d'Halloween 2016 (Cle = null) : texture diffuse et couleur de bord du matériau
+            public string Diffuse;
+            public Color Falloff;
+            public bool Halloween { get { return Diffuse != null; } }
         }
 
         internal static readonly Accessoire[] Accessoires =
@@ -114,6 +126,17 @@ namespace CastleStoryRework.Garderobe
             new Accessoire { Fr = "Besace", En = "Satchel", Cle = "Sachel", Palier = 2 },
             new Accessoire { Fr = "Sac", En = "Bag", Cle = "Bag", Palier = 2 },
             new Accessoire { Fr = "Écharpe", En = "Scarf", Cle = "Scarf", Palier = 6 },
+            // ajoutés après l'écharpe : les index sont ceux du fichier compagnon csr_garderobe.json
+            new Accessoire { Fr = "Sac de bonbons chauves-souris", En = "Bat candy bag", Palier = 4,
+                Diffuse = "CandyBag_Bats_Diffuse.jpg", Falloff = new Color(0.537f, 0.368f, 0.184f) },
+            new Accessoire { Fr = "Sac de bonbons chat", En = "Cat candy bag", Palier = 4,
+                Diffuse = "CandyBag_Cat_Diffuse.jpg", Falloff = new Color(0.184f, 0.537f, 0.275f) },
+            new Accessoire { Fr = "Sac de bonbons yeux", En = "Eyes candy bag", Palier = 4,
+                Diffuse = "CandyBag_Eyes_Diffuse.jpg", Falloff = new Color(0f, 0f, 0f) },
+            new Accessoire { Fr = "Sac de bonbons toile d'araignée", En = "Spiderweb candy bag", Palier = 4,
+                Diffuse = "CandyBag_Web_Diffuse.jpg", Falloff = new Color(0.537f, 0.176f, 0.176f) },
+            new Accessoire { Fr = "Sac de bonbons chaudron", En = "Cauldron candy bag", Palier = 4,
+                Diffuse = "CandyBag_WitchPot_Diffuse.jpg", Falloff = new Color(0.420f, 0.188f, 0.537f) },
         };
 
         internal static string ContenuPalierFr(int i)
@@ -123,9 +146,23 @@ namespace CastleStoryRework.Garderobe
                 case 0: return "prénoms et teintes de chapeau";
                 case 1: return "sac à dos, bourse, besace, sac";
                 case 2: return "chapeaux de cowboy, de pirate, de sorcière, perruque de clown";
-                case 3: return "vampire, Frankenstein, loup-garou";
+                case 3: return "vampire, Frankenstein, loup-garou, sacs de bonbons";
                 case 4: return "citrouille, œil géant, tête d'extraterrestre";
                 default: return "écharpe";
+            }
+        }
+
+        // titre d'un palier (1 à 6) dans la fenêtre de la garde-robe
+        internal static string TitrePalier(int palier)
+        {
+            switch (palier)
+            {
+                case 1: return Langue.T("Prénoms et teintes", "Names and colours");
+                case 2: return Langue.T("Sacs", "Bags");
+                case 3: return Langue.T("Chapeaux", "Hats");
+                case 4: return Langue.T("Têtes de monstres", "Monster heads");
+                case 5: return Langue.T("Grosses têtes", "Big heads");
+                default: return Langue.T("Écharpe", "Scarf");
             }
         }
 
@@ -133,8 +170,9 @@ namespace CastleStoryRework.Garderobe
         internal static string PremierObjet(int palier, bool fr)
         {
             if (palier == PalierPrenoms) return fr ? "Prénoms et teintes" : "Names and tints";
-            for (int i = 1; i < Accessoires.Length; i++) if (Accessoires[i].Palier == palier) return fr ? Accessoires[i].Fr : Accessoires[i].En;
+            // chapeaux d'abord : le palier 4 annonce la coiffe de vampire, pas un sac de bonbons
             for (int i = 1; i < Chapeaux.Length; i++) if (Chapeaux[i].Palier == palier) return fr ? Chapeaux[i].Fr : Chapeaux[i].En;
+            for (int i = 1; i < Accessoires.Length; i++) if (Accessoires[i].Palier == palier) return fr ? Accessoires[i].Fr : Accessoires[i].En;
             return (fr ? "Palier " : "Tier ") + palier;
         }
 
@@ -182,7 +220,7 @@ namespace CastleStoryRework.Garderobe
                 // matrice de Grip.AlignToSocket : socketMatrix * gripMatrix⁻¹ ; socketMatrix (et le repli de la tête) sont
                 // appliqués par Apparence, prise par prise
                 Matrix4x4 prise = Matrix4x4.TRS(c.Position, Quaternion.Euler(c.Euler), c.Echelle);
-                c.Locale = prise.inverse * DecalageCasque();
+                c.PriseInverse = prise.inverse;
                 Plugin.Log.LogInfo("[Garde-robe] chapeau chargé : " + c.Fr + " (" + m.vertexCount + " sommets).");
                 return c;
             }
@@ -202,9 +240,11 @@ namespace CastleStoryRework.Garderobe
         static Matrix4x4 DecalageCasque()
         {
             if (_casqueLu) return _decalageCasque;
-            _casqueLu = true;
             try
             {
+                // fabriques pas encore remplies (écran titre) : pas de décalage pour l'instant, relu au prochain appel
+                if (!Factory.Exist(Accessories.Helmet)) return _decalageCasque;
+                _casqueLu = true;
                 GameObject casque = Factory.Peek(Accessories.Helmet);
                 MeshFilter mf = casque == null ? null : casque.GetComponentInChildren<MeshFilter>(true);
                 if (mf != null)
@@ -214,7 +254,7 @@ namespace CastleStoryRework.Garderobe
                     if (r != null) _materiauCasque = r.sharedMaterial;
                 }
             }
-            catch (Exception e) { Plugin.Log.LogWarning("[Garde-robe] casque du jeu illisible (chapeaux placés sans son décalage) : " + e.Message); }
+            catch (Exception e) { _casqueLu = true; Plugin.Log.LogWarning("[Garde-robe] casque du jeu illisible (chapeaux placés sans son décalage) : " + e.Message); }
             return _decalageCasque;
         }
 
@@ -269,6 +309,10 @@ namespace CastleStoryRework.Garderobe
             if (m.HasProperty("_Gloss")) m.SetFloat("_Gloss", c.Gloss);
             if (c.Portee >= 0f && m.HasProperty("_Range")) m.SetFloat("_Range", c.Portee);
             if (c.PorteeDistance >= 0f && m.HasProperty("_DistanceRange")) m.SetFloat("_DistanceRange", c.PorteeDistance);
+            // matériau de secours lu trop tôt (écran titre : shaders du jeu ou casque pas encore chargés) : pas mis en
+            // cache, pour que la partie reprenne le vrai matériau ; la miniature garde son image
+            bool secours = s == null;
+            if (secours && !Sources.NiveauPret) return m;
             _materiaux[cle] = m;
             if (s == null) Plugin.Log.LogWarning("[Garde-robe] shader « Shader Forge/" + c.Shader + " » introuvable : matériau de secours pour " + c.Fr + ".");
             return m;
@@ -299,6 +343,21 @@ namespace CastleStoryRework.Garderobe
         }
 
         // ------------------------------------------------------------------ accessoires du jeu
+        /// <summary>Faux tant que le modèle de l'accessoire ne peut pas encore être lu (fabriques du jeu vides à l'écran
+        /// titre) : ne pas appeler AccessoirePret, qui le retirerait du catalogue pour la session.</summary>
+        internal static bool AccessoireLisible(int i)
+        {
+            if (i <= 0 || i >= Accessoires.Length) return false;
+            Accessoire a = Accessoires[i];
+            if (a.Charge || a.Halloween) return true;
+            try
+            {
+                var f = typeof(Accessories).GetField(a.Cle);
+                return f == null || Factory.Exist((Factory.AssetKey)f.GetValue(null));
+            }
+            catch { return false; }
+        }
+
         internal static Accessoire AccessoirePret(int i)
         {
             if (i <= 0 || i >= Accessoires.Length) return null;
@@ -308,6 +367,7 @@ namespace CastleStoryRework.Garderobe
             a.Charge = true;
             try
             {
+                if (a.Halloween) return SacDeBonbons(a);
                 var f = typeof(Accessories).GetField(a.Cle);
                 if (f == null) throw new Exception("Accessories." + a.Cle + " introuvable");
                 GameObject prefab = Factory.Peek((Factory.AssetKey)f.GetValue(null));
@@ -316,7 +376,12 @@ namespace CastleStoryRework.Garderobe
                 a.Emplacement = g != null ? g.PropSlot : Slot.Back;
                 Matrix4x4 prise = g != null ? g.gripMatrix : Matrix4x4.identity;
                 a.Modele = Recopier(prefab.transform, prefab.transform, prise.inverse);
-                if (a.Modele == null) throw new Exception("aucun maillage dans Accessories." + a.Cle);
+                if (a.Modele == null) a.Modele = Autre(a, prise);
+                if (a.Modele == null)
+                {
+                    Plugin.Log.LogInfo("[Garde-robe] contenu de Accessories." + a.Cle + " : " + Arbre(prefab.transform));
+                    throw new Exception("aucun maillage dans Accessories." + a.Cle + " ni dans ses variantes (Visuals." + a.Cle + ", Accessories.Held" + a.Cle + ")");
+                }
                 Plugin.Log.LogInfo("[Garde-robe] accessoire chargé : " + a.Fr + " (emplacement " + a.Emplacement + ").");
                 return a;
             }
@@ -326,6 +391,94 @@ namespace CastleStoryRework.Garderobe
                 Plugin.Log.LogWarning("[Garde-robe] accessoire « " + a.Fr + " » retiré du catalogue : " + e.Message);
                 return null;
             }
+        }
+
+        // Accessories.Backpack n'a pas de maillage dans la version 1.8.8 (test en jeu du 20/12) : on essaie les autres
+        // assets de même nom des fabriques du jeu (Visuals.Backpack, Accessories.HeldBackpack), prise de l'asset trouvé
+        // si elle existe, sinon celle de l'accessoire
+        static ModeleVisuel Autre(Accessoire a, Matrix4x4 prise)
+        {
+            string[] noms = { "Visuals." + a.Cle, "Accessories.Held" + a.Cle };
+            Type[] types = { typeof(Visuals), typeof(Accessories) };
+            string[] champs = { a.Cle, "Held" + a.Cle };
+            for (int k = 0; k < noms.Length; k++)
+            {
+                try
+                {
+                    var f = types[k].GetField(champs[k]);
+                    if (f == null) continue;
+                    var cle = (Factory.AssetKey)f.GetValue(null);
+                    if (!Factory.Exist(cle)) continue;
+                    GameObject prefab = Factory.Peek(cle);
+                    if (prefab == null) continue;
+                    Grip g = prefab.GetComponent<Grip>();
+                    Matrix4x4 p = g != null ? g.gripMatrix : prise;
+                    ModeleVisuel m = Recopier(prefab.transform, prefab.transform, p.inverse);
+                    if (m == null) continue;
+                    Plugin.Log.LogInfo("[Garde-robe] « " + a.Fr + " » : maillage pris dans " + noms[k] + ".");
+                    return m;
+                }
+                catch (Exception e) { Plugin.Log.LogInfo("[Garde-robe] « " + a.Fr + " » : " + noms[k] + " illisible (" + e.Message + ")."); }
+            }
+            return null;
+        }
+
+        // diagnostic : noms et composants de l'arbre d'un modèle sans maillage (une fois, au retrait de l'accessoire)
+        static string Arbre(Transform t)
+        {
+            var sb = new StringBuilder();
+            ArbreNoeud(t, sb, 0);
+            return sb.ToString();
+        }
+
+        static void ArbreNoeud(Transform t, StringBuilder sb, int profondeur)
+        {
+            if (profondeur > 6 || sb.Length > 2000) return;
+            sb.Append(profondeur == 0 ? "" : " | ").Append(t.name).Append(" [");
+            Component[] cs = t.GetComponents<Component>();
+            for (int i = 0; i < cs.Length; i++)
+            {
+                if (i > 0) sb.Append(", ");
+                sb.Append(cs[i] != null ? cs[i].GetType().Name : "?");
+            }
+            sb.Append("]");
+            for (int i = 0; i < t.childCount; i++) ArbreNoeud(t.GetChild(i), sb, profondeur + 1);
+        }
+
+        // sac de bonbons : maillage et normales communs aux cinq sacs, lus une fois ; matrice de prise de clientside.lua.off
+        static Mesh _maillageBonbons;
+        static Texture2D _normalesBonbons;
+
+        static Accessoire SacDeBonbons(Accessoire a)
+        {
+            string dossier = Path.Combine(Path.Combine(Path.Combine(Path.Combine(DossierJeu, "Info"), "Lua"), Path.Combine("Mods", "halloween2016")), "Candybag");
+            if (_maillageBonbons == null)
+            {
+                string obj = Path.Combine(dossier, "CandyBag.obj");
+                if (!File.Exists(obj)) throw new FileNotFoundException("modèle introuvable", obj);
+                Mesh m = Brix.Utils.ObjImporter.ImportFile(obj);
+                if (m == null) throw new Exception("maillage illisible : " + obj);
+                try { Brix.Lua.LuaMesh.RecalculateTangents(m); } catch { }
+                m.name = "CsrGarderobeCandyBag";
+                _normalesBonbons = Texture(Path.Combine(dossier, "CandyBag_Normals.jpg"), true);
+                _maillageBonbons = m;
+            }
+            Texture2D diffuse = Texture(Path.Combine(dossier, a.Diffuse), false);
+            Shader s = Shader.Find("Shader Forge/FalloffBumpDiffuse");
+            Material mat = s != null ? new Material(s) : new Material(Shader.Find("Diffuse"));
+            mat.name = "CsrGarderobe" + Path.GetFileNameWithoutExtension(a.Diffuse);
+            Fixer(mat, "_Diffuse", diffuse);
+            Fixer(mat, "_MainTex", diffuse);
+            Fixer(mat, "_Normals", _normalesBonbons);
+            if (mat.HasProperty("_FalloffColor")) mat.SetColor("_FalloffColor", a.Falloff);
+            if (s == null) Plugin.Log.LogWarning("[Garde-robe] shader « Shader Forge/FalloffBumpDiffuse » introuvable : matériau de secours pour " + a.Fr + ".");
+            Matrix4x4 prise = Matrix4x4.TRS(new Vector3(0f, -0.041454f, 0.025355f), Quaternion.Euler(58.5f, 0f, 0f), Vector3.one);
+            a.Emplacement = Slot.LeftHand;
+            a.Modele = new ModeleVisuel { Maillage = _maillageBonbons, Materiau = mat, Locale = prise.inverse, Enfants = new ModeleVisuel[0] };
+            // matériau de secours à l'écran titre : sac rendu tel quel (miniature) mais relu en partie
+            if (s == null && !Sources.NiveauPret) { a.Charge = false; return a; }
+            Plugin.Log.LogInfo("[Garde-robe] accessoire chargé : " + a.Fr + " (emplacement " + a.Emplacement + ").");
+            return a;
         }
 
         // arbre des maillages d'un objet du jeu, chaque nœud placé par rapport à la racine (puis × base)

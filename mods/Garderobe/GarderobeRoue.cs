@@ -7,6 +7,10 @@
 //   (grisé par Condition_CsrGarderobe_Abordable si les points manquent, titre « Il manque N points »).
 // Titres et infobulles sont réécrits à l'ouverture de la roue (postfix PieContenu.GetButtonData, « && » = texte tel
 // quel) : objet actuel, prochain objet, points, prix ; le texte des language.csv n'est qu'un repli.
+// Icônes : le même postfix remplace « sprite » (Sprite) et/ou « icone » (Texture) de la table, remplies par le jeu depuis
+// le champ Icon de PieMenu_Buttons.txt, par les dessins du plugin (Ressources\roue_*_64.png, garderobe_64 pour le
+// sous-menu) ; « iconeGris » (bouton grisé) reçoit leur copie grisée s'il était rempli. Image absente : l'icône du jeu
+// choisie dans les superpositions reste (repli).
 // Commandes et conditions enregistrées dans Brix.Legacy.Instructions comme PortailRoue (plugin Magique).
 // Tout est local : rien n'est envoyé aux autres joueurs (V1, voir docs/QUESTIONS.md).
 using System;
@@ -34,7 +38,7 @@ namespace CastleStoryRework.Garderobe
         static IDictionary _commandes, _conditions;
         static FieldInfo _objet, _boutonNom;
         static float _prochain;
-        static bool _echec, _fait, _journalCommande, _journalTextes, _journalRoue;
+        static bool _echec, _fait, _journalCommande, _journalTextes, _journalRoue, _journalIcones, _journalIconesErreur;
 
         internal static void Init(Harmony h)
         {
@@ -248,12 +252,62 @@ namespace CastleStoryRework.Garderobe
                 }
                 if (titre != null) __result["titre"] = "&&" + titre;
                 if (aide != null) __result["tooltip"] = "&&" + aide;
+                PoserIcone(nom, __result);
             }
             catch (Exception e)
             {
                 if (_journalTextes) return;
                 _journalTextes = true;
                 Plugin.Log.LogWarning("[Garde-robe] roue : texte d'un bouton : " + e.Message);
+            }
+        }
+
+        // image du plugin pour chaque bouton du sous-menu (noms sans extension de Ressources\*.png)
+        static string ImageBouton(string nom)
+        {
+            switch (nom)
+            {
+                case "CsrGarderobe": return "garderobe_64";
+                case "CsrGarderobeChapeauPrec": return "roue_chapeau_prec_64";
+                case "CsrGarderobeChapeauSuiv": return "roue_chapeau_suiv_64";
+                case "CsrGarderobeTeinte": return "roue_teinte_64";
+                case "CsrGarderobeSac": return "roue_sac_64";
+                case "CsrGarderobePrenom": return "roue_prenom_64";
+                case "CsrGarderobeTous": return "roue_tous_64";
+                case "CsrGarderobeRetirer": return "roue_retirer_64";
+                case "CsrGarderobeDebloquer": return "roue_debloquer_64";
+            }
+            return null;
+        }
+
+        // sprites et textures en cache (Ressources) : aucune allocation après le premier affichage
+        static void PoserIcone(string nom, Hashtable table)
+        {
+            try
+            {
+                string image = ImageBouton(nom);
+                if (image == null) return;
+                Sprite s = Ressources.SpriteDe(image);
+                if (s == null) return;                                    // repli : icône du jeu
+                // seules les clés déjà remplies par le jeu changent : le chemin d'affichage de la roue reste le sien ;
+                // aucune remplie (Icon inconnu) : les deux sont posées
+                bool sp = table["sprite"] != null, ic = table["icone"] != null;
+                if (sp || !ic) table["sprite"] = s;
+                if (ic || !sp) table["icone"] = s.texture;
+                if (table["iconeGris"] != null)
+                {
+                    Texture2D g = Ressources.Grise(image);
+                    if (g != null) table["iconeGris"] = g;
+                }
+                if (_journalIcones) return;
+                _journalIcones = true;
+                Plugin.Log.LogInfo("[Garde-robe] roue : icônes du plugin posées sur les boutons de la garde-robe.");
+            }
+            catch (Exception e)
+            {
+                if (_journalIconesErreur) return;
+                _journalIconesErreur = true;
+                Plugin.Log.LogWarning("[Garde-robe] roue : icône d'un bouton (icône du jeu gardée) : " + e.Message);
             }
         }
 

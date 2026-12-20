@@ -10,6 +10,11 @@
 //    sauvegarde du jeu ; « le métier passe avant » (chapeau masqué sous un casque, sac masqué sous un carquois) ;
 //  - bouton « Garde-robe » dans la roue du jeu sur le Bricktron lui-même (GarderobeRoue.cs, superpositions) ;
 //  - apparences d'une partie dans un fichier compagnon csr_garderobe.json du dossier de la sauvegarde (Compagnon.cs).
+// V2 (fenêtre de la garde-robe, GarderobeFenetre.cs) :
+//  - total de points, six paliers avec leur contenu (miniatures rendues à l'exécution, Miniatures.cs, ou silhouettes
+//    incorporées, Ressources.cs), déblocage du prochain palier (second clic de confirmation) ;
+//  - ouverte depuis l'écran titre (bouton IMGUI), la roue dentée du HUD (GameMenu.lua) ou le menu Échap (bouton IMGUI) ;
+//  - pause du jeu en solo tant qu'elle est ouverte (PauseFenetre).
 // Multijoueur : chacun voit seulement ses propres apparences (réseau 9441/9442 prévu, pas encore écrit).
 using System;
 using BepInEx;
@@ -28,7 +33,7 @@ namespace CastleStoryRework.Garderobe
         const string Section = "Garde-robe";
 
         internal static ConfigEntry<bool> Activer, PointsBacASable, BandeauGains, ApparencesAuHasard, JournalDetaille,
-            RemettreAZero, ToutDebloquer;
+            RemettreAZero, ToutDebloquer, BoutonEcranTitre, BoutonEnPartie, PauseFenetre, ConfirmerDeblocage, MiniaturesRendues;
         internal static ConfigEntry<int> PointsParBloc, RessourcesParPoint, PointsParVague, PointsParJour, PlafondBlocs,
             PlafondRessources;
         internal static readonly ConfigEntry<int>[] PrixPalier = new ConfigEntry<int>[Catalogue.NombrePaliers];
@@ -89,6 +94,22 @@ namespace CastleStoryRework.Garderobe
                 "Pour les essais : tous les paliers sont considérés comme débloqués tant que la case est cochée, sans toucher " +
                 "au total de points ni au fichier. Jeu d'origine : sans objet.");
 
+            BoutonEcranTitre = Config.Bind(Section, "BoutonEcranTitre", true,
+                "Bouton « Garde-robe » en bas à gauche de l'écran titre : voir ses points et débloquer des paliers sans lancer " +
+                "de partie. Jeu d'origine : sans objet. false = pas de bouton à l'écran titre.");
+            BoutonEnPartie = Config.Bind(Section, "BoutonEnPartie", true,
+                "Bouton « Garde-robe » dans le menu de la roue dentée du HUD et sous le menu Échap, en partie. Jeu d'origine : " +
+                "sans objet. false = fenêtre accessible seulement depuis l'écran titre (l'habillage reste dans la roue du Bricktron).");
+            PauseFenetre = Config.Bind(Section, "PauseFenetre", true,
+                "Met la partie en pause (la pause du jeu) tant que la fenêtre de la garde-robe est ouverte, en solo seulement ; " +
+                "jamais en multijoueur. Jeu d'origine : sans objet. false = la partie continue derrière la fenêtre.");
+            ConfirmerDeblocage = Config.Bind(Section, "ConfirmerDeblocage", true,
+                "Dans la fenêtre de la garde-robe, « Débloquer » demande un second clic dans les 5 s (« Confirmer »). " +
+                "Jeu d'origine : sans objet. false = un seul clic débloque.");
+            MiniaturesRendues = Config.Bind(Section, "MiniaturesRendues", true,
+                "Miniatures des objets de la fenêtre rendues en 3D à partir des modèles du jeu (une par image à l'ouverture, " +
+                "gardées en mémoire). Jeu d'origine : sans objet. false = silhouettes dessinées, sans rendu.");
+
             RemettreAZero.SettingChanged += (s, e) => Points.DemandeRemiseAZero();
             ToutDebloquer.SettingChanged += (s, e) => Apparence.RetirerVerrouilles();
             Activer.SettingChanged += (s, e) => Apparence.ActivationChangee();
@@ -104,21 +125,43 @@ namespace CastleStoryRework.Garderobe
             try { Sources.Init(h); } catch (Exception e) { Logger.LogError("Garderobe : patchs des points échoués : " + e); }
             try { GarderobeRoue.Init(h); } catch (Exception e) { Logger.LogError("Garderobe : patchs de la roue échoués : " + e); }
             try { Compagnon.Init(h); } catch (Exception e) { Logger.LogError("Garderobe : patchs de sauvegarde échoués : " + e); }
+            try { GarderobeFenetre.Init(h); } catch (Exception e) { Logger.LogError("Garderobe : patchs de la fenêtre échoués : " + e); }
+            try { Ressources.EnregistrerIcone(); } catch (Exception e) { Logger.LogError("Garderobe : icône du bouton non enregistrée : " + e.Message); }
+        }
+
+        // une erreur d'un Tick n'empêche pas les suivants ; chacun n'est journalisé qu'une fois (bit de _erreursTick)
+        int _erreursTick;
+
+        void Erreur(int bit, string quoi, Exception e)
+        {
+            if ((_erreursTick & bit) != 0) return;
+            _erreursTick |= bit;
+            Logger.LogError("Garderobe : " + quoi + " : " + e);
         }
 
         void Update()
         {
             if (!Demarre) return;
-            Sources.Tick();
-            GarderobeRoue.Tick();
-            Apparence.Tick();
-            Compagnon.Tick();
-            Points.Tick();
+            // la fenêtre d'abord : Échap la ferme avant que le reste ne réagisse
+            try { GarderobeFenetre.Tick(); } catch (Exception e) { Erreur(1, "fenêtre (Tick)", e); }
+            try { Sources.Tick(); } catch (Exception e) { Erreur(2, "points (Tick)", e); }
+            try { GarderobeRoue.Tick(); } catch (Exception e) { Erreur(4, "roue (Tick)", e); }
+            try { Apparence.Tick(); } catch (Exception e) { Erreur(8, "apparences (Tick)", e); }
+            try { Compagnon.Tick(); } catch (Exception e) { Erreur(16, "sauvegarde (Tick)", e); }
+            try { Points.Tick(); } catch (Exception e) { Erreur(32, "fichier des points (Tick)", e); }
+            try { Miniatures.Tick(); } catch (Exception e) { Erreur(64, "miniatures (Tick)", e); }
         }
 
         void OnGUI()
         {
             if (!Demarre) return;
+            try { GarderobeFenetre.Dessiner(); }
+            catch (Exception e)
+            {
+                // fenêtre refermée (pause et commandes du jeu rendues) plutôt qu'une erreur à chaque image
+                Erreur(128, "fenêtre (dessin), fenêtre refermée", e);
+                try { GarderobeFenetre.Fermer(false); } catch { }
+            }
             Bandeau.Dessiner();
         }
 

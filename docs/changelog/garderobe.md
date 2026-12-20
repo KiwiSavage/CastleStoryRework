@@ -5,7 +5,7 @@ entrées dont le titre nomme Wardrobe) : ne pas la modifier à la main. Version 
 Résumé pour les joueurs : [CHANGELOG de publication](../../mods/Garderobe/publication/CHANGELOG.md) ; versions et
 liens « comparer » : [VERSIONS.md](../../VERSIONS.md#wardrobe).
 
-## Wardrobe 0.1.2 — bouton « Il manque N points », chapeaux d'Halloween en casque
+## Wardrobe 0.1.2 — fenêtre de la garde-robe, bouton « Il manque N points », chapeaux d'Halloween en casque
 
 Décisions de l'utilisateur du 20/12 sur les questions de #43 : « bouton grisé » et « en casque ».
 
@@ -19,6 +19,101 @@ Décisions de l'utilisateur du 20/12 sur les questions de #43 : « bouton grisé
   réserve d'objets reprenne le Bricktron (`Supprimer`). Jamais appliqué au `SkinnedMeshRenderer` du corps entier.
 - Points à observer : la tête ne dépasse plus des trois chapeaux, et réapparaît dès qu'on change de chapeau ou que le
   Bricktron devient chevalier ; le titre du bouton « Débloquer » suit le total de points.
+
+### Fenêtre de la garde-robe (fiche V2, `docs/design/personnalisation-bricktrons.md`, critères 20 à 38)
+
+Décisions de l'utilisateur : trois boutons d'ouverture (QV2-1), pause en solo (QV2-2), second clic de confirmation
+(QV2-3), sacs de bonbons au palier 4 (QV2-4).
+
+- `GarderobeFenetre` (nouveau) : fenêtre IMGUI centrée (900 × 760 au plus, échelle hauteur/1080 bornée à 0,75–2) :
+  total de points, prochain palier et barre de progression, six cartes (débloqué / prochain abordable / prochain trop
+  cher / verrouillé), miniatures avec infobulle, pastilles des 12 teintes et trois prénoms d'exemple au palier 1,
+  bouton « Débloquer » puis « Confirmer (-prix) » pendant 5 s (`ConfirmerDeblocage`), « Il manque N points »,
+  « Débloquez d'abord le palier N ». Le déblocage passe par `Points.Debloquer` (même message au bandeau et même ligne
+  de journal que la roue). Textes refaits seulement quand le total, les prix, la langue ou la confirmation changent :
+  pas d'allocation par image.
+- Ouverture : (1) bouton « Garde-robe » dans le menu de la roue dentée du HUD, après « Muet » (`GameMenu.lua`,
+  superposition, fonctions `CsrGarderobeOuvrir` / `CsrGarderobeBoutons` publiées par `Sources`) ; (2) bouton IMGUI en
+  bas au centre du menu Échap du jeu (prefab C#, pas de Lua) : il ferme le menu (`InputModeController.ToggleMainMenu`)
+  puis ouvre la fenêtre ; (3) bouton IMGUI en bas à gauche de l'écran titre : `TitleMenu.lua` n'est jamais chargé
+  (`BackgroundMenu.lua` appelle `dofile("TestTitleMenu.lua")`, fichier absent), d'où l'IMGUI. Écran titre = pas de
+  niveau prêt et ni `GameSignals.LoadingStarted` ni `LoadingGame` reçus (ces signaux sont remis à zéro au changement de
+  scène). Réglages `BoutonEcranTitre` et `BoutonEnPartie`.
+- Modale : voile noir à 55 %, clics et molette consommés ; canevas uGUI transparent (ordre 32000) au-dessus de
+  l'interface du jeu pour arrêter ses clics et ceux du monde ; en partie, contexte de commandes « menu »
+  (`InputModeController.ChangeInputToMenu`, comme le menu du jeu) ; préfixe Harmony sur `InputModeController.Update`
+  (Échap, pause, modes) muet tant que la fenêtre est ouverte et jusqu'au relâchement d'Échap. Échap ferme la fenêtre
+  seulement ; si le menu du jeu s'ouvre quand même à cause de cet Échap, il est refermé une fois. Fermeture automatique au
+  changement de niveau, au retour au titre, au lancement d'une partie, si `Activer` passe à false ou si le menu du jeu
+  s'ouvre par-dessus (F10).
+- Pause (`PauseFenetre`, vrai par défaut) : la pause du jeu (`InputModeController.TogglePause`, celle du bouton du HUD),
+  en solo seulement (jamais en multijoueur, que la fonction du jeu refuse aussi), retirée à la fermeture si c'est la
+  fenêtre qui l'a mise et que le jeu est toujours en pause.
+- `Miniatures` (nouveau) : miniatures 128 × 128 rendues à l'exécution (une par image, fenêtre ouverte) à partir des
+  modèles et matériaux de la garde-robe, sur un calque libre, caméra et lumière temporaires loin sous la carte, fond
+  transparent (double rendu blanc/noir), gardées en mémoire ; échec ou `MiniaturesRendues = false` : silhouettes
+  incorporées (`repli_chapeau`, `repli_tete`, `repli_sac`, `repli_echarpe`). `Ressources` (nouveau) lit les PNG
+  incorporés (`CsrGarderobe/<nom>.png`) et enregistre l'icône `CsrGarderobe` auprès de l'IA (`Icones.Enregistrer`).
+- `Catalogue` : la fenêtre peut s'ouvrir à l'écran titre, fabriques du jeu vides. Le décalage du casque n'est plus
+  mémorisé tant que `Accessories.Helmet` n'est pas lisible (`Chapeau.Locale` calculé à la demande depuis
+  `PriseInverse`), et `AccessoireLisible` empêche de marquer « absents » les sacs du jeu lus trop tôt.
+- Palier 4 : cinq sacs de bonbons d'Halloween (QV2-4), portés en main gauche.
+- À observer : les trois boutons ouvrent la fenêtre ; aucun clic ne traverse vers le monde ou l'interface du jeu ; la
+  pause solo est posée puis retirée ; Échap ferme la fenêtre sans ouvrir le menu du jeu ; les miniatures sont
+  reconnaissables (orientation, lumière) ; journal : `Patch OK : InputModeController.Update (garde-robe …)`,
+  `[Garde-robe] Fenêtre ouverte (…)`, aucun avertissement `[Garde-robe] miniature …` ni `image … introuvable`.
+
+Suites de la relecture :
+- `Plugin.Update` : `GarderobeFenetre.Tick` d'abord, puis chaque `Tick` dans son propre `try`, erreur journalisée une
+  seule fois par fonction ; `Plugin.OnGUI` : une exception de la fenêtre la ferme (`Fermer(false)`, pause et contexte
+  de commandes rendus) au lieu de se répéter à chaque image. Les textes de la fenêtre ne sont marqués prêts qu'après
+  un `Refaire` réussi.
+- `Catalogue` : à l'écran titre (`Sources.NiveauPret` faux), le matériau de secours d'un chapeau (shader introuvable,
+  casque illisible) et un sac de bonbons incomplet ne sont plus mis en cache : la partie relit les vrais assets.
+  `PremierObjet` parcourt les chapeaux avant les accessoires (le bandeau du palier 4 annonce la coiffe de vampire).
+  `ContenuPalierEn`, inutilisé, est retiré.
+- Échap de fermeture : le menu du jeu n'est surveillé que s'il n'était pas ouvert avant cet Échap, pendant que la
+  touche est enfoncée puis 5 images après son relâchement (au plus 10 s). Fermeture par le menu F10 alors que la
+  fenêtre avait mis la pause : la pause est retirée à la première image où le menu se referme (solo, même niveau).
+- `Miniatures` : rendu sous une lumière ambiante grise uniforme, sans brouillard, les lumières de la scène (soleil)
+  retirées du calque des miniatures ; tout est remis dans le `finally`.
+- Fiche : pas d'infobulle sur le bouton de la roue dentée (`TooltipPath` renvoie aux tables d'infobulles du jeu),
+  « un nouveau clic la ferme » retiré du critère 21, réglages des boutons « sans objet » pour le jeu d'origine.
+- À observer en plus : miniatures à l'éclairage identique de jour, de nuit et dans le brouillard ; F10 pendant la
+  fenêtre en pause puis fermeture du menu : la partie reprend ; chapeaux corrects en partie après une ouverture de la
+  fenêtre à l'écran titre.
+
+Suites du premier test en jeu (journal du 20/12, 19:42) :
+- `Miniatures` : « aucun calque libre : miniatures remplacées par des silhouettes ». Castle Story nomme les calques 8
+  à 31 : `CalqueLibre` se rabat sur le calque 31 (nom journalisé). L'isolement vient de l'espace : racine à
+  y = -5000, plans de coupe de la caméra serrés à 1,1 rayon autour de l'objet, et toutes les lumières de la scène
+  éteintes (`Light.enabled`) pendant les deux `Render()`, remises dans le `finally` ; seule la lumière temporaire
+  éclaire.
+- `Catalogue` : « accessoire « Sac à dos » retiré du catalogue : aucun maillage dans Accessories.Backpack » (le
+  modèle n'a ni `MeshFilter` ni `SkinnedMeshRenderer`, enfants compris). Essai de `Visuals.Backpack`, puis de
+  `Accessories.HeldBackpack` ; si rien n'a de maillage, le sac reste retiré proprement (fenêtre, tirage) et l'arbre
+  du modèle (noms et composants) est écrit au journal pour trouver le maillage.
+- À observer : ligne `[Garde-robe] aucun calque libre : miniatures rendues sur le calque 31 (…)`, miniatures rendues
+  (plus de silhouettes) sans éléments du décor ; au déblocage du palier 2 : `« Sac à dos » : maillage pris dans …`
+  ou, à défaut, `contenu de Accessories.Backpack : …` à transmettre.
+
+Icônes de la roue (retour : « les icônes de la roue n'étaient pas toutes bonnes ») :
+- Cause : les `Icon :` des huit boutons dans `PieMenu_Buttons.txt` étaient des icônes du jeu prises sans rapport
+  avec le sens du bouton (`_Bricktron_TurnAround` pour « Chapeau précédent », `_Bricktron_Jump` pour « Prénom »,
+  `_Fabric` deux fois…).
+- `PieContenu.GetButtonData` rend une table neuve à chaque appel, avec `sprite` (Sprite) et `icone` / `iconeGris`
+  (Texture) tirés du champ `Icon`. Le postfix de `GarderobeRoue` y pose désormais les dessins du plugin (seules les
+  clés déjà remplies par le jeu changent ; `iconeGris` reçoit une copie grisée) : chapeau et flèche gauche / droite,
+  pinceau et gouttes, sac noué, étiquette, trois chapeaux, chapeau barré, cadenas ouvert, et l'icône de la garde-robe
+  pour le sous-menu. Dessins originaux de `outils/Generer-Icones-Garderobe.py` (`Ressources/roue_*_64.png`),
+  sprites et copies grisées gardés en cache (`Ressources.SpriteDe`, `Ressources.Grise`).
+- Repli (image absente) : nouvelles icônes du jeu, sans doublon : `_Fabric` (sous-menu), `Radius_Decrease` /
+  `Radius_Increase` (chapeau précédent / suivant), `UI_PlantBrush` (teinte), `_Take_Here` (sac), `_Bricktron`
+  (prénom), `_Recall_Workers` (appliquer à tous), `UI_Trash` (tout retirer), `Unlock` (débloquer).
+- À observer : dans la roue, les neuf icônes dessinées à la place de celles du jeu, nettes et à la bonne taille ;
+  « Débloquer » grisé quand les points manquent, avec l'icône grise ; une seule ligne
+  `[Garde-robe] roue : icônes du plugin posées sur les boutons de la garde-robe.` et aucun avertissement
+  `icône d'un bouton`.
 
 ## Wardrobe 0.1.1 — renommage anglais (anciennement Garderobe, non publié)
 

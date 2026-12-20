@@ -385,7 +385,7 @@ namespace CastleStoryRework.Garderobe
             }
         }
 
-        static void AjouterNoeuds(Transform racine, ModeleVisuel m)
+        internal static void AjouterNoeuds(Transform racine, ModeleVisuel m)
         {
             if (m == null) return;
             if (m.Maillage != null) Objet("CsrGarderobeMaillage", racine, m.Locale, m.Maillage, m.Materiau);
@@ -393,7 +393,7 @@ namespace CastleStoryRework.Garderobe
             for (int i = 0; i < m.Enfants.Length; i++) AjouterNoeuds(racine, m.Enfants[i]);
         }
 
-        static GameObject Objet(string nom, Transform parent, Matrix4x4 locale, Mesh maillage, Material materiau)
+        internal static GameObject Objet(string nom, Transform parent, Matrix4x4 locale, Mesh maillage, Material materiau)
         {
             var go = new GameObject(nom);
             go.layer = parent.gameObject.layer;
