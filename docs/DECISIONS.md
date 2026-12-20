@@ -680,3 +680,16 @@ Noms décidés par l'utilisateur ; choix restants, appliqués avec la valeur rec
 11. #43 : évènements « bloc terminé par la faction X » et « ressource déposée » **ajoutés à l'IA**, communs aux plugins
     qui patchent `Blueprint.MorphToObject` et `CompoundRecepteur.AddRessource`.
 12. #45 : `WriteUnityLog = true` pendant les tests (appliqué dans `work\Castle Story\BepInEx\config\BepInEx.cfg`).
+
+## Garde-robe : fenêtre (0.1.2) et aperçu 3D (0.1.3) (20/12) — réponses de l'utilisateur
+
+Détail dans `docs/design/personnalisation-bricktrons.md` (sections V2 et « Aperçu 3D »).
+
+1. Fenêtre de la garde-robe dessinée par le plugin, ouverte depuis l'écran titre, la **roue dentée** et le **menu Échap**.
+2. Sacs de bonbons ajoutés au palier 4 ; pause en solo pendant la fenêtre (**réglable**) ; déblocage par **second clic**
+   de confirmation (réglable).
+3. Icônes de la roue : **dessins originaux** du plugin, icônes du jeu en repli.
+4. Aperçu 3D d'un Bricktron prévu pour **Wardrobe 0.1.3** (après la fusion de la 0.1.2) : mannequin copié en partie,
+   disponible ensuite jusqu'à la fermeture du jeu ; **pas de chargement forcé** des modèles à l'écran titre.
+5. Objets verrouillés **essayables** sur le mannequin ; bouton **« Appliquer à {prénom} »** (révise QV2-6) ; **sélecteur
+   de métier** ; rotation lente au repos ; fenêtre élargie à 1240.

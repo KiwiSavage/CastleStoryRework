@@ -100,7 +100,7 @@ Tous les objets débloqués restent acquis pour toujours (sur la machine). Prix 
 | Palier | Prix | Objets |
 |---|---|---|
 | 1 | 100 | Prénoms (tirés de `names.json` / `Name.csv`), couleur du chapeau (8 teintes de la palette des écharpes + blanc, noir, brun, violet) |
-| 2 | 250 | Sacs : Backpack, Pouch, Sachel, Bag |
+| 2 | 250 | Sacs : Backpack, Pouch, Sachel, Bag (Backpack : `Accessories.Backpack` sans maillage en 1.8.8, essai de `Visuals.Backpack` puis `Accessories.HeldBackpack`, sinon retiré du palier sans erreur) |
 | 3 | 500 | Chapeaux : Cowboy, Pirate, Sorcière, Clown |
 | 4 | 1 000 | Chapeaux : Vampire, Frankenstein, Loup-garou ; 5 sacs de bonbons |
 | 5 | 2 000 | Chapeaux : Citrouille (JackO), Œil, Tête d'extraterrestre |
@@ -317,8 +317,8 @@ combien il manque ; le déblocage se fait là, y compris entre deux parties.
    - Solo : le jeu **est mis en pause** par défaut (réglage `PauseFenetre`, décision QV2-2). Multijoueur : jamais
      de pause, quel que soit le réglage (seul l'hôte pourrait la décider, et ce serait imposer une pause aux autres).
    - Les gains de points continuent ; le total affiché se met à jour en direct.
-3. **Fermeture** : Échap, bouton « Fermer » en bas, croix en haut à droite, ou un nouveau clic sur le bouton qui l'a
-   ouverte. Échap ferme la fenêtre **seulement** (il ne désélectionne pas, n'ouvre pas le menu du jeu) : on
+3. **Fermeture** : Échap, bouton « Fermer » en bas ou croix en haut à droite (le canevas qui arrête les
+   clics vers le jeu arrête aussi ceux vers la roue dentée). Échap ferme la fenêtre **seulement** (il ne désélectionne pas, n'ouvre pas le menu du jeu) : on
    consomme l'événement dans `OnGUI`, et un préfixe sur la gestion d'Échap du mode courant
    (`InputModeController`, l.455-459) l'ignore pendant l'image de fermeture.
 4. **Changement de scène** (lancement d'une partie, retour au titre, chargement) : la fenêtre se ferme toute seule.
@@ -440,10 +440,16 @@ vert coche (90, 190, 90), gris ardoise (120, 124, 132), contour (25, 20, 15). Fo
 | Cadenas | cadenas gris ardoise, anse ronde | 32, 24 | état Verrouillé |
 | Points | pièce jaune frappée d'une brique (rectangle à deux tenons) | 32, 24, 16 | en-tête, prix, état Prochain |
 | Silhouettes de repli | chapeau, tête ronde, sac, écharpe, en crème sur fond transparent | 128 | repli des miniatures |
+| Boutons de la roue | chapeau et flèche jaune gauche / droite, pinceau et trois gouttes, sac noué, étiquette, trois chapeaux, chapeau barré de rouge, cadenas jaune ouvert | 64 | sous-menu « Garde-robe » de la roue du Bricktron (le sous-menu lui-même : icône Garde-robe) |
 
 À l'écran titre, le bouton est un `LabeledButtonPanel` texte seul, comme ses voisins (pas d'icône : aucun bouton de la
 colonne n'en a). En partie, l'icône est enregistrée par `Icones.Enregistrer("CsrGarderobe", sprite)` et lue en Lua par
 `CsrIcon("CsrGarderobe")`, avec repli sur une icône du jeu (`IconKeys.UI_Settings`) si la globale ou le sprite manque.
+
+Dans la roue du Bricktron, les icônes des boutons `CsrGarderobe*` sont posées par le postfix de
+`PieContenu.GetButtonData` (clés `sprite` / `icone`, copie grisée dans `iconeGris`). Les `Icon :` de
+`PieMenu_Buttons.txt` ne sont que le repli, sans doublon : `_Fabric`, `Radius_Decrease`, `Radius_Increase`,
+`UI_PlantBrush`, `_Take_Here`, `_Bricktron`, `_Recall_Workers`, `UI_Trash`, `Unlock`.
 
 ### Piste technique (pour le développeur, sans code)
 1. **Fenêtre** : nouvelle classe `GarderobeFenetre` (Ouvrir, Fermer, Basculer, Dessiner, Tick), dessinée depuis
@@ -482,20 +488,21 @@ colonne n'en a). En partie, l'icône est enregistrée par `Icones.Enregistrer("C
 ### Réglages (section `Garde-robe`)
 | Clé | Défaut | Jeu d'origine | Plage | Description |
 |---|---|---|---|---|
-| `BoutonEcranTitre` | true | false | bool | Bouton « Garde-robe » sur l'écran titre. |
-| `BoutonEnPartie` | true | false | bool | Bouton « Garde-robe » dans le menu de la roue dentée en partie. |
+| `BoutonEcranTitre` | true | sans objet | bool | Bouton « Garde-robe » sur l'écran titre. |
+| `BoutonEnPartie` | true | sans objet | bool | Bouton « Garde-robe » dans le menu de la roue dentée en partie. |
 | `PauseFenetre` | true | sans objet | bool | Met la partie en pause pendant que la fenêtre est ouverte (solo seulement ; jamais en multijoueur). |
 | `ConfirmerDeblocage` | true | sans objet | bool | Débloquer demande un second clic dans les 5 s. |
 | `MiniaturesRendues` | true | sans objet | bool | Miniatures rendues à partir des modèles du jeu ; false = silhouettes simples (dépannage, cartes graphiques capricieuses). |
 
 `Activer = false` retire tout (boutons et fenêtre). Les boutons suivent leur réglage sans redémarrer pour le bouton
 en partie (garde Lua sur une globale `CsrGarderobeBoutons()`), au prochain retour au titre pour l'écran titre.
+Pas d'infobulle sur le bouton de la roue dentée : `TooltipPath` d'un ButtonHandle désigne une entrée des tables
+d'infobulles du jeu (`Menu_Tooltip.lua`), qu'il faudrait étendre ; le libellé « Garde-robe » suffit.
 
 ### Textes visibles (FR / EN)
 | Où | FR | EN |
 |---|---|---|
 | Bouton écran titre, bouton en partie, titre | Garde-robe | Wardrobe |
-| Infobulle du bouton en partie | Garde-robe : points et paliers à débloquer | Wardrobe: points and tiers to unlock |
 | En-tête, total | {N} points | {N} points |
 | En-tête, prochain | Prochain palier : {p} ({prix} points) | Next tier: {p} ({prix} points) |
 | En-tête, tout débloqué | Toute la garde-robe est débloquée | The whole wardrobe is unlocked |
@@ -530,7 +537,7 @@ en partie (garde Lua sur une globale `CsrGarderobeBoutons()`), au prochain retou
 20. Écran titre : un bouton « Garde-robe » (« Wardrobe » en anglais) apparaît entre « Wiki » et « Quitter », même
     taille et même style ; un clic ouvre la fenêtre.
 21. En partie (solo, multijoueur, éditeur) : la roue dentée de droite montre un bouton à icône de cintre « Garde-robe » ;
-    un clic ouvre la fenêtre ; un nouveau clic la ferme.
+    un clic ouvre la fenêtre (la croix, « Fermer » et Échap la ferment).
 22. La fenêtre montre le total de points égal à celui du fichier `castlestoryrework.garderobe.points.json`, le prochain
     palier, son prix et une barre de progression cohérente.
 23. Les six paliers sont listés dans l'ordre, chacun dans l'un des trois états (Débloqué avec coche ; Prochain avec
@@ -585,6 +592,333 @@ sinon corriger §3.
   character-designer. *Recommandation* : les garder, courts et descriptifs.
 - **QV2-6. Habiller depuis la fenêtre ?** Hors V2 (décision de l'utilisateur : l'habillage reste dans la roue).
   *Recommandation* : ne pas l'ajouter ; le pied de fenêtre de l'écran titre rappelle où habiller.
+  **Révisée le 20/12/2026 (Q3D-2)** : en 0.1.3, le bouton « Appliquer » de l'aperçu 3D habille le Bricktron visé
+  depuis la fenêtre ; la roue reste l'autre moyen d'habiller.
+
+## Aperçu 3D d'un Bricktron (0.1.3)
+
+Demande de l'utilisateur (20/12/2026, placée en Wardrobe 0.1.3) : « Dans le menu principal, est-ce possible d'afficher
+les personnalisations directement en 3D et de pouvoir les parcourir sur un Bricktron en 3D également ? »
+
+### Problème joueur
+La fenêtre V2 montre chaque objet seul, en miniature de 52 px, sans Bricktron dessous. Le joueur ne voit ni la taille
+du chapeau sur la tête, ni l'effet d'une teinte, ni l'accord chapeau + sac. Il doit lancer une partie, sélectionner un
+Bricktron et faire défiler la roue objet par objet. Avant : « à quoi ressemblera mon pirate en vrai ? ». Après : il
+clique un chapeau, une teinte, un sac, et le voit aussitôt porté par un Bricktron qu'il fait tourner, y compris pour
+les objets qu'il n'a pas encore. Ce qu'il vise lui donne envie de jouer pour l'obtenir.
+
+### Point de départ (sources)
+- Fenêtre V2 : `mods/Garderobe/GarderobeFenetre.cs:33-34` (900 × 760, cartes de 100 px, colonne de droite 300,
+  vignettes 52 px), `:517-541` (voile, bornes à 92 % de l'écran, défilement), échelle `k` de la section V2
+  (« Échelle et lisibilité »).
+- Rendu hors écran déjà maîtrisé : `mods/Garderobe/Miniatures.cs:1-15` (racine à y = -5000, calque libre, caméra
+  désactivée, lumières de la scène éteintes pendant `Render()`, RenderTexture ARGB32), `:113-135`.
+- **Limite connue à l'écran titre** : les fabriques du jeu sont vides, donc les sacs du jeu restent en silhouette
+  jusqu'à la première partie (`Miniatures.cs:13-14`, `Catalogue.AccessoireLisible`). Les chapeaux d'Halloween, lus
+  dans les fichiers OBJ, sont prêts dès le titre.
+- **Étude technique (20/12/2026, verdict)** : le Bricktron (gabarit `Test.Bricktron`), ses maillages, ses shaders
+  (Shader Forge) et ses clips ne sont chargés qu'avec une partie, par les scènes de fabriques (`CharactersFactory`).
+  Le fond de l'écran titre ne contient aucun Bricktron 3D. **L'aperçu est donc impossible au premier écran titre de
+  la session** ; il l'est en partie, puis à l'écran titre pour le reste de la session, à partir d'une copie gardée
+  par le plugin. Charger la scène des fabriques à l'écran titre est possible mais risqué : écarté (voir Q3D-6).
+- Couleur d'équipe : elle n'existe que sur l'écharpe (`Builder.cs:216-255`), pas sur le corps.
+- Pose : les clips de repos (`Idle`) existent par métier et s'échantillonnent sans `Animator`.
+- Placement d'un objet sur un Bricktron : `mods/Garderobe/Apparence.cs:3` (matrice de la prise × prise⁻¹),
+  `:335-386` (`Construire`), `:464-472` (« le métier passe avant » : chapeau masqué si `Slot.Head` porte un outil),
+  `:488-519` (`CacherTete` pour les grosses têtes, #43). L'aperçu réutilise ces règles, sans les dupliquer.
+- Équipement de métier du jeu : archer = arc, carquois, casquette ; chevalier = épée, casque, bouclier ; bâtisseur =
+  rien (`notes/decompiled/firstpass-full/Brix.Game.AI/Builder.cs:104-119`).
+- Habillage en partie : par la roue (§5), `Apparence.Remettre(l, chapeau, teinte, sac, prénom)` (`Apparence.cs:570`),
+  purement local aujourd'hui : le réseau 9441/9442 n'est que « prévu, pas encore écrit » (`mods/Garderobe/Plugin.cs:18`),
+  donc en multijoueur chacun ne voit que ses propres apparences.
+
+### Comportement visé
+
+#### Le modèle d'aperçu
+- Un **mannequin** : copie purement visuelle, faite **en partie** à partir du gabarit inactif `Test.Bricktron`. On ne
+  garde que les os, les `SkinnedMeshRenderer`, les points d'attache de la tête et du dos (recopiés dans des
+  `Transform` vides) et quelques clips de repos. Aucun `Animator`, `Labor`, IA, `NetworkIdentity`, collision ni
+  `Toolbag` ; **jamais `Factory.Instantiate`**. Il n'est enregistré ni dans une fabrique, ni dans une faction, ni dans
+  la sauvegarde, et n'est jamais envoyé sur le réseau. Le jeu ne peut pas le voir.
+- Le plugin garde **ses propres copies** du maillage, des matériaux (et de leurs shaders) et des clips, hors scène :
+  le mannequin survit au retour à l'écran titre et reste disponible **jusqu'à la fermeture du jeu**. Il est fabriqué
+  une fois par session, au premier chargement d'une partie (ou à la première ouverture de la fenêtre en partie :
+  au choix du développeur, le moins coûteux pour le chargement).
+- Les accessoires de métier (casque, casquette, épée, bouclier, arc, carquois) et les sacs du jeu sont copiés de la
+  même façon au même moment, pour être disponibles ensuite à l'écran titre.
+- Posé loin de la carte, comme les miniatures (y = -5000, décalé en x pour ne pas croiser une miniature en cours),
+  sur le même calque libre, rendu par une caméra désactivée du plugin, avec sa propre lumière (trois quarts avant,
+  légère lumière de contour pour détacher le chapeau du fond).
+- Pose : le clip `Idle` du métier affiché, échantillonné par `SampleAnimation` (le Bricktron respire, bouge un peu),
+  en boucle. À défaut de clip lisible : pose de liaison du squelette (repli accepté, une ligne au journal).
+- Fond : dégradé sombre du thème de la fenêtre (brun sombre vers noir), avec un disque de sol discret sous les pieds
+  pour ancrer le personnage. Rien du décor du jeu.
+- Couleurs du corps : celles du modèle (le corps n'a pas de couleur d'équipe). L'écharpe (palier 6), seule pièce à
+  couleur d'équipe dans le jeu, est **imitée** : copie de son maillage, teinte posée par le plugin (teinte essayée, ou
+  couleur de la faction du joueur en partie, orange par défaut à l'écran titre, palette de `Builder.cs:216-255`).
+
+#### Disponibilité selon le moment de la session
+| Moment | Aperçu |
+|---|---|
+| Premier écran titre de la session (aucune partie lancée) | **Pas d'aperçu** : mise en page V2 inchangée (miniatures, silhouettes des sacs), et en pied « Lancez une partie une fois pour voir l'aperçu 3D. » |
+| En partie (solo, multijoueur, éditeur) | Aperçu 3D complet. |
+| Écran titre après une première partie | Aperçu 3D complet, à partir des copies gardées (sacs, équipement de métier et écharpe compris). |
+| Copie ratée (erreur pendant la fabrication du mannequin) | Mise en page V2 pour le reste de la session (voir « Repli »). |
+
+#### Parcours : essayer
+- **Clic sur une miniature** (chapeau, sac, écharpe) ou **une pastille** (teinte) d'une carte : l'aperçu la porte
+  aussitôt (dans l'image suivante). La miniature ou la pastille essayée reçoit un liseré jaune château de 2 px.
+- Un seul objet par emplacement : un nouveau chapeau remplace l'ancien, un nouveau sac remplace l'ancien.
+  **Second clic** sur l'objet déjà essayé : il est retiré.
+- **Teinte** : s'applique au chapeau essayé. Sans chapeau, la teinte est retenue et s'applique au prochain chapeau ;
+  la légende dit « Teinte : rouge (choisissez un chapeau) ». « Couleur d'origine » n'a pas de pastille : un second clic
+  sur la teinte essayée revient à la couleur d'origine.
+- **Prénoms** (palier 1) : un clic sur un prénom d'exemple l'affiche en légende sous l'aperçu (« Bilbo, bâtisseur »),
+  comme l'infobulle en partie. Jamais au-dessus de la tête du mannequin (§4).
+- Grosses têtes (palier 5) : la tête du mannequin est cachée dessous, comme en partie (#43).
+- **Objets verrouillés : essayables.** C'est un **essai**, qui ne débloque rien et ne coûte rien :
+  - bandeau en haut de l'aperçu, fond gris ardoise, cadenas : « Essai – verrouillé (palier 3, 500 points) » ;
+  - légende de l'objet en gris ;
+  - le bouton « Appliquer » (plus bas) est grisé avec « Débloquez d'abord le palier 3 ».
+  Plusieurs objets essayés de paliers différents : le bandeau cite le palier le plus haut.
+  Avec `ToutDebloquer` coché, pas de bandeau d'essai.
+- Bouton **« Tout retirer »** sous l'aperçu : retire chapeau, teinte, sac, écharpe et prénom essayés.
+- L'essai repart de zéro à chaque ouverture de la fenêtre (rien n'est retenu ni écrit), sauf ouverture sur un
+  Bricktron visé (voir « Lien avec la partie »).
+- Survol d'une miniature : l'infobulle V2 (nom complet) gagne une seconde ligne « Clic : essayer sur l'aperçu »
+  (seulement si l'aperçu est affiché).
+
+#### Métier affiché
+- Sélecteur sous l'aperçu : « ◀ Bâtisseur ▶ », avec Bâtisseur, Chevalier, Archer (les métiers équipés par
+  `Builder.EquipGear`). Le mage de Magique n'est pas proposé : la garde-robe ne dépend pas de Magique.
+- Le mannequin porte l'équipement visuel du métier (copie des maillages des accessoires du jeu, pas de vrais outils) :
+  casque, épée, bouclier ; ou casquette, arc, carquois.
+- **Le casque de métier passe avant le chapeau**, comme en partie : avec un chapeau essayé sur un chevalier ou un
+  archer, le chapeau est masqué et la légende dit « Le casque du chevalier passe avant le chapeau » (« La casquette de
+  l'archer… » pour l'archer). Le carquois masque de même le sac (« Le carquois passe avant le sac »). On ne triche
+  pas : l'aperçu montre ce que le joueur verra vraiment.
+- Défaut : Bâtisseur (le seul métier qui montre le chapeau).
+
+#### Commandes de la vue
+- **Rotation** : glisser avec le clic gauche dans l'aperçu. Horizontal = lacet, sans limite (0,4° par pixel à
+  l'échelle 1). Vertical = tangage, borné de -10° (légère contre-plongée) à +35° (vue de dessus, pour voir le haut du
+  chapeau). Le curseur ne sort pas de la fenêtre pendant le glisser ; relâcher hors de l'aperçu termine le glisser.
+- **Zoom** : molette au-dessus de l'aperçu seulement (ailleurs dans la fenêtre, la molette fait défiler les cartes s'il
+  y a défilement). Bornes : de « en pied » (le Bricktron entier avec une marge de 10 %) à « gros plan sur la tête »
+  (la tête et le chapeau remplissent les deux tiers de la hauteur). Le point visé glisse du centre du corps vers la tête
+  en même temps que le zoom : en gros plan, on voit le chapeau, pas le ventre. 8 crans de molette d'un bout à l'autre,
+  transition adoucie (0,15 s).
+- **Remise à zéro** : bouton « Recentrer » (ou double-clic dans l'aperçu) : trois quarts avant (lacet 30°, tangage
+  10°), en pied.
+- **Rotation lente au repos** : 12° par seconde, reprise 3 s après la dernière interaction (glisser ou molette) ;
+  arrêtée dès qu'on clique dans l'aperçu. Réglage `RotationApercu` (défaut : oui). La remise à zéro remet aussi
+  le compte à rebours.
+- Aucune touche du clavier : la fenêtre garde ses règles V2 (Échap ferme, les touches de caméra du jeu restent
+  bloquées).
+
+#### Lien avec la partie
+- **L'aperçu ne change aucun Bricktron de la partie.** Essayer, tourner, changer de métier : rien n'est envoyé à
+  `Apparence`, rien sur le réseau, rien dans les fichiers.
+- **Ouverture avec un Bricktron visé** : en partie, si exactement **un** Bricktron **de sa faction** est sélectionné
+  à l'ouverture, l'aperçu démarre sur sa tenue et son métier (« Aperçu de Bilbo, bâtisseur »). Sinon, mannequin nu en
+  bâtisseur. La sélection ne peut pas changer pendant que la fenêtre est ouverte (clics bloqués, V2).
+- **Action « Appliquer à Bilbo »** (décidée, Q3D-2 ; révise QV2-6) : visible seulement en partie avec un Bricktron
+  visé. Elle pose la tenue essayée par le même chemin que la roue (`Apparence.Remettre`) : même résultat que si le
+  joueur l'avait composée bouton par bouton, **y compris en multijoueur**, où elle se comporte comme la roue
+  aujourd'hui (apparence locale, l'autre joueur ne la voit pas tant que le réseau 9441/9442 n'est pas écrit).
+  - Grisée avec « Débloquez d'abord le palier N » si un objet essayé est verrouillé (aucune pose partielle).
+  - Le métier choisi dans le sélecteur ne change pas le métier du Bricktron (c'est un aperçu) ; seule la tenue est posée.
+  - Confirmation : la légende affiche « Tenue appliquée à Bilbo » 3 s ; le bandeau n'est pas utilisé.
+  - Bricktron mort ou passé à une autre faction pendant que la fenêtre est ouverte (multijoueur, pas de pause) : le
+    bouton disparaît, la légende dit « Bilbo n'est plus disponible ».
+  - Hors partie (écran titre) : jamais de bouton.
+
+#### Mise en page révisée (référence 1920×1080, échelle 1)
+Fenêtre **1240 × 760** : les cartes V2 gardent leur largeur à gauche, l'aperçu occupe une colonne de 330 à droite.
+
+```
++-----------------------------------------------------------------------------------------------+
+| [icône] GARDE-ROBE                                                                        [X] |
+|  1 240 points  ·  Prochain palier : 3 (500)  ·  [####------] 62 %                             |
++----------------------------------------------------------------+------------------------------+
+| [v] Palier 1 - Prénoms et teintes            Débloqué          | Essai - verrouillé (pal. 3)  |
+|     (pastilles x12)  Exemples : Bob, Brixa, Grumble...         | +--------------------------+ |
++----------------------------------------------------------------+ |                          | |
+| [v] Palier 2 - Sacs                          Débloqué          | |        mannequin         | |
+|     [mini][mini][mini][mini]                                   | |         300x400          | |
++----------------------------------------------------------------+ |                          | |
+| [o] Palier 3 - Chapeaux             500  [ Débloquer ]         | +--------------------------+ |
+|     [MINI][mini][mini][mini]   (MINI = essayée, liseré jaune)  | Bilbo, bâtisseur             |
++----------------------------------------------------------------+ Pirate, teinte rouge        |
+| ... paliers 4 à 6 ...                                          |  [<]  Bâtisseur  [>]         |
+|                                                                | [Recentrer] [Tout retirer]   |
+|                                                                | [x] Rotation lente           |
+|                                                                | [ Appliquer à Bilbo ]        |
++----------------------------------------------------------------+------------------------------+
+| Les points se gagnent en construisant, ...                                     [ Fermer ]     |
++-----------------------------------------------------------------------------------------------+
+```
+
+- Colonne d'aperçu : bandeau d'essai (28 px, seulement s'il y a un essai verrouillé), vue 300 × 400 avec liseré
+  brun sombre, légende sur deux lignes (prénom et métier ; objets portés ou message de règle), sélecteur de métier,
+  boutons « Recentrer » et « Tout retirer », case « Rotation lente » (raccourci du réglage `RotationApercu`), bouton
+  « Appliquer » le cas échéant. Polices de la V2 (textes 16, infobulles 14).
+- **Résolutions** (échelle V2 `k = clamp(hauteur / 1080, 0,75, 2)`, fenêtre bornée à 92 % de l'écran) :
+  | Écran | k | Fenêtre | Vue 3D (pixels réels) |
+  |---|---|---|---|
+  | 1280×720 | 0,75 | 930 × 570 | 225 × 300 |
+  | 1366×768, 1600×900 | 0,75 / 0,83 | 930 × 570 / 1033 × 633 | 225 × 300 / 250 × 333 |
+  | 1920×1080 | 1 | 1240 × 760 | 300 × 400 |
+  | 2560×1440 | 1,33 | 1653 × 1013 | 400 × 533 |
+  | 3840×2160 (4K) | 2 | 2480 × 1520 | 600 × 800 |
+  En dessous de 720 px utiles en hauteur, seule la colonne des cartes défile ; l'aperçu reste fixe.
+- **Écran trop étroit** (largeur à l'échelle > 92 % de l'écran, par exemple 1024×768 avec `k` plus grand qu'attendu,
+  ou fenêtre du jeu redimensionnée) : colonne compacte de 240 (vue 220 × 300, boutons sur deux lignes) ; si cela ne
+  suffit pas, l'aperçu est retiré et la mise en page V2 (900 de large) revient, avec en pied « Fenêtre trop étroite
+  pour l'aperçu 3D ».
+- **Sans aperçu** (réglage coupé, premier écran titre de la session, erreur) : mise en page V2 exacte, 900 × 760,
+  miniatures et infobulles V2 ; les miniatures ne réagissent pas au clic.
+
+#### Repli
+- **Premier écran titre de la session** (cas attendu, pas une erreur) : mise en page V2, pied « Lancez une partie une
+  fois pour voir l'aperçu 3D. », une seule ligne au journal par session, niveau Info :
+  `[Garde-robe] Aperçu 3D pas encore disponible : modèle du Bricktron chargé à la première partie`.
+- **Fabrication du mannequin ratée** (gabarit `Test.Bricktron` introuvable, maillage ou shader absent, exception) :
+  mise en page V2, une ligne `[Garde-robe] Aperçu 3D coupé : <message>` (Avertissement). L'aperçu reste coupé jusqu'à
+  la fin de la session (pas de nouvel essai à chaque image, à chaque ouverture ni à chaque partie) ; la fenêtre V2
+  fonctionne normalement. En cas de succès : `[Garde-robe] Mannequin d'aperçu prêt (os : N, clips : M)`.
+- **Clip de repos illisible** : pose de liaison du squelette, ligne `[Garde-robe] Aperçu 3D : pas de clip de repos
+  pour <métier>, pose fixe`, une fois par métier.
+- Un objet qui ne se pose pas sur le mannequin (prise de tête absente, maillage vide) : l'essai est ignoré, la légende
+  dit « Aperçu indisponible pour cet objet », une ligne au journal par objet.
+
+### Réglages (section `Garde-robe`)
+| Clé | Défaut | Jeu d'origine | Plage | Description |
+|---|---|---|---|---|
+| `ApercuBricktron` | true | sans objet | bool | Aperçu 3D d'un Bricktron dans la fenêtre de la garde-robe ; false = fenêtre V2 avec miniatures seules. |
+| `QualiteApercu` | Normale | sans objet | Basse / Normale / Haute | Basse : demi-résolution, sans anticrénelage, 15 images/s ; Normale : pleine résolution, anticrénelage ×2, 30 images/s ; Haute : pleine résolution, anticrénelage ×4, 30 images/s. |
+| `RotationApercu` | true | sans objet | bool | Le Bricktron tourne lentement sur lui-même quand on ne le touche pas. |
+| `BoutonAppliquer` | true | sans objet | bool | Bouton « Appliquer au Bricktron » dans l'aperçu, en partie, si un seul Bricktron est sélectionné (décision Q3D-2). |
+
+Pris en compte sans redémarrer (à la prochaine ouverture pour `ApercuBricktron` et `QualiteApercu`). `Activer = false`
+retire tout, aperçu compris. `MiniaturesRendues` reste indépendant (miniatures des cartes).
+
+### Textes visibles (FR / EN)
+| Où | FR | EN |
+|---|---|---|
+| Bandeau d'essai | Essai – verrouillé (palier {p}, {prix} points) | Preview – locked (tier {p}, {prix} points) |
+| Infobulle, 2e ligne | Clic : essayer sur l'aperçu | Click: try it on the preview |
+| Légende, titre | {prénom}, {métier} / Aperçu de {prénom}, {métier} | {prénom}, {métier} / Preview of {prénom}, {métier} |
+| Légende, objets | {chapeau}, teinte {teinte} · {sac} | {chapeau}, {teinte} tint · {sac} |
+| Légende, teinte seule | Teinte : {teinte} (choisissez un chapeau) | Tint: {teinte} (pick a hat) |
+| Règle de métier | Le casque du chevalier passe avant le chapeau / La casquette de l'archer passe avant le chapeau / Le carquois passe avant le sac | The knight's helmet replaces the hat / The archer's cap replaces the hat / The quiver replaces the bag |
+| Métiers | Bâtisseur / Chevalier / Archer | Builder / Knight / Archer |
+| Boutons | Recentrer / Tout retirer / Rotation lente | Reset view / Remove all / Slow spin |
+| Appliquer | Appliquer à {prénom} (sans prénom : Appliquer au Bricktron) | Apply to {prénom} (no name: Apply to Bricktron) |
+| Appliquer grisé | Débloquez d'abord le palier {p} | Unlock tier {p} first |
+| Appliqué | Tenue appliquée à {prénom} | Outfit applied to {prénom} |
+| Bricktron perdu | {prénom} n'est plus disponible | {prénom} is no longer available |
+| Objet non posé | Aperçu indisponible pour cet objet | Preview unavailable for this item |
+| Pied, premier écran titre | Lancez une partie une fois pour voir l'aperçu 3D. | Start a game once to see the 3D preview. |
+| Pied, trop étroit | Fenêtre trop étroite pour l'aperçu 3D | Window too narrow for the 3D preview |
+
+Noms d'objets et de teintes : ceux de `Catalogue` (FR/EN), déjà utilisés par la roue et la V2.
+
+### Multijoueur, sauvegardes, performances
+- **Multijoueur** : l'aperçu est local. Aucun nouveau message réseau. « Appliquer » suit exactement la roue : **à ce
+  jour**, les apparences ne circulent pas (réseau 9441/9442 seulement prévu, `mods/Garderobe/Plugin.cs:18`), chacun
+  voit ses propres apparences. Quand ce réseau sera écrit, « Appliquer » en profitera sans changement, puisqu'il
+  passe par `Apparence.Remettre`. Jamais de pause en multijoueur (V2) : le Bricktron visé peut mourir pendant
+  l'essai (cas traité plus haut).
+- **Sauvegardes** : rien. Le mannequin n'est ni un objet du jeu ni un objet Csr ; l'essai n'est écrit nulle part.
+  Seul « Appliquer » modifie l'apparence d'un Bricktron, enregistrée comme aujourd'hui (fichier compagnon).
+- **Performances** :
+  - **Gardé pour la session** : les copies de référence (maillages, matériaux, clips, accessoires), fabriquées une
+    fois, désactivées, hors scène (non détruites au changement de scène), sans aucun rendu. Ordre de grandeur : un
+    Bricktron et une dizaine d'accessoires, quelques Mo au plus (à mesurer). Coût de fabrication : une fois, pendant
+    le premier chargement de partie ou la première ouverture en partie, sans saccade perceptible.
+  - **Créé à l'ouverture, détruit à la fermeture** (et au changement de scène) : l'instance affichée du mannequin,
+    la caméra, la lumière et la RenderTexture (`Release` + destruction).
+  - RenderTexture à la taille réelle de la vue (tableau des résolutions), × 0,5 en qualité Basse, profondeur 16,
+    ARGB32 : environ 0,5 Mo en 1080p Normale, au plus environ 8 Mo en 4K Haute. Recréée seulement si la taille change
+    (changement de résolution, fenêtre du jeu redimensionnée).
+  - Rendu **seulement quand quelque chose bouge** : glisser, zoom, rotation lente, animation de repos, essai ; au plus
+    30 images/s (15 en Basse). Pose figée sans rotation : aucun rendu après la première image.
+  - Lumières de la scène neutralisées pendant chaque `Render()` comme pour les miniatures : à mesurer à 30 images/s
+    en multijoueur (le jeu tourne derrière) ; si cela coûte, ne neutraliser que l'ambiance et compter sur l'isolement
+    à y = -5000.
+  - Les miniatures (`Miniatures.Tick`, un objet par image) et l'aperçu ne rendent pas dans la même image.
+
+### Critères d'acceptation (suite)
+39. `ApercuBricktron = true`, en partie : la fenêtre s'ouvre en 1240 × 760 (à 1080p) avec, à droite, un Bricktron en
+    3D qui respire (clip de repos, pas les bras en croix), bien éclairé, sans décor du jeu derrière ; le journal
+    contient une fois `[Garde-robe] Mannequin d'aperçu prêt` et aucune erreur.
+40. Premier écran titre après le lancement du jeu : fenêtre V2 (900 × 760) avec « Lancez une partie une fois pour voir
+    l'aperçu 3D. » en pied ; une seule ligne `[Garde-robe] Aperçu 3D pas encore disponible` au journal, même après
+    plusieurs ouvertures. Après une partie, retour au titre : l'aperçu 3D complet s'affiche, sacs, écharpe et
+    équipement de métier compris.
+41. Un clic sur la miniature du chapeau de pirate : le mannequin le porte dans l'image suivante, bien placé (même
+    position que sur un Bricktron en partie), et la miniature a un liseré jaune ; un second clic le retire.
+42. Un clic sur une pastille de teinte colore le chapeau essayé ; sans chapeau, la légende demande d'en choisir un et
+    le chapeau suivant prend la teinte.
+43. Un clic sur un sac le pose dans le dos ; un autre sac le remplace ; une grosse tête (citrouille) cache la tête du
+    mannequin, qui revient quand on change de chapeau.
+44. Un objet d'un palier verrouillé s'essaie : bandeau « Essai – verrouillé (palier N, prix points) » ; le total de
+    points et les paliers débloqués sont inchangés après fermeture (fichier `castlestoryrework.garderobe.points.json`
+    identique) ; avec `ToutDebloquer`, pas de bandeau.
+45. Glisser horizontalement fait tourner le Bricktron sans limite ; verticalement, l'inclinaison s'arrête aux deux
+    bornes ; la molette au-dessus de l'aperçu zoome du plein pied au gros plan sur la tête, sans traverser le modèle ;
+    au-dessus des cartes, elle ne zoome pas.
+46. « Recentrer » (et le double-clic) remet la vue de trois quarts, en pied. `RotationApercu = true` : le Bricktron
+    tourne lentement 3 s après la dernière action et s'arrête au clic ; `false` (ou case décochée) : il reste immobile.
+47. Sélecteur sur Chevalier : casque, épée et bouclier apparaissent ; un chapeau essayé est masqué et la légende dit
+    « Le casque du chevalier passe avant le chapeau » ; retour en Bâtisseur : le chapeau réapparaît. Archer : casquette
+    et carquois, le sac essayé est masqué avec sa légende.
+48. En partie, un seul Bricktron de sa faction sélectionné : l'aperçu démarre sur sa tenue et son métier ; essayer ou
+    tourner ne change rien sur le Bricktron dans le monde (vérifié après fermeture).
+49. « Appliquer à {prénom} » pose sur lui la tenue essayée, identique à celle de l'aperçu ; grisé avec « Débloquez
+    d'abord le palier N » si un objet essayé est verrouillé ; absent à l'écran titre, sans sélection, avec plusieurs
+    Bricktrons sélectionnés ou si `BoutonAppliquer = false`. En multijoueur, même résultat que la roue : le joueur
+    voit la nouvelle tenue chez lui, sans erreur ; l'autre joueur ne la voit pas (réseau 9441/9442 pas encore écrit).
+50. En 1280×720, 1920×1080, 2560×1440 et 3840×2160 : fenêtre entière à l'écran, aperçu net (pas d'image étirée ni
+    floue en Normale), proportions identiques ; fenêtre du jeu rétrécie : colonne compacte, puis mise en page V2 avec
+    « Fenêtre trop étroite pour l'aperçu 3D ».
+51. `ApercuBricktron = false` : fenêtre V2 exacte (900 × 760), miniatures non cliquables, aucun objet
+    `CsrGarderobe…Apercu` dans la scène.
+52. Fenêtre fermée : aucun objet d'aperçu dans la scène et aucune image de plus rendue (comparaison avec la V2, outil
+    Diag si besoin) ; ouvrir et fermer 20 fois de suite ne fait pas grimper la mémoire (RenderTexture libérée).
+53. Fenêtre ouverte en multijoueur (le jeu tourne derrière) : pas de baisse d'images perceptible en `QualiteApercu`
+    Normale ; Basse divise visiblement le coût.
+54. Erreur simulée (par exemple shader introuvable) : une seule ligne `[Garde-robe] Aperçu 3D coupé : …`, fenêtre V2
+    utilisable, aucune autre erreur aux ouvertures suivantes.
+55. Jeu en anglais : tous les textes de l'aperçu en anglais (bandeau, légendes, métiers, boutons) ; retour au français
+    au plus tard à la réouverture.
+56. **Le mannequin n'existe pas pour le jeu** : pendant et après l'usage de l'aperçu, aucun Bricktron en plus dans la
+    carte (ni visible, ni dans le compte de population, ni sélectionnable, ni attaqué), aucun objet du mannequin dans
+    la sauvegarde (une sauvegarde faite fenêtre ouverte se charge sans le plugin, à l'identique, sans Bricktron en
+    plus), et rien sur le réseau (l'autre joueur ne voit aucun personnage de plus et son journal ne montre aucun
+    message ni objet inconnu ; l'aperçu n'envoie rien, « Appliquer » non plus tant que le réseau 9441/9442 n'est pas
+    écrit).
+57. Essai de l'écharpe (palier 6) : elle a la teinte essayée ; sans teinte, la couleur de la faction du joueur en
+    partie, orange à l'écran titre.
+
+### Décisions (0.1.3)
+Réglé par l'étude technique du 20/12/2026 : modèle absent au premier écran titre, mannequin copié en partie et gardé
+pour la session, pose par les clips `Idle` (repli : pose de liaison), écharpe imitée.
+
+Décisions de l'utilisateur du 20/12/2026 (toutes les recommandations suivies, questions closes) :
+- **Q3D-1. Essayer les objets verrouillés** : **oui**, avec le bandeau « Essai – verrouillé » ; rien n'est débloqué.
+- **Q3D-2. Bouton « Appliquer au Bricktron » en partie** : **oui** (réglage `BoutonAppliquer`, vrai par défaut). Il
+  **révise QV2-6** pour cette action : on peut désormais habiller le Bricktron visé depuis la fenêtre ; la roue reste.
+  En multijoueur, même comportement que la roue aujourd'hui (apparences locales, réseau 9441/9442 seulement prévu,
+  `mods/Garderobe/Plugin.cs:18`).
+- **Q3D-3. Sélecteur de métier** : **oui**, bâtisseur, chevalier, archer.
+- **Q3D-4. Rotation lente au repos par défaut** : **oui**, 12°/s, arrêtée d'un clic.
+- **Q3D-5. Fenêtre élargie à 1240 de large** : **oui**, avec retour à la V2 sur un écran trop étroit.
+- **Q3D-6. Charger la scène des fabriques à l'écran titre** : **non**, pas de chargement forcé ; le pied de fenêtre
+  explique qu'il suffit d'une partie.
+
+Aucune question ouverte pour la 0.1.3.
 
 ## Questions ouvertes
 
