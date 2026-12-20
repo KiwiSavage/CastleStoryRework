@@ -19,6 +19,13 @@
 > [Wikipedia](https://en.wikipedia.org/wiki/Castle_Story).
 > Projet de fans **non officiel**, sans lien avec le studio et non approuvé par lui.
 
+| | |
+|:---:|:---:|
+| ![Neige (Weather)](docs/captures/weather-neige.jpg) | ![Brouettes (Logistics)](docs/captures/logistics-brouettes.jpg) |
+| *Weather : la neige* | *Logistics : les brouettes* |
+| ![Flaques qui reflètent le ciel (Weather)](docs/captures/weather-flaques-reflet.jpg) | ![Cristal bleu (Arcane)](docs/captures/arcane-cristal-bleu.jpg) |
+| *Weather : les flaques après la pluie* | *Arcane : le cristal bleu* |
+
 ---
 
 ## C'est quoi ?

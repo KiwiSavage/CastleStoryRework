@@ -19,6 +19,13 @@
 > [Wikipedia](https://en.wikipedia.org/wiki/Castle_Story).
 > **Unofficial** fan project, not affiliated with or endorsed by the studio.
 
+| | |
+|:---:|:---:|
+| ![Snow (Weather)](docs/captures/weather-neige.jpg) | ![Wheelbarrows (Logistics)](docs/captures/logistics-brouettes.jpg) |
+| *Weather: snow* | *Logistics: wheelbarrows* |
+| ![Puddles reflecting the sky (Weather)](docs/captures/weather-flaques-reflet.jpg) | ![Blue crystal (Arcane)](docs/captures/arcane-cristal-bleu.jpg) |
+| *Weather: puddles after the rain* | *Arcane: the blue crystal* |
+
 ---
 
 ## What is it?

@@ -16,3 +16,6 @@ Ce ne sont pas des fichiers du jeu, mais des captures d'écran de nos parties (d
 - **Dans un README publié** (Thunderstore ne connaît pas les chemins du dépôt) : lien absolu
   `https://raw.githubusercontent.com/KiwiSavage/CastleStoryRework/main/docs/captures/<fichier>`, donc valable
   seulement une fois l'image fusionnée dans `main`.
+- **Images composées** : `python outils\Generer-Banniere-Pack.py` produit `pack-banniere.jpg` (1600×900, page du Complete
+  Pack) ; avec `--taille 1280x640 --titre "Castle Story Rework"` et la sortie `apercu-github.jpg`, l'image d'aperçu du
+  dépôt (à déposer à la main dans Settings → Social preview : pas d'API).
