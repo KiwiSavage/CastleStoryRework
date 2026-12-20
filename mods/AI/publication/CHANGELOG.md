@@ -4,11 +4,22 @@ Player-facing summary. Full technical log: `docs/CHANGELOG.md` in the GitHub rep
 Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans le dépôt GitHub.
 
 ## 0.43.1
+### Fixed / Corrigé
+- Pressing X (*Back to work*) right after loading a save now works the first time: soldiers put their equipment away
+  as soon as the AI has finished mapping the castle, instead of needing several presses (another order given in the
+  meantime takes precedence).
+  La touche X (*Retour au travail*) juste après le chargement d'une partie marche dès le premier appui : les soldats
+  rangent leur équipement dès que l'IA a fini de cartographier le château, au lieu de demander plusieurs appuis (un
+  autre ordre donné entre-temps reste prioritaire).
+
 ### Added / Ajouté
 - For the other mods: a Bricktron told to *Hold Position* can now be recognised, so that automatic jobs (wheelbarrows…)
   leave it where it is.
   Pour les autres mods : un Bricktron à qui l'on a dit *Tenir sa position* est maintenant reconnu, pour que les travaux
   automatiques (brouettes…) le laissent où il est.
+- For the other mods: shared tool to recolour a tool or a bag (for future Wardrobe items; nothing changes on screen).
+  Pour les autres mods : outil commun pour reteinter un outil ou un sac (pour de futurs objets de la garde-robe ; rien ne
+  change à l'écran).
 
 ## 0.43.0
 ### Fixed / Corrigé

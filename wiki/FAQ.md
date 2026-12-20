@@ -10,7 +10,7 @@ No. Castle Story Rework is an unofficial, fan-made revival of a game its studio 
 files belong to Sauropod Studio; the mods contain no game files.
 
 ### Which mods do I need?
-[[Smarter Bricktrons|Mod-AI]] is the base: [[Logistics|Mod-Logistique]] and [[Arcane|Mod-Magique]] need it. [[Weather|Mod-Meteo]] and
+[[Smarter Bricktrons|Mod-AI]] is the base: [[Logistics|Mod-Logistique]], [[Arcane|Mod-Magique]] and [[Wardrobe|Mod-Garderobe]] need it. [[Weather|Mod-Meteo]] and
 [[Performance|Mod-Perf]] work alone. The simplest is the [[Complete Pack|Complete-Pack]]. [[Diagnostics|Mod-Diag]] is only for
 troubleshooting.
 
@@ -24,7 +24,8 @@ issue. Performance even turns off the game's statistics, which went to a server 
 
 ### Are my saves safe?
 - [[Smarter Bricktrons|Mod-AI]], [[Weather|Mod-Meteo]], [[Performance|Mod-Perf]] and [[Diagnostics|Mod-Diag]] store nothing special in saves:
-  uninstalling them is safe.
+  uninstalling them is safe. [[Wardrobe|Mod-Garderobe]] keeps the looks in a separate file next to the save
+  (`csr_garderobe.json`): without it, the save loads with the usual Bricktrons.
 - A save that contains content from [[Logistics|Mod-Logistique]] (ladders, wheelbarrows, toolkits) or
   [[Arcane|Mod-Magique]] (crystals, furnace, portals, mage kits) needs that mod to load.
 - Before uninstalling a content mod, back up `Castle Story\Info\Saves`.

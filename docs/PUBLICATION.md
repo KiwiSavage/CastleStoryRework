@@ -3,6 +3,8 @@
 Six paquets : **CastleStoryRework_SmarterBricktrons**, **CastleStoryRework_Logistics**, **CastleStoryRework_Arcane**,
 **CastleStoryRework_Weather**, **CastleStoryRework_Performance**, **CastleStoryRework_Diagnostics**, publiés sur
 Thunderstore (communauté `castle-story`), GitHub Releases et Nexus Mods (https://www.nexusmods.com/games/castlestory).
+Un septième, **CastleStoryRework_Wardrobe** (dossier `mods/Garderobe`), est prêt pour sa première mise en ligne et entre
+dans le Complete Pack 0.3.4 (décision du 20/12/2026) : voir « Première publication de Wardrobe ».
 S'y ajoutent le Complete Pack et, depuis le 19/12/2026, **CastleStoryRework_ConfigurationManager** (menu F1, copie LGPL de
 BepInEx.ConfigurationManager, version 19.1.0 de l'amont, tag `configmanager-v…`) : Thunderstore et GitHub seulement,
 pas de page Nexus (`NEXUS_FILE_ID_CONFIGMANAGER` vide). Le paquet Thunderstore a été **rejeté** par la modération
@@ -95,7 +97,7 @@ sautée ; si la variable est remplie mais le secret absent, le job échoue avec 
 | `THUNDERSTORE_TOKEN` | secret | jeton du compte de service Thunderstore |
 | `NEXUSMODS_API_KEY` | secret | clé d'API Nexus |
 | `THUNDERSTORE_NAMESPACE` | variable | nom de l'équipe Thunderstore (vide = étape Thunderstore sautée) |
-| `NEXUS_FILE_ID_AI`, `_LOGISTIQUE`, `_MAGIQUE`, `_METEO`, `_PERF`, `_DIAG`, `_PACK`, `_CONFIGMANAGER` | variables | identifiant du fichier Nexus de chaque mod (vide = étape Nexus sautée ; `_CONFIGMANAGER` reste vide : pas de page Nexus) ; Complete Pack : page mods/11, fichier API 8641869 (zip tout-en-un). Relever le « File ID » API (Files > menu du fichier > Advanced), pas le file_id des liens publics |
+| `NEXUS_FILE_ID_AI`, `_LOGISTIQUE`, `_MAGIQUE`, `_METEO`, `_PERF`, `_DIAG`, `_GARDEROBE`, `_PACK`, `_CONFIGMANAGER` | variables | identifiant du fichier Nexus de chaque mod (vide = étape Nexus sautée ; `_CONFIGMANAGER` reste vide : pas de page Nexus) ; Complete Pack : page mods/11, fichier API 8641869 (zip tout-en-un). Relever le « File ID » API (Files > menu du fichier > Advanced), pas le file_id des liens publics |
 
 Les jetons ne vont jamais dans le dépôt ni dans un fichier local suivi par git.
 
@@ -104,6 +106,38 @@ lire son README au tag `v1.0.0-beta.11`, épinglé par commit ; une entrée mal 
 « Unexpected input » dans le job), la commande `tcli publish --help` (tcli 0.2.4 épinglé ; la doc date de 2023) et la
 catégorie `mods`. Reconstruire toujours zips et `SHA256SUMS.txt` ensemble : PowerShell 5.1 et 7 ne compressent pas
 à l'identique.
+
+## Première publication de Wardrobe (0.1.2)
+
+Paquet `CastleStoryRework_Wardrobe`, DLL `CastleStoryRework.Wardrobe.dll`, tag `wardrobe-v0.1.2`, dépendance
+`KiwiSavage-CastleStoryRework_SmarterBricktrons-0.43.1`. L'outillage le connaît déjà (`versions_mods.py`,
+`Construire-Paquets.ps1`, `publier.yml` : `wardrobe-v*` → `Garderobe`, étiquette `mod: Wardrobe`). Brouillon de la page
+Nexus (champs, résumé, prérequis) : `prive/nexus-wardrobe.md` (local, hors dépôt). Chaque étape en ligne demande
+l'accord explicite de l'utilisateur.
+
+- [ ] Testé en jeu (checklist de sortie ci-dessous) et fusionné dans `main` ; tag `wardrobe-v0.1.2` posé par « Tags des
+      versions » (`composition.json` : `publie: true` depuis le 20/12/2026).
+- [ ] Smarter Bricktrons **0.43.1** en ligne sur Thunderstore **avant** Wardrobe (sinon la dépendance du manifest ne se
+      résout pas et le job « pack » attend).
+- [ ] Zips construits depuis `main` au tag : `git switch --detach wardrobe-v0.1.2`, puis
+      `outils\Construire-Paquets.ps1 -Mod Garderobe` (les zips de `dist\` construits sur `development` ne valent pas).
+- [ ] Nexus, **à la main** (l'action Nexus ne crée pas de page) : créer la page « Castle Story Rework - Wardrobe »,
+      coller `dist\Garderobe\nexus-description.txt`, prérequis Smarter Bricktrons (mods/5) et BepInEx, lien « Bugs »
+      vers les issues GitHub, envoyer `dist\CastleStoryRework_Wardrobe-0.1.2-manuel.zip`.
+- [ ] Variable du dépôt `NEXUS_FILE_ID_GARDEROBE` = « File ID » API du fichier envoyé (variable, pas secret). Tant qu'elle
+      est vide, `publier.yml` saute l'étape Nexus de Wardrobe ; la remplir **après** l'envoi manuel, pour que la release
+      ne renvoie pas le même fichier.
+- [ ] `outils\Construire-Paquets.ps1` : ajouter `Wardrobe = <n>` à `$PagesNexus` (numéro de la page Nexus), puis
+      reconstruire : sans cela, les descriptions Nexus renvoient vers la page Thunderstore de Wardrobe (avertissement).
+- [ ] Thunderstore : rien à faire à la main (équipe `KiwiSavage` déjà créée) ; la release envoie le zip `-thunderstore`.
+- [ ] Release : `gh release create wardrobe-v0.1.2 --verify-tag dist\CastleStoryRework_Wardrobe-0.1.2-*.zip dist\SHA256SUMS.txt --notes-file dist\Garderobe\notes-de-version.md --discussion-category Announcements`.
+- [ ] Complete Pack **0.3.4** : release **en brouillon** avec ses zips (voir « Mettre en ligne », point 4) ; le job
+      « pack » la publie dès que Wardrobe 0.1.2 (et les autres versions du cycle) sont sur Thunderstore. Recoller la
+      description Nexus du pack (mods/11), qui cite maintenant Wardrobe.
+- [ ] Profil Nexus : `prive/nexus-profil.md` (ligne Wardrobe, `NN` à remplacer par le numéro de la page), remis en ligne.
+- [ ] Wiki : `Mod-Garderobe` / `FR-Mod-Garderobe` et la feuille de route passent de « bientôt disponible » à « publié »
+      (avec les liens Thunderstore et Nexus) ; README racine : retirer Wardrobe de la phrase « pas encore en ligne » ;
+      README du Complete Pack : déjà à jour.
 
 ## Wiki GitHub
 - Pages dans `wiki/` (anglais + français), recopiées dans le wiki par `.github/workflows/wiki.yml` quand `main` change ;

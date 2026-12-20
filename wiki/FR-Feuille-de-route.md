@@ -11,6 +11,10 @@ détail est suivi sur GitHub : le [tableau du projet](https://github.com/users/K
 [[Smarter Bricktrons|FR-Mod-IA]], [[Logistics|FR-Mod-Logistique]], [[Arcane|FR-Mod-Magique]], [[Weather|FR-Mod-Meteo]],
 [[Performance|FR-Mod-Perf]], [[Diagnostics|FR-Mod-Diag]] et le [[Complete Pack|FR-Complete-Pack]].
 
+## Première version prête, bientôt disponible
+- [[Wardrobe|FR-Mod-Garderobe]] : des points gagnés en jouant (Invasion, Conquête) débloquent deux voies de cinq tenues,
+  chapeaux, teintes et sacs tirés des assets du jeu, pour vos Bricktrons. Purement visuel. Il rejoindra le Complete Pack.
+
 ## Écrit, en attente du test en jeu
 - **Agriculture** : un plan *Champ* sur l'herbe ou la terre ; les plantes poussent en 8 minutes environ (plus vite sous
   la pluie, pas sous la neige), récoltées et resemées par les Bricktrons.
@@ -18,8 +22,6 @@ détail est suivi sur GitHub : le [tableau du projet](https://github.com/users/K
   protègent les Bricktrons.
 - **Rival** : un nouveau mode de jeu contre une faction de Bricktrons dirigée par l'IA, qui se développe comme vous et
   cherche à détruire votre cristal.
-- **Garde-robe** : des points gagnés en jouant débloquent des apparences pour vos Bricktrons (chapeaux et accessoires
-  tirés des assets du jeu).
 - **Logistics** : pont-levis et herse, rails et wagons.
 
 ## Prévu

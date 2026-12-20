@@ -5,7 +5,7 @@ entrées dont le titre nomme Wardrobe) : ne pas la modifier à la main. Version 
 Résumé pour les joueurs : [CHANGELOG de publication](../../mods/Garderobe/publication/CHANGELOG.md) ; versions et
 liens « comparer » : [VERSIONS.md](../../VERSIONS.md#wardrobe).
 
-## Wardrobe 0.1.2 — fenêtre de la garde-robe, bouton « Il manque N points », chapeaux d'Halloween en casque, « Tout retirer (tous) », paliers par mode
+## Wardrobe 0.1.2 — fenêtre de la garde-robe, bouton « Il manque N points », chapeaux d'Halloween en casque, « Tout retirer (tous) », paliers par mode, socle des variantes d'outils et de sacs
 
 Décisions de l'utilisateur du 20/12 sur les questions de #43 : « bouton grisé » et « en casque ».
 
@@ -19,6 +19,15 @@ Décisions de l'utilisateur du 20/12 sur les questions de #43 : « bouton grisé
   réserve d'objets reprenne le Bricktron (`Supprimer`). Jamais appliqué au `SkinnedMeshRenderer` du corps entier.
 - Points à observer : la tête ne dépasse plus des trois chapeaux, et réapparaît dès qu'on change de chapeau ou que le
   Bricktron devient chevalier ; le titre du bouton « Débloquer » suit le total de points.
+
+- `BoutonTitre` (retours du 20/12 : « à la place du rouage, l'icône du mod, le cintre et le pantalon en noir » ; capture du
+  menu Options en partie, où le bouton s'affichait en grand titre) :
+  - `RemplacerIcone` : toute `Image` de la copie autre que le fond du bouton reçoit `Ressources.Silhouette("garderobe_64")`
+    (couleurs au noir, transparence gardée, faite une fois) ; la ligne « Bouton « Garde-robe » ajouté » nomme l'image remplacée ;
+  - `EstEntete` : le titre de colonne (`Reskin_HeaderLabel`, libellé `##mainmenu_options` en tête de « Left: Options ») a
+    un `Button`, il était pris pour modèle ; il est maintenant exclu, le modèle est un vrai bouton (Réglages, Contrôles).
+- À observer : icône noire dans chaque colonne (titre, Jouer, menu Échap, Options), bouton d'Options en jeu de la même
+  allure que « Réglages » (son sous-titre et sa flèche, s'il en a, seront ceux du modèle).
 
 ### Fenêtre de la garde-robe (fiche V2, `docs/design/personnalisation-bricktrons.md`, critères 20 à 38)
 
@@ -393,6 +402,51 @@ rendre et tout reverrouiller, tenues cachées et non effacées, prix 800 / 2 000
   cristal(aux)…, M foyer(s) adverse(s) », aucun gain pour les cristaux déjà à soi ; victoire sur une carte sans
   adversaire non payée ; victoire payée puis partie rechargée et regagnée : pas de second paiement (hôte ou solo) ;
   `PointsBacASable` à faux dans le fichier de réglages après la reprise.
+
+### Socle des variantes d'outils et de sacs (lot A de `docs/design/apparence-outils-sacs.md`, #65, critères 84 et 111)
+
+Décisions de l'utilisateur : seulement la faction du joueur local ; armes et objets de métier exclus ; rien par image,
+rien dans la sauvegarde, rien sur le réseau. Après le premier essai en jeu (outils et sac non teintés, corde au milieu
+du dos), l'utilisateur a précisé : **aucun style par défaut** ; les nouvelles apparences des outils et des sacs
+alimenteront la garde-robe, débloquées avec des points (lot D, § 3.7 de la fiche). Rien ne change donc à l'écran.
+
+- `OutilsSacs` (nouveau) : socle des variantes. Une `VarianteOutils` (nom, teinte des outils, teinte du sac, corde)
+  s'attribue par Bricktron (`OutilsSacs.Attribuer`) ; aucune n'est attribuée pour l'instant. Sans variante, un
+  Bricktron garde ses outils et son sac du jeu d'origine, sans teinte ni corde. La passe toutes les 0,5 s ne fait que
+  le relevé tant qu'aucune variante n'est attribuée et que rien n'est habillé.
+- Le réglage `StyleOutilsSacs` du premier jet est retiré, ainsi que `ShadersCopieTexture` (réglage d'essai sans effet
+  sans variante ; `Fabrique.ShadersCopieTexture` reste dans l'IA).
+- Objets reconnus par `FactoryImprint.AssetKey` (`Accessories.Axe/Pick/Hammer/Bag`) : armes, `Held*`, objets de métier
+  et clones de Logistics (`CsrHacheFer`…) ne sont jamais touchés. Passe sur les prises (`Toolbag.ToolAt`) des
+  Bricktrons de sa faction (`Apparence.Miens`), sans allocation une fois les objets connus ; pas de patch du
+  `Toolbag` (non décompilé), donc valable aussi chez un invité. Seulement si la garde-robe est active (`Activer`) et
+  proposée (`Sources.ModeAutorise`).
+- Matériaux : `sharedMaterials` de l'instance remplacés par les variantes partagées de `Fabrique.MateriauVariante`
+  (jamais `renderer.material`) ; ceux d'origine sont gardés et remis quand l'objet quitte la main du Bricktron, que
+  celui-ci change de faction ou de variante, que l'objet repart dans la réserve du jeu
+  (`GameObjectBeforeReleasedSignal`), au changement de niveau et quand la garde-robe est coupée. Le suivi est posé en
+  même temps que les matériaux teintés, chaque objet de la passe a son `try` (erreur journalisée une fois par sorte).
+- Corde (variante qui la demande seulement) : `CsrHabillageCorde`, copie réduite du maillage de
+  `Accessories.HeldRope`. Pose à revoir avant le lot D : au premier essai elle était au milieu du dos (axe « haut » du
+  maillage du sac probablement z et non y).
+- Relevé au journal (critère 84) : `[Garde-robe] relevé des matériaux Accessories.<X> : …` pour `Axe`, `Pick`,
+  `Hammer`, `Bag`, `HeldRope` et les six clones des outils améliorés de Logistics s'ils existent (les clones absents
+  sont abandonnés 30 s après le premier niveau).
+- À observer : aucune différence visible avec le jeu d'origine (outils, sac, pas de corde) ; les lignes de relevé
+  doivent maintenant citer `_Diffuse=« … » L×H` pour les matériaux « Shader Forge/FalloffBumpDiffuse » et le verdict
+  « teinte par copie de la texture _Diffuse … » ; plus aucune ligne « premier objet … habillé ».
+- Limite connue (pour le lot D) : la passe a lieu toutes les 0,5 s ; un objet qui change de main garde l'apparence
+  précédente pendant 0,5 s au plus.
+
+## Complete Pack 0.3.4 — Arcane 0.3.3, Logistics 0.2.2, Smarter Bricktrons 0.43.1, Wardrobe 0.1.2
+
+- **Wardrobe entre dans le pack** dès sa première mise en ligne (décision de l'utilisateur du 20/12/2026) : `publie: true` pour
+  Garderobe dans `composition.json`, dépendance `KiwiSavage-CastleStoryRework_Wardrobe-0.1.2`, ligne Wardrobe du tableau
+  du README, description du manifest, « à venir » sans la garde-robe. Le pack ne peut être publié qu'une fois Wardrobe en
+  ligne sur Thunderstore (le job `pack` de `publier.yml` attend toutes ses dépendances).
+- Dépendance `KiwiSavage-CastleStoryRework_Arcane-0.3.3`, tableau du README, liens de la source du ConfigManager au tag `pack-v0.3.4`.
+- Dépendances `KiwiSavage-CastleStoryRework_SmarterBricktrons-0.43.1` et `KiwiSavage-CastleStoryRework_Logistics-0.2.2`
+  (« Tenir sa position » respecté par les brouettes), et versions correspondantes dans le tableau du README.
 
 ## Wardrobe 0.1.1 — renommage anglais (anciennement Garderobe, non publié)
 

@@ -11,13 +11,15 @@ tested in game. The detailed plan is tracked on GitHub: the
 [[Smarter Bricktrons|Mod-AI]], [[Logistics|Mod-Logistique]], [[Arcane|Mod-Magique]], [[Weather|Mod-Meteo]], [[Performance|Mod-Perf]],
 [[Diagnostics|Mod-Diag]] and the [[Complete Pack|Complete-Pack]].
 
+## First version ready, coming soon
+- [[Wardrobe|Mod-Garderobe]]: points earned by playing (Invasion, Conquest) unlock two paths of five outfits, hats,
+  tints and bags from the game's own assets, for your Bricktrons. Cosmetic only. It will join the Complete Pack.
+
 ## Written, waiting for in-game testing
 - **Farming**: a *Field* blueprint on grass or dirt; plants grow in about 8 minutes (faster in the rain, not under
   snow), harvested and sown again by the Bricktrons.
 - **Enemies**: the *Voltron*, a flying Corruptron, in Invasion waves and Conquest attacks; roofs protect Bricktrons.
 - **Rival**: a new game mode against an AI-led Bricktron faction that grows like you and tries to destroy your crystal.
-- **Wardrobe**: points earned by playing unlock looks for your Bricktrons (hats and accessories from the game's own
-  assets).
 - **Logistics**: drawbridge and portcullis, rails and wagons.
 
 ## Planned

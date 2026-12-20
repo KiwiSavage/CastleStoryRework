@@ -109,8 +109,35 @@ RE_CHAINE = re.compile(r'@"(?:[^"]|"")*"|"(?:\\.|[^"\\])*"')
 ECHAPPEMENTS = {"n": " ", "t": " ", '"': '"', "\\": "\\", "'": "'", "r": ""}
 
 
-def valeur_chaine(expr, constantes):
-    """Évalue une concaténation de chaînes littérales et de constantes (« "a" + B + "c" »)."""
+def valeur_entiere(expr, boucle):
+    """Petite expression entière d'une boucle dépliée : « i », « i + 1 », « Tableau[i] », nombres, + et -."""
+    e = expr.strip()
+    while e.startswith("(") and e.endswith(")") and arguments(e, 0)[1] == len(e) - 1:
+        e = e[1:-1].strip()
+    termes = re.split(r"\s*([+-])\s*", e)
+    total, signe = 0, 1
+    for k, terme in enumerate(termes):
+        if k % 2:
+            signe = 1 if terme == "+" else -1
+            continue
+        m = re.fullmatch(r"(\w+)\s*\[\s*(\w+)\s*\]", terme)
+        if re.fullmatch(r"\d+", terme):
+            v = int(terme)
+        elif terme == boucle["var"]:
+            v = boucle["i"]
+        elif m and m.group(1) in boucle["tableaux"] and m.group(2) == boucle["var"]:
+            v = boucle["tableaux"][m.group(1)][boucle["i"]]
+        else:
+            raise ValueError("expression entière inconnue : " + expr[:60])
+        total += signe * v
+    return total
+
+
+def valeur_chaine(expr, constantes, boucle=None):
+    """Évalue une concaténation de chaînes littérales et de constantes (« "a" + B + "c" »).
+
+    Dans une boucle dépliée (boucle = {"var", "i", "tableaux"}), accepte aussi « (i + 1) », « Tableau[i] » et remplace
+    un appel de méthode qu'on ne sait pas évaluer (« Catalogue.Contenu(…) ») par « … »."""
     morceaux, reste = [], expr.strip()
     while reste:
         m = RE_CHAINE.match(reste)
@@ -121,12 +148,29 @@ def valeur_chaine(expr, constantes):
             else:
                 morceaux.append(re.sub(r"\\(.)", lambda e: ECHAPPEMENTS.get(e.group(1), e.group(1)), lit[1:-1]))
             reste = reste[m.end():].lstrip()
+        elif boucle is not None and reste.startswith("("):
+            _, fin = arguments(reste, 0)
+            morceaux.append(str(valeur_entiere(reste[:fin + 1], boucle)))
+            reste = reste[fin + 1:].lstrip()
         else:
             m = re.match(r"[A-Za-z_][A-Za-z_0-9]*", reste)
-            if not m or m.group(0) not in constantes:
+            mt = re.match(r"(\w+)\s*\[\s*\w+\s*\]", reste)
+            mc = re.match(r"[A-Za-z_][\w.]*\s*\(", reste)
+            if m and m.group(0) in constantes:
+                morceaux.append(constantes[m.group(0)])
+                reste = reste[m.end():].lstrip()
+            elif boucle is not None and mt and mt.group(1) in boucle["tableaux"]:
+                morceaux.append(str(valeur_entiere(mt.group(0), boucle)))
+                reste = reste[mt.end():].lstrip()
+            elif boucle is not None and m and m.group(0) == boucle["var"]:
+                morceaux.append(str(boucle["i"]))
+                reste = reste[m.end():].lstrip()
+            elif boucle is not None and mc:
+                _, fin = arguments(reste, mc.end() - 1)
+                morceaux.append("…")
+                reste = reste[fin + 1:].lstrip()
+            else:
                 raise ValueError("expression de chaîne inconnue : " + reste[:60])
-            morceaux.append(constantes[m.group(0)])
-            reste = reste[m.end():].lstrip()
         if reste.startswith("+"):
             reste = reste[1:].lstrip()
         elif reste:
@@ -134,9 +178,12 @@ def valeur_chaine(expr, constantes):
     return "".join(morceaux)
 
 
-def valeur_defaut(expr, constantes):
+def valeur_defaut(expr, constantes, boucle=None):
     """Valeur par défaut lisible : 6f -> 6, true, "texte", KeyCode.F8 -> F8, new KeyboardShortcut(KeyCode.F8) -> F8."""
     e = expr.strip()
+    mt = re.fullmatch(r"(\w+)\s*\[\s*(\w+)\s*\]", e)
+    if boucle is not None and mt and mt.group(1) in boucle["tableaux"]:
+        return str(valeur_entiere(e, boucle))
     if RE_CHAINE.fullmatch(e) or e in constantes:
         return valeur_chaine(e, constantes)
     m = re.fullmatch(r"(-?\d+(?:\.\d+)?)[fFdDmM]?", e)
@@ -156,6 +203,8 @@ def valeur_defaut(expr, constantes):
 
 def type_lisible(defaut_expr, valeur, francais):
     e = defaut_expr.strip()
+    if re.fullmatch(r"\w+\s*\[\s*\w+\s*\]", e) and re.fullmatch(r"-?\d+", valeur):
+        e = valeur  # élément d'un tableau d'entiers (boucle dépliée)
     if e in ("true", "false"):
         return "booléen" if francais else "boolean"
     if re.fullmatch(r"-?\d+(?:\.\d+)?[fFdD]", e) or re.fullmatch(r"-?\d+\.\d+", e):
@@ -178,29 +227,51 @@ def reglages(mod):
             constantes[m.group(1)] = valeur_chaine(m.group(2), constantes)
         except ValueError:
             pass
+    # Tableaux d'entiers initialisés dans le code (« int[] PrixDefaut = { 800, 2000 } ») : valeurs des boucles dépliées.
+    tableaux = {m.group(1): [int(v) for v in re.findall(r"-?\d+", m.group(2))]
+                for m in re.finditer(r"\bint\s*\[\]\s*(\w+)\s*=\s*(?:new\s+int\s*\[\s*\]\s*)?\{([^}]*)\}", texte)}
     resultat = []
     for m in re.finditer(r"\bConfig\.Bind\s*(?:<[^>]*>)?\s*\(", texte):
         args, _ = arguments(texte, m.end() - 1)
         if len(args) < 4:
             raise ValueError(f"{mod} : Config.Bind à {len(args)} arguments (ligne {texte[:m.start()].count(chr(10)) + 1})")
-        section, cle = valeur_chaine(args[0], constantes), valeur_chaine(args[1], constantes)
-        desc, plage = args[3], ""
-        md = re.match(r"new\s+ConfigDescription\s*\(", desc)
-        if md:
-            sous, _ = arguments(desc, md.end() - 1)
-            desc = sous[0]
-            for s in sous[1:]:
-                mr = re.match(r"new\s+AcceptableValueRange\s*<\w+>\s*\((.*)\)\s*$", s, re.S)
-                ml = re.match(r"new\s+AcceptableValueList\s*<\w+>\s*\((.*)\)\s*$", s, re.S)
-                if mr:
-                    bornes = [valeur_defaut(b, constantes) for b in arguments("(" + mr.group(1) + ")", 0)[0]]
-                    plage = f"{bornes[0]} – {bornes[1]}"
-                elif ml:
-                    plage = ", ".join(valeur_defaut(b, constantes) for b in arguments("(" + ml.group(1) + ")", 0)[0])
-        valeur = valeur_defaut(args[2], constantes)
-        resultat.append({"section": section, "cle": cle, "defaut": valeur,
-                         "type_fr": type_lisible(args[2], valeur, True), "type_en": type_lisible(args[2], valeur, False),
-                         "plage": plage, "description": " ".join(valeur_chaine(desc, constantes).split())})
+        # Clé construite dans une boucle simple (« for (int i = 0; i < T.Length; i++) T[i] = Config.Bind(…, "Prix" + (i + 1), D[i], …) ») :
+        # la boucle est dépliée, une ligne par valeur de i. Le nombre de tours vient du tableau d'entiers de la valeur par
+        # défaut (ou de la borne si c'est un nombre).
+        avant = texte[max(0, m.start() - 300):m.start()]
+        mb = re.search(r"for\s*\(\s*int\s+(\w+)\s*=\s*0\s*;\s*\1\s*<\s*([\w.]+)\s*;\s*\1\s*\+\+\s*\)\s*"
+                       r"(?:\{\s*)?\w+\s*\[\s*\1\s*\]\s*=\s*$", avant)
+        tours = [None]
+        if mb:
+            var, borne = mb.group(1), mb.group(2)
+            md_ = re.fullmatch(r"(\w+)\s*\[\s*" + var + r"\s*\]", args[2].strip())
+            if re.fullmatch(r"\d+", borne):
+                n = int(borne)
+            elif md_ and md_.group(1) in tableaux:
+                n = len(tableaux[md_.group(1)])
+            else:
+                raise ValueError(f"{mod} : nombre de tours inconnu pour la boucle de la ligne "
+                                 f"{texte[:m.start()].count(chr(10)) + 1}")
+            tours = [{"var": var, "i": i, "tableaux": tableaux} for i in range(n)]
+        for boucle in tours:
+            section, cle = valeur_chaine(args[0], constantes, boucle), valeur_chaine(args[1], constantes, boucle)
+            desc, plage = args[3], ""
+            md = re.match(r"new\s+ConfigDescription\s*\(", desc)
+            if md:
+                sous, _ = arguments(desc, md.end() - 1)
+                desc = sous[0]
+                for s in sous[1:]:
+                    mr = re.match(r"new\s+AcceptableValueRange\s*<\w+>\s*\((.*)\)\s*$", s, re.S)
+                    ml = re.match(r"new\s+AcceptableValueList\s*<\w+>\s*\((.*)\)\s*$", s, re.S)
+                    if mr:
+                        bornes = [valeur_defaut(b, constantes) for b in arguments("(" + mr.group(1) + ")", 0)[0]]
+                        plage = f"{bornes[0]} – {bornes[1]}"
+                    elif ml:
+                        plage = ", ".join(valeur_defaut(b, constantes) for b in arguments("(" + ml.group(1) + ")", 0)[0])
+            valeur = valeur_defaut(args[2], constantes, boucle)
+            resultat.append({"section": section, "cle": cle, "defaut": valeur,
+                             "type_fr": type_lisible(args[2], valeur, True), "type_en": type_lisible(args[2], valeur, False),
+                             "plage": plage, "description": " ".join(valeur_chaine(desc, constantes, boucle).split())})
     return resultat
 
 

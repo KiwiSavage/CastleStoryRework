@@ -43,6 +43,10 @@ Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans 
   « Quitter » dans les colonnes principales, juste avant « Retour » dans les sous-menus (Jouer, Options…), à l'écran titre et dans le menu Échap.
 - The wardrobe window and the banner take the look of the game (dark wood, gold, game font).
   La fenêtre de la garde-robe et le bandeau prennent l'allure du jeu (bois sombre, or, police du jeu).
+- The "Wardrobe" button shows the mod icon (black hanger and trousers) instead of the cogwheel, and looks like the other
+  buttons in the in-game Options menu (it was drawn as a big title).
+  Le bouton « Garde-robe » montre l'icône du mod (cintre et pantalon en noir) au lieu du rouage, et ressemble aux autres
+  boutons dans le menu Options en partie (il s'affichait en grand titre).
 - Sharper wardrobe window: text, icons, frames and outfit previews are drawn at the real screen resolution.
   Fenêtre de la garde-robe plus nette : texte, icônes, cadres et aperçus des tenues dessinés à la vraie résolution de l'écran.
 - Bricktron names (they did not work): the "Name" button of the wheel is gone. Saved outfits still load.

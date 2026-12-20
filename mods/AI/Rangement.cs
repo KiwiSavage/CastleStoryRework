@@ -121,7 +121,7 @@ namespace CastleStoryRework.AI
                     sb.AppendFormat("\n   râtelier {0} ({1}/{2}/{3}) : accessible {4}, même camp {5}, place pour un kit {6}, accepte son équipement {7}",
                         i, c.Weapon, c.Prop, c.Hat, accessible ? "oui" : "NON", same ? "oui" : "NON", kit ? "oui" : "NON", store ? "oui" : "NON");
                 }
-                Plugin.Log.LogInfo("[Râteliers] " + labor.name + " (" + labor.Occupation.CurrentJob + ") ne trouve pas de râtelier :" + sb);
+                Plugin.Log.LogInfo("[Râteliers] " + labor.name + " (" + labor.Occupation.CurrentJob + ") ne trouve pas de râtelier (" + RetourTravail.EtatRegions(k, labor) + ") :" + sb);
             }
             catch (Exception e) { Plugin.Log.LogWarning("[Râteliers] diagnostic : " + e.Message); }
         }

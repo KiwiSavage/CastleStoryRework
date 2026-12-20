@@ -23,6 +23,8 @@
 //    d'un cristal 40 et victoire 300 en Conquête (superposition de Gamemodes/conquest/clientside.lua) ;
 //  - fichier castlestoryrework.garderobe.points-modes.json (v2) ; l'ancien fichier v1 n'est jamais modifié, ses points
 //    gagnés sont rendus une fois (reprise) et tous les paliers sont à racheter ; prix PrixMode1..5.
+// Outils et sacs (lot A de docs/design/apparence-outils-sacs.md, OutilsSacs.cs) : socle des futures variantes d'outils et
+//  de sacs de la garde-robe (lot D), sans aucun style par défaut ; relevé des matériaux au journal.
 // Multijoueur : chacun voit seulement ses propres apparences (réseau 9441/9442 prévu, pas encore écrit).
 using System;
 using BepInEx;
@@ -33,7 +35,7 @@ using CastleStoryRework.AI;
 namespace CastleStoryRework.Garderobe
 {
     [BepInPlugin(Guid, "Castle Story Rework - Wardrobe", Version)]
-    [BepInDependency(CastleStoryRework.AI.Plugin.Guid, "0.42.0")] // 0.42.0 : nouveau nom de DLL (CastleStoryRework.SmarterBricktrons), référencée par ce plugin ; outils communs (Superpositions)
+    [BepInDependency(CastleStoryRework.AI.Plugin.Guid, "0.43.1")] // 0.43.1 : Fabrique.MateriauVariante / DecrireMateriaux (outils et sacs) ; outils communs (Superpositions)
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "fr.kiwisavage.castlestoryrework.garderobe";
@@ -160,7 +162,7 @@ namespace CastleStoryRework.Garderobe
             RemettreAZero.SettingChanged += (s, e) => Points.DemandeRemiseAZero();
             RetirerToutesTenues.SettingChanged += (s, e) => CaseRetirerToutesTenues();
             ToutDebloquer.SettingChanged += (s, e) => Apparence.Reappliquer();
-            Activer.SettingChanged += (s, e) => Apparence.ActivationChangee();
+            Activer.SettingChanged += (s, e) => { Apparence.ActivationChangee(); OutilsSacs.ReglageChange(); };
 
             Demarre = true;
             Points.Charger();
@@ -217,6 +219,7 @@ namespace CastleStoryRework.Garderobe
             try { Compagnon.Tick(); } catch (Exception e) { Erreur(16, "sauvegarde (Tick)", e); }
             try { Points.Tick(); } catch (Exception e) { Erreur(32, "fichier des points (Tick)", e); }
             try { Miniatures.Tick(); } catch (Exception e) { Erreur(64, "miniatures (Tick)", e); }
+            try { OutilsSacs.Tick(); } catch (Exception e) { Erreur(512, "outils et sacs (Tick)", e); }
         }
 
         void OnGUI()

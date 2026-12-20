@@ -17,6 +17,7 @@ Downloads: [Thunderstore](https://thunderstore.io/c/castle-story/p/KiwiSavage/Ca
 - [[Arcane|Mod-Magique]] — blue crystals, magic furnace, portals, builder mage;
 - [[Weather|Mod-Meteo]] — rain, storms, snow, fog;
 - [[Performance|Mod-Perf]] — fewer freezes, faster loading;
+- [[Wardrobe|Mod-Garderobe]] — hats, tints and bags for your Bricktrons, earned by playing (cosmetic only);
 - ConfigurationManager, the **F1** settings menu with French setting names — in the all-in-one zip only. With a mod manager, install BepInEx.ConfigurationManager yourself if you want it.
 
 [[Diagnostics|Mod-Diag]] is left out on purpose: install it only if a bug report asks for it. Mods still in testing join the

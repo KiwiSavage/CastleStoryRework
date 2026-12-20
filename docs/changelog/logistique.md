@@ -5,7 +5,7 @@ entrées dont le titre nomme Logistics) : ne pas la modifier à la main. Version
 Résumé pour les joueurs : [CHANGELOG de publication](../../mods/Logistique/publication/CHANGELOG.md) ; versions et
 liens « comparer » : [VERSIONS.md](../../VERSIONS.md#logistics).
 
-## Logistics 0.2.2 — « Tenir sa position » respecté par les brouettes et les wagons
+## Logistics 0.2.2 — « Tenir sa position » respecté par les brouettes et les wagons, déséquipement d'un porteur de trousse
 
 Retour de l'utilisateur du 20/12/2026 : « en demandant de ne pas bouger à côté d'une brouette, il a foncé dessus ».
 
@@ -46,8 +46,136 @@ Retour de l'utilisateur du 20/12/2026 : « en demandant de ne pas bouger à côt
   libérée et il reste en « Tenir sa position » ; repassé en autonomie puis remis en « Tenir sa position » : la ligne
   `ignoré` réapparaît.
 
-## Complete Pack 0.3.4 — Arcane 0.3.3, Logistics 0.2.2, Smarter Bricktrons 0.43.1
+Retour de l'utilisateur du 20/12/2026 : « ils n'obéissent pas tout de suite (j'ai dû appuyer 3 fois) » pour se
+déséquiper (cause et preuve : entrée Arcane 0.3.3).
 
+- `OuvrierTrousseSeule` : le filtre « seule la trousse va au râtelier » (`PlaceTroussePrefix`, `RangementPrefix` →
+  `DepotOutilPrefix`) ne vaut plus que pour un ouvrier qui ne porte pas d'autre équipement rangeable
+  (`PorteEquipementSoldat`). Avec le correctif d'Arcane, un porteur du kit du mage avec une trousse est compté comme
+  ouvrier : le filtre lui aurait fait garder ses pièces du kit, et les deux préfixes de `Recepteur.HasRoomForAllOf`
+  (Logistics, trousse seule ; Arcane, pièces du kit) se seraient contredits.
+- Journal, au plus une ligne par Bricktron et par ordre (un ordre de groupe ne fait pas de rafale), répétitions tues
+  puis comptées : `[Outils] ordre de la roue « ranger au râtelier » pour …` / `ordre de la roue « déséquiper » …` pour
+  un ouvrier porteur de trousse (la ligne « a reçu l'ordre » qui suit se tait alors) ; `[Outils] … a reçu l'ordre de
+  ranger son équipement sur « … » (trousse palier N, métier X (ouvrier : trousse seule), place pour l'équipement :
+  oui/non, pour la trousse : oui/non ; contenu du râtelier : [description lisible])` pour le clic droit et les soldats ;
+  rien pour un porteur d'une pièce du kit du mage, dont Arcane écrit la ligne `[Mage]` (marque `CsrMarqueMage` cherchée
+  par son nom, sans dépendance à Arcane). Nouveau : `… arrive au râtelier « … » mais le jeu refuse son équipement` pour
+  un porteur qui n'est pas ouvrier (refus jusqu'ici muet ; ses notes ont leur propre dictionnaire). Les refus d'un
+  ouvrier gardent leurs lignes (`ne peut pas reposer sa trousse`, `n'a pas pu reposer sa trousse`).
+- À observer : un ouvrier avec la trousse seule la repose dès le premier ordre (roue ou clic droit), ses outils
+  d'ouvrier restent dans son sac ; un ouvrier avec la trousse et le kit du mage range le kit au râtelier, la trousse
+  aussi s'il reste de la place. Si un ordre n'aboutit pas, la ligne de refus en donne la raison.
+- Second retour du 20/12/2026 : « le reste a l'air bon, à part le bug pour déséquiper tout le monde, qui demande
+  toujours d'appuyer plusieurs fois » (un Bricktron seul obéit du premier coup, une sélection entière non).
+  Cause (code décompilé, jeu d'origine) : la roue (`Instructions`, « Action_UnequipToolIntoRackContent » →
+  `ForSubjectsOnTarget`, la commande étant déjà rejouée pour chaque sujet par `Instructions.Act` : N envois à chacun des
+  N sélectionnés) et le clic droit groupé (`UNetContextualCmd.CmdBatchedContextualActionGameObject` → `ContextualAction`
+  → `ToolRack.GetContextualActionFor` pour chacun) envoient tous les Bricktrons vers le râtelier visé, et
+  `ToolNode.StoreToolsIn` ne teste la place (`HasRoomForEquipmentOf`) qu'à l'arrivée. Un râtelier tient 4 objets
+  (`TOOLRACK_CAPACITY`) et devient exclusif à la classe de son premier objet (`RefreshExclusivity`) : le premier arrivé
+  le remplit ou le réserve, les suivants échouent sans bruit (`StorageBecameFull`) et gardent leur équipement. Le
+  journal de la partie ne contenait aucun essai de groupe : cause établie par lecture du code, pas par une trace.
+- Correctif (`OutilsAmeliores`, section « ordre de groupe vers un râtelier plein ») : l'ordre du joueur est noté par
+  Bricktron (roue : `CmdUnequipIntoRack` ; clic droit : nouveau préfixe de `ContextualActor.SendOrder`, que le survol
+  ne traverse pas), valable 120 s. À l'arrivée (`RenvoiPrefix` sur `StoreToolsIn`), un Bricktron qui trouve le
+  râtelier sans place est renvoyé au Tick suivant (pas d'ordre donné pendant la tâche qui échoue) vers le râtelier le
+  plus proche de sa faction qui a la place (`Labor.BestToolRackToStore`, test du jeu `CanStoreToolOnRack`), au plus
+  4 renvois par ordre. Soldats, archers et porteurs de trousse ; un porteur d'une pièce du kit du mage est laissé à
+  Arcane (même correctif).
+- Relecture du correctif :
+  - `RenvoiPrefix`/`RenvoiPostfix` passent dans la classe imbriquée `OutilsAmeliores.Renvoi` : HarmonyX range
+    `__state` par classe patchante, et ceux de `RangementPrefix`/`RangementPostfix` (même méthode `StoreToolsIn`) étaient
+    écrasés (trousse non reposée, `_rangeur` pas remis à null, fausse ligne « a reposé sa trousse (palier 5) »). Aucune
+    autre paire de patchs d'une même classe sur une même méthode ne déclare `__state` dans les mods de ce cycle.
+  - Plusieurs refusés renvoyés vers le même râtelier (`BestToolRackToStore` ne réserve rien) : chaque renvoi promet ses
+    places au râtelier choisi (trousse seule d'un ouvrier : 1 ; kit de soldat : 3) jusqu'à son arrivée ; un râtelier
+    déjà promis n'est repris que s'il lui reste la place sur 4 après les promesses, sinon le râtelier le plus proche de
+    la faction qui accepte l'équipement (`CanStoreToolOnRack`) et a la place.
+  - La note d'ordre du joueur est consommée à l'arrivée à un râtelier qui a la place (rangement réussi ou non) et
+    effacée par tout autre ordre du clic droit (`ContextualActor.SendOrder`) : une boucle de rangement automatique
+    (`ToolNode.GoStoreTools`) n'est renvoyée que si elle tombe dans les 120 s d'un ordre du joueur que le Bricktron n'a
+    pas encore mené à un râtelier et qu'aucun autre clic droit n'a remplacé (un ordre de la roue autre que « ranger au
+    râtelier » n'efface pas la note).
+  - Notes vidées au changement de scène ; un Bricktron n'est mis qu'une fois dans la liste des renvois en attente ;
+    ligne de l'ordre protégée contre un métier absent.
+- Relecture du même code : un ordre avec valeur (`OrderPackage<Labor, GameObject>`) ne remplit que `InstructionValue`,
+  jamais `Instruction` ; les tests `ReferenceEquals(__result.Instruction, …)` de `RangerTroussePostfix` ne
+  reconnaissaient aucun ordre. Nouveau test `EstOrdre` : la proposition « prendre le kit complet »
+  (`GoEquipRackContent`) n'est plus notée comme un refus ; `GoStoreInto` reste remplacé par `GoStoreInRack`, comme
+  c'était le cas de fait.
+- Journal, une ligne par Bricktron (répétitions de la roue tues 1 s) : `[Outils] ordre du joueur (roue « ranger au
+  râtelier » | clic droit) reçu par <nom> : ranger son équipement sur « … » (métier X, place à l'ordre : oui/non)` pour
+  un soldat sans trousse (les porteurs de trousse gardent leurs lignes) ; `[Outils] <nom> a rangé son équipement dans
+  « … » (ordre du joueur)` ; `[Outils] ordre de groupe : « … » n'a plus la place pour <nom> (<état>) ; renvoyé vers « … »
+  (renvoi n/4, k place(s) promise(s))` ; `[Outils] ordre de groupe refusé pour <nom> : « … » n'a plus la place (<état>)
+  et aucun autre râtelier de la faction n'a la place (renvois en route compris) ; il garde son équipement`.
+- À observer : sélectionner 4 à 6 Bricktrons équipés (soldats, porteurs de trousse) et les envoyer d'un seul ordre vers
+  un même râtelier, avec d'autres râteliers vides à proximité : un seul ordre doit suffire, ceux qui trouvent le premier
+  râtelier plein repartent vers un autre (ligne `renvoyé vers`), et pas tous vers le même : un râtelier ne reçoit
+  pas plus de renvois que ses 4 places (un kit de soldat compte 3, une trousse 1). C'est vrai à l'intérieur de chaque
+  plugin : les promesses de Logistics et celles d'Arcane (kits du mage) ne sont pas partagées, un râtelier visé par les
+  deux à la fois peut donc recevoir un renvoi de trop (refusé à l'arrivée, puis renvoyé à nouveau). Un ouvrier porteur de trousse envoyé seul
+  repose bien sa trousse (ligne « a reposé sa trousse (palier 1 ou 2) », jamais « palier 5 » ou « palier 6 »).
+- Troisième retour du 21/12/2026 : le correctif ne marche pas. Dans le journal, seul un mage a reçu l'ordre
+  (`[Mage] déséquiper : … a reçu l'ordre`), un autre mage rien, aucune ligne de roue, d'ordre du joueur ni de renvoi.
+  Le joueur ne passe ni par la roue ni par le clic droit : il appuie sur **X**, « Retour au travail »
+  (`userconfigs.lua`, `command_BackToWork` → `GameMenu.lua`, `UIGame.BackToWork()`), un trajet que le correctif ne
+  touchait pas. Trajet relevé dans l'IL (jeu d'origine) :
+  - client, `UIGameObserver.lua_BackToWork` : parcourt `UIGameObserver.bricktrons.CheckCreation()`, c'est-à-dire
+    **tous** les Bricktrons du joueur (pas la sélection), et n'appelle `DirectOrderProject.AddBackToworkGoal`
+    (`AssignToIdle`, puis `CallCmdAddBackToWorkGoal`) que si `labor.Profession.OccupationType != Builder` (IL_0032,
+    `brfalse`) ;
+  - hôte, `UNetProjectCmd.CmdAddBackToWorkGoal` : `Order.AboutTools.StoreWeapons` (« GoStoreWeapons ») →
+    `ToolNode.GoStoreTools(labor, accessoire)`, qui rend `Node.Empty` si le métier est Builder (lambda `m__11`), sinon
+    boucle sur `Labor.BestToolRackToStore` puis `GoStoreToolsInRack` (un échec à un râtelier plein relance la recherche).
+  - Cause probable : un Bricktron dont le métier est Builder est exclu deux fois. C'est le cas du mage bâtisseur (Arcane
+    rend Builder le métier d'un porteur du kit) et de l'ouvrier porteur de trousse : X ne les déséquipe jamais. À
+    confirmer par le diagnostic ci-dessous.
+- Diagnostic temporaire (`OutilsGroupe.cs`, classe `OutilsAmeliores.Groupe`, à retirer après correctif), lignes
+  `[Outils] groupe :`, une par appui ou par ordre de groupe (jamais de rafale), noms limités à 24 par ligne :
+  - `touche X (Retour au travail) : N Bricktron(s) du joueur parcourus … Ordre « GoStoreWeapons » envoyé à K : <nom
+    (métier, équipement)> ; … Exclus par le jeu car métier Builder alors qu'ils portent un équipement : M : … Ouvriers
+    sans rien à ranger, exclus aussi : V.` (client, préfixe de `lua_BackToWork`) ;
+  - `touche X, côté hôte : K ordre(s) « GoStoreWeapons » reçu(s) : <nom> : part vers « … » | rien : métier Builder à
+    l'exécution, GoStoreTools rend Node.Empty | aucun râtelier de la faction n'a la place | GoStoreTools pas appelé`
+    (préfixes de `CmdAddBackToWorkGoal` et `GoStoreTools`, ligne écrite 2 s après le premier ordre) ;
+  - `clic droit groupé : N sujet(s) sur « … » : <nom> : <instruction> → « cible » | aucune action (null) | aucun acteur
+    (métier X : Resolve lèvera NullReferenceException) | exclu (affiliation)`, avec `(INTERROMPU …)` si la boucle du
+    jeu s'arrête sur une exception (`ContextualAction` ne crée pas d'acteur pour Magitron, Unassigned, Crawler) ;
+  - `roue « ranger au râtelier » : N ordre(s) vers « … » : …` (ordres de `CmdUnequipIntoRack` regroupés sur 1 s) ;
+  - `GoStoreToolsInRack : <nom (métier, équipement)> → « … » (place : oui/non)` pour tout ordre exécuté, sans filtre
+    (ouvriers sans trousse et mages compris), au plus une ligne toutes les 3 s par Bricktron.
+- À observer : appuyer sur X avec des soldats, des mages bâtisseurs équipés et des ouvriers porteurs de trousse ; la
+  ligne `touche X` doit lister les mages et porteurs de trousse parmi les exclus (métier Builder) ; la ligne côté hôte
+  dit ce que chaque soldat fait de l'ordre. Faire aussi un clic droit groupé sur un râtelier pour comparer.
+- Clôture du 21/12/2026 : la touche X est corrigée par Smarter Bricktrons 0.43.1 (`RetourTravail.cs`) et validée en
+  jeu le 21/12/2026 (journal « 5 ordre(s) renvoyé(s) après le calcul des régions de l'IA », un seul appui suffit). Le
+  bogue venait du premier calcul des régions de l'IA après le chargement, pas de l'exclusion des métiers Builder
+  soupçonnée plus haut (celle-ci est le comportement voulu du jeu : X ne concerne que les soldats).
+- Diagnostic temporaire retiré : `OutilsGroupe.cs` supprimé, ses trois appels dans `OutilsAmeliores` aussi (classe
+  redevenue non `partial`) ; plus aucune ligne `[Outils] groupe :`. Défaut du jeu d'origine qu'il a montré, **non
+  corrigé** dans ce cycle : au clic droit groupé, `ContextualAction` ne crée pas d'acteur pour un Magitron, un
+  Bricktron sans métier (Unassigned) ou un Crawler de la sélection ; `Resolve` lève alors NullReferenceException, qui
+  interrompt la boucle de `UNetContextualCmd.CmdBatchedContextualActionGameObject` : les sujets suivants ne reçoivent
+  pas l'ordre.
+- Relecture du renvoi au râtelier plein, mineurs corrigés :
+  - promesse orpheline : un Bricktron mort (`Locomotion4.IsDead`) ou détruit en route gardait ses places promises
+    jusqu'à 120 s ; elles ne comptent plus (`Perdu`, test dans `PlacesPromises`), et sa note est retirée au renvoi
+    suivant (`OublierPerdus`, liste réutilisée, pas d'allocation) ;
+  - la raison du refus (`EtatTrousse`) est calculée avant les trois `Add` : une exception ne désaligne plus les listes
+    du rapport ;
+  - un ouvrier porteur de trousse refusé à un râtelier plein et renvoyé n'écrit plus « ordre annulé, il garde sa
+    trousse » (ligne fausse, puisqu'il repart) : la ligne du renvoi (« renvoyé vers » ou « refusé ») dit la suite.
+- À observer : clic droit groupé ou roue vers un râtelier plein avec un ouvrier porteur de trousse : une ligne
+  « renvoyé vers », pas de « il garde sa trousse » juste avant ; aucune ligne `[Outils] groupe :`.
+
+## Complete Pack 0.3.4 — Arcane 0.3.3, Logistics 0.2.2, Smarter Bricktrons 0.43.1, Wardrobe 0.1.2
+
+- **Wardrobe entre dans le pack** dès sa première mise en ligne (décision de l'utilisateur du 20/12/2026) : `publie: true` pour
+  Garderobe dans `composition.json`, dépendance `KiwiSavage-CastleStoryRework_Wardrobe-0.1.2`, ligne Wardrobe du tableau
+  du README, description du manifest, « à venir » sans la garde-robe. Le pack ne peut être publié qu'une fois Wardrobe en
+  ligne sur Thunderstore (le job `pack` de `publier.yml` attend toutes ses dépendances).
 - Dépendance `KiwiSavage-CastleStoryRework_Arcane-0.3.3`, tableau du README, liens de la source du ConfigManager au tag `pack-v0.3.4`.
 - Dépendances `KiwiSavage-CastleStoryRework_SmarterBricktrons-0.43.1` et `KiwiSavage-CastleStoryRework_Logistics-0.2.2`
   (« Tenir sa position » respecté par les brouettes), et versions correspondantes dans le tableau du README.

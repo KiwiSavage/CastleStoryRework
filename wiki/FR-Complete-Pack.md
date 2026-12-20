@@ -17,6 +17,7 @@ Téléchargements : [Thunderstore](https://thunderstore.io/c/castle-story/p/Kiwi
 - [[Arcane|FR-Mod-Magique]] — cristaux bleus, fournaise magique, portails, mage bâtisseur ;
 - [[Weather|FR-Mod-Meteo]] — pluie, orage, neige, brouillard ;
 - [[Performance|FR-Mod-Perf]] — moins de gels, chargements plus rapides ;
+- [[Wardrobe|FR-Mod-Garderobe]] — chapeaux, teintes et sacs pour vos Bricktrons, gagnés en jouant (purement visuel) ;
 - ConfigurationManager, le menu des réglages **F1** avec les noms en français — dans le zip tout-en-un seulement. Avec un gestionnaire de mods, installez vous-même BepInEx.ConfigurationManager si vous le voulez.
 
 [[Diagnostics|FR-Mod-Diag]] est laissé de côté exprès : ne l'installer que si un rapport de bug le demande. Les mods encore en

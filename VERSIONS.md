@@ -26,7 +26,7 @@ changé dans le dépôt entre deux versions d'un mod.
 
 | Version | Contenu | Dans le dépôt |
 |---|---|---|
-| 0.43.1 | point d'extension `Ouvriers.TientPosition` | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/smarter-v0.43.1) · [comparer avec 0.43.0](https://github.com/KiwiSavage/CastleStoryRework/compare/smarter-v0.43.0...smarter-v0.43.1) |
+| 0.43.1 | point d'extension `Ouvriers.TientPosition`, matériaux variantes (Fabrique), touche X juste après le chargement | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/smarter-v0.43.1) · [comparer avec 0.43.0](https://github.com/KiwiSavage/CastleStoryRework/compare/smarter-v0.43.0...smarter-v0.43.1) |
 | 0.43.0 | réparation de BepInEx installé par Thunderstore | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/smarter-v0.43.0) · [comparer avec 0.42.0](https://github.com/KiwiSavage/CastleStoryRework/compare/smarter-v0.42.0...smarter-v0.43.0) |
 | 0.42.0 | renommage anglais (anciennement IA) | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/smarter-v0.42.0) · [comparer avec 0.41.4](https://github.com/KiwiSavage/CastleStoryRework/compare/ia-v0.41.4...smarter-v0.42.0) |
 | 0.41.4 | lien vers le Complete Pack dans la description | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/ia-v0.41.4) · [comparer avec 0.41.3](https://github.com/KiwiSavage/CastleStoryRework/compare/ia-v0.41.3...ia-v0.41.4) |
@@ -41,7 +41,7 @@ changé dans le dépôt entre deux versions d'un mod.
 
 | Version | Contenu | Dans le dépôt |
 |---|---|---|
-| 0.2.2 | « Tenir sa position » respecté par les brouettes et les wagons | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/logistics-v0.2.2) · [comparer avec 0.2.1](https://github.com/KiwiSavage/CastleStoryRework/compare/logistics-v0.2.1...logistics-v0.2.2) |
+| 0.2.2 | « Tenir sa position » respecté par les brouettes et les wagons, déséquipement d'un porteur de trousse | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/logistics-v0.2.2) · [comparer avec 0.2.1](https://github.com/KiwiSavage/CastleStoryRework/compare/logistics-v0.2.1...logistics-v0.2.2) |
 | 0.2.1 | retrait du plan de l'abri à brouettes | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/logistics-v0.2.1) · [comparer avec 0.2.0](https://github.com/KiwiSavage/CastleStoryRework/compare/logistics-v0.2.0...logistics-v0.2.1) |
 | 0.2.0 | renommage anglais (anciennement Logistique) | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/logistics-v0.2.0) · [comparer avec 0.1.4](https://github.com/KiwiSavage/CastleStoryRework/compare/logistique-v0.1.4...logistics-v0.2.0) |
 | 0.1.4 | lien vers le Complete Pack dans la description | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/logistique-v0.1.4) · [comparer avec 0.1.3](https://github.com/KiwiSavage/CastleStoryRework/compare/logistique-v0.1.3...logistique-v0.1.4) |
@@ -54,7 +54,7 @@ changé dans le dépôt entre deux versions d'un mod.
 
 | Version | Contenu | Dans le dépôt |
 |---|---|---|
-| 0.3.3 | nom « Mage bâtisseur » affiché, mage exclu des trousses et des brouettes | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/arcane-v0.3.3) · [comparer avec 0.3.2](https://github.com/KiwiSavage/CastleStoryRework/compare/arcane-v0.3.2...arcane-v0.3.3) |
+| 0.3.3 | nom « Mage bâtisseur » affiché, mage exclu des trousses et des brouettes, déséquipement d'un porteur de trousse | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/arcane-v0.3.3) · [comparer avec 0.3.2](https://github.com/KiwiSavage/CastleStoryRework/compare/arcane-v0.3.2...arcane-v0.3.3) |
 | 0.3.2 | portrait du mage bâtisseur recadré, kit du mage pièce par pièce | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/arcane-v0.3.2) · [comparer avec 0.3.1](https://github.com/KiwiSavage/CastleStoryRework/compare/arcane-v0.3.1...arcane-v0.3.2) |
 | 0.3.1 | retrait du diagnostic des adjectifs des palettes | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/arcane-v0.3.1) · [comparer avec 0.3.0](https://github.com/KiwiSavage/CastleStoryRework/compare/arcane-v0.3.0...arcane-v0.3.1) |
 | 0.3.0 | renommage anglais (anciennement Magique) | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/arcane-v0.3.0) · [comparer avec 0.2.3](https://github.com/KiwiSavage/CastleStoryRework/compare/magique-v0.2.3...arcane-v0.3.0) |
@@ -119,7 +119,7 @@ changé dans le dépôt entre deux versions d'un mod.
 
 | Version | Contenu | Dans le dépôt |
 |---|---|---|
-| 0.1.2 | fenêtre de la garde-robe, bouton « Il manque N points », chapeaux d'Halloween en casque, « Tout retirer (tous) », paliers par mode | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/wardrobe-v0.1.2) · [comparer avec 0.1.1](https://github.com/KiwiSavage/CastleStoryRework/compare/wardrobe-v0.1.1...wardrobe-v0.1.2) |
+| 0.1.2 | fenêtre de la garde-robe, bouton « Il manque N points », chapeaux d'Halloween en casque, « Tout retirer (tous) », paliers par mode, socle des variantes d'outils et de sacs | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/wardrobe-v0.1.2) · [comparer avec 0.1.1](https://github.com/KiwiSavage/CastleStoryRework/compare/wardrobe-v0.1.1...wardrobe-v0.1.2) |
 | 0.1.1 | renommage anglais (anciennement Garderobe, non publié) | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/wardrobe-v0.1.1) · [comparer avec 0.1.0](https://github.com/KiwiSavage/CastleStoryRework/compare/wardrobe-v0.1.0...wardrobe-v0.1.1) |
 | 0.1.0 | nouveau plugin : une garde-robe pour les Bricktrons, gagnée en jouant | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/wardrobe-v0.1.0) |
 
@@ -127,7 +127,7 @@ changé dans le dépôt entre deux versions d'un mod.
 
 | Version | Contenu | Dans le dépôt |
 |---|---|---|
-| 0.3.4 | Changed / Modifié | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/pack-v0.3.4) · [comparer avec 0.3.3](https://github.com/KiwiSavage/CastleStoryRework/compare/pack-v0.3.3...pack-v0.3.4) |
+| 0.3.4 | Added / Ajouté, Changed / Modifié | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/pack-v0.3.4) · [comparer avec 0.3.3](https://github.com/KiwiSavage/CastleStoryRework/compare/pack-v0.3.3...pack-v0.3.4) |
 | 0.3.3 | Changed / Modifié | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/pack-v0.3.3) · [comparer avec 0.3.2](https://github.com/KiwiSavage/CastleStoryRework/compare/pack-v0.3.2...pack-v0.3.3) |
 | 0.3.2 | Fixed / Corrigé | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/pack-v0.3.2) · [comparer avec 0.3.1](https://github.com/KiwiSavage/CastleStoryRework/compare/pack-v0.3.1...pack-v0.3.2) |
 | 0.3.1 | Changed / Modifié | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/pack-v0.3.1) · [comparer avec 0.3.0](https://github.com/KiwiSavage/CastleStoryRework/compare/pack-v0.3.0...pack-v0.3.1) |

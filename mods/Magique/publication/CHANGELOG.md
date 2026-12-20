@@ -13,6 +13,14 @@ Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans 
   to building.
   Avec Logistics, le mage bâtisseur ne prend plus de trousse d'outils améliorés et ne pousse plus de brouette : il s'en
   tient à la construction.
+### Fixed / Corrigé
+- A builder mage who also wears a Logistics toolkit now obeys the first order to unequip into a tool rack.
+  Un mage bâtisseur qui porte aussi une trousse de Logistics obéit maintenant dès le premier ordre de se déséquiper au
+  râtelier.
+- Unequipping several builder mages at once into one tool rack: those who find it full go to the nearest rack with room
+  instead of keeping their kit.
+  Déséquiper plusieurs mages bâtisseurs d'un coup vers un même râtelier : ceux qui le trouvent plein vont au râtelier le
+  plus proche qui a de la place au lieu de garder leur kit.
 
 ## 0.3.2
 ### Fixed / Corrigé

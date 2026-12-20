@@ -6,6 +6,11 @@ Résumé pour les joueurs. Le pack change de version dès que l'un de ses mods c
 qui a changé dans ce mod.
 
 ## 0.3.4
+### Added / Ajouté
+- Wardrobe 0.1.2 joins the pack: points earned by playing unlock hats, tints and bags for your Bricktrons
+  (cosmetic only).
+  Wardrobe 0.1.2 entre dans le pack : des points gagnés en jouant débloquent chapeaux, teintes et sacs pour vos
+  Bricktrons (purement visuel).
 ### Changed / Modifié
 - Arcane 0.3.3: the builder mage shows « Builder mage » under his name, and no longer takes upgraded toolkits or
   wheelbarrows (with Logistics).

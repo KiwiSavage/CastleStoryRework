@@ -15,10 +15,11 @@ this pack only gathers them, it does not change them.
 | [![Arcane](https://raw.githubusercontent.com/KiwiSavage/CastleStoryRework/main/docs/img/icones/Magique-64.png)](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_Arcane/) | CastleStoryRework_Arcane | 0.3.3 | [**Arcane**](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_Arcane/): blue crystals, the magic furnace that purifies them, teleport portals, glowing pallets. |
 | [![Weather](https://raw.githubusercontent.com/KiwiSavage/CastleStoryRework/main/docs/img/icones/Meteo-64.png)](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_Weather/) | CastleStoryRework_Weather | 0.2.0 | [**Weather**](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_Weather/): rain, storms with lightning, snow, fog, wet ground and puddles, with smooth transitions; snow and storms slow characters a little. Standalone. |
 | [![Performance](https://raw.githubusercontent.com/KiwiSavage/CastleStoryRework/main/docs/img/icones/Perf-64.png)](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_Performance/) | CastleStoryRework_Performance | 0.10.0 | [**Performance**](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_Performance/): fewer freezes and faster loading, gameplay unchanged. |
+| [![Wardrobe](https://raw.githubusercontent.com/KiwiSavage/CastleStoryRework/main/docs/img/icones/Garderobe-64.png)](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_Wardrobe/) | CastleStoryRework_Wardrobe | 0.1.2 | [**Wardrobe**](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_Wardrobe/): points earned by playing (Invasion, Conquest) unlock hats, tints and bags for your Bricktrons. Cosmetic only. |
 |   | ConfigurationManager (all-in-one zip only) | — | In-game settings menu, **F1** key, with French setting names. |
 
-**Coming later** (not in the pack until they are published): farming, flying enemies, an AI rival, a wardrobe
-for your Bricktrons. The *Diagnostics* troubleshooting tool is left out on purpose: install it only if a bug report asks for it.
+**Coming later** (not in the pack until they are published): farming, flying enemies, an AI rival.
+The *Diagnostics* troubleshooting tool is left out on purpose: install it only if a bug report asks for it.
 
 ## Installation
 - **Mod manager** (r2modman, Gale, Thunderstore Mod Manager): install *CastleStoryRework_CompletePack*; every mod and
@@ -54,10 +55,11 @@ séparément : ce pack les regroupe, il ne les modifie pas.
 | [![Arcane](https://raw.githubusercontent.com/KiwiSavage/CastleStoryRework/main/docs/img/icones/Magique-64.png)](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_Arcane/) | CastleStoryRework_Arcane | 0.3.3 | [**Arcane**](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_Arcane/) : cristaux bleus, fournaise magique qui les purifie, portails de téléportation, palettes lumineuses. |
 | [![Weather](https://raw.githubusercontent.com/KiwiSavage/CastleStoryRework/main/docs/img/icones/Meteo-64.png)](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_Weather/) | CastleStoryRework_Weather | 0.2.0 | [**Weather**](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_Weather/) : pluie, orages avec éclairs, neige, brouillard, sol mouillé et flaques, avec des transitions douces ; la neige et l'orage ralentissent un peu les personnages. Autonome. |
 | [![Performance](https://raw.githubusercontent.com/KiwiSavage/CastleStoryRework/main/docs/img/icones/Perf-64.png)](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_Performance/) | CastleStoryRework_Performance | 0.10.0 | [**Performance**](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_Performance/) : moins de freezes et des chargements plus rapides, sans changer le jeu. |
+| [![Wardrobe](https://raw.githubusercontent.com/KiwiSavage/CastleStoryRework/main/docs/img/icones/Garderobe-64.png)](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_Wardrobe/) | CastleStoryRework_Wardrobe | 0.1.2 | [**Wardrobe**](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_Wardrobe/) : des points gagnés en jouant (Invasion, Conquête) débloquent chapeaux, teintes et sacs pour vos Bricktrons. Purement visuel. |
 |   | ConfigurationManager (zip tout-en-un seulement) | — | Menu des réglages en jeu, touche **F1**, avec les noms des réglages en français. |
 
-**À venir** (dans le pack dès leur publication) : agriculture, ennemis volants, un rival IA, une garde-robe pour
-vos Bricktrons. L'outil de dépannage *Diagnostics* est laissé de côté exprès : ne l'installer que si un rapport de bug le
+**À venir** (dans le pack dès leur publication) : agriculture, ennemis volants, un rival IA.
+L'outil de dépannage *Diagnostics* est laissé de côté exprès : ne l'installer que si un rapport de bug le
 demande.
 
 ## Installation

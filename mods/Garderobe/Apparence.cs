@@ -62,6 +62,8 @@ namespace CastleStoryRework.Garderobe
         internal static int NombreBricktrons { get { return _miens.Count; } }
 
         internal static IList<Tenue> Tenues { get { return _tenues; } }
+        /// <summary>Bricktrons de sa faction (recensés toutes les 5 s, garde-robe active) : style des outils et sacs.</summary>
+        internal static IList<Labor> Miens { get { return _miens; } }
 
         // ------------------------------------------------------------------ accès
         /// <summary>Bricktron vivant : ni détruit, ni rendu à la réserve d'objets (ObjectPoolSingleton) qui le réutilisera.</summary>
