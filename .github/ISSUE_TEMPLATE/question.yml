@@ -1,0 +1,46 @@
+name: Question / Aide
+description: Une question sur l'installation ou l'usage des mods. / A question about installing or using the mods.
+title: "[Question] "
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Avant de demander, la [FAQ](https://github.com/KiwiSavage/CastleStoryRework/wiki/FR-FAQ) et la page [Installer](https://github.com/KiwiSavage/CastleStoryRework/wiki/Installer) répondent peut-être déjà.
+        Before asking, the [FAQ](https://github.com/KiwiSavage/CastleStoryRework/wiki/FAQ) and [Installing](https://github.com/KiwiSavage/CastleStoryRework/wiki/Installing) pages may already answer.
+  - type: dropdown
+    id: mod
+    attributes:
+      label: Mod
+      multiple: true
+      options:
+        - Smarter Bricktrons (CastleStoryRework.SmarterBricktrons, formerly AI)
+        - Logistics (CastleStoryRework.Logistics, formerly Logistique)
+        - Arcane (CastleStoryRework.Arcane, formerly Magique)
+        - Performance (CastleStoryRework.Performance, formerly Perf)
+        - Diagnostics (CastleStoryRework.Diagnostics, formerly Diag)
+        - Weather (CastleStoryRework.Weather, formerly Meteo)
+        - Farming (CastleStoryRework.Farming)
+        - Enemies (CastleStoryRework.Enemies)
+        - Rival (CastleStoryRework.Rival)
+        - Wardrobe (CastleStoryRework.Wardrobe)
+        - Complete Pack (CastleStoryRework_CompletePack)
+        - Je ne sais pas / Not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: installation
+    attributes:
+      label: Installation
+      options:
+        - r2modman / Thunderstore Mod Manager
+        - Gale
+        - Vortex / Nexus Mods
+        - À la main / Manual (zip)
+        - Pas encore installé / Not installed yet
+  - type: textarea
+    id: question
+    attributes:
+      label: La question / The question
+    validations:
+      required: true

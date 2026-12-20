@@ -5,6 +5,7 @@
 <!-- versions:debut -->
 [![Smarter Bricktrons 0.43.0](https://img.shields.io/badge/Smarter%20Bricktrons-0.43.0-2f6fb3)](VERSIONS.md#smarter-bricktrons) [![Logistics 0.2.0](https://img.shields.io/badge/Logistics-0.2.0-a0703c)](VERSIONS.md#logistics) [![Arcane 0.3.1](https://img.shields.io/badge/Arcane-0.3.1-7b3fb3)](VERSIONS.md#arcane) [![Performance 0.10.0](https://img.shields.io/badge/Performance-0.10.0-2e8b57)](VERSIONS.md#performance) [![Diagnostics 0.15.0](https://img.shields.io/badge/Diagnostics-0.15.0-6c757d)](VERSIONS.md#diagnostics) [![Weather 0.2.0](https://img.shields.io/badge/Weather-0.2.0-4a90b8)](VERSIONS.md#weather) [![Complete Pack 0.3.2](https://img.shields.io/badge/Complete%20Pack-0.3.2-b8860b)](VERSIONS.md#complete-pack) [![Configuration Manager 19.1.0](https://img.shields.io/badge/Configuration%20Manager-19.1.0-34495e)](VERSIONS.md#configuration-manager)
 <!-- versions:fin -->
+[![Checks](https://github.com/KiwiSavage/CastleStoryRework/actions/workflows/verifications.yml/badge.svg?branch=development)](https://github.com/KiwiSavage/CastleStoryRework/actions/workflows/verifications.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 **Des mods pour redonner vie à Castle Story** : des Bricktrons plus malins, un jeu plus fluide, du nouveau contenu.
 
@@ -157,6 +158,9 @@ outils\Construire-Paquets.ps1                   # paquets Thunderstore / Nexus /
 Le code, les commentaires et les journaux sont en français. Les tests se font en jeu : il n'y a pas de tests
 automatisés. [CLAUDE.md](CLAUDE.md) décrit l'architecture en détail. Le travail se fait sur la branche `development` ;
 `main` ne reçoit, par pull request, que des versions validées en jeu.
+
+**Contribuer :** lire d'abord [CONTRIBUTING](.github/CONTRIBUTING.md). Le travail prévu est suivi dans les
+[tickets](../../issues), les [milestones](../../milestones) et le tableau du projet.
 
 ## Licence et mentions
 

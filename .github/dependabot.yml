@@ -1,0 +1,11 @@
+# Mises à jour des actions GitHub des workflows (pas de NuGet : les références du jeu sont locales).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: development
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: "CI : "
+    labels: ["dependencies"]
