@@ -1,7 +1,9 @@
 # Pose les étiquettes « mod: <nom anglais> » d'après la réponse « Mod » des modèles de ticket
 # (un formulaire de ticket ne peut pas le faire seul).
+# Remercie aussi l'auteur d'un nouveau ticket (sauf le propriétaire et les collaborateurs), avec un
+# message adapté au modèle utilisé (bug, idée ou autre).
 # Les identifiants cherchés sont ceux de outils/versions_mods.py (IDENT) : garder les deux listes ensemble.
-name: Étiquettes des tickets
+name: Étiquettes et accueil des tickets
 
 on:
   issues:
@@ -38,3 +40,31 @@ jobs:
           if [ ${#AJOUTS[@]} -gt 0 ]; then
             gh issue edit "$NUMERO" --repo "$GITHUB_REPOSITORY" "${AJOUTS[@]}"
           fi
+
+  remercier:
+    if: >-
+      github.event.action == 'opened' &&
+      !contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Message d'accueil
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMERO: ${{ github.event.issue.number }}
+          AUTEUR: ${{ github.event.issue.user.login }}
+          EST_BUG: ${{ contains(github.event.issue.labels.*.name, 'bug') }}
+          EST_IDEE: ${{ contains(github.event.issue.labels.*.name, 'idée') }}
+        run: |
+          if [ "$EST_BUG" = "true" ]; then
+            EN="Thanks for the report! If you haven't yet, please attach the bug report made in game with **Ctrl+F12** (folder \`BepInEx\\rapports\`): it holds the logs needed to find the cause."
+            FR="Merci pour ce signalement ! Si ce n'est pas déjà fait, joignez le rapport fait en jeu avec **Ctrl+F12** (dossier \`BepInEx\\rapports\`) : il contient les journaux qui permettent de trouver la cause."
+          elif [ "$EST_IDEE" = "true" ]; then
+            EN="Thanks for the idea! It will be read and, if it fits the project, added to the [roadmap](https://github.com/users/KiwiSavage/projects/1)."
+            FR="Merci pour cette idée ! Elle sera lue et, si elle convient au projet, ajoutée à la [feuille de route](https://github.com/users/KiwiSavage/projects/1)."
+          else
+            EN="Thanks for your interest in Castle Story Rework! For questions, [Q&A in the Discussions](https://github.com/$GITHUB_REPOSITORY/discussions/categories/q-a) is usually the quickest place."
+            FR="Merci de votre intérêt pour Castle Story Rework ! Pour une question, le [Q&A des Discussions](https://github.com/$GITHUB_REPOSITORY/discussions/categories/q-a) est souvent le plus rapide."
+          fi
+          printf 'Hi @%s! %s\n\n---\n\nBonjour @%s ! %s\n\n<sub>Automatic message: the project is maintained by one person in their spare time, an answer may take a few days. · Message automatique : le projet est tenu par une seule personne sur son temps libre, la réponse peut prendre quelques jours.</sub>\n' \
+            "$AUTEUR" "$EN" "$AUTEUR" "$FR" > message.md
+          gh issue comment "$NUMERO" --repo "$GITHUB_REPOSITORY" --body-file message.md
