@@ -163,6 +163,7 @@ automatisés. [CLAUDE.md](.claude/CLAUDE.md) décrit l'architecture en détail. 
 
 **Contribuer :** lire d'abord [CONTRIBUTING](.github/CONTRIBUTING.md). Le travail prévu est suivi dans les
 [tickets](../../issues), les [milestones](../../milestones) et le [tableau du projet](https://github.com/users/KiwiSavage/projects/1).
+Questions et aide : [Discussions](../../discussions/categories/q-a).
 
 ## Licence et mentions
 

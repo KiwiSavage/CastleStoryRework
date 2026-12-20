@@ -72,7 +72,8 @@ un fichier inattendu se trouve dans `publication/`. Il ne publie rien. Résultat
    `logistics-v<version>`, `arcane-v<version>`, `weather-v<version>`, `performance-v<version>` ou `diagnostics-v<version>` ;
    `ia-`, `logistique-`, `magique-`, `meteo-`, `perf-`, `diag-` avant le renommage anglais, voir « Branches et versions »
    dans `CLAUDE.md`), avec le texte de `notes-de-version.md` et, en pièces jointes, les deux zips et `SHA256SUMS.txt`
-   (page Releases de GitHub, ou `gh release create smarter-v0.42.0 --verify-tag dist\CastleStoryRework_SmarterBricktrons-0.42.0-*.zip dist\SHA256SUMS.txt --notes-file dist\AI\notes-de-version.md`).
+   (page Releases de GitHub, ou `gh release create smarter-v0.42.0 --verify-tag dist\CastleStoryRework_SmarterBricktrons-0.42.0-*.zip dist\SHA256SUMS.txt --notes-file dist\AI\notes-de-version.md --discussion-category Announcements`).
+   L'option `--discussion-category` ouvre une discussion d'annonce par release, où les joueurs peuvent réagir.
    Construire les zips depuis `main` à ce tag (`git switch --detach smarter-v0.42.0`), pas depuis `development`.
 3. À la publication de la release, le workflow vérifie les empreintes et la version du manifest, publie le zip
    Thunderstore avec `tcli publish --file`, puis ajoute le zip manuel comme nouvelle version du fichier Nexus avec
@@ -81,7 +82,7 @@ un fichier inattendu se trouve dans `publication/`. Il ne publie rien. Résultat
    Nexus sont deux jobs séparés : si l'un échoue, « Re-run failed jobs » ne relance que lui.
 4. **Complete Pack** : quand des mods du pack changent, le pack change dans le même cycle (la CI l'exige). Construire
    aussi `Construire-Paquets.ps1 -Mod Pack`, puis créer sa release **en brouillon**, en même temps que celles des mods :
-   `gh release create pack-v<v> --draft --verify-tag dist\CastleStoryRework_CompletePack-<v>-*.zip <SHA256SUMS du pack> --notes-file dist\Pack\notes-de-version.md`.
+   `gh release create pack-v<v> --draft --verify-tag dist\CastleStoryRework_CompletePack-<v>-*.zip <SHA256SUMS du pack> --notes-file dist\Pack\notes-de-version.md --discussion-category Announcements`.
    Après chaque mod publié sur Thunderstore, le job « pack » de `publier.yml` vérifie les dépendances du manifest du
    pack (sur `main`) par l'API Thunderstore ; quand elles sont toutes en ligne, il publie le brouillon et lance la
    publication du pack (Thunderstore et Nexus). Rien à faire de plus : l'ordre des mods n'a pas d'importance.
