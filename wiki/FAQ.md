@@ -15,9 +15,8 @@ files belong to Sauropod Studio; the mods contain no game files.
 troubleshooting.
 
 ### Do the mods change my game files?
-Almost never: everything is changed in memory while the game runs, and removing a DLL gives the original game back. Two
-exceptions: Logistics writes one blueprint (*AbriBrouettes*) to `Info\Blueprints`, and Performance writes the save thumbnail
-itself, at a smaller size. Logs, settings and bug reports go to the `BepInEx` folder.
+Almost never: everything is changed in memory while the game runs, and removing a DLL gives the original game back. One
+exception: Performance writes the save thumbnail itself, at a smaller size. Logs, settings and bug reports go to the `BepInEx` folder.
 
 ### Do the mods send data over the Internet?
 No. The code contains no network access. The Ctrl+F12 bug report stays on your disk until you choose to attach it to an

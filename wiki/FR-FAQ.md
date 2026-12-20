@@ -16,9 +16,8 @@ jour. Castle Story et ses fichiers appartiennent à Sauropod Studio ; les mods n
 [[Complete Pack|FR-Complete-Pack]]. [[Diagnostics|FR-Mod-Diag]] ne sert qu'au dépannage.
 
 ### Les mods modifient-ils mes fichiers du jeu ?
-Presque jamais : tout est modifié en mémoire pendant que le jeu tourne, et retirer une DLL rend le jeu d'origine. Deux
-exceptions : Logistics écrit un plan (*AbriBrouettes*) dans `Info\Blueprints`, et Performance écrit lui-même la miniature de
-sauvegarde, en plus petit. Journaux, réglages et rapports de bug vont dans le dossier `BepInEx`.
+Presque jamais : tout est modifié en mémoire pendant que le jeu tourne, et retirer une DLL rend le jeu d'origine. Une
+exception : Performance écrit lui-même la miniature de sauvegarde, en plus petit. Journaux, réglages et rapports de bug vont dans le dossier `BepInEx`.
 
 ### Les mods envoient-ils des données sur Internet ?
 Non. Le code ne contient aucun accès réseau. Le rapport de bug Ctrl+F12 reste sur votre disque tant que vous ne

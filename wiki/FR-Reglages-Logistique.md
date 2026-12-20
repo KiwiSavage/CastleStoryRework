@@ -1,8 +1,8 @@
 [[English|Settings-Logistique]] · **Français**
 
-# Réglages — Logistics 0.2.0
+# Réglages — Logistics 0.2.1
 
-<!-- Page générée par outils/Generer-Wiki.py depuis mods/Logistique/Plugin.cs (Logistique 0.2.0) : ne pas modifier à la main. -->
+<!-- Page générée par outils/Generer-Wiki.py depuis mods/Logistique/Plugin.cs (Logistique 0.2.1) : ne pas modifier à la main. -->
 
 Mod : [[Logistics|FR-Mod-Logistique]]
 

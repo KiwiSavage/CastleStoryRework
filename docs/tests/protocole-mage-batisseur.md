@@ -40,7 +40,7 @@ passage du portail, cristaux sur l'autel) et Logistique 0.1.2 ne sont pas couver
      magique** avec du soufre et des cristaux bleus (ou déjà au moins **6 cristaux purifiés** en stock), un **métier à
      tisser** ou du tissu, des planches ;
    - au moins **8 Bricktrons**, dont 4 ouvriers, plus si possible **1 arbalétrier** et **1 artificier** ;
-   - des **palettes de briques** (au moins 60 briques au total), une **brouette** avec son abri (Logistique) ;
+   - des **palettes de briques** (au moins 60 briques au total), une **brouette** (Logistique) ;
    - un terrain plat pour poser des murs, et une île ou une falaise (pour faire tomber un Bricktron, étape 12).
 3. F1 → Magique → section **Mage bâtisseur**. Les 15 réglages doivent avoir leur valeur par défaut :
    `Actif = true`, `Portee = 14`, `PorteePose = 6`, `VitesseVol = 6`, `HorsPortee = 0`, `Specialise = true`,

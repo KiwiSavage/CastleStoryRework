@@ -10,7 +10,7 @@ changé dans le dépôt entre deux versions d'un mod.
 | Mod | Version | Nécessite | Journaux | Présentation |
 |---|---|---|---|---|
 | [Smarter Bricktrons](#smarter-bricktrons) | [0.43.0](https://github.com/KiwiSavage/CastleStoryRework/tree/smarter-v0.43.0) | — | [joueurs](mods/AI/publication/CHANGELOG.md) · [détaillé](docs/changelog/ai.md) | [README](mods/AI/publication/README.md) |
-| [Logistics](#logistics) | [0.2.0](https://github.com/KiwiSavage/CastleStoryRework/tree/logistics-v0.2.0) | Smarter Bricktrons 0.43.0 ou plus récente | [joueurs](mods/Logistique/publication/CHANGELOG.md) · [détaillé](docs/changelog/logistique.md) | [README](mods/Logistique/publication/README.md) |
+| [Logistics](#logistics) | [0.2.1](https://github.com/KiwiSavage/CastleStoryRework/tree/logistics-v0.2.1) | Smarter Bricktrons 0.43.0 ou plus récente | [joueurs](mods/Logistique/publication/CHANGELOG.md) · [détaillé](docs/changelog/logistique.md) | [README](mods/Logistique/publication/README.md) |
 | [Arcane](#arcane) | [0.3.1](https://github.com/KiwiSavage/CastleStoryRework/tree/arcane-v0.3.1) | Smarter Bricktrons 0.43.0 ou plus récente | [joueurs](mods/Magique/publication/CHANGELOG.md) · [détaillé](docs/changelog/magique.md) | [README](mods/Magique/publication/README.md) |
 | [Performance](#performance) | [0.10.0](https://github.com/KiwiSavage/CastleStoryRework/tree/performance-v0.10.0) | — | [joueurs](mods/Perf/publication/CHANGELOG.md) · [détaillé](docs/changelog/perf.md) | [README](mods/Perf/publication/README.md) |
 | [Diagnostics](#diagnostics) | [0.15.0](https://github.com/KiwiSavage/CastleStoryRework/tree/diagnostics-v0.15.0) | — | [joueurs](mods/Diag/publication/CHANGELOG.md) · [détaillé](docs/changelog/diag.md) | [README](mods/Diag/publication/README.md) |
@@ -19,7 +19,7 @@ changé dans le dépôt entre deux versions d'un mod.
 | [Enemies](#enemies) | [0.1.1](https://github.com/KiwiSavage/CastleStoryRework/tree/enemies-v0.1.1) | Smarter Bricktrons 0.43.0 ou plus récente | [joueurs](mods/Ennemis/publication/CHANGELOG.md) · [détaillé](docs/changelog/ennemis.md) | [README](mods/Ennemis/publication/README.md) |
 | [Rival](#rival) | [0.1.1](https://github.com/KiwiSavage/CastleStoryRework/tree/rival-v0.1.1) | Smarter Bricktrons 0.43.0 ou plus récente | [joueurs](mods/Rival/publication/CHANGELOG.md) · [détaillé](docs/changelog/rival.md) | [README](mods/Rival/publication/README.md) |
 | [Wardrobe](#wardrobe) | [0.1.1](https://github.com/KiwiSavage/CastleStoryRework/tree/wardrobe-v0.1.1) | Smarter Bricktrons 0.43.0 ou plus récente | [joueurs](mods/Garderobe/publication/CHANGELOG.md) · [détaillé](docs/changelog/garderobe.md) | [README](mods/Garderobe/publication/README.md) |
-| [Complete Pack](#complete-pack) | [0.3.2](https://github.com/KiwiSavage/CastleStoryRework/tree/pack-v0.3.2) | mods publiés ([composition](mods/Pack/composition.json)) | [joueurs](mods/Pack/publication/CHANGELOG.md) | [README](mods/Pack/publication/README.md) |
+| [Complete Pack](#complete-pack) | [0.3.3](https://github.com/KiwiSavage/CastleStoryRework/tree/pack-v0.3.3) | mods publiés ([composition](mods/Pack/composition.json)) | [joueurs](mods/Pack/publication/CHANGELOG.md) | [README](mods/Pack/publication/README.md) |
 | [Configuration Manager](#configuration-manager) | [19.1.0](https://github.com/KiwiSavage/CastleStoryRework/tree/configmanager-v19.1.0) | — | [joueurs](mods/ConfigManager/publication/CHANGELOG.md) | [README](mods/ConfigManager/publication/README.md) |
 
 ## Smarter Bricktrons
@@ -40,6 +40,7 @@ changé dans le dépôt entre deux versions d'un mod.
 
 | Version | Contenu | Dans le dépôt |
 |---|---|---|
+| 0.2.1 | retrait du plan de l'abri à brouettes | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/logistics-v0.2.1) · [comparer avec 0.2.0](https://github.com/KiwiSavage/CastleStoryRework/compare/logistics-v0.2.0...logistics-v0.2.1) |
 | 0.2.0 | renommage anglais (anciennement Logistique) | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/logistics-v0.2.0) · [comparer avec 0.1.4](https://github.com/KiwiSavage/CastleStoryRework/compare/logistique-v0.1.4...logistics-v0.2.0) |
 | 0.1.4 | lien vers le Complete Pack dans la description | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/logistique-v0.1.4) · [comparer avec 0.1.3](https://github.com/KiwiSavage/CastleStoryRework/compare/logistique-v0.1.3...logistique-v0.1.4) |
 | 0.1.3 | brouette réservée aux ouvriers, ordres de roue de la brouette, chantier de brouette, déchargement visible, escaliers, échelles hautes, pont-levis et herse, rails et wagons (version d'essai seulement) | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/logistique-v0.1.3) · [comparer avec 0.1.2](https://github.com/KiwiSavage/CastleStoryRework/compare/logistique-v0.1.2...logistique-v0.1.3) |
@@ -121,6 +122,7 @@ changé dans le dépôt entre deux versions d'un mod.
 
 | Version | Contenu | Dans le dépôt |
 |---|---|---|
+| 0.3.3 | Changed / Modifié | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/pack-v0.3.3) · [comparer avec 0.3.2](https://github.com/KiwiSavage/CastleStoryRework/compare/pack-v0.3.2...pack-v0.3.3) |
 | 0.3.2 | Fixed / Corrigé | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/pack-v0.3.2) · [comparer avec 0.3.1](https://github.com/KiwiSavage/CastleStoryRework/compare/pack-v0.3.1...pack-v0.3.2) |
 | 0.3.1 | Changed / Modifié | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/pack-v0.3.1) · [comparer avec 0.3.0](https://github.com/KiwiSavage/CastleStoryRework/compare/pack-v0.3.0...pack-v0.3.1) |
 | 0.3.0 | Added / Ajouté, Fixed / Corrigé | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/pack-v0.3.0) · [comparer avec 0.2.0](https://github.com/KiwiSavage/CastleStoryRework/compare/pack-v0.2.0...pack-v0.3.0) |

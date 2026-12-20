@@ -1,9 +1,21 @@
 # Journal détaillé : Logistics
 
 Page générée par `python outils/Generer-Versions.py` à partir de [docs/CHANGELOG.md](../CHANGELOG.md) (toutes les
-entrées dont le titre nomme Logistics) : ne pas la modifier à la main. Version actuelle : **0.2.0**.
+entrées dont le titre nomme Logistics) : ne pas la modifier à la main. Version actuelle : **0.2.1**.
 Résumé pour les joueurs : [CHANGELOG de publication](../../mods/Logistique/publication/CHANGELOG.md) ; versions et
 liens « comparer » : [VERSIONS.md](../../VERSIONS.md#logistics).
+
+## Complete Pack 0.3.3 — Logistics 0.2.1
+
+- Dépendance `KiwiSavage-CastleStoryRework_Logistics-0.2.1`, tableau du README, liens de la source du ConfigManager au tag `pack-v0.3.3`.
+
+## Logistics 0.2.1 — retrait du plan de l'abri à brouettes
+
+Décision de l'utilisateur du 20/12 : « On va supprimer l'abri des brouette, ca ne sert à rien ». Depuis la 0.38 de l'IA, une brouette se construit seule depuis le menu Structures (plan `CsrBrouette`) : le plan d'abri, fait de blocs du jeu avec trois brouettes, n'apportait rien.
+
+- `Superpositions/fichiers/Info/Blueprints/AbriBrouettes/` (graph.json, meta.json, thumbnail.png) retiré : la DLL n'installe plus de plan dans `Info\Blueprints`. Logistics n'écrit plus rien dans le dossier du jeu. Un plan déjà copié chez un joueur reste un plan ordinaire, qu'il peut supprimer.
+- L'ancienne structure `CsrAbriBrouettes` (hors du menu depuis la 0.38) reste dans le code, pour les anciennes sauvegardes qui en contiennent.
+- README de publication, manifest, wiki (Mod-Logistique, FAQ, Home et pages françaises), README du dépôt (section Transparence), `CLAUDE.md`, protocole du mage bâtisseur : plus de mention de l'abri. L'issue #36 (nom anglais du plan) est sans objet.
 
 ## Logistics 0.2.0 — renommage anglais (anciennement Logistique)
 

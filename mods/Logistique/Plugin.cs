@@ -18,7 +18,7 @@ namespace CastleStoryRework.Logistique
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "fr.kiwisavage.castlestoryrework.logistique";
-        public const string Version = "0.2.0";
+        public const string Version = "0.2.1";
 
         internal static ConfigEntry<bool> LadderEnabled;
         internal static ConfigEntry<float> LadderClimbSpeed;
@@ -127,7 +127,7 @@ namespace CastleStoryRework.Logistique
                 new AcceptableValueRange<int>(4, 40)));
 #endif
 
-            // Blocs Lua/Livre/langues (menus de l'échelle et de la brouette, plan de l'abri) : avant le chargement des Lua
+            // Blocs Lua/Livre/langues (menus de l'échelle et de la brouette) : avant le chargement des Lua
             try { Superpositions.Enregistrer(typeof(Plugin).Assembly, "Logistique", 1, Logger); }
             catch (Exception e) { Logger.LogError("Superpositions : enregistrement échoué : " + e.Message); }
 
