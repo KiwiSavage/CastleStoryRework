@@ -11,6 +11,10 @@ qui a changé dans ce mod.
   wheelbarrows (with Logistics).
   Arcane 0.3.3 : le mage bâtisseur affiche « Mage bâtisseur » sous son nom, et ne prend plus de trousse d'outils
   améliorés ni de brouette (avec Logistics).
+- Logistics 0.2.2 (with Smarter Bricktrons 0.43.1): a Bricktron told to *Hold Position* no longer rushes to a nearby
+  wheelbarrow.
+  Logistics 0.2.2 (avec Smarter Bricktrons 0.43.1) : un Bricktron à qui l'on dit *Tenir sa position* ne fonce plus vers
+  une brouette voisine.
 
 ## 0.3.3
 ### Changed / Modifié

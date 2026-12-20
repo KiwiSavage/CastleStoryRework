@@ -1,11 +1,26 @@
 # Journal détaillé : Smarter Bricktrons
 
 Page générée par `python outils/Generer-Versions.py` à partir de [docs/CHANGELOG.md](../CHANGELOG.md) (toutes les
-entrées dont le titre nomme Smarter Bricktrons) : ne pas la modifier à la main. Version actuelle : **0.43.0**.
+entrées dont le titre nomme Smarter Bricktrons) : ne pas la modifier à la main. Version actuelle : **0.43.1**.
 Résumé pour les joueurs : [CHANGELOG de publication](../../mods/AI/publication/CHANGELOG.md) ; versions et
 liens « comparer » : [VERSIONS.md](../../VERSIONS.md#smarter-bricktrons).
 
 Avant la 0.41.0, l'IA contenait aussi la brouette, les échelles, le cristal bleu et les portails, repris depuis par Logistique et Magique.
+
+## Smarter Bricktrons 0.43.1 — point d'extension `Ouvriers.TientPosition`
+
+- `Ouvriers.TientPosition(Labor)` : vrai pour un Bricktron en « Tenir sa position » (`AutonomyStatus` est une classe à
+  instances statiques, pas une énumération : comparaison par référence avec `AutonomyStatus.HoldingPosition`, comme le
+  jeu). `Ouvriers.Indisponible(Labor)` = `TientPosition || EstExclu`, à consulter avant de choisir un ouvrier pour un
+  travail automatique d'un plugin. Gardé à part d'`EstExclu` : un ouvrier qui tient sa position reste ouvrier
+  (`EstExclu` sert aussi aux outils améliorés de Logistics et au rangement dans la brouette, qui n'ont pas à changer).
+- Aucun changement de comportement de l'IA seule ; utilisé par Logistics 0.2.2.
+
+## Complete Pack 0.3.4 — Arcane 0.3.3, Logistics 0.2.2, Smarter Bricktrons 0.43.1
+
+- Dépendance `KiwiSavage-CastleStoryRework_Arcane-0.3.3`, tableau du README, liens de la source du ConfigManager au tag `pack-v0.3.4`.
+- Dépendances `KiwiSavage-CastleStoryRework_SmarterBricktrons-0.43.1` et `KiwiSavage-CastleStoryRework_Logistics-0.2.2`
+  (« Tenir sa position » respecté par les brouettes), et versions correspondantes dans le tableau du README.
 
 ## Smarter Bricktrons 0.43.0 — réparation de BepInEx installé par Thunderstore
 

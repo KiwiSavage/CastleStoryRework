@@ -1,6 +1,6 @@
 {
   "name": "CastleStoryRework_SmarterBricktrons",
-  "version_number": "0.43.0",
+  "version_number": "0.43.1",
   "website_url": "https://github.com/KiwiSavage/CastleStoryRework",
   "description": "Smarter Bricktrons: idle fix, task choice, priorities x10, stuck units, faster paths. Base of the Logistics and Arcane mods. Castle Story v1.8.8.",
   "dependencies": [

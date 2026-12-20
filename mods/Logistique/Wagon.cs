@@ -308,6 +308,7 @@ namespace CastleStoryRework.Logistique
                 if (!Brouette.EstOuvrier(l) || Brouette.OrdreJoueur(l) || Brouette.Carrying(l) || Brouette.OwnedBy(l) != null) continue;
                 if (Brouette.CurrentAction(l) != null) continue;
                 if (inoccupe && !Brouette.Deplacer.IsIdleProject(Brouette.Deplacer.Projet(l))) continue;
+                if (Brouette.TientPosition(l, "[Rails]")) continue;   // 0.2.2 : « Tenir sa position » (projet d'inactivité, mais pas libre ; testé en dernier : journal)
                 bd = d; best = l;
             }
             if (best == null) return false;
@@ -322,7 +323,7 @@ namespace CastleStoryRework.Logistique
         {
             if (l == null || !l.isActiveAndEnabled) return false;
             Profession pr = l.Profession;
-            return pr != null && pr.IsWorker() && !Brouette.OrdreJoueur(l);
+            return pr != null && pr.IsWorker() && !Brouette.OrdreJoueur(l) && !Brouette.TientPosition(l, "[Rails]");   // 0.2.2 : position tenue : pousseur libéré
         }
 
         static void VaPousser(WagonCsr w, float now)
@@ -574,6 +575,8 @@ namespace CastleStoryRework.Logistique
             if (_pousseurs.TryGetValue(l, out x) && ReferenceEquals(x, w)) _pousseurs.Remove(l);
             if (l == null) return;
             try { Brouette.Speed(l, false); } catch { }
+            // 0.2.2 (relecture) : libéré parce qu'il tient sa position : il s'arrête (notre dernier ordre de marche est annulé)
+            if (Ouvriers.TientPosition(l)) Brouette.AnnulerMarche(l, "[Rails]");
         }
 
         // après un nouveau calcul des voies : le wagon garde sa voie si elle est identique, sinon il s'arrête

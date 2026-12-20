@@ -3,6 +3,13 @@
 Player-facing summary. Full technical log: `docs/CHANGELOG.md` in the GitHub repository.
 Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans le dépôt GitHub.
 
+## 0.2.2
+### Fixed / Corrigé
+- A Bricktron told to *Hold Position* next to a wheelbarrow no longer rushes to it: wheelbarrows (and rail wagons) never
+  pick a Bricktron holding its position, and one that is pushing a wheelbarrow when told to hold sets it down.
+  Un Bricktron à qui l'on dit *Tenir sa position* à côté d'une brouette ne fonce plus dessus : les brouettes (et les
+  wagons) ne choisissent jamais un Bricktron qui tient sa position, et celui qui pousse une brouette la pose.
+
 ## 0.2.1
 ### Removed / Retiré
 - The wheelbarrow shed blueprint (*AbriBrouettes*) is no longer installed: build wheelbarrows one by one from the

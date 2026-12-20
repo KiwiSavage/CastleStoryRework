@@ -1,9 +1,56 @@
 # Journal détaillé : Logistics
 
 Page générée par `python outils/Generer-Versions.py` à partir de [docs/CHANGELOG.md](../CHANGELOG.md) (toutes les
-entrées dont le titre nomme Logistics) : ne pas la modifier à la main. Version actuelle : **0.2.1**.
+entrées dont le titre nomme Logistics) : ne pas la modifier à la main. Version actuelle : **0.2.2**.
 Résumé pour les joueurs : [CHANGELOG de publication](../../mods/Logistique/publication/CHANGELOG.md) ; versions et
 liens « comparer » : [VERSIONS.md](../../VERSIONS.md#logistics).
+
+## Logistics 0.2.2 — « Tenir sa position » respecté par les brouettes et les wagons
+
+Retour de l'utilisateur du 20/12/2026 : « en demandant de ne pas bouger à côté d'une brouette, il a foncé dessus ».
+
+- Cause : un Bricktron en « Tenir sa position » (`Toggle_Hold_Position`, `Labor.Autonomy == AutonomyStatus.HoldingPosition`)
+  garde le projet d'inactivité (`IdleProject`). `Brouette.Dispo` ne regardait que ce projet (et `OrdreJoueur`, les mains
+  vides, l'action en cours) : il le jugeait libre, et `TenterVidage` → `Vider` l'envoyait à la brouette par
+  `Deplacer.MoveTo` (`DirectOrderProject.AddMoveToGoal`, source `User`). `Labor.SendOrder` exécute un tel ordre comme un
+  ordre du joueur (`Autonomy = Autonomy.OnPlayerOrder`, `LeaveOperation`). Même trou dans `Deplacer.Order` (déplacement
+  demandé à la roue), `TryReturn` (retour d'une brouette à sa place) et, en version d'essai, `Wagon.Choisir`.
+- `Brouette.TientPosition(l, préfixe)` (test `Ouvriers.TientPosition` de l'IA 0.43.1, d'où la dépendance minimale
+  0.43.1 dans `[BepInDependency]` et le manifest) : consulté par `Dispo` (vidage par son ouvrier ou par un ouvrier
+  libre), `Deplacer.Order`, `TryReturn` et `Wagon.Choisir`. Une ligne de journal par Bricktron :
+  `[Brouette] <nom> tient sa position : ignoré.` (`[Rails]` pour les wagons).
+- Ordre donné pendant qu'il tient déjà la brouette (vidage, déplacement, poussée) : `PlusOuvrier` la pose et la libère
+  (« tient sa position »), sans relancer d'ordre de marche (`TickVidage`, `TickDechargement`, `TickOrder` s'arrêtent là)
+  ni `Restore` (le `Hire` de son ancien travail lui ferait quitter sa position). Wagon : `PousseurValide` le libère.
+- Relecture : s'il marchait déjà sur notre ordre (`VaVider`, `VaChercher`, pousseur de wagon), sa marche est annulée.
+  `SendOrderPrefix` retient la dernière tâche donnée sous `OrdreInterne` (`_marches`) ; `AnnulerMarche` la retire si
+  elle est encore en attente (`PendingTask`) ou, si elle est en cours, déclenche `TaskCancelled` comme le jeu le fait
+  pour une nouvelle instruction (`BaseLabor`), sans ordre `User` (qui changerait son autonomie) ni `AbortWorkSignal`
+  (qui annulerait tout son travail). Ligne `tient sa position : sa marche est annulée.` Appelé par `PlusOuvrier` et
+  `Wagon.Liberer`.
+- Relecture : `BestPostfix` ne propose ni n'attribue plus de brouette à un ouvrier qui tient sa position
+  (`Ouvriers.Indisponible`) ; le test qui écrit dans le journal vient après les tests de distance et de candidature
+  (`TryReturn`, `Deplacer.Order`, `Dispo`, `Wagon.Choisir`) ; journal tenu à part pour `[Brouette]` et `[Rails]`, et
+  l'identifiant est oublié quand il quitte ce mode (un nouveau « Tenir sa position » est de nouveau journalisé).
+- Inchangé : un ordre que le joueur donne lui-même à ce Bricktron (clic contextuel, râtelier…) suit le jeu d'origine ;
+  « Attendre les ordres » n'est pas concerné (seul `HoldingPosition` est testé).
+- Revue des autres choix automatiques : les râteliers et palettes de l'IA (`Rateliers`, `Palettes`) passent par
+  `IdleProject._GetInstruction`, que le jeu n'interroge que selon `Autonomy.TakeOrdersFromIdleProject`
+  (`Labor.RefreshAvailableProjects`), avec la source `Project` ; les postfixes de râtelier d'`OutilsAmeliores`,
+  `MageBatisseur` et `RatelierMage` modifient une action contextuelle proposée par le jeu ; Agriculture ne choisit pas
+  d'ouvrier. Rien d'autre à corriger.
+- À observer en jeu : un ouvrier en « Tenir sa position » à côté d'une brouette chargée ne bouge plus, un autre ouvrier
+  libre vient la vider ; la ligne `tient sa position : ignoré` apparaît une fois pour lui ; « Tenir sa position » donné
+  à un ouvrier qui pousse ou vide une brouette : elle est posée sur place, il ne repart pas ; donné pendant qu'il marche
+  vers le stockage ou vers une brouette à déplacer : il s'arrête (ligne `sa marche est annulée`), la brouette est
+  libérée et il reste en « Tenir sa position » ; repassé en autonomie puis remis en « Tenir sa position » : la ligne
+  `ignoré` réapparaît.
+
+## Complete Pack 0.3.4 — Arcane 0.3.3, Logistics 0.2.2, Smarter Bricktrons 0.43.1
+
+- Dépendance `KiwiSavage-CastleStoryRework_Arcane-0.3.3`, tableau du README, liens de la source du ConfigManager au tag `pack-v0.3.4`.
+- Dépendances `KiwiSavage-CastleStoryRework_SmarterBricktrons-0.43.1` et `KiwiSavage-CastleStoryRework_Logistics-0.2.2`
+  (« Tenir sa position » respecté par les brouettes), et versions correspondantes dans le tableau du README.
 
 ## Complete Pack 0.3.3 — Logistics 0.2.1, Arcane 0.3.2
 

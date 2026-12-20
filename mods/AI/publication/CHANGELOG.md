@@ -3,6 +3,13 @@
 Player-facing summary. Full technical log: `docs/CHANGELOG.md` in the GitHub repository.
 Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans le dépôt GitHub.
 
+## 0.43.1
+### Added / Ajouté
+- For the other mods: a Bricktron told to *Hold Position* can now be recognised, so that automatic jobs (wheelbarrows…)
+  leave it where it is.
+  Pour les autres mods : un Bricktron à qui l'on a dit *Tenir sa position* est maintenant reconnu, pour que les travaux
+  automatiques (brouettes…) le laissent où il est.
+
 ## 0.43.0
 ### Fixed / Corrigé
 - **Thunderstore Mod Manager / r2modman**: the mods now load on the first launch. The BepInEx pack downloaded by the
