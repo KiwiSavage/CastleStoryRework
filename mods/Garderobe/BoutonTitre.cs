@@ -382,7 +382,7 @@ namespace CastleStoryRework.Garderobe
                 for (int i = 0; i < c.items.Count; i++)
                 {
                     Container.Item it = c.items[i];
-                    if (it == ancre || !Affiche(it) || it.instance.button == null || it.instance.transform.parent != parent) continue;
+                    if (it == ancre || !Affiche(it) || it.instance.button == null || it.instance.transform.parent != parent || EstEntete(it)) continue;
                     if (it.localizeTitle != Modeles[m] && it.titleText != Modeles[m]) continue;
                     modele = it;
                     cle = Modeles[m];
@@ -393,13 +393,20 @@ namespace CastleStoryRework.Garderobe
                 for (int i = 0; i < c.items.Count; i++)
                 {
                     Container.Item it = c.items[i];
-                    if (it == ancre || !Affiche(it) || it.instance.button == null || it.instance.transform.parent != parent) continue;
+                    if (it == ancre || !Affiche(it) || it.instance.button == null || it.instance.transform.parent != parent || EstEntete(it)) continue;
                     if (EstUn(it, Quitter) || EstRetour(it)) continue;
                     modele = it;
                 }
             if (modele == null) modele = ancre ?? dernier;
             if (cle == null) cle = string.IsNullOrEmpty(modele.localizeTitle) ? modele.titleText : modele.localizeTitle;
             return true;
+        }
+
+        // titre de la colonne (« Reskin_HeaderLabel », libellé ##mainmenu_options en tête de la colonne Options) : il a un
+        // Button mais l'allure d'un titre, jamais un modèle (retour du 20/12 : bouton en grand titre dans Options en jeu)
+        static bool EstEntete(Container.Item it)
+        {
+            return it.instance != null && it.instance.name.IndexOf("Header", StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
         // la copie reste à sa place si le Container réordonne ses boutons (Populate, retour d'un sous-menu)
@@ -600,6 +607,7 @@ namespace CastleStoryRework.Garderobe
                 b.onClick.AddListener(Clic);
                 string composants = Nettoyer(go);
                 if (go.GetComponent<Survol>() == null) go.AddComponent<Survol>();
+                string icone = RemplacerIcone(go, b.image);
 
                 // place : juste avant l'ancre ; sans ancre, après le dernier bouton ; sans disposition automatique,
                 // sous le dernier bouton du parent
@@ -659,7 +667,7 @@ namespace CastleStoryRework.Garderobe
                     p.Annonce = true;
                     string ligne = "[Garde-robe] Bouton « Garde-robe » ajouté dans « " + p.Nom + " » (" + NomContexte(p.Ctx) + ", copie de « " +
                                    modele.name + " », " + cle + ", " + place + ") ; boutons de la colonne : " + Boutons(p.Col) +
-                                   " ; composants de la copie : " + composants + ".";
+                                   " ; composants de la copie : " + composants + " ; icône : " + icone + ".";
                     if (genre == GenreDernier) Plugin.Log.LogWarning(ligne); else Plugin.Log.LogInfo(ligne);
                 }
             }
@@ -675,6 +683,35 @@ namespace CastleStoryRework.Garderobe
                                           " (bouton IMGUI en repli, à droite de la colonne, plus d'essai dans cette colonne).");
                 }
             }
+        }
+
+        // Icône du bouton copié (retour du 20/12 : « à la place du rouage, l'icône du mod, le cintre et le pantalon en
+        // noir ») : le modèle (Options, Sauvegarder) porte une petite Image à côté du libellé. Toute Image de la copie
+        // autre que le fond du bouton (et que les images qui partagent son sprite) reçoit la silhouette noire du cintre.
+        // Rend une description courte pour la ligne du journal.
+        static string RemplacerIcone(GameObject go, Image fond)
+        {
+            try
+            {
+                Sprite noir = Ressources.Silhouette("garderobe_64");
+                if (noir == null) return "silhouette absente, icône du modèle gardée";
+                Image[] images = go.GetComponentsInChildren<Image>(true);
+                var sb = new StringBuilder();
+                for (int i = 0; i < images.Length; i++)
+                {
+                    Image im = images[i];
+                    if (im == null || im == fond || im.sprite == null) continue;
+                    if (fond != null && im.sprite == fond.sprite) continue;
+                    if (sb.Length > 0) sb.Append(", ");
+                    sb.Append("« ").Append(im.sprite.name).Append(" » (").Append(im.gameObject.name).Append(')');
+                    im.sprite = noir;
+                    im.overrideSprite = null;
+                    im.type = Image.Type.Simple;
+                    im.preserveAspect = true;
+                }
+                return sb.Length > 0 ? "remplacée : " + sb : "aucune image d'icône dans le modèle";
+            }
+            catch (Exception e) { return "remplacement impossible (" + e.Message + ")"; }
         }
 
         // retire de la copie tout MonoBehaviour qui ne vient pas de Unity (UnityEngine.UI, UnityEngine.EventSystems…), sauf

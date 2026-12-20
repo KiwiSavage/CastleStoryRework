@@ -201,6 +201,39 @@ namespace CastleStoryRework.Garderobe
             return s;
         }
 
+        static readonly Dictionary<string, Sprite> _silhouettes = new Dictionary<string, Sprite>();
+
+        /// <summary>Sprite noir de l'image « nom » (couleurs mises au noir, transparence gardée), fait une fois : icône
+        /// du bouton copié du menu titre, à la place du rouage d'Options ; null si l'image manque ou n'est pas lisible.</summary>
+        internal static Sprite Silhouette(string nom)
+        {
+            Sprite s;
+            if (_silhouettes.TryGetValue(nom, out s) && s != null) return s;
+            Texture2D t = Image(nom);
+            if (t == null) return null;
+            try
+            {
+                Color32[] px = t.GetPixels32();
+                for (int i = 0; i < px.Length; i++) px[i] = new Color32(0, 0, 0, px[i].a);
+                var n = new Texture2D(t.width, t.height, TextureFormat.RGBA32, false);
+                n.SetPixels32(px);
+                n.Apply(false, false);
+                n.name = t.name + "_noir";
+                n.filterMode = FilterMode.Bilinear;
+                n.wrapMode = TextureWrapMode.Clamp;
+                n.hideFlags = HideFlags.DontUnloadUnusedAsset;
+                s = Sprite.Create(n, new Rect(0f, 0f, n.width, n.height), new Vector2(0.5f, 0.5f), 100f);
+                s.name = "CsrGarderobe_" + nom + "_noir";
+                _silhouettes[nom] = s;
+                return s;
+            }
+            catch (Exception e)
+            {
+                Plugin.Log.LogWarning("[Garde-robe] silhouette de « " + nom + ".png » impossible : " + e.Message);
+                return null;
+            }
+        }
+
         /// <summary>Copie grisée (niveaux de gris, assombrie, transparence gardée) de l'image « nom », faite une fois ;
         /// null si l'image manque ou n'est pas lisible.</summary>
         internal static Texture2D Grise(string nom)
