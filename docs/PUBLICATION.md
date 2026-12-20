@@ -117,7 +117,7 @@ catégorie `mods`. Reconstruire toujours zips et `SHA256SUMS.txt` ensemble : Pow
 ## Checklist de sortie (tenue par le chef de projet)
 
 Pour chaque mod publié :
-- [ ] Testé en jeu par l'utilisateur sur une copie **non patchée** du jeu (sans `Appliquer-Patchs.ps1`) avec seulement
+- [ ] Testé en jeu par l'utilisateur sur une copie **non patchée** du jeu (aucun ancien patch sur disque) avec seulement
       BepInEx et les DLL du paquet : le journal contient les `Patch OK` / `Patch Lua OK`, aucun `ÉCHEC`.
 - [ ] `Plugin.Version` incrémentée ; même version en tête de `mods/<Mod>/publication/CHANGELOG.md` et dans
       `manifest.json` ; entrée détaillée dans `docs/CHANGELOG.md`.

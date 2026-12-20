@@ -498,7 +498,7 @@ Le développeur a pris les décisions ci-dessous pour livrer un socle jouable. C
    plugins patchent déjà l'une ou l'autre) : à décider.
 
 ## Partie du 16/12 et Garde-robe (18/12)
-Bilan : `docs/tests/bilan-partie-2026-12-16.md`. Correctifs en cours (forge, base du Rival, kit de mage).
+Bilan de la partie du 16/12 (retiré du dépôt le 20/12, dans l'historique git). Correctifs en cours (forge, base du Rival, kit de mage).
 1. La base du Rival était-elle visible, et ses soldats en sortaient-ils ? Ses attaques sont-elles arrivées jusqu'à toi ?
 2. La forge s'est-elle figée (file ou affichage) quand tu as voulu fabriquer des trousses d'outils ?
 3. As-tu commandé un kit de mage à l'atelier ? Le mage a-t-il été fabriqué ?

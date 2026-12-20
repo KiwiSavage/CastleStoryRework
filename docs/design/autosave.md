@@ -307,7 +307,7 @@ Patch OK : Asset_Gamemode.Disk_LoadGamemode (minuteur des vagues)
   CHANGELOG, icône), `mods/Commun/*.cs` compilé comme dans les autres plugins.
 - Ajouter le mod aux outils : `outils/Verifier-Depot.py`, `outils/Construire-Paquets.ps1` (`-Mod Autosave`),
   `outils/Taguer-Versions.py` (préfixe `autosave-`), `outils/Generer-Versions.py`, `outils/Generer-Icones.py`,
-  `Exporter-MAJ.bat`, `.github/workflows/publier.yml`, `docs/PUBLICATION.md`, README FR/EN, puis le Complete Pack après
+  `.github/workflows/publier.yml`, `docs/PUBLICATION.md`, README FR/EN, puis le Complete Pack après
   validation en jeu (question 8).
 - Pas de `Superpositions` (aucun fichier du jeu modifié), donc aucune dépendance à l'IA.
 

@@ -11,11 +11,12 @@ Voir aussi : [[Architecture|FR-Architecture]] · [[Ajouter du contenu|FR-Ajouter
 ## Prérequis
 - SDK .NET 8.
 - Une copie de Castle Story v1.8.8 **hors du dossier Steam** (les scripts refusent `steamapps\common`), avec BepInEx.
-  `Installer.bat` en crée une depuis votre installation Steam.
+  Copiez le dossier du jeu à la main et dézippez [BepInEx 5 x64](https://github.com/BepInEx/BepInEx/releases) à côté
+  de `Castle Story.exe`. Cette copie fournit les DLL du jeu pour compiler et sert à essayer les mods non publiés ; les
+  mods publiés se testent depuis Thunderstore.
 
 ## Compilation
 ```powershell
-Installer.bat                     # copie le jeu depuis Steam, installe BepInEx, compile tout
 mods\AI\build.bat                 # compile un plugin et l'installe dans work\Castle Story
 mods\Logistique\build.bat         # Logistics et Arcane compilent Smarter Bricktrons (mods\AI) d'abord
 dotnet build mods\AI\CastleStoryRework.AI.csproj -c Release -nologo
