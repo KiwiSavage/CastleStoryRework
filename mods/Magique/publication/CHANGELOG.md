@@ -14,6 +14,8 @@ Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans 
   remove the pieces you do not need, for example to replace only a lost wand.
   Le kit de mage bâtisseur s'affiche maintenant pièce par pièce (baguette, cape, chapeau) dans la file de l'atelier,
   chacune avec son coût : retirez celles dont vous n'avez pas besoin, par exemple pour ne refaire qu'une baguette perdue.
+- Each piece has its own icon, drawn to look like it: crystal wand, blue cape, pointed hat.
+  Chaque pièce a sa propre icône, dessinée à son image : baguette à cristal, cape bleue, chapeau pointu.
 
 ## 0.3.1
 ### Fixed / Corrigé

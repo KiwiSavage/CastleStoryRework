@@ -26,9 +26,12 @@ namespace CastleStoryRework.Magique
             Icones.Enregistrer("mage", () => MageDuJeu() ?? Journal(Icones.Draw("CsrMageIcon", MagePx), "mage bâtisseur (repli)"));
             // Arcane 0.3.2 (issue #34) : une ligne par pièce dans la file de l'atelier : icônes des pièces d'artificier du jeu,
             // repeintes dans le bleu du mage (la cape part du tissu, le jeu n'a pas d'icône de cape)
-            Icones.Enregistrer("mageBaguette", () => Icones.Tinted("_Staff", new Color(0.45f, 0.65f, 1f), new Color(0.02f, 0.05f, 0.12f, 0f), true));
-            Icones.Enregistrer("mageCape", () => Icones.Tinted("_Fabric", new Color(0.30f, 0.38f, 0.95f), new Color(0.02f, 0.03f, 0.10f, 0f), false));
-            Icones.Enregistrer("mageChapeau", () => Icones.Tinted("_Artificer_Hat", new Color(0.35f, 0.55f, 1f), new Color(0.02f, 0.04f, 0.12f, 0f), false));
+            // retour du 20/12 (« faire des icônes qui ressemblent aux éléments du mage ») : les icônes du jeu teintées
+            // (_Staff, _Fabric, _Artificer_Hat) ne ressemblaient pas aux pièces et débordaient de la case ; dessins 64 × 64
+            // aux couleurs des pièces 3D (tissu bleu nuit, liseré bleu cristal, bois, cristal), marge comme le jeu
+            Icones.Enregistrer("mageBaguette", () => Journal(Icones.Draw("CsrMageBaguetteIcon", BaguettePx), "baguette du mage"));
+            Icones.Enregistrer("mageCape", () => Journal(Icones.Draw("CsrMageCapeIcon", CapePx), "cape du mage"));
+            Icones.Enregistrer("mageChapeau", () => Journal(Icones.Draw("CsrMageChapeauIcon", ChapeauPx), "chapeau du mage"));
         }
 
         // ---- mage bâtisseur à partir du portrait d'artificier du jeu (bricktron jaune, chapeau rouge, bâton à cristal)
@@ -280,6 +283,76 @@ namespace CastleStoryRework.Magique
                 return Icones.C(0.13f - ombre * 0.05f, 0.16f - ombre * 0.06f, 0.42f - ombre * 0.2f);
             }
             if (baguette) return Icones.C(0.42f, 0.26f, 0.13f);
+            return new Color32(0, 0, 0, 0);
+        }
+
+        // ---- pièces du kit de mage (repère 64 × 64, y vers le bas ; contenu dans 6..58, Draw ajoute le contour)
+        static Color32 TissuPx(float ombre) { return Icones.C(0.16f - 0.06f * ombre, 0.20f - 0.08f * ombre, 0.50f - 0.22f * ombre); }
+        static Color32 LiserePx(float ombre) { return Icones.C(0.55f - 0.15f * ombre, 0.80f - 0.15f * ombre, 1f - 0.1f * ombre); }
+
+        // baguette : manche de bois en diagonale, bague bleu cristal, cristal taillé au bout, deux éclats
+        static Color32 BaguettePx(float x, float y)
+        {
+            Color32 c;
+            // cristal au bout (haut droite), penché comme la baguette : repère tourné de 45°
+            float u = ((x - 44f) - (y - 18f)) * 0.7071f, v = ((x - 44f) + (y - 18f)) * 0.7071f;
+            if (CristalBleu(u, v, 0f, 0f, 7f, 13f, out c)) return c;
+            // éclats
+            foreach (var e in new[] { new Vector3(54f, 9f, 3.5f), new Vector3(30f, 12f, 2.5f), new Vector3(55f, 30f, 2.5f) })
+            {
+                float sx = Mathf.Abs(x - e.x), sy = Mathf.Abs(y - e.y);
+                if ((sx < 0.9f && sy < e.z) || (sy < 0.9f && sx < e.z)) return Icones.C(0.85f, 0.95f, 1f);
+            }
+            // manche : (12, 54) → (38, 26), plus fin vers le haut
+            float vx = 26f, vy = -28f, len2 = vx * vx + vy * vy;
+            float t = Mathf.Clamp01(((x - 12f) * vx + (y - 54f) * vy) / len2);
+            float px = 12f + vx * t - x, py = 54f + vy * t - y, d = Mathf.Sqrt(px * px + py * py);
+            float demi = 3.2f - 1.0f * t;
+            if (t > 0.86f && t < 0.97f && d <= demi + 0.9f) return LiserePx(px * 0.7071f + py * 0.7071f > 0f ? 0f : 0.6f);   // bague
+            if (d <= demi)
+            {
+                float l = (px * 0.7071f + py * 0.7071f) / demi;      // éclairé côté haut gauche
+                return Icones.C(0.46f + 0.10f * l, 0.29f + 0.06f * l, 0.15f + 0.03f * l);
+            }
+            return new Color32(0, 0, 0, 0);
+        }
+
+        // cape : col bleu cristal et agrafe, pan bleu nuit qui s'évase, plis verticaux, doublure sombre au milieu, bas ondulé
+        static Color32 CapePx(float x, float y)
+        {
+            float dx = x - 32f;
+            float ax = dx, ay = (y - 14f) * 1.4f;
+            if (y >= 12f && ax * ax + ay * ay <= 2.6f * 2.6f) return Icones.C(0.85f, 0.95f, 1f);    // agrafe
+            if (y >= 8f && y <= 14f && Mathf.Abs(dx) <= 9f - (y - 8f) * 0.3f)                     // col
+                return LiserePx(y > 11.5f ? 0.5f : 0f);
+            if (y > 14f && y <= 58f)
+            {
+                float k = (y - 14f) / 44f;
+                float demi = 7f + 20f * Mathf.Sqrt(k);                                           // épaules, puis s'évase
+                float bas = 54f + 2.5f * Mathf.Sin(x * 0.55f);                                  // bas ondulé
+                if (Mathf.Abs(dx) <= demi && y <= bas)
+                {
+                    float ouverture = 1.2f + 5.5f * k;                                           // doublure visible au milieu
+                    if (Mathf.Abs(dx) <= ouverture) return Icones.C(0.07f, 0.08f, 0.20f);
+                    float pli = 0.5f + 0.5f * Mathf.Sin(dx / demi * 9.5f);
+                    return TissuPx(0.15f + 0.55f * pli * k + (dx > 0f ? 0.2f : 0f));
+                }
+            }
+            return new Color32(0, 0, 0, 0);
+        }
+
+        // chapeau pointu : bord en ellipse, cône bleu nuit penché, bandeau bleu cristal
+        static Color32 ChapeauPx(float x, float y)
+        {
+            float bx = (x - 32f) / 26f, by = (y - 51f) / 5f;
+            bool bord = bx * bx + by * by <= 1f;
+            float h = Mathf.Clamp01((49f - y) / 42f);                // 0 au bas du cône, 1 à la pointe
+            float cx = 32f + 9f * h * h;                              // pointe penchée vers la droite
+            float demi = 15f * (1f - h) + 1.3f;
+            bool cone = y >= 7f && y <= 49f && Mathf.Abs(x - cx) <= demi;
+            if (cone && y >= 40f && y <= 45.5f) return LiserePx(Mathf.Clamp01((x - cx) / demi));
+            if (cone) return TissuPx(Mathf.Clamp01((x - cx) / (demi + 0.01f)) * 0.8f);
+            if (bord) return TissuPx(by > 0f ? 0.9f : 0.4f);
             return new Color32(0, 0, 0, 0);
         }
 
