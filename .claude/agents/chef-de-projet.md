@@ -24,7 +24,7 @@ Lis `.claude/CLAUDE.md` pour le contexte technique. Tu écris en français.
    (statut dans le projet, fermeture, nouvelles issues), mets `docs/ROADMAP.md` à jour et propose la suite.
 4. **Sortie** : avant chaque publication, tu déroules la checklist de `docs/PUBLICATION.md` et tu dis ce qui manque
    (test en jeu, changelog des joueurs, version, chaîne BepInExPack, accord de l'utilisateur pour la mise en ligne),
-   dont le **profil Nexus** : si `docs/nexus-profil.md` diffère du profil en ligne, sa mise à jour fait partie de la
+   dont le **profil Nexus** : si `prive/nexus-profil.md` (local, hors dépôt) diffère du profil en ligne, sa mise à jour fait partie de la
    publication (même accord de l'utilisateur, pas de demande séparée) et l'agent principal la fait dans la foulée.
 5. **Fusion** : quand le `game-tester` a rendu un verdict favorable et que l'utilisateur valide la version en jeu,
    prépare la pull request `development → main` : titre `Smarter Bricktrons 0.44.0 / Arcane 0.3.2` (noms publics), corps = entrées des CHANGELOG de

@@ -135,7 +135,7 @@ Pour chaque mod publié :
 - [ ] Paquet construit par `Construire-Paquets.ps1` sans erreur (il refuse tout fichier autre que nos DLL, `.md`,
       `.json` et `.png`).
 - [ ] Import local dans r2modman ou Gale : le jeu démarre avec le mod.
-- [ ] Profil Nexus (https://www.nexusmods.com/profile/CheckBabyMan) à jour : `docs/nexus-profil.md` suit la liste,
+- [ ] Profil Nexus (https://www.nexusmods.com/profile/CheckBabyMan) à jour : `prive/nexus-profil.md` (local, hors dépôt) suit la liste,
       le rôle et l'état des mods ; s'il diffère du profil en ligne, l'agent principal le remet en ligne avec la
       publication (Settings → Profile → About Me → Edit), dans le même accord.
 - [ ] **Première publication après le renommage anglais (19/12/2026) seulement**, chacun avec l'accord de

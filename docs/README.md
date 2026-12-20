@@ -11,8 +11,6 @@
 | [`design/`](design/) | Design sheets, with acceptance criteria ([index](design/README.md)); `design/personnages/` for characters. |
 | [`tests/`](tests/) | In-game test protocols. |
 | [`PUBLICATION.md`](PUBLICATION.md) | Release checklist: Thunderstore, GitHub Releases, Nexus Mods. |
-| [`COMMUNICATION.md`](COMMUNICATION.md) | Visual identity: icons, banners, screenshots. |
-| [`nexus-profil.md`](nexus-profil.md), [`steam.md`](steam.md) | Author's Nexus profile text, Steam presence. |
 | [`captures/`](captures/), [`img/`](img/) | Screenshots and images used by the READMEs and mod pages. |
 
 Player documentation lives in the [wiki](https://github.com/KiwiSavage/CastleStoryRework/wiki); developer notes
@@ -32,8 +30,6 @@ Player documentation lives in the [wiki](https://github.com/KiwiSavage/CastleSto
 | [`design/`](design/) | Fiches de conception avec critères d'acceptation ([index](design/README.md)) ; `design/personnages/` pour les personnages. |
 | [`tests/`](tests/) | Protocoles de test en jeu. |
 | [`PUBLICATION.md`](PUBLICATION.md) | Liste de contrôle des publications : Thunderstore, GitHub Releases, Nexus Mods. |
-| [`COMMUNICATION.md`](COMMUNICATION.md) | Identité visuelle : icônes, bannières, captures. |
-| [`nexus-profil.md`](nexus-profil.md), [`steam.md`](steam.md) | Texte du profil Nexus de l'auteur, présence sur Steam. |
 | [`captures/`](captures/), [`img/`](img/) | Captures et images des README et des pages des mods. |
 
 La documentation des joueurs est dans le [wiki](https://github.com/KiwiSavage/CastleStoryRework/wiki) ; les notes

@@ -19,6 +19,8 @@ testent depuis Thunderstore (r2modman) ; les mods non publiés et les versions d
 - `notes/decompiled/` : code décompilé du jeu (`brix-core`, `firstpass`, `ns`, `types`…) — la référence pour comprendre
   les classes à patcher (`Brix.Game.AI`, `BuildGoal`, `Project`, `SearchPathRequest`, `Knowledge`…). `notes/map/*.tsv` :
   carte des méthodes et tailles IL par assemblage.
+- `prive/` (ignoré par git) : notes de communication qui ne doivent pas être publiques (`COMMUNICATION.md`,
+  `nexus-profil.md`, `steam.md`, `DECISIONS-communication.md`), copie de secours dans `Documents\CastleStoryRework`.
 - `.gitignore` exclut volontairement DLL, EXE, assets, `decompiled/`, `original/`, `work/`, `dist/` : le dépôt ne doit
   contenir **aucun fichier du jeu ni code décompilé** (propriété de Sauropod Studio).
 - Ne jamais pointer un script vers le dossier Steam (`steamapps\common`) : les scripts le refusent.

@@ -104,15 +104,6 @@ Tes quatre décisions du 13/12 sont appliquées (prismes et 4 piliers, effets vu
 1. Arche du portail bloquante sur 3 cases de haut : convient-elle, ou faut-il une variante basse de 2 cases ? — **3 cases conservées**.
 2. Son de l'autel en marche : aucun son adapté trouvé dans le jeu — **silence appliqué** (le feu de la fournaise est coupé).
 
-## Nexus : mods de contenu téléchargés sans l'IA
-
-Constat : Logistique et Magique sont téléchargés sans l'IA. Sans l'IA, BepInEx ne les charge pas : il le signale seulement dans le journal (« missing dependencies »), et le joueur ne voit rien en jeu. Perf et Diag n'ont pas besoin de l'IA : pour eux, c'est normal.
-
-1. Faut-il afficher un avertissement en jeu quand l'IA manque ? Il viendrait du code commun (`mods/Commun`), pris en charge par n'importe quel plugin CSR chargé, et signalerait « Logistique/Magique installé mais IA absente ». Comme cela touche `mods/Commun`, Perf et Diag passent à une nouvelle version. *Recommandation : oui, au prochain cycle. Pas encore fait.*
-2. Faut-il mettre « REQUIRES CastleStoryRework_AI » en gras, en tête de la description Nexus et dans le nom du fichier ? — **Fait le 13/12** : bannière rouge en gras en tête des pages 6 et 7 (anglais et français), avec un lien vers le mod 5. Elle est aussi dans les `publication/README.md`, donc sur Thunderstore à la prochaine version. Le convertisseur BBCode de `Construire-Paquets.ps1` gère maintenant un italique dans un gras.
-3. Faut-il vérifier à la main que l'onglet Requirements des pages Nexus 6 et 7 liste bien l'IA (mod 5) ? Son contenu n'a pas pu être lu par le navigateur automatisé. *À faire par toi : voir la page en étant connecté.*
-4. Faut-il ajouter un fichier optionnel « tout-en-un » (IA + Logistique + Magique) sur la page IA ? *Recommandation : non, pour l'instant ; cela fait doublon avec Vortex et Thunderstore.*
-
 ## Noms anglais des mods (décision du 13/12)
 
 Tes choix :
@@ -164,31 +155,6 @@ Questions :
 - **À faire à la prochaine publication** (action publique, avec ton accord) : en tête de la description Nexus du mod 9,
   « Troubleshooting tool: install it only if asked to in a bug report. / Outil de dépannage : à n'installer que si on
   vous le demande. » Le manifest Thunderstore le dit déjà ; il ne change qu'avec une nouvelle version de Diag.
-
-## Profil Nexus (demande du 13/12)
-
-- **À faire à la prochaine publication** (action publique, avec ton accord, en même temps que les renommages) :
-  compléter le profil Nexus de l'auteur des mods 5 à 9 (et de Weather à venir).
-- Proposition, en anglais puis en français comme les pages des mods :
-  - **À propos** : « Unofficial continuation of Castle Story v1.8.8: smarter Bricktrons, performance fixes, and new
-    content (logistics, arcane, weather) as BepInEx plugins. » + même phrase en français ;
-  - **liens** : dépôt GitHub `KiwiSavage/CastleStoryRework`, page Thunderstore de l'équipe KiwiSavage, issues GitHub
-    pour les bugs ;
-  - **avatar / bannière** : l'icône de l'IA (`mods/AI/publication/icon.png`) ou une capture en jeu une fois prises.
-- **Question** : quels champs veux-tu remplir (bio, avatar, bannière, liens, collection des six mods) ? Faut-il y
-  mentionner autre chose (langues parlées, Discord, dons) ? Sans réponse, je prépare le texte ci-dessus et je te le
-  montre avant de l'enregistrer.
-
-## Communication visuelle (demande du 13/12, `docs/COMMUNICATION.md`)
-
-- **Recommandé** : une couleur par mod, une vignette 16:9 au même gabarit pour les six (capture en jeu + écusson +
-  3 mots), des comparaisons avant / après pour l'IA et Performance, un GIF de 6 s en tête de chaque page.
-- **Questions** :
-  1. Les couleurs du tableau de la section 1 te conviennent-elles ?
-  2. Veux-tu une vidéo de présentation (30 à 60 s) à chaque grande version, pour YouTube et Nexus ? Elle demande des
-     prises en jeu un peu plus longues.
-  3. Où es-tu prêt à poster (hub Steam du jeu, subreddit, Discord) ? Je prépare les textes, tu les postes ou tu me
-     donnes ton accord message par message.
 
 ## Outils améliorés (Logistique, fiche `docs/design/outils-ameliores.md`)
 

@@ -33,7 +33,7 @@ Code, commentaires, réglages et journal en français.
    Corrigé) : une entrée `## <version>` qui reprend la même version, en une ou deux lignes sans détail technique. Mets à
    jour `mods/<Mod>/publication/README.md` si une fonction, une touche ou la compatibilité change. Le code partagé entre
    plugins (en-tête du journal, rapport Ctrl+F12) est dans `mods/Commun/` : une modification touche les cinq plugins.
-   **Profil Nexus** : si le changement touche ce que dit `docs/nexus-profil.md` (liste des mods, nom ou rôle d'un mod,
+   **Profil Nexus** : si le changement touche ce que dit `prive/nexus-profil.md` (local, hors dépôt : liste des mods, nom ou rôle d'un mod,
    dépendance, mod publié ou annoncé « à venir », liens), mets ce fichier à jour dans la même modification, en anglais
    et en français, sans aucun nom personnel ; signale-le dans ton rendu pour que le profil en ligne suive.
    Termine par `python outils\Generer-Versions.py` puis `python outils\Verifier-Depot.py --base origin/main`.
