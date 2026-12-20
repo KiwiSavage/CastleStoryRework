@@ -664,3 +664,19 @@ Noms décidés par l'utilisateur ; choix restants, appliqués avec la valeur rec
 5. Paquets Thunderstore : publier les nouveaux noms, puis marquer les anciens paquets comme obsolètes (« deprecated ») avec un renvoi — *recommandé*, à faire avec l'accord de l'utilisateur à la publication.
 6. Pages Nexus : garder les mêmes pages (mods/5 à 11) et changer leurs titres — *recommandé*, avec accord.
 7. Noms affichés en anglais **aussi dans les textes français** (README, wiki, badges, titres des releases) (appliqué).
+
+## Questions des issues #39 à #45 (20/12) — réponses de l'utilisateur
+1. #39 Mage bâtisseur : le nom **« Mage bâtisseur » est affiché** dans le panneau de l'unité (pas seulement l'icône).
+2. #39 : le mage est **exclu des trousses** (`Ouvriers.Exclus`).
+3. #40 Agriculture : le resemis après rechargement est **à corriger** (enregistrer le propriétaire du champ au lieu de
+   l'attribuer à l'utilisateur local de l'hôte).
+4. #40 : les refus de pose (« Pose refusée », « Plafond atteint ») donnent un **message à l'écran**, en plus du plan rouge.
+5. #40 : une case avec une plante sauvage **reste refusée** tant qu'elle n'est pas récoltée.
+6. #41 Ennemis : le volant garde le nom **« Voltron »** (nom aussi porté par une série connue : choix maintenu).
+7. #42 Rival : la destruction de son cristal maison **donne la victoire** au joueur.
+8. #42 : la vignette du menu reçoit un **emblème original**.
+9. #43 Garde-robe : bouton **grisé « Il manque N points »** au lieu de cacher « Débloquer ».
+10. #43 : chapeaux citrouille, œil et extraterrestre **en casque** (tête cachée).
+11. #43 : évènements « bloc terminé par la faction X » et « ressource déposée » **ajoutés à l'IA**, communs aux plugins
+    qui patchent `Blueprint.MorphToObject` et `CompoundRecepteur.AddRessource`.
+12. #45 : `WriteUnityLog = true` pendant les tests (appliqué dans `work\Castle Story\BepInEx\config\BepInEx.cfg`).
