@@ -1063,7 +1063,8 @@ namespace CastleStoryRework.Logistique
             try
             {
                 Labor l = __instance;
-                if (l == null || l.Profession == null || !l.Profession.IsWorker() || !Carrying(l) || Ouvriers.EstExclu(l)) return;
+                // 0.2.2 (relecture) : ni brouette proposée ni attribuée à un ouvrier qui tient sa position (Indisponible)
+                if (l == null || l.Profession == null || !l.Profession.IsWorker() || !Carrying(l) || Ouvriers.Indisponible(l)) return;
                 BrouetteObjet b = OwnedBy(l);
                 float now = Time.realtimeSinceStartup;
                 // 0.1.1 : le jeu appelle aussi cette méthode pour ÉVALUER des goals (CleanUpGoal, StorableGoal, ateliers…),
@@ -1343,18 +1344,22 @@ namespace CastleStoryRework.Logistique
                 _ordreRecu.Remove(l);
                 ordre = ob == b && Tenue(b.state);   // relecture 0.1.2 : seulement la brouette qu'il avait au moment de l'ordre
             }
-            if (!ordre && EstOuvrier(l)) return false;
-            if (ordre) b.moveProject = null;   // ne pas le renvoyer à son ancien travail par-dessus l'ordre du joueur (Restore)
+            // 0.2.2 : « Tenir sa position » donné pendant qu'il tient la brouette : elle est posée et libérée, sans ordre de
+            // marche ni reprise de son ancien travail (Restore ferait Hire : il quitterait sa position)
+            bool tient = !ordre && TientPosition(l, "[Brouette]");
+            if (!ordre && !tient && EstOuvrier(l)) return false;
+            if (ordre || tient) b.moveProject = null;   // ne pas le renvoyer à son ancien travail par-dessus l'ordre du joueur (Restore)
+            if (tient) AnnulerMarche(l, "[Brouette]");   // relecture : il marchait sur notre ordre (VaVider, VaChercher) : il s'arrête
             string metier = Metier(l);
             string nom = l.name;
             bool tenue = Pousse(b.state);
             // relecture 0.1.1 : il portait une charge de la brouette vers le stockage : elle y revient avant qu'il parte
             if (b.state == BrouetteObjet.Etat.Dechargement && b.videPhase == 1 && Carrying(l)) StoreInto(b, l);
             _liberation = true;
-            try { Free(b, ordre ? "ordre du joueur" : "devenu " + metier); }   // Free pose la brouette sur place (Park) si elle était poussée
+            try { Free(b, ordre ? "ordre du joueur" : tient ? "tient sa position" : "devenu " + metier); }   // Free pose la brouette sur place (Park) si elle était poussée
             finally { _liberation = false; }
             ShowHeld(b, false);
-            if (Jrn("plus-ouvrier", 20)) Plugin.Log.LogInfo("[Brouette] " + nom + (ordre ? " a reçu un ordre du joueur (" + metier + ")" : " n'est plus ouvrier (" + metier + ")") + " : brouette " + (tenue ? "posée sur place et " : "") + "libérée, elle sera confiée à un autre ouvrier (" + Count(b) + " objet(s) dedans).");
+            if (Jrn("plus-ouvrier", 20)) Plugin.Log.LogInfo("[Brouette] " + nom + (ordre ? " a reçu un ordre du joueur (" + metier + ")" : tient ? " tient sa position" : " n'est plus ouvrier (" + metier + ")") + " : brouette " + (tenue ? "posée sur place et " : "") + "libérée, elle sera confiée à un autre ouvrier (" + Count(b) + " objet(s) dedans).");
             return true;
         }
 
@@ -1406,7 +1411,15 @@ namespace CastleStoryRework.Logistique
         {
             try
             {
-                if (_ordreInterne || source != Labor.DecisionSource.User || __instance == null) return;
+                if (__instance == null || source != Labor.DecisionSource.User) return;
+                if (_ordreInterne)
+                {
+                    // 0.2.2 (relecture) : nos propres ordres (marche, rangement) sont retenus pour pouvoir les annuler si
+                    // l'ouvrier passe en « Tenir sa position » en cours de route (AnnulerMarche)
+                    if (_marches.Count > 64) _marches.Clear();   // Bricktrons disparus
+                    _marches[__instance] = task;
+                    return;
+                }
                 if (_tachesJoueur.Count > 256) _tachesJoueur.Clear();   // Bricktrons disparus
                 _tachesJoueur[__instance] = task;
                 BrouetteObjet b = OwnedBy(__instance);
@@ -1431,6 +1444,46 @@ namespace CastleStoryRework.Logistique
         }
 
         internal static void OrdreInterne(bool v) { _ordreInterne = v; }
+
+        // 0.2.2 (relecture) : dernier ordre interne (marche de Deplacer.MoveTo, rangement) donné à chaque ouvrier
+        static readonly Dictionary<Labor, Brix.Game.AI.Task> _marches = new Dictionary<Labor, Brix.Game.AI.Task>();
+        // Annule notre dernier ordre s'il est encore en attente ou en cours, sans ordre du joueur (qui changerait son
+        // autonomie) ni AbortWorkSignal (qui annulerait tout son travail) : comme le jeu quand une nouvelle instruction
+        // arrive (BaseLabor : CurrentTask.TaskCancelled.Invoke), signal propre à la tâche, pris en compte si elle est
+        // interruptible (Task.CanInterrupt).
+        internal static void AnnulerMarche(Labor l, string prefixe)
+        {
+            Brix.Game.AI.Task t;
+            if (l == null || _marches.Count == 0 || !_marches.TryGetValue(l, out t)) return;
+            _marches.Remove(l);
+            if (t == null) return;
+            if (ReferenceEquals(l.PendingTask, t)) l.PendingTask = null;
+            else if (ReferenceEquals(l.CurrentTask, t) && t.TaskCancelled != null) t.TaskCancelled.Invoke(TaskResult.ProjectCancelledTask);
+            else return;
+            Plugin.Log.LogInfo(prefixe + " " + l.name + " tient sa position : sa marche est annulée.");
+        }
+
+        // 0.2.2 (retour du 20/12/2026 : « en demandant de ne pas bouger à côté d'une brouette, il a foncé dessus ») : un
+        // Bricktron en « Tenir sa position » (AutonomyStatus.HoldingPosition) garde le projet d'inactivité, si bien que Dispo
+        // le jugeait libre ; nos ordres de marche (Deplacer.MoveTo, source User) passaient ensuite par Labor.SendOrder
+        // comme un ordre du joueur. Il n'est plus jamais choisi automatiquement (vidage, déplacement, retour à la place,
+        // wagon). Test de l'IA (Ouvriers.TientPosition) ; une ligne de journal par Bricktron. Appelé souvent : sans
+        // allocation hors de la ligne de journal (préfixe passé en littéral).
+        // Relecture : un ensemble par système ([Brouette], [Rails]) ; l'identifiant est retiré quand il quitte ce mode, pour
+        // qu'un nouveau « Tenir sa position » soit de nouveau écrit dans le journal.
+        static readonly HashSet<int> _tientJrn = new HashSet<int>(), _tientJrnRails = new HashSet<int>();
+        internal static bool TientPosition(Labor l, string prefixe)
+        {
+            HashSet<int> jrn = prefixe == "[Rails]" ? _tientJrnRails : _tientJrn;
+            if (!Ouvriers.TientPosition(l))
+            {
+                if (jrn.Count > 0 && l != null) jrn.Remove(l.GetInstanceID());
+                return false;
+            }
+            if (jrn.Count > 256) jrn.Clear();   // Bricktrons disparus
+            if (jrn.Add(l.GetInstanceID())) Plugin.Log.LogInfo(prefixe + " " + l.name + " tient sa position : ignoré.");
+            return true;
+        }
 
         // invité d'une partie à plusieurs (l'hôte pilote les brouettes) ; en solo, ni serveur ni client actif ne compte
         internal static bool IsGuest { get { return NetworkClient.active && !NetworkServer.active; } }
@@ -1513,6 +1566,7 @@ namespace CastleStoryRework.Logistique
                 if (Vector3.Distance(wp, bp) > 2.5f || !_walkPrev.TryGetValue(w, out q)) continue;
                 Vector3 v = wp - q; v.y = 0f;
                 if (v.sqrMagnitude < 0.0001f || Vector3.Dot(v.normalized, toShed) < 0.6f || CurrentAction(w) != null) continue;
+                if (TientPosition(w, "[Brouette]")) continue;   // 0.2.2 : « Tenir sa position » (testé en dernier : journal)
                 b.owner = w; if (s != null) b.home = s; b.state = BrouetteObjet.Etat.Rapatrie; b.target = bay; b.targetRot = rot;
                 Speed(w, true);
                 b.lastUse = now; b.still = 0f; b.lastPos = wp; b.hasPrev = false;
@@ -1650,7 +1704,8 @@ namespace CastleStoryRework.Logistique
             if (w == null || !w.isActiveAndEnabled || !EstOuvrier(w) || OrdreJoueur(w) || Carrying(w) || CurrentAction(w) != null) return false;
             BrouetteObjet o = OwnedBy(w);
             if (o != null && o != b) return false;
-            return Deplacer.IsIdleProject(Deplacer.Projet(w));
+            if (!Deplacer.IsIdleProject(Deplacer.Projet(w))) return false;
+            return !TientPosition(w, "[Brouette]");   // 0.2.2 : « Tenir sa position » (projet d'inactivité, mais pas libre ; testé en dernier : journal)
         }
 
         // ouvrier sans travail (projet d'inactivité), les mains vides, le plus proche
@@ -2797,7 +2852,9 @@ namespace CastleStoryRework.Logistique
                     object pr = null; try { pr = _project?.GetValue(w, null); } catch { }
                     // sans travail d'abord, puis les mains vides, puis le plus proche
                     float d = Vector3.Distance(w.transform.position, bp) + (IsIdleProject(pr) ? 0f : 60f) + (Carrying(w) ? 120f : 0f);
-                    if (d < bd) { bd = d; best = w; }
+                    if (d >= bd) continue;
+                    if (TientPosition(w, "[Brouette]")) continue;   // 0.2.2 : ni un ouvrier qui tient sa position (testé en dernier : journal)
+                    bd = d; best = w;
                 }
                 b.home = null; b.hasHomePos = true; b.homePos = dest; b.homeRot = rot;   // sa nouvelle place
                 b.moveDest = dest; b.moveRot = rot; b.moveFrom = bp;

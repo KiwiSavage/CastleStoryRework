@@ -1,5 +1,769 @@
 # Journal des modifications de work/
 
+## Logistics 0.2.2 — « Tenir sa position » respecté par les brouettes et les wagons, déséquipement d'un porteur de trousse
+
+Retour de l'utilisateur du 20/12/2026 : « en demandant de ne pas bouger à côté d'une brouette, il a foncé dessus ».
+
+- Cause : un Bricktron en « Tenir sa position » (`Toggle_Hold_Position`, `Labor.Autonomy == AutonomyStatus.HoldingPosition`)
+  garde le projet d'inactivité (`IdleProject`). `Brouette.Dispo` ne regardait que ce projet (et `OrdreJoueur`, les mains
+  vides, l'action en cours) : il le jugeait libre, et `TenterVidage` → `Vider` l'envoyait à la brouette par
+  `Deplacer.MoveTo` (`DirectOrderProject.AddMoveToGoal`, source `User`). `Labor.SendOrder` exécute un tel ordre comme un
+  ordre du joueur (`Autonomy = Autonomy.OnPlayerOrder`, `LeaveOperation`). Même trou dans `Deplacer.Order` (déplacement
+  demandé à la roue), `TryReturn` (retour d'une brouette à sa place) et, en version d'essai, `Wagon.Choisir`.
+- `Brouette.TientPosition(l, préfixe)` (test `Ouvriers.TientPosition` de l'IA 0.43.1, d'où la dépendance minimale
+  0.43.1 dans `[BepInDependency]` et le manifest) : consulté par `Dispo` (vidage par son ouvrier ou par un ouvrier
+  libre), `Deplacer.Order`, `TryReturn` et `Wagon.Choisir`. Une ligne de journal par Bricktron :
+  `[Brouette] <nom> tient sa position : ignoré.` (`[Rails]` pour les wagons).
+- Ordre donné pendant qu'il tient déjà la brouette (vidage, déplacement, poussée) : `PlusOuvrier` la pose et la libère
+  (« tient sa position »), sans relancer d'ordre de marche (`TickVidage`, `TickDechargement`, `TickOrder` s'arrêtent là)
+  ni `Restore` (le `Hire` de son ancien travail lui ferait quitter sa position). Wagon : `PousseurValide` le libère.
+- Relecture : s'il marchait déjà sur notre ordre (`VaVider`, `VaChercher`, pousseur de wagon), sa marche est annulée.
+  `SendOrderPrefix` retient la dernière tâche donnée sous `OrdreInterne` (`_marches`) ; `AnnulerMarche` la retire si
+  elle est encore en attente (`PendingTask`) ou, si elle est en cours, déclenche `TaskCancelled` comme le jeu le fait
+  pour une nouvelle instruction (`BaseLabor`), sans ordre `User` (qui changerait son autonomie) ni `AbortWorkSignal`
+  (qui annulerait tout son travail). Ligne `tient sa position : sa marche est annulée.` Appelé par `PlusOuvrier` et
+  `Wagon.Liberer`.
+- Relecture : `BestPostfix` ne propose ni n'attribue plus de brouette à un ouvrier qui tient sa position
+  (`Ouvriers.Indisponible`) ; le test qui écrit dans le journal vient après les tests de distance et de candidature
+  (`TryReturn`, `Deplacer.Order`, `Dispo`, `Wagon.Choisir`) ; journal tenu à part pour `[Brouette]` et `[Rails]`, et
+  l'identifiant est oublié quand il quitte ce mode (un nouveau « Tenir sa position » est de nouveau journalisé).
+- Inchangé : un ordre que le joueur donne lui-même à ce Bricktron (clic contextuel, râtelier…) suit le jeu d'origine ;
+  « Attendre les ordres » n'est pas concerné (seul `HoldingPosition` est testé).
+- Revue des autres choix automatiques : les râteliers et palettes de l'IA (`Rateliers`, `Palettes`) passent par
+  `IdleProject._GetInstruction`, que le jeu n'interroge que selon `Autonomy.TakeOrdersFromIdleProject`
+  (`Labor.RefreshAvailableProjects`), avec la source `Project` ; les postfixes de râtelier d'`OutilsAmeliores`,
+  `MageBatisseur` et `RatelierMage` modifient une action contextuelle proposée par le jeu ; Agriculture ne choisit pas
+  d'ouvrier. Rien d'autre à corriger.
+- À observer en jeu : un ouvrier en « Tenir sa position » à côté d'une brouette chargée ne bouge plus, un autre ouvrier
+  libre vient la vider ; la ligne `tient sa position : ignoré` apparaît une fois pour lui ; « Tenir sa position » donné
+  à un ouvrier qui pousse ou vide une brouette : elle est posée sur place, il ne repart pas ; donné pendant qu'il marche
+  vers le stockage ou vers une brouette à déplacer : il s'arrête (ligne `sa marche est annulée`), la brouette est
+  libérée et il reste en « Tenir sa position » ; repassé en autonomie puis remis en « Tenir sa position » : la ligne
+  `ignoré` réapparaît.
+
+Retour de l'utilisateur du 20/12/2026 : « ils n'obéissent pas tout de suite (j'ai dû appuyer 3 fois) » pour se
+déséquiper (cause et preuve : entrée Arcane 0.3.3).
+
+- `OuvrierTrousseSeule` : le filtre « seule la trousse va au râtelier » (`PlaceTroussePrefix`, `RangementPrefix` →
+  `DepotOutilPrefix`) ne vaut plus que pour un ouvrier qui ne porte pas d'autre équipement rangeable
+  (`PorteEquipementSoldat`). Avec le correctif d'Arcane, un porteur du kit du mage avec une trousse est compté comme
+  ouvrier : le filtre lui aurait fait garder ses pièces du kit, et les deux préfixes de `Recepteur.HasRoomForAllOf`
+  (Logistics, trousse seule ; Arcane, pièces du kit) se seraient contredits.
+- Journal, au plus une ligne par Bricktron et par ordre (un ordre de groupe ne fait pas de rafale), répétitions tues
+  puis comptées : `[Outils] ordre de la roue « ranger au râtelier » pour …` / `ordre de la roue « déséquiper » …` pour
+  un ouvrier porteur de trousse (la ligne « a reçu l'ordre » qui suit se tait alors) ; `[Outils] … a reçu l'ordre de
+  ranger son équipement sur « … » (trousse palier N, métier X (ouvrier : trousse seule), place pour l'équipement :
+  oui/non, pour la trousse : oui/non ; contenu du râtelier : [description lisible])` pour le clic droit et les soldats ;
+  rien pour un porteur d'une pièce du kit du mage, dont Arcane écrit la ligne `[Mage]` (marque `CsrMarqueMage` cherchée
+  par son nom, sans dépendance à Arcane). Nouveau : `… arrive au râtelier « … » mais le jeu refuse son équipement` pour
+  un porteur qui n'est pas ouvrier (refus jusqu'ici muet ; ses notes ont leur propre dictionnaire). Les refus d'un
+  ouvrier gardent leurs lignes (`ne peut pas reposer sa trousse`, `n'a pas pu reposer sa trousse`).
+- À observer : un ouvrier avec la trousse seule la repose dès le premier ordre (roue ou clic droit), ses outils
+  d'ouvrier restent dans son sac ; un ouvrier avec la trousse et le kit du mage range le kit au râtelier, la trousse
+  aussi s'il reste de la place. Si un ordre n'aboutit pas, la ligne de refus en donne la raison.
+- Second retour du 20/12/2026 : « le reste a l'air bon, à part le bug pour déséquiper tout le monde, qui demande
+  toujours d'appuyer plusieurs fois » (un Bricktron seul obéit du premier coup, une sélection entière non).
+  Cause (code décompilé, jeu d'origine) : la roue (`Instructions`, « Action_UnequipToolIntoRackContent » →
+  `ForSubjectsOnTarget`, la commande étant déjà rejouée pour chaque sujet par `Instructions.Act` : N envois à chacun des
+  N sélectionnés) et le clic droit groupé (`UNetContextualCmd.CmdBatchedContextualActionGameObject` → `ContextualAction`
+  → `ToolRack.GetContextualActionFor` pour chacun) envoient tous les Bricktrons vers le râtelier visé, et
+  `ToolNode.StoreToolsIn` ne teste la place (`HasRoomForEquipmentOf`) qu'à l'arrivée. Un râtelier tient 4 objets
+  (`TOOLRACK_CAPACITY`) et devient exclusif à la classe de son premier objet (`RefreshExclusivity`) : le premier arrivé
+  le remplit ou le réserve, les suivants échouent sans bruit (`StorageBecameFull`) et gardent leur équipement. Le
+  journal de la partie ne contenait aucun essai de groupe : cause établie par lecture du code, pas par une trace.
+- Correctif (`OutilsAmeliores`, section « ordre de groupe vers un râtelier plein ») : l'ordre du joueur est noté par
+  Bricktron (roue : `CmdUnequipIntoRack` ; clic droit : nouveau préfixe de `ContextualActor.SendOrder`, que le survol
+  ne traverse pas), valable 120 s. À l'arrivée (`RenvoiPrefix` sur `StoreToolsIn`), un Bricktron qui trouve le
+  râtelier sans place est renvoyé au Tick suivant (pas d'ordre donné pendant la tâche qui échoue) vers le râtelier le
+  plus proche de sa faction qui a la place (`Labor.BestToolRackToStore`, test du jeu `CanStoreToolOnRack`), au plus
+  4 renvois par ordre. Soldats, archers et porteurs de trousse ; un porteur d'une pièce du kit du mage est laissé à
+  Arcane (même correctif).
+- Relecture du correctif :
+  - `RenvoiPrefix`/`RenvoiPostfix` passent dans la classe imbriquée `OutilsAmeliores.Renvoi` : HarmonyX range
+    `__state` par classe patchante, et ceux de `RangementPrefix`/`RangementPostfix` (même méthode `StoreToolsIn`) étaient
+    écrasés (trousse non reposée, `_rangeur` pas remis à null, fausse ligne « a reposé sa trousse (palier 5) »). Aucune
+    autre paire de patchs d'une même classe sur une même méthode ne déclare `__state` dans les mods de ce cycle.
+  - Plusieurs refusés renvoyés vers le même râtelier (`BestToolRackToStore` ne réserve rien) : chaque renvoi promet ses
+    places au râtelier choisi (trousse seule d'un ouvrier : 1 ; kit de soldat : 3) jusqu'à son arrivée ; un râtelier
+    déjà promis n'est repris que s'il lui reste la place sur 4 après les promesses, sinon le râtelier le plus proche de
+    la faction qui accepte l'équipement (`CanStoreToolOnRack`) et a la place.
+  - La note d'ordre du joueur est consommée à l'arrivée à un râtelier qui a la place (rangement réussi ou non) et
+    effacée par tout autre ordre du clic droit (`ContextualActor.SendOrder`) : une boucle de rangement automatique
+    (`ToolNode.GoStoreTools`) n'est renvoyée que si elle tombe dans les 120 s d'un ordre du joueur que le Bricktron n'a
+    pas encore mené à un râtelier et qu'aucun autre clic droit n'a remplacé (un ordre de la roue autre que « ranger au
+    râtelier » n'efface pas la note).
+  - Notes vidées au changement de scène ; un Bricktron n'est mis qu'une fois dans la liste des renvois en attente ;
+    ligne de l'ordre protégée contre un métier absent.
+- Relecture du même code : un ordre avec valeur (`OrderPackage<Labor, GameObject>`) ne remplit que `InstructionValue`,
+  jamais `Instruction` ; les tests `ReferenceEquals(__result.Instruction, …)` de `RangerTroussePostfix` ne
+  reconnaissaient aucun ordre. Nouveau test `EstOrdre` : la proposition « prendre le kit complet »
+  (`GoEquipRackContent`) n'est plus notée comme un refus ; `GoStoreInto` reste remplacé par `GoStoreInRack`, comme
+  c'était le cas de fait.
+- Journal, une ligne par Bricktron (répétitions de la roue tues 1 s) : `[Outils] ordre du joueur (roue « ranger au
+  râtelier » | clic droit) reçu par <nom> : ranger son équipement sur « … » (métier X, place à l'ordre : oui/non)` pour
+  un soldat sans trousse (les porteurs de trousse gardent leurs lignes) ; `[Outils] <nom> a rangé son équipement dans
+  « … » (ordre du joueur)` ; `[Outils] ordre de groupe : « … » n'a plus la place pour <nom> (<état>) ; renvoyé vers « … »
+  (renvoi n/4, k place(s) promise(s))` ; `[Outils] ordre de groupe refusé pour <nom> : « … » n'a plus la place (<état>)
+  et aucun autre râtelier de la faction n'a la place (renvois en route compris) ; il garde son équipement`.
+- À observer : sélectionner 4 à 6 Bricktrons équipés (soldats, porteurs de trousse) et les envoyer d'un seul ordre vers
+  un même râtelier, avec d'autres râteliers vides à proximité : un seul ordre doit suffire, ceux qui trouvent le premier
+  râtelier plein repartent vers un autre (ligne `renvoyé vers`), et pas tous vers le même : un râtelier ne reçoit
+  pas plus de renvois que ses 4 places (un kit de soldat compte 3, une trousse 1). C'est vrai à l'intérieur de chaque
+  plugin : les promesses de Logistics et celles d'Arcane (kits du mage) ne sont pas partagées, un râtelier visé par les
+  deux à la fois peut donc recevoir un renvoi de trop (refusé à l'arrivée, puis renvoyé à nouveau). Un ouvrier porteur de trousse envoyé seul
+  repose bien sa trousse (ligne « a reposé sa trousse (palier 1 ou 2) », jamais « palier 5 » ou « palier 6 »).
+- Troisième retour du 21/12/2026 : le correctif ne marche pas. Dans le journal, seul un mage a reçu l'ordre
+  (`[Mage] déséquiper : … a reçu l'ordre`), un autre mage rien, aucune ligne de roue, d'ordre du joueur ni de renvoi.
+  Le joueur ne passe ni par la roue ni par le clic droit : il appuie sur **X**, « Retour au travail »
+  (`userconfigs.lua`, `command_BackToWork` → `GameMenu.lua`, `UIGame.BackToWork()`), un trajet que le correctif ne
+  touchait pas. Trajet relevé dans l'IL (jeu d'origine) :
+  - client, `UIGameObserver.lua_BackToWork` : parcourt `UIGameObserver.bricktrons.CheckCreation()`, c'est-à-dire
+    **tous** les Bricktrons du joueur (pas la sélection), et n'appelle `DirectOrderProject.AddBackToworkGoal`
+    (`AssignToIdle`, puis `CallCmdAddBackToWorkGoal`) que si `labor.Profession.OccupationType != Builder` (IL_0032,
+    `brfalse`) ;
+  - hôte, `UNetProjectCmd.CmdAddBackToWorkGoal` : `Order.AboutTools.StoreWeapons` (« GoStoreWeapons ») →
+    `ToolNode.GoStoreTools(labor, accessoire)`, qui rend `Node.Empty` si le métier est Builder (lambda `m__11`), sinon
+    boucle sur `Labor.BestToolRackToStore` puis `GoStoreToolsInRack` (un échec à un râtelier plein relance la recherche).
+  - Cause probable : un Bricktron dont le métier est Builder est exclu deux fois. C'est le cas du mage bâtisseur (Arcane
+    rend Builder le métier d'un porteur du kit) et de l'ouvrier porteur de trousse : X ne les déséquipe jamais. À
+    confirmer par le diagnostic ci-dessous.
+- Diagnostic temporaire (`OutilsGroupe.cs`, classe `OutilsAmeliores.Groupe`, à retirer après correctif), lignes
+  `[Outils] groupe :`, une par appui ou par ordre de groupe (jamais de rafale), noms limités à 24 par ligne :
+  - `touche X (Retour au travail) : N Bricktron(s) du joueur parcourus … Ordre « GoStoreWeapons » envoyé à K : <nom
+    (métier, équipement)> ; … Exclus par le jeu car métier Builder alors qu'ils portent un équipement : M : … Ouvriers
+    sans rien à ranger, exclus aussi : V.` (client, préfixe de `lua_BackToWork`) ;
+  - `touche X, côté hôte : K ordre(s) « GoStoreWeapons » reçu(s) : <nom> : part vers « … » | rien : métier Builder à
+    l'exécution, GoStoreTools rend Node.Empty | aucun râtelier de la faction n'a la place | GoStoreTools pas appelé`
+    (préfixes de `CmdAddBackToWorkGoal` et `GoStoreTools`, ligne écrite 2 s après le premier ordre) ;
+  - `clic droit groupé : N sujet(s) sur « … » : <nom> : <instruction> → « cible » | aucune action (null) | aucun acteur
+    (métier X : Resolve lèvera NullReferenceException) | exclu (affiliation)`, avec `(INTERROMPU …)` si la boucle du
+    jeu s'arrête sur une exception (`ContextualAction` ne crée pas d'acteur pour Magitron, Unassigned, Crawler) ;
+  - `roue « ranger au râtelier » : N ordre(s) vers « … » : …` (ordres de `CmdUnequipIntoRack` regroupés sur 1 s) ;
+  - `GoStoreToolsInRack : <nom (métier, équipement)> → « … » (place : oui/non)` pour tout ordre exécuté, sans filtre
+    (ouvriers sans trousse et mages compris), au plus une ligne toutes les 3 s par Bricktron.
+- À observer : appuyer sur X avec des soldats, des mages bâtisseurs équipés et des ouvriers porteurs de trousse ; la
+  ligne `touche X` doit lister les mages et porteurs de trousse parmi les exclus (métier Builder) ; la ligne côté hôte
+  dit ce que chaque soldat fait de l'ordre. Faire aussi un clic droit groupé sur un râtelier pour comparer.
+- Clôture du 21/12/2026 : la touche X est corrigée par Smarter Bricktrons 0.43.1 (`RetourTravail.cs`) et validée en
+  jeu le 21/12/2026 (journal « 5 ordre(s) renvoyé(s) après le calcul des régions de l'IA », un seul appui suffit). Le
+  bogue venait du premier calcul des régions de l'IA après le chargement, pas de l'exclusion des métiers Builder
+  soupçonnée plus haut (celle-ci est le comportement voulu du jeu : X ne concerne que les soldats).
+- Diagnostic temporaire retiré : `OutilsGroupe.cs` supprimé, ses trois appels dans `OutilsAmeliores` aussi (classe
+  redevenue non `partial`) ; plus aucune ligne `[Outils] groupe :`. Défaut du jeu d'origine qu'il a montré, **non
+  corrigé** dans ce cycle : au clic droit groupé, `ContextualAction` ne crée pas d'acteur pour un Magitron, un
+  Bricktron sans métier (Unassigned) ou un Crawler de la sélection ; `Resolve` lève alors NullReferenceException, qui
+  interrompt la boucle de `UNetContextualCmd.CmdBatchedContextualActionGameObject` : les sujets suivants ne reçoivent
+  pas l'ordre.
+- Relecture du renvoi au râtelier plein, mineurs corrigés :
+  - promesse orpheline : un Bricktron mort (`Locomotion4.IsDead`) ou détruit en route gardait ses places promises
+    jusqu'à 120 s ; elles ne comptent plus (`Perdu`, test dans `PlacesPromises`), et sa note est retirée au renvoi
+    suivant (`OublierPerdus`, liste réutilisée, pas d'allocation) ;
+  - la raison du refus (`EtatTrousse`) est calculée avant les trois `Add` : une exception ne désaligne plus les listes
+    du rapport ;
+  - un ouvrier porteur de trousse refusé à un râtelier plein et renvoyé n'écrit plus « ordre annulé, il garde sa
+    trousse » (ligne fausse, puisqu'il repart) : la ligne du renvoi (« renvoyé vers » ou « refusé ») dit la suite.
+- À observer : clic droit groupé ou roue vers un râtelier plein avec un ouvrier porteur de trousse : une ligne
+  « renvoyé vers », pas de « il garde sa trousse » juste avant ; aucune ligne `[Outils] groupe :`.
+
+## Smarter Bricktrons 0.43.1 — point d'extension `Ouvriers.TientPosition`, matériaux variantes (Fabrique), touche X juste après le chargement
+
+- `Ouvriers.TientPosition(Labor)` : vrai pour un Bricktron en « Tenir sa position » (`AutonomyStatus` est une classe à
+  instances statiques, pas une énumération : comparaison par référence avec `AutonomyStatus.HoldingPosition`, comme le
+  jeu). `Ouvriers.Indisponible(Labor)` = `TientPosition || EstExclu`, à consulter avant de choisir un ouvrier pour un
+  travail automatique d'un plugin. Gardé à part d'`EstExclu` : un ouvrier qui tient sa position reste ouvrier
+  (`EstExclu` sert aussi aux outils améliorés de Logistics et au rangement dans la brouette, qui n'ont pas à changer).
+- `TientPosition` ne change pas le comportement de l'IA seule ; utilisé par Logistics 0.2.2.
+- **Touche X (« Retour au travail ») à presser plusieurs fois après le chargement** (retour en jeu : les soldats ne
+  rangeaient leur équipement qu'au deuxième ou troisième appui). Cause, dans le jeu d'origine : X envoie
+  `UNetProjectCmd.CmdAddBackToWorkGoal` → `Order.AboutTools.StoreWeapons` (origine `DecisionSource.User`), dont le nœud
+  `ToolNode.GoStoreTools` appelle `Labor.BestToolRackToStore` ; si le râtelier est null, `Node.FailWork<CouldNotFindStorageForInventory>`
+  est rattrapé par `Catch<CouldNotFindStorageForInventory>(Node.Fail)` : l'ordre échoue, sans nouvel essai (IL lu).
+  Le choix passe par `Knowledge.ReacheableObjectsFromWithKey`, qui ne voit que les objets de `KnowledgeUpdater.RegionsOf` ;
+  ce dictionnaire reste vide tant que `KnowledgeDisjointRegionsFinder` n'a pas terminé son premier passage incrémental
+  après le chargement (budget `KnowledgeUpdaterSearchPathBudget` par image, des dizaines de secondes). Journal du test :
+  premiers appuis avec les six râteliers « accessible NON » pendant que le calcul tournait encore (« régions de l'IA :
+  274 étape(s) »), puis appui réussi juste après la première ligne « [Liens] régions de l'IA ». Aucun code des plugins
+  ne vide `RegionsOf` (l'attente réactive ne fait que raccourcir l'intervalle entre deux passages).
+  Correctif (`RetourTravail.cs`, hôte) : préfixe sur `ToolNode.GoStoreTools` (ordre armé 30 s, ouvriers Builder exclus
+  comme dans le jeu : X ne concerne que les soldats) et postfix sur `Labor.BestToolRackToStore` ; un échec pour un
+  soldat que `Knowledge.KnowsAbout` ne connaît pas encore (aucune région) est mis de côté, et l'ordre est renvoyé une
+  seule fois, même origine, dès que Knowledge le connaît (vérifié à chaque image, liste vide = rien à faire). Après
+  relecture : préfixe sur `BaseLabor.SendOrder` (appelé par `Labor.SendOrder`) qui retire le suivi si le soldat reçoit
+  un ordre d'une autre instruction que `Order.AboutTools.StoreWeapons` (comparaison par référence avec
+  `OrderPackage<Labor>.Instruction` de `Task.InitialPackage`), pour que le renvoi n'écrase jamais un ordre plus récent
+  du joueur (attaque, patrouille, déplacement…) ; un ordre renvoyé qui échoue encore n'est pas remis de côté (pas de
+  boucle), mais un nouvel appui du joueur sur X réarme le suivi et efface un échec déjà mis de côté ; un râtelier
+  trouvé retire aussitôt le suivi. Réglage
+  `Rangement.RenvoiRetourAuTravailSecondes` (60 ; 0 = jeu d'origine) : abandon passé ce délai. Un vrai manque de place
+  (soldat connu) n'est pas renvoyé. Journal, au plus une ligne toutes les 2 s : « [Râteliers] retour au travail : N
+  ordre(s) sans râtelier car les régions de l'IA ne connaissent pas encore le soldat… », puis « … N ordre(s) renvoyé(s)
+  après le calcul des régions de l'IA (attente X s au plus) », « … abandonné(s) » ou « … N renvoi(s) annulé(s) : le
+  soldat a reçu un autre ordre entre-temps ». Le diagnostic « ne trouve pas de
+  râtelier » donne maintenant l'état des régions (nombre d'objets rangés, Bricktron connu oui/NON), pour séparer ce cas
+  d'une exclusion (`knowledgeExcluder`). À observer en jeu : X pressé une seule fois dès le chargement suffit, les
+  soldats partent au râtelier quelques secondes plus tard. **Validé en jeu le 21/12/2026 (un seul appui sur X
+  suffit)** : journal « 5 ordre(s) renvoyé(s) après le calcul des régions de l'IA ».
+- `Fabrique.MateriauVariante(source, teinte, lueur)` (lot A de `docs/design/apparence-outils-sacs.md`, #65) : copie
+  teintée d'un matériau, faite une fois et gardée en cache (clé : matériau source + teinte et lueur arrondies au
+  centième). Teinte par la première couleur présente (`_Color`, `_BaseColor`, `_Tint`, `_DiffuseColor`) ; sinon copie
+  de la première texture remplie (`_MainTex`, puis les noms des nœuds Shader Forge `_Diffuse`, `_Albedo`,
+  `_MainTexture`, `_Texture`) multipliée par la teinte sur la carte
+  graphique (copie exacte par `Graphics.Blit`, puis multiplication de la seule couleur par `Hidden/Internal-Colored`
+  en mélange `DstColor`/`Zero`, alpha de la copie conservé ; `Sprites/Default` et `UI/Default`, essayés à la relecture,
+  prémultipliaient la couleur par l'alpha ; ligne d'avertissement si le shader manque, et `CheminTeinte` dit alors
+  « pas de teinte possible » ; pixel central de la source et de la copie journalisé ; sous Direct3D 9 une teinte qui
+  éclaircit, comme celle du sac, reste sans effet sur ce seul chemin ; matériau sans teinte possible : la source sert
+  telle quelle, sans copie ; `ReadPixels` et `Apply(true, true)`, qui libère la copie côté processeur : aucun tableau de pixels
+  managé ; 2048 px au plus, durée journalisée, un seul essai par texture). Shaders listés dans
+  `Fabrique.ShadersCopieTexture` (vide par défaut) envoyés vers la copie de texture même s'ils ont `_Color` ;
+  `Fabrique.CheminTeinte(Material)` dit le chemin pris. Lueur
+  par `_EmissionColor` (mot-clé `_EMISSION`) ou, à défaut, `_FalloffColor` (liseré, jamais utilisé pour la teinte). Une ligne par matériau source dit la voie
+  prise (« teinte par _Color », « par copie de la texture », « aucune teinte possible ») ; en cas d'erreur, le matériau
+  d'origine est rendu. Unity 5.6 ne sait pas énumérer les propriétés d'un shader : une liste de propriétés connues est
+  testée par `HasProperty`.
+- `Fabrique.DecrireMateriaux(GameObject)` : description d'une ligne de chaque rendu d'un modèle (maillage, matériaux,
+  shader, propriétés de couleur présentes et leur valeur, chaque propriété de texture présente avec le nom, la taille
+  et la lisibilité de sa texture, autres propriétés connues, « aucune propriété connue » sinon, mots-clés) et verdict
+  sur la teinte possible. Premier essai en jeu : les outils, le sac et la corde du jeu utilisent tous
+  « Shader Forge/FalloffBumpDiffuse », dont le relevé ne voyait que `_FalloffColor` (aucune `_MainTex`) ; les
+  propriétés de ce shader, lues dans les données du jeu, sont `_Diffuse` (texture), `_Normals` et `_FalloffColor` :
+  `_Diffuse` est maintenant cherchée. Utilisés par Wardrobe 0.1.2 (socle des variantes d'outils et de sacs) ; rien ne
+  change pour l'IA seule.
+
+## Wardrobe 0.1.2 — fenêtre de la garde-robe, bouton « Il manque N points », chapeaux d'Halloween en casque, « Tout retirer (tous) », paliers par mode, socle des variantes d'outils et de sacs
+
+Décisions de l'utilisateur du 20/12 sur les questions de #43 : « bouton grisé » et « en casque ».
+
+- `GarderobeRoue` : le bouton « Débloquer » était déjà grisé par sa condition (`Condition_CsrGarderobe_Abordable`, clé
+  `accept` de `PieContenu.GetButtonData`) ; son titre disait encore « Débloquer le palier N (prix) ». Il affiche
+  maintenant « Il manque N points » (texte prévu par la fiche), l'infobulle gardant le palier, son prix et son contenu.
+- `Apparence.CacherTete` : sous la citrouille, l'œil géant et la tête d'extraterrestre (`Chapeau.Replie`), le maillage de
+  la prise de tête passe en `ShadowCastingMode.ShadowsOnly` (ombre gardée, maillage invisible). Le brouillard de guerre
+  (`GripSocket.AdjustFactionVision`) ne touche qu'à `Renderer.enabled` : pas de conflit. Le réglage d'origine est remis
+  quand le chapeau change, est caché (casque de métier, brouillard), quand la garde-robe est coupée et avant que la
+  réserve d'objets reprenne le Bricktron (`Supprimer`). Jamais appliqué au `SkinnedMeshRenderer` du corps entier.
+- Points à observer : la tête ne dépasse plus des trois chapeaux, et réapparaît dès qu'on change de chapeau ou que le
+  Bricktron devient chevalier ; le titre du bouton « Débloquer » suit le total de points.
+
+- `BoutonTitre` (retours du 20/12 : « à la place du rouage, l'icône du mod, le cintre et le pantalon en noir » ; capture du
+  menu Options en partie, où le bouton s'affichait en grand titre) :
+  - `RemplacerIcone` : toute `Image` de la copie autre que le fond du bouton reçoit `Ressources.Silhouette("garderobe_64")`
+    (couleurs au noir, transparence gardée, faite une fois) ; la ligne « Bouton « Garde-robe » ajouté » nomme l'image remplacée ;
+  - `EstEntete` : le titre de colonne (`Reskin_HeaderLabel`, libellé `##mainmenu_options` en tête de « Left: Options ») a
+    un `Button`, il était pris pour modèle ; il est maintenant exclu, le modèle est un vrai bouton (Réglages, Contrôles).
+- À observer : icône noire dans chaque colonne (titre, Jouer, menu Échap, Options), bouton d'Options en jeu de la même
+  allure que « Réglages » (son sous-titre et sa flèche, s'il en a, seront ceux du modèle).
+
+### Fenêtre de la garde-robe (fiche V2, `docs/design/personnalisation-bricktrons.md`, critères 20 à 38)
+
+Décisions de l'utilisateur : trois boutons d'ouverture (QV2-1), pause en solo (QV2-2), second clic de confirmation
+(QV2-3), sacs de bonbons au palier 4 (QV2-4).
+
+- `GarderobeFenetre` (nouveau) : fenêtre IMGUI centrée (900 × 760 au plus, échelle hauteur/1080 bornée à 0,75–2) :
+  total de points, prochain palier et barre de progression, six cartes (débloqué / prochain abordable / prochain trop
+  cher / verrouillé), miniatures avec infobulle, pastilles des 12 teintes et trois prénoms d'exemple au palier 1,
+  bouton « Débloquer » puis « Confirmer (-prix) » pendant 5 s (`ConfirmerDeblocage`), « Il manque N points »,
+  « Débloquez d'abord le palier N ». Le déblocage passe par `Points.Debloquer` (même message au bandeau et même ligne
+  de journal que la roue). Textes refaits seulement quand le total, les prix, la langue ou la confirmation changent :
+  pas d'allocation par image.
+- Ouverture : (1) bouton « Garde-robe » dans le menu de la roue dentée du HUD, après « Muet » (`GameMenu.lua`,
+  superposition, fonctions `CsrGarderobeOuvrir` / `CsrGarderobeBoutons` publiées par `Sources`) ; (2) bouton IMGUI en
+  bas au centre du menu Échap du jeu (prefab C#, pas de Lua) : il ferme le menu (`InputModeController.ToggleMainMenu`)
+  puis ouvre la fenêtre ; (3) bouton IMGUI en bas à gauche de l'écran titre : `TitleMenu.lua` n'est jamais chargé
+  (`BackgroundMenu.lua` appelle `dofile("TestTitleMenu.lua")`, fichier absent), d'où l'IMGUI. Écran titre = pas de
+  niveau prêt et ni `GameSignals.LoadingStarted` ni `LoadingGame` reçus (ces signaux sont remis à zéro au changement de
+  scène). Réglages `BoutonEcranTitre` et `BoutonEnPartie`.
+- Modale : voile noir à 55 %, clics et molette consommés ; canevas uGUI transparent (ordre 32000) au-dessus de
+  l'interface du jeu pour arrêter ses clics et ceux du monde ; en partie, contexte de commandes « menu »
+  (`InputModeController.ChangeInputToMenu`, comme le menu du jeu) ; préfixe Harmony sur `InputModeController.Update`
+  (Échap, pause, modes) muet tant que la fenêtre est ouverte et jusqu'au relâchement d'Échap. Échap ferme la fenêtre
+  seulement ; si le menu du jeu s'ouvre quand même à cause de cet Échap, il est refermé une fois. Fermeture automatique au
+  changement de niveau, au retour au titre, au lancement d'une partie, si `Activer` passe à false ou si le menu du jeu
+  s'ouvre par-dessus (F10).
+- Pause (`PauseFenetre`, vrai par défaut) : la pause du jeu (`InputModeController.TogglePause`, celle du bouton du HUD),
+  en solo seulement (jamais en multijoueur, que la fonction du jeu refuse aussi), retirée à la fermeture si c'est la
+  fenêtre qui l'a mise et que le jeu est toujours en pause.
+- `Miniatures` (nouveau) : miniatures 128 × 128 rendues à l'exécution (une par image, fenêtre ouverte) à partir des
+  modèles et matériaux de la garde-robe, sur un calque libre, caméra et lumière temporaires loin sous la carte, fond
+  transparent (double rendu blanc/noir), gardées en mémoire ; échec ou `MiniaturesRendues = false` : silhouettes
+  incorporées (`repli_chapeau`, `repli_tete`, `repli_sac`, `repli_echarpe`). `Ressources` (nouveau) lit les PNG
+  incorporés (`CsrGarderobe/<nom>.png`) et enregistre l'icône `CsrGarderobe` auprès de l'IA (`Icones.Enregistrer`).
+- `Catalogue` : la fenêtre peut s'ouvrir à l'écran titre, fabriques du jeu vides. Le décalage du casque n'est plus
+  mémorisé tant que `Accessories.Helmet` n'est pas lisible (`Chapeau.Locale` calculé à la demande depuis
+  `PriseInverse`), et `AccessoireLisible` empêche de marquer « absents » les sacs du jeu lus trop tôt.
+- Palier 4 : cinq sacs de bonbons d'Halloween (QV2-4), portés en main gauche.
+- À observer : les trois boutons ouvrent la fenêtre ; aucun clic ne traverse vers le monde ou l'interface du jeu ; la
+  pause solo est posée puis retirée ; Échap ferme la fenêtre sans ouvrir le menu du jeu ; les miniatures sont
+  reconnaissables (orientation, lumière) ; journal : `Patch OK : InputModeController.Update (garde-robe …)`,
+  `[Garde-robe] Fenêtre ouverte (…)`, aucun avertissement `[Garde-robe] miniature …` ni `image … introuvable`.
+
+Suites de la relecture :
+- `Plugin.Update` : `GarderobeFenetre.Tick` d'abord, puis chaque `Tick` dans son propre `try`, erreur journalisée une
+  seule fois par fonction ; `Plugin.OnGUI` : une exception de la fenêtre la ferme (`Fermer(false)`, pause et contexte
+  de commandes rendus) au lieu de se répéter à chaque image. Les textes de la fenêtre ne sont marqués prêts qu'après
+  un `Refaire` réussi.
+- `Catalogue` : à l'écran titre (`Sources.NiveauPret` faux), le matériau de secours d'un chapeau (shader introuvable,
+  casque illisible) et un sac de bonbons incomplet ne sont plus mis en cache : la partie relit les vrais assets.
+  `PremierObjet` parcourt les chapeaux avant les accessoires (le bandeau du palier 4 annonce la coiffe de vampire).
+  `ContenuPalierEn`, inutilisé, est retiré.
+- Échap de fermeture : le menu du jeu n'est surveillé que s'il n'était pas ouvert avant cet Échap, pendant que la
+  touche est enfoncée puis 5 images après son relâchement (au plus 10 s). Fermeture par le menu F10 alors que la
+  fenêtre avait mis la pause : la pause est retirée à la première image où le menu se referme (solo, même niveau).
+- `Miniatures` : rendu sous une lumière ambiante grise uniforme, sans brouillard, les lumières de la scène (soleil)
+  retirées du calque des miniatures ; tout est remis dans le `finally`.
+- Fiche : pas d'infobulle sur le bouton de la roue dentée (`TooltipPath` renvoie aux tables d'infobulles du jeu),
+  « un nouveau clic la ferme » retiré du critère 21, réglages des boutons « sans objet » pour le jeu d'origine.
+- À observer en plus : miniatures à l'éclairage identique de jour, de nuit et dans le brouillard ; F10 pendant la
+  fenêtre en pause puis fermeture du menu : la partie reprend ; chapeaux corrects en partie après une ouverture de la
+  fenêtre à l'écran titre.
+
+Suites du premier test en jeu (journal du 20/12, 19:42) :
+- `Miniatures` : « aucun calque libre : miniatures remplacées par des silhouettes ». Castle Story nomme les calques 8
+  à 31 : `CalqueLibre` se rabat sur le calque 31 (nom journalisé). L'isolement vient de l'espace : racine à
+  y = -5000, plans de coupe de la caméra serrés à 1,1 rayon autour de l'objet, et toutes les lumières de la scène
+  éteintes (`Light.enabled`) pendant les deux `Render()`, remises dans le `finally` ; seule la lumière temporaire
+  éclaire.
+- `Catalogue` : « accessoire « Sac à dos » retiré du catalogue : aucun maillage dans Accessories.Backpack » (le
+  modèle n'a ni `MeshFilter` ni `SkinnedMeshRenderer`, enfants compris). Essai de `Visuals.Backpack`, puis de
+  `Accessories.HeldBackpack` ; si rien n'a de maillage, le sac reste retiré proprement (fenêtre, tirage) et l'arbre
+  du modèle (noms et composants) est écrit au journal pour trouver le maillage.
+- À observer : ligne `[Garde-robe] aucun calque libre : miniatures rendues sur le calque 31 (…)`, miniatures rendues
+  (plus de silhouettes) sans éléments du décor ; au déblocage du palier 2 : `« Sac à dos » : maillage pris dans …`
+  ou, à défaut, `contenu de Accessories.Backpack : …` à transmettre.
+
+Icônes de la roue (retour : « les icônes de la roue n'étaient pas toutes bonnes ») :
+- Cause : les `Icon :` des huit boutons dans `PieMenu_Buttons.txt` étaient des icônes du jeu prises sans rapport
+  avec le sens du bouton (`_Bricktron_TurnAround` pour « Chapeau précédent », `_Bricktron_Jump` pour « Prénom »,
+  `_Fabric` deux fois…).
+- `PieContenu.GetButtonData` rend une table neuve à chaque appel, avec `sprite` (Sprite) et `icone` / `iconeGris`
+  (Texture) tirés du champ `Icon`. Le postfix de `GarderobeRoue` y pose désormais les dessins du plugin (seules les
+  clés déjà remplies par le jeu changent ; `iconeGris` reçoit une copie grisée) : chapeau et flèche gauche / droite,
+  pinceau et gouttes, sac noué, étiquette, trois chapeaux, chapeau barré, cadenas ouvert, et l'icône de la garde-robe
+  pour le sous-menu. Dessins originaux de `outils/Generer-Icones-Garderobe.py` (`Ressources/roue_*_64.png`),
+  sprites et copies grisées gardés en cache (`Ressources.SpriteDe`, `Ressources.Grise`).
+- Repli (image absente) : nouvelles icônes du jeu, sans doublon : `_Fabric` (sous-menu), `Radius_Decrease` /
+  `Radius_Increase` (chapeau précédent / suivant), `UI_PlantBrush` (teinte), `_Take_Here` (sac), `_Bricktron`
+  (prénom), `_Recall_Workers` (appliquer à tous), `UI_Trash` (tout retirer), `Unlock` (débloquer).
+- À observer : dans la roue, les neuf icônes dessinées à la place de celles du jeu, nettes et à la bonne taille ;
+  « Débloquer » grisé quand les points manquent, avec l'icône grise ; une seule ligne
+  `[Garde-robe] roue : icônes du plugin posées sur les boutons de la garde-robe.` et aucun avertissement
+  `icône d'un bouton`.
+
+Finition de la fenêtre (retour : « le menu de garde robe dans le menu principal manque de finition ») :
+- Cause du bouton IMGUI de l'écran titre (plan B) : l'écran titre n'est pas une interface LUI mais un prefab uGUI de la
+  scène (`Container` / `Containee`, clic → `ContainerGenericPopulator.OnItemClick` selon `LegacyBaseMenu.Operation`,
+  libellés par `LegacySimpleTextLocalizer`, clés `##mainmenu_…`) ; `LUI/Menus/Title/*.lua` n'est jamais chargé.
+- `BoutonTitre` (nouveau) : copie à l'exécution du bouton « Options » du menu titre (repli : « Quitter »), nommée
+  `CsrGarderobeBoutonTitre`, placée juste dessous (même parent, index suivant ; sans `LayoutGroup`, sous le bouton le
+  plus bas avec le même écart). La copie perd les localiseurs du jeu, son lien au `Container` (`Containee.container =
+  null`) et les appels persistants de ses `EventTrigger` : son clic ne déclenche que l'ouverture de la fenêtre (son
+  « Select » du menu) et le survol joue les sons du menu. Elle suit l'état actif de l'original (sous-menus),
+  `Activer` et `BoutonEcranTitre`, et la langue ; refaite si le menu est reconstruit. Introuvable après 15 s ou copie en
+  échec : avertissement unique et retour au bouton IMGUI en bas à gauche (repli journalisé, levé si le bouton apparaît
+  plus tard). Ligne `[Garde-robe] Bouton « Garde-robe » ajouté au menu titre (copie de …)`.
+- `Habillage` (nouveau) : apparence commune de la fenêtre et du bandeau, dans les tons du jeu (bois sombre, liseré
+  or, parchemin). Police : celle des textes uGUI du jeu (police dynamique la plus fréquente, hors Arial ; à défaut la
+  police par défaut d'IMGUI) ; fond des boutons : le sprite du bouton du menu titre copié s'il n'est pas dans un atlas,
+  sinon dessiné. Panneau, cartes, boutons (normal, survol, appui, grisé, confirmer), croix de fermeture, barre de
+  progression, barre de défilement, infobulle et bandeau sont dessinés dans le code (textures 9 tranches créées une
+  fois). Pendant le dessin, la fenêtre pose un `GUISkin` copié du skin courant (défilement et police), remis ensuite.
+  Ligne unique au journal : `[Garde-robe] Habillage : police … ; fond des boutons … ; …` (ce qui vient du jeu et ce
+  qui est dessiné).
+- `Plugin.BoutonEcranTitre` : description mise à jour (copie du bouton sous « Options », repli en bas à gauche).
+- À observer : à l'écran titre, un bouton « Garde-robe » identique aux autres sous « Options » (police, fond, survol,
+  sons, majuscules comme les autres), qui ouvre la fenêtre ; il disparaît dans les sous-menus du titre et revient au
+  retour ; fenêtre et bandeau dans le nouveau style, lisibles en 1080p et en 4K ; aucun avertissement
+  `[Garde-robe] … repli` au journal.
+
+« Tout retirer (tous) » (demande : retirer d'un coup les tenues de tous les Bricktrons de sa faction) :
+- `Apparence.ToutRetirerTous` : recense les Bricktrons de sa faction, `Supprimer` la tenue de chacun (chapeau, teinte,
+  sac, prénom) ; points et paliers débloqués inchangés. Bandeau « Tenues retirées : N Bricktrons » et une ligne de
+  journal toujours écrite (`[Garde-robe] « Tout retirer (tous) » (roue | case F1) : tenues retirées de N Bricktron(s)
+  …`). Destructif : `DemandeToutRetirerTous` arme d'abord une confirmation, un délai par origine (roue 8 s, case 10 s).
+- Roue : neuvième bouton `CsrGarderobeRetirerTous` dans le sous-menu « Garde-robe » des menus ArcherSelf, BuilderSelf
+  et KnightSelf (`PieMenu_Menus.txt`, `PieMenu_Buttons.txt`, commande `Event_CsrGarderobe_RetirerTous`, action 8 de
+  `GarderobeRoue.Executer`). Premier clic : bandeau « Cliquez encore pour tout retirer » et titre du bouton
+  « Confirmer : tout retirer (tous) » ; second clic dans les 8 s : tout est retiré. Icône originale
+  `roue_retirer_tous_64` (trois chapeaux au-dessus d'une croix rouge) ; repli du jeu `UI_X`. Clés
+  `##gamemenu_csr_wardrobe_remove_all(_text)` dans les deux `language.csv`.
+- Réglage F1 `RetirerToutesTenues` : case qui se décoche seule, comme `RemettreAZero` ; cochée deux fois en 10 s, elle
+  retire tout. À l'écran titre, elle se décoche sans rien faire (ligne de journal).
+- À observer : premier clic = message de confirmation sans effet ; second clic = toutes les tenues de ses Bricktrons
+  disparaissent (pas celles des autres factions), points et paliers inchangés dans la fenêtre ; troisième clic plus de
+  8 s après = de nouveau une demande de confirmation ; même chose avec la case F1 (deux coches en 10 s).
+
+Chapeau caché par un casque de métier (demande : le signaler) :
+- `Apparence.ChapeauMasque` / `SacMasque` : le test de masquage de `Visibilite` (prise de tête, ou prise de
+  l'accessoire, occupée par un vrai objet) mis en commun. Juste après `Construire`, `ChapeauSuivant` et
+  `TeinteSuivante` ajoutent au bandeau « (caché tant qu'il porte son casque) » / « (hidden while wearing a helmet) »,
+  `SacSuivant` « (caché tant que sa place est prise) » / « (hidden while its slot is used) » ; « Appliquer à tous »
+  compte les chapeaux et sacs cachés parmi les Bricktrons habillés (« chapeau caché chez N … »).
+- À observer : sur un chevalier casqué, « Chapeau suivant » affiche le nom suivi de « (caché tant qu'il porte son
+  casque) » ; sur un bâtisseur, le nom seul ; sur un archer, un sac porté au même emplacement que le carquois affiche
+  « (caché tant que sa place est prise) ».
+
+Suites de la seconde relecture :
+- `Habillage` : le fond repris du bouton du jeu garde trois états (normal ; survol éclairci ×1,25 ; appui assombri
+  ×0,75), lus une fois par sprite (copie par `RenderTexture`) ; un sprite presque transparent (alpha moyen < 0,15) ou
+  illisible fait repasser au fond dessiné, avec la raison au journal.
+- `BoutonTitre` : la casse (majuscules) ne vient que du texte principal (voir plus bas : `Item.IsTitleCaps`) ; un autre `Text` du modèle qui
+  portait le même texte (ombre, contour) reçoit « Garde-robe », les autres seulement le sous-titre ; une copie tombée
+  en exception n'est plus retentée (plus d'Instantiate/Destroy toutes les 2 s, bouton IMGUI de repli).
+- `Apparence.Vider` : les confirmations « Tout retirer (tous) » en attente sont oubliées au changement de partie.
+
+Bouton de l'écran titre (retour du test de 20:17 : « Le bouton n'est pas accessible (la barre de gauche passe
+par-dessus) dans le menu principal et il s'affiche pendant les animations de lancement du jeu » ; journal : « Bouton
+« Options » du menu titre introuvable après 15 s ») :
+- Cause : les boutons de la colonne de gauche (`Container` « Left: Main ») ne sont pas dans la scène : `Container.Populate`
+  les crée au lancement depuis sa liste `items` (`##mainmenu_play`, `##mainmenu_options`, `##mainmenu_exit`) et
+  `Container.Apply` écrit le texte traduit dans `Containee.title` ; aucun localiseur ne porte la clé sur le bouton,
+  d'où l'échec de la recherche par localiseur. Le repli IMGUI s'affichait après un simple délai, pendant les
+  animations, en bas à gauche, sous la colonne.
+- `BoutonTitre` cherche maintenant dans `Container.items` l'élément `##mainmenu_options` (sinon `##mainmenu_exit`), copie
+  son `Containee` dans le même parent, juste avant « Quitter », coupe les appels du conteneur (`Containee.container` vidé,
+  appels persistants vers un `Containee` retirés) ; la casse vient de `Item.IsTitleCaps`.
+- Le repli IMGUI n'apparaît que si le menu titre est vraiment affiché et utilisable (`Containee` actif, état différent
+  de `Closed`, bouton interactif, opacité des `CanvasGroup` parents ≥ 0,9), et se place à droite de la colonne du menu
+  (coins de son `RectTransform`), à défaut en bas à droite.
+- Diagnostic unique au journal si rien n'est trouvé après 15 s : scène, `Container` (chemins, clés de leurs éléments),
+  20 `Selectable` actifs au plus (chemin, texte, composants, opacité).
+- À observer : « Garde-robe » entre « Options » et « Quitter » dans la colonne de gauche, même allure et même son que
+  ses voisins, absent pendant les animations de lancement ; journal « Bouton « Garde-robe » ajouté au menu titre
+  (copie de … du Container « Left: Main » …) ». Sinon le bouton de repli à droite de la colonne, une fois le menu affiché, et le bloc de diagnostic.
+
+Prénoms retirés (demande de l'utilisateur : « enlève la possibilité de prénom, de toute façon ça ne fonctionne pas ») :
+- Le prénom n'était qu'affiché par la garde-robe (titre de la roue, bandeau), jamais donné au Bricktron du jeu.
+- Retirés : le bouton `CsrGarderobePrenom` des trois menus et sa déclaration (superpositions), ses deux textes dans
+  les deux `language.csv`, la commande `Event_CsrGarderobe_Prenom` (n° 4 laissé libre, numéros suivants inchangés),
+  l'icône `roue_prenom_64.png`, `Apparence.PrenomSuivant`, `Catalogue.Prenoms` (lecture de `Info/Name.csv`) et
+  `PalierPrenoms`, les prénoms d'exemple de la fenêtre ; « Tout retirer » ne parle plus de prénom.
+- Palier 1 : il garde les teintes de chapeau, renommé « Teintes » / "Colours", **prix inchangé** (100 points).
+- Sauvegardes : le 8e champ de `csr_garderobe.json` (ancien index de prénom) est toujours écrit à -1 et ignoré à la
+  lecture : une tenue sauvée avec un prénom se recharge sans erreur ; points déjà dépensés inchangés.
+- À observer : la roue de la garde-robe a 8 boutons ; une partie sauvée avec la 0.1.1 ou une version précédente de la
+  0.1.2 recharge chapeaux, teintes et sacs (« Apparences rechargées : N »).
+
+Bouton toujours au même endroit, même en jeu (demande de l'utilisateur : « Est-ce que tu peux laisser le bouton
+toujours au même endroit dans la barre de gauche ? même en jeu ? ») :
+- Cause : en partie, le menu Échap n'avait qu'un bouton IMGUI en bas au centre, hors de la colonne ; à l'écran titre, la
+  copie était posée une seule fois, sans être remise en place si le `Container` réordonnait ses boutons.
+- Le bouton « Garde-robe » est maintenant une copie d'un bouton du menu dans les deux cas, toujours **juste avant
+  « Quitter »** : écran titre (« ##mainmenu_exit », colonne « Left: Main ») et menu Échap en partie (« Quit »). Le modèle
+  copié est un voisin du même parent (« Options », sinon « Save Game », « Return », sinon « Quitter » lui-même).
+- En partie, le clic referme le menu Échap puis ouvre la fenêtre (comme l'ancien bouton) ; la copie suit
+  `BoutonEnPartie` (et donc `CsrGarderobeBoutons`).
+- Place tenue : toutes les 0,5 s, la copie est remise juste avant « Quitter » si l'ordre a changé (retour de Jouer /
+  Options, `Container.Populate`) ; refaite si « Quitter » est détruit ou si un autre « Quitter » s'affiche ; toute copie
+  égarée (`CsrGarderobeBouton*`) est retirée avant d'en poser une, pour n'en voir jamais deux. La colonne trouvée est
+  gardée par contexte : pas de recherche dans toute la scène pendant un sous-menu.
+- Retiré : le bouton IMGUI en bas au centre du menu Échap. Le seul bouton IMGUI restant est le repli (copie impossible ou
+  « Quitter » introuvable 15 s), à droite de la colonne, à l'écran titre comme en partie. Le bouton de la roue dentée du
+  HUD (superposition de `GameMenu.lua`) reste : c'est un autre menu, pas un doublon.
+- Suites de la relecture du bouton : la copie est posée dès que le menu s'affiche (plus d'attente de 0,5 s à la
+  première image) ; la ligne « ajouté » n'est écrite qu'une fois par contexte (écran titre, menu Échap) ; pendant un
+  sous-menu (Jouer, Options, Charger, Sauvegarder…), la colonne est cachée : ni recherche, ni délai de repli, ni bouton
+  IMGUI dessiné par-dessus ; en-tête de `GarderobeFenetre` mis à jour (plus de bouton en bas au centre).
+- À observer : « Garde-robe » entre « Options » et « Quitter » à l'écran titre, et juste avant « Quit » dans le menu
+  Échap, visible **en même temps** que le reste du menu (pas d'apparition décalée) ; même place après un aller-retour
+  dans Jouer ou Options et après plusieurs ouvertures du menu Échap ; un seul bouton ; en partie, le clic ferme le menu
+  et ouvre la fenêtre (« Fenêtre ouverte (menu Échap, … ») ; aucun bouton IMGUI par-dessus les sous-menus (Options,
+  Charger…) ; au journal, « Bouton « Garde-robe » ajouté au menu titre / au menu Échap (copie de … avant « … ») » **une
+  seule fois par contexte** ; la ligne « remis juste avant « Quitter » » est possible si le menu réordonne ses boutons,
+  mais pas attendue ; aucun avertissement « introuvable après 15 s ».
+
+Bouton dans tous les sous-menus de la colonne de gauche (retour de l'utilisateur sur la DLL du commit 2f8a44c : après
+« Jouer », le bouton disparaît et ne revient qu'avec « Retour » ; il le veut aussi dans Jouer, Options et les autres
+sous-menus, avant « Retour ») :
+- Cause : la copie n'existait que dans la colonne principale (« Left: Main », « Left: Ingame ») ; chaque sous-menu est
+  une autre colonne « Left: … » (Play, Options, Settings, Keybindings, Play: Single Player, Play: Multiplayer…), que
+  l'ancien code cachait sans y poser de bouton.
+- `BoutonTitre` réécrit : une copie **par colonne** (« Left: … » ou colonne qui contient « Quitter »), gardée en cache
+  par contexte (écran titre, menu Échap) ; une seule visible, celle de la colonne affichée (opaque d'abord, puis la plus
+  profonde, nom le plus long), toutes les autres cachées. Place : juste avant « Quitter » dans les colonnes principales,
+  juste avant « Retour » (`##mainmenu_back`, `##mainmenu_options_back`, `##gamemenu_return`, ou titre Back / Return /
+  Retour) dans les sous-menus ; sans bouton de retour reconnu, en dernier, avec un avertissement unique.
+- Pas de recherche dans toute la scène à chaque image : tant qu'une colonne connue est affichée, rien n'est cherché ;
+  un sous-menu jamais vu est trouvé par un nouveau relevé limité à une fois par seconde (toutes les 3 s après cinq
+  relevés vains). Pendant une transition (aucune colonne affichée alors que des colonnes sont connues), ni repli IMGUI
+  ni délai : le repli ne vient que si aucune colonne n'a jamais été trouvée en 15 s, ou si la copie échoue dans la
+  colonne affichée (abandon pour cette colonne seulement).
+- Clic depuis n'importe quelle colonne : la fenêtre s'ouvre ; en partie, le menu Échap est refermé d'abord
+  (`ToggleMainMenu`, comme avant).
+- Journal (une ligne par colonne, une seule fois) : « Bouton « Garde-robe » ajouté dans « Left: … » (contexte, copie de
+  …, clé, place) ; boutons de la colonne : … » ; avertissement « … en dernier, après « X » (aucun bouton « Retour »
+  reconnu) » ; pour tout autre `Container` rencontré, une ligne « … pas une colonne de gauche » avec son chemin et ses
+  boutons, pour identifier les menus non couverts (Sauvegarder, Charger…).
+- À observer : « Garde-robe » dans Jouer, Options (et ses onglets Réglages, Touches), Solo, Multijoueur, et dans les
+  Options du menu Échap, toujours juste avant « Retour » ; dans les colonnes principales, toujours avant « Quitter » ;
+  un seul bouton à l'écran ; aucun bouton IMGUI pendant les transitions ; au premier passage dans un sous-menu, le
+  bouton peut arriver avec jusqu'à une seconde de retard (relevé limité), puis tout de suite les fois suivantes ; le
+  clic depuis un sous-menu ouvre la fenêtre (en partie, le menu Échap se ferme) ; au journal, la liste des colonnes
+  et des boutons, et les éventuels avertissements « en dernier ».
+
+Netteté de la fenêtre (retour de l'utilisateur : « L'affichage des gardes robes manque de netteté, les éléments sont
+assez flous ») :
+- Cause : la fenêtre était dessinée à la taille 1080p puis agrandie ou réduite par `GUI.matrix` ; texte, textures de
+  l'habillage et icônes étaient donc rééchantillonnés (flou à toute résolution autre que 1080p). Les miniatures 3D
+  étaient rendues à 128 px puis affichées à 52 px sans mipmaps (réduction par simple échantillonnage), le disque de
+  teinte de 64 px réduit de même, et les pictogrammes étirés à la taille demandée.
+- Plus de `GUI.matrix` : la mise en page reste en unités de référence (1080p), mais chaque rectangle est converti en
+  pixels réels et arrondi (`Mathf.Round`), et chaque police reçoit sa taille réelle en pixels (police dynamique du jeu,
+  sans étirement). Info-bulle, barre de progression, barre de défilement et bandeau suivent la même règle.
+- Habillage : les textures dessinées par le code (cadres, dégradés) sont refaites à un facteur entier
+  (`max(1, arrondi(échelle))`) et posées en 9 tranches (`GUIStyle.border` multiplié d'autant) ; `wrapMode = Clamp`,
+  sans mipmaps ni filtrage anisotrope. La bordure du sprite du jeu reste à 1:1.
+- Pictogrammes : chaque icône est prise à sa taille exacte en pixels (variantes 16, 24, 32, 64, 128) ou réduite une
+  seule fois par moyenne de surface (alpha prémultiplié) depuis la variante supérieure, puis mise en cache ; nouvelles
+  variantes 64 px de la coche, du cadenas et des points (`outils/Generer-Icones-Garderobe.py`). Le disque de teinte est
+  dessiné à sa taille finale.
+- Miniatures 3D : rendu suréchantillonné ×3 (128 à 512 px) puis réduit par moyenne de surface exactement à la taille
+  affichée, dessinées pixel pour pixel ; refaites si la taille affichée change.
+- Journal (une ligne par échelle) : « [Garde-robe] Netteté de la fenêtre : écran W×H, échelle k (sans GUI.matrix) ;
+  polices … px ; textures de l'habillage ×F en 9 tranches ; miniatures affichées N px, rendues M px puis réduites. »
+- À observer : texte, icônes et cadres nets en 1080p, 1440p et 4K (et sur un petit écran, échelle 0,75) ; allure
+  bois et or inchangée ; miniatures nettes et sans crénelage ; disque de teinte bien rond ; info-bulle et barre de
+  défilement à leur place ; éventuel décalage d'un pixel entre deux zones voisines (arrondis séparés).
+
+Suites de la relecture (bouton des sous-menus et netteté) :
+- Sprite de l'habillage : `Habillage.DepuisBoutonDuJeu` n'est plus appelé que pour une colonne principale (celle de
+  « Quitter »), et le sprite n'est lu qu'une fois ; les trois anciennes copies sont détruites avant remplacement. Avant,
+  chaque aller-retour entre la colonne principale et un sous-menu (autre sprite) relisait la texture (ReadPixels),
+  faisait alterner le fond des boutons de la fenêtre et laissait trois textures en mémoire.
+- Recherche : elle se lance aussi quand la colonne retenue est fondue ou fermée (« Left: Main » encore active pendant
+  l'ouverture de « Left: Play » : avant, le sous-menu n'était jamais découvert) ; les essais repartent de zéro dès
+  qu'une colonne est affichée, et l'intervalle passe à 10 s après cinq essais vains si des colonnes sont déjà connues
+  (panneau sans colonne). Pendant un fondu croisé, la colonne déjà retenue est gardée.
+- Modèle copié : jamais « Retour » ni « Quitter » s'il existe un autre bouton dans la colonne (« Return » retiré des
+  modèles préférés). Sur la copie, tout MonoBehaviour qui ne vient pas de Unity est retiré (sauf `Containee`, détaché),
+  pour qu'aucun script du jeu (annulation par Échap, raccourci) ne déclenche la garde-robe ; la ligne « Bouton … ajouté »
+  donne la liste des composants de la copie et des scripts retirés.
+- Opacité des colonnes (remontée des `CanvasGroup`) gardée 0,2 s par objet, sans allocation.
+- Facteur des textures arrondi vers le bas (`FloorToInt(échelle + 0,25)` : ×2 à partir de l'échelle 1,75) et curseur
+  de défilement d'au moins ses deux bords (padding vertical), pour que ses 9 tranches ne se chevauchent jamais.
+- Changement de résolution : icônes réduites, silhouettes et disques refaits à la nouvelle taille (`Ressources.ViderTailles`),
+  défilement remis en haut, miniatures redemandées si leur taille change fenêtre ouverte, nouvelle ligne « Netteté ».
+  `Ressources.Disque` (64 px, plus utilisé) est retiré.
+- Clic depuis un sous-menu du menu Échap : `InputModeController.ToggleMainMenu` n'émet que le signal
+  `GameSignals.OnMenuToggleRequest`, dont le récepteur n'est pas dans le code décompilé : impossible de vérifier dans le
+  code qu'il ferme proprement le menu depuis « Left: Options ».
+- À observer : naviguer plusieurs fois entre la colonne principale et les sous-menus (titre et Échap) : fond des boutons
+  de la fenêtre stable, pas de ligne « Habillage » répétée au journal ; « Garde-robe » apparaît dans « Left: Play »
+  au plus une seconde après son ouverture ; Échap dans un sous-menu revient en arrière sans ouvrir la garde-robe ;
+  clic sur « Garde-robe » depuis Options du menu Échap : le menu se ferme entièrement et la fenêtre s'ouvre (sinon,
+  noter ce qui reste affiché) ; changer de résolution fenêtre ouverte, puis la rouvrir : tout reste net.
+
+Refonte des paliers (points par mode) (fiche, section « Refonte des paliers », critères 58 à 83 ; décisions de
+l'utilisateur du 20/12 : un accessoire par palier, monstres pour l'Invasion et aventuriers pour la Conquête, tout
+rendre et tout reverrouiller, tenues cachées et non effacées, prix 800 / 2 000 / 4 000 / 7 000 / 12 000) :
+- Cause : un seul compteur pour toutes les parties et six paliers mêlant chapeaux, teintes et sacs ; rien ne reliait
+  ce qu'on débloque au mode où on l'a gagné, et le bac à sable remplissait le compteur aussi vite qu'une Invasion.
+- `Catalogue` : deux voies de cinq paliers (`Voies[voie, palier] = { chapeau, teinte, accessoire }`) ; Invasion :
+  vampire, Frankenstein, loup-garou, œil géant, citrouille avec les cinq sacs de bonbons ; Conquête : cowboy, clown,
+  pirate, sorcière, extraterrestre avec bourse, sac, besace, sac à dos, écharpe ; Jaune et Blanc hors voie (Rival, #64).
+  `ContenuPalier` (langue du jeu), `Origine(voie, palier)` pour les infobulles.
+- `Points` : trois types (Invasion, Conquête, Rival), type du gain = mode de la partie (`Sources.LireMode`, Rival
+  reconnu par `CsrGarderobeRival`) ; nouveau fichier `castlestoryrework.garderobe.points-modes.json` (v2, préfixes
+  `invasion_` / `conquete_` / `rival_`). Reprise unique de l'ancien `…garderobe.points.json`, jamais modifié : points
+  gagnés rendus (Invasion = vagues + moitié du reste, arrondie au-dessus ; Conquête = l'autre moitié), paliers
+  reverrouillés, drapeau `reprise_v1`, message montré au premier écran titre. `PointsBacASable` repris une fois dans
+  `PointsAutresModes` (vrai → Invasion).
+- Gains de mode : vague repoussée 40 (`PointsVagueInvasion`, numéro de vague passé par la superposition d'Invasion) ;
+  première prise d'un cristal par sa faction 40 (`PointsCristalConquete`, cristaux de départ exclus, reprise d'un
+  cristal perdu sans effet) ; victoire en Conquête 300 (`PointsVictoireConquete`, une fois par partie, prise ou
+  explosion). Quatre blocs dans `Gamemodes/conquest/clientside.lua` ; cristaux payés et victoire gardés dans
+  `csr_garderobe.json` (champs `cristaux`, `victoire`) pour ne pas payer deux fois après un rechargement.
+- Réglages : `PointsAutresModes` (Aucun / Invasion / Conquête) remplace `PointsBacASable` ; `ReserveCommune` (un seul
+  compteur, dépensé d'abord dans la voie achetée) ; `PrixMode1` à `PrixMode5` remplacent `PrixPalier1` à `PrixPalier6`
+  et `PointsVagueInvasion` remplace `PointsParVague` (anciennes clés gardées, plus lues) ; `ToutDebloquer` rouvre aussi
+  Jaune et Blanc et rebâtit les tenues portées.
+- `Apparence` : tenue « cachée, pas effacée » : chapeau, teinte et sac enregistrés gardés, seuls les objets débloqués
+  sont construits (`ChapeauEffectif`, `TeinteEffective`, `SacEffectif`) ; `Reappliquer()` rebâtit tout après un
+  achat, une remise à zéro ou `ToutDebloquer` (ligne de journal avec le nombre de tenues dont un objet est caché).
+  `Suivant` ne parcourt que « rien » et les objets débloqués (« Aucun chapeau débloqué », etc.) ; apparences au hasard
+  tirées parmi les objets débloqués.
+- Fenêtre : onglets Invasion / Conquête (Rival seulement avec des points de Rival ou le plugin Rival : « Tenues à
+  venir »), onglet du mode de la partie à l'ouverture, sinon le dernier regardé ; cinq cartes par voie (chapeau,
+  pastille de teinte, accessoire ; objets verrouillés avec infobulle « débloqué au palier N de la voie X ») ;
+  « Débloquer » achète dans la voie de l'onglet. Roue : « Débloquer » utilise la voie du mode de la partie (grisé
+  hors voie : « Pas de tenue à débloquer dans ce mode », en Rival « Les tenues de Rival sont à venir », voie finie :
+  « Toutes les tenues d'… sont débloquées ») ; les infobulles des boutons « suivant » signalent un objet caché.
+- Pas encore : les colonnes d'aperçu du critère 76 et le bouton « Essai » appartiennent à l'aperçu 3D (0.1.3) ;
+  l'infobulle d'origine est posée sur les miniatures des cartes verrouillées.
+- À observer : au premier lancement, message de reprise à l'écran titre et ligne `[Garde-robe] Reprise de castlestoryrework.garderobe.points.json (laissé intact) : …` avec les
+  points rendus par type, tous les paliers verrouillés ; un Bricktron qui portait un objet racheté depuis le retrouve
+  sans rien faire ; en Invasion, +40 points d'Invasion par vague (bandeau « vague N ») ; en Conquête, +40 à la
+  première prise de chaque cristal (pas aux cristaux de départ ni à une reprise) et +300 à la victoire, pas de nouveau
+  gain après un rechargement ; en bac à sable, aucun point par défaut ; la fenêtre s'ouvre sur l'onglet du mode ; la
+  roue ne propose que les objets débloqués ; `RemettreAZero` remet les trois types à 0 sans nouvelle reprise ; jeu en
+  anglais : onglets, cartes, bandeaux et message de reprise en anglais.
+### Suites de la relecture de la refonte
+- **Partie Rival rechargée comptée en Conquête** : cause, Rival enregistre ses parties sous le mode `conquest` et
+  `CsrGarderobeRival()` n'était appelé que dans `OnNewLevelReady`, qui ne passe pas au chargement. La superposition de
+  `Gamemodes/conquest/clientside.lua` est déplacée dans `OnLevelReady` (nouvelle partie et chargement, garde
+  `sv_Settings.csrRival`, `@DEJA CsrGarderobeEnnemis`) ; `LireMode` écrit « niveau prêt (mode « … »[, partie Rival
+  signalée par sv_Settings.csrRival]) ».
+- **Cristaux de départ oubliés au rechargement** : la même superposition note, au niveau prêt, les cristaux déjà à la
+  faction du joueur sans rien payer (`CsrGarderobeCristal(x, y, z, true)` sur `fy_Crystal:GetAll()` filtré par
+  `alliedFaction`). `Sources.Cristal` n'ajoute un cristal à la liste que s'il est de départ, ou s'il est payé (points
+  actifs, partie de Conquête) : une prise pendant les 20 premières secondes n'est plus notée sans être payée.
+- **Victoire sans adversaire** (décision du 20/12/2026) : la superposition compte les foyers adverses du début selon le
+  critère de victoire du jeu (`isFireflyHome` ou faction IA, `IsEnemyTo`) et les passe à la nouvelle fonction Lua
+  `CsrGarderobeEnnemis(n)` ; la victoire n'est payée que si ce nombre est au moins 1 (ligne « victoire en Conquête
+  non payée : aucun adversaire au début de la partie » sinon). Ligne au niveau prêt : « [Garde-robe] Conquête, niveau
+  prêt : N cristal(aux) à soi ou déjà payé(s), M foyer(s) adverse(s) ». Réglage `PointsVictoireConquete` décrit en
+  conséquence.
+- `Points.RepriseAutresModes` remet `PointsBacASable` à faux après l'avoir repris (pas de seconde reprise si le
+  fichier v2 est perdu). `Points.Reprendre` : sur `IOException` ou `UnauthorizedAccessException` (ancien fichier
+  verrouillé, droits), aucun fichier v2 n'est écrit de la session et la reprise est refaite au prochain lancement
+  (avertissement « ancien fichier de points inaccessible »). Textes et commentaires sur l'ancien système : « 0.1.1 »
+  au lieu de « 0.1.2 » (`Points.cs`, descriptions F1 de `Plugin.cs`).
+- Victoire déjà payée avant la sauvegarde : l'hôte (et le solo) la retrouve dans `csr_garderobe.json` (`victoire`,
+  repris par `Compagnon.ReadPostfix` puis `Sources.Synchroniser`) et ne la paie pas deux fois.
+- **Limite connue** : un invité ne lit pas le fichier compagnon de l'hôte ; d'un chargement à l'autre, il ne garde ni
+  les cristaux ni la victoire déjà payés, et peut donc être payé de nouveau pour un cristal repris ou une victoire.
+  Acceptée, sans message réseau (fiche, « Limites connues (refonte) »).
+- À observer : partie Rival rechargée, ligne « niveau prêt (mode « conquest », partie Rival signalée par
+  sv_Settings.csrRival) » et gains en points de Rival ; Conquête rechargée, ligne « Conquête, niveau prêt : N
+  cristal(aux)…, M foyer(s) adverse(s) », aucun gain pour les cristaux déjà à soi ; victoire sur une carte sans
+  adversaire non payée ; victoire payée puis partie rechargée et regagnée : pas de second paiement (hôte ou solo) ;
+  `PointsBacASable` à faux dans le fichier de réglages après la reprise.
+
+### Socle des variantes d'outils et de sacs (lot A de `docs/design/apparence-outils-sacs.md`, #65, critères 84 et 111)
+
+Décisions de l'utilisateur : seulement la faction du joueur local ; armes et objets de métier exclus ; rien par image,
+rien dans la sauvegarde, rien sur le réseau. Après le premier essai en jeu (outils et sac non teintés, corde au milieu
+du dos), l'utilisateur a précisé : **aucun style par défaut** ; les nouvelles apparences des outils et des sacs
+alimenteront la garde-robe, débloquées avec des points (lot D, § 3.7 de la fiche). Rien ne change donc à l'écran.
+
+- `OutilsSacs` (nouveau) : socle des variantes. Une `VarianteOutils` (nom, teinte des outils, teinte du sac, corde)
+  s'attribue par Bricktron (`OutilsSacs.Attribuer`) ; aucune n'est attribuée pour l'instant. Sans variante, un
+  Bricktron garde ses outils et son sac du jeu d'origine, sans teinte ni corde. La passe toutes les 0,5 s ne fait que
+  le relevé tant qu'aucune variante n'est attribuée et que rien n'est habillé.
+- Le réglage `StyleOutilsSacs` du premier jet est retiré, ainsi que `ShadersCopieTexture` (réglage d'essai sans effet
+  sans variante ; `Fabrique.ShadersCopieTexture` reste dans l'IA).
+- Objets reconnus par `FactoryImprint.AssetKey` (`Accessories.Axe/Pick/Hammer/Bag`) : armes, `Held*`, objets de métier
+  et clones de Logistics (`CsrHacheFer`…) ne sont jamais touchés. Passe sur les prises (`Toolbag.ToolAt`) des
+  Bricktrons de sa faction (`Apparence.Miens`), sans allocation une fois les objets connus ; pas de patch du
+  `Toolbag` (non décompilé), donc valable aussi chez un invité. Seulement si la garde-robe est active (`Activer`) et
+  proposée (`Sources.ModeAutorise`).
+- Matériaux : `sharedMaterials` de l'instance remplacés par les variantes partagées de `Fabrique.MateriauVariante`
+  (jamais `renderer.material`) ; ceux d'origine sont gardés et remis quand l'objet quitte la main du Bricktron, que
+  celui-ci change de faction ou de variante, que l'objet repart dans la réserve du jeu
+  (`GameObjectBeforeReleasedSignal`), au changement de niveau et quand la garde-robe est coupée. Le suivi est posé en
+  même temps que les matériaux teintés, chaque objet de la passe a son `try` (erreur journalisée une fois par sorte).
+- Corde (variante qui la demande seulement) : `CsrHabillageCorde`, copie réduite du maillage de
+  `Accessories.HeldRope`. Pose à revoir avant le lot D : au premier essai elle était au milieu du dos (axe « haut » du
+  maillage du sac probablement z et non y).
+- Relevé au journal (critère 84) : `[Garde-robe] relevé des matériaux Accessories.<X> : …` pour `Axe`, `Pick`,
+  `Hammer`, `Bag`, `HeldRope` et les six clones des outils améliorés de Logistics s'ils existent (les clones absents
+  sont abandonnés 30 s après le premier niveau).
+- À observer : aucune différence visible avec le jeu d'origine (outils, sac, pas de corde) ; les lignes de relevé
+  doivent maintenant citer `_Diffuse=« … » L×H` pour les matériaux « Shader Forge/FalloffBumpDiffuse » et le verdict
+  « teinte par copie de la texture _Diffuse … » ; plus aucune ligne « premier objet … habillé ».
+- Limite connue (pour le lot D) : la passe a lieu toutes les 0,5 s ; un objet qui change de main garde l'apparence
+  précédente pendant 0,5 s au plus.
+
+## Complete Pack 0.3.4 — Arcane 0.3.3, Logistics 0.2.2, Smarter Bricktrons 0.43.1, Wardrobe 0.1.2
+
+- **Wardrobe entre dans le pack** dès sa première mise en ligne (décision de l'utilisateur du 20/12/2026) : `publie: true` pour
+  Garderobe dans `composition.json`, dépendance `KiwiSavage-CastleStoryRework_Wardrobe-0.1.2`, ligne Wardrobe du tableau
+  du README, description du manifest, « à venir » sans la garde-robe. Le pack ne peut être publié qu'une fois Wardrobe en
+  ligne sur Thunderstore (le job `pack` de `publier.yml` attend toutes ses dépendances).
+- Dépendance `KiwiSavage-CastleStoryRework_Arcane-0.3.3`, tableau du README, liens de la source du ConfigManager au tag `pack-v0.3.4`.
+- Dépendances `KiwiSavage-CastleStoryRework_SmarterBricktrons-0.43.1` et `KiwiSavage-CastleStoryRework_Logistics-0.2.2`
+  (« Tenir sa position » respecté par les brouettes), et versions correspondantes dans le tableau du README.
+
+## Arcane 0.3.3 — nom « Mage bâtisseur » affiché, mage exclu des trousses et des brouettes, déséquipement d'un porteur de trousse
+
+Décisions de l'utilisateur du 20/12 sur les questions de #39 : « Nom affiché » et « Oui, l'exclure » (trousses).
+
+- `MageNom` (nouveau) : le jeu n'affiche aucun texte de métier pour une unité (aucune clé de traduction de métier dans
+  ses DLL ; `TaskbarProjectCrewPanel.lua` et la boussole ne montrent que des portraits). Le seul texte est l'étiquette au-dessus
+  de la tête (`BricktronOverheadDisplayDriver` → `NameTag`), visible au survol, à la sélection ou avec la touche des
+  étiquettes : 1re ligne, le nom du Bricktron ; 2e ligne (`SetContext`), le nom du joueur pour les unités des autres,
+  vide pour les nôtres (`NoContext`). Pour un mage du joueur, la 2e ligne dit « Mage bâtisseur » (« Builder mage » si le
+  jeu est en anglais, `Commun.Langue.T`). Écrite par un postfixe sur `InitValues` et `OnNameChanged` (le jeu y réécrit
+  l'étiquette) et par `MageBatisseur.Lire` quand le Bricktron prend ou range la baguette (ligne effacée par
+  `NoContext`), y compris quand un outil de tireur s'ajoute à la baguette (le Bricktron redevient archer…) ; changer
+  *Actif* par F1 repasse sur toutes les étiquettes (`SettingChanged`). Champs trouvés par réflexion (champ de type `OverheadDisplay` du driver, `NameTag`, accesseur `Get` s'il
+  existe). Les mages des autres joueurs gardent le nom de leur joueur. Journal : `Patch OK : mage bâtisseur (nom
+  « Mage bâtisseur » sous le nom du Bricktron, étiquette …)` ; au plus 3 lignes `[Mage] nom affiché : …` en cas d'erreur.
+- `MageBatisseur.Init` : le mage est inscrit dans `Ouvriers.Exclus` (point d'extension de l'IA, 0.41.2) : Logistique ne
+  lui donne plus de trousse d'outils améliorés (`OutilsAmeliores`) ni de brouette à pousser ou vider, quel que soit
+  `Specialise`. Il n'y avait jusqu'ici que les pousseurs de wagons dans cette liste.
+- À observer : survoler ou sélectionner un mage montre « Mage bâtisseur » sous son nom ; ranger sa baguette au râtelier
+  efface la ligne ; un ouvrier ordinaire n'a pas de 2e ligne ; une partie rechargée avec un mage montre la ligne ; avec
+  Logistics, une trousse commandée à la forge va à un ouvrier, jamais au mage, et le mage ne pousse pas de brouette.
+
+Retour de l'utilisateur du 20/12/2026 (partie Invasion) : « il y a un souci avec l'ordre de se déséquiper, ils
+n'obéissent pas tout de suite (j'ai dû appuyer 3 fois) ».
+
+- Cause probable (hypothèse : le mauvais classement est certain, la raison des deux refus ne l'est pas) : le Bricktron (Pebble) portait le kit du mage ET la trousse de Logistics (`CsrTrousseFer` au cou). La trousse
+  est un clone de la sacoche d'artificier (catégorie `geomancerTool`) ; `MageBatisseur.Examiner` la prenait pour un outil
+  de tireur, donc `EstPorteur` répondait faux : le métier n'était pas ramené à ouvrier (il restait artificier) et aucun
+  correctif du déséquipement ne s'appliquait (clic droit `RatelierContextuelPostfix`, place `ToutLeSacPrefix`), ni
+  aucun journal. Preuve dans le journal : seule la 3e tentative laisse des lignes (pièces rendues, « a rangé sa
+  baguette »), et Logistics y écrit « a reposé sa trousse … avec le reste de son équipement », sa branche des métiers
+  autres qu'ouvrier, depuis le même `ToolNode.StoreToolsIn` où `RangerKitPrefix` (réservé aux porteurs) n'a rien écrit.
+  Les deux premiers ordres se sont vraisemblablement perdus dans le chemin du jeu d'origine
+  (`ToolRack.GetContextualActionFor` / `ToolNode.StoreToolsIn` → `HasRoomForEquipmentOf`), qui répond faux sans rien
+  écrire ; la raison de ces deux refus (état du râtelier à ce moment) n'est pas dans ce journal et reste à confirmer
+  avec les nouvelles lignes.
+- Correctif : `Examiner` ignore les outils esthétiques (`Tool.Aesthetic`, comme le jeu pour le métier :
+  `Toolbag.Tools(…, includeAesthetic = false)`) : un porteur du kit avec une trousse reste « porteur du kit ». Aucun
+  autre plugin ne replaçait ou ne refusait l'ordre : les préfixes `Labor.SendOrder` de la brouette et des portails
+  ne font que noter l'ordre.
+- Journal du déséquipement, une ligne par ordre pour tout Bricktron qui porte une pièce du kit (porteur ou non), les
+  répétitions de la boucle du jeu tues puis comptées : `[Mage] déséquiper : ordre de la roue « ranger au râtelier »
+  pour …` (`UNetContextualCmd.CmdUnequipIntoRack`) ou `ordre de la roue « déséquiper »` (`CmdUnequipAllTools`, tout
+  lâché au sol) ; `… a reçu l'ordre de ranger son kit sur « … »` (`ToolNode.GoStoreToolsInRack` ; tue après une ligne
+  de roue, pour une seule ligne par Bricktron et par ordre : elle signale donc le clic droit) ; `… arrive au râtelier mais le jeu refuse : <raison>` ; `… a rangé son kit`
+  ou `… n'a pas tout rangé`. Chaque ligne donne le métier et, s'il y en a un, l'outil de tireur qui garde le métier du
+  jeu, plus la place au râtelier (détail pièce par pièce en cas de refus).
+- À observer : un ouvrier avec une trousse qui prend un kit de mage, puis reçoit l'ordre de ranger au râtelier (roue,
+  puis clic droit) : le premier ordre doit réussir (le kit au râtelier, la trousse aussi s'il reste de la place) ; sinon
+  la ligne de refus `[Mage] déséquiper : … le jeu refuse : …` en donne la raison. Une seule ligne `[Mage] déséquiper`
+  par Bricktron et par ordre (Logistics n'en ajoute pas pour un porteur du kit).
+- Second retour du 20/12/2026 : « le reste a l'air bon, à part le bug pour déséquiper tout le monde, qui demande
+  toujours d'appuyer plusieurs fois ».
+  Cause (code décompilé, jeu d'origine) : la roue (`Instructions`, « Action_UnequipToolIntoRackContent » →
+  `ForSubjectsOnTarget`, la commande étant déjà rejouée pour chaque sujet par `Instructions.Act` : N envois à chacun des
+  N sélectionnés) et le clic droit groupé (`UNetContextualCmd.CmdBatchedContextualActionGameObject` → `ContextualAction`
+  → `ToolRack.GetContextualActionFor` pour chacun) envoient tous les Bricktrons vers le râtelier visé, et
+  `ToolNode.StoreToolsIn` ne teste la place (`HasRoomForEquipmentOf`) qu'à l'arrivée. Un râtelier tient 4 objets
+  (`TOOLRACK_CAPACITY`) et devient exclusif à la classe de son premier objet (`RefreshExclusivity`) : le premier arrivé
+  (un kit de mage compte 3 pièces) le remplit ou le réserve, les suivants échouent sans bruit (`StorageBecameFull`) et gardent leur équipement. Le
+  journal de la partie ne contenait aucun essai de groupe : cause établie par lecture du code, pas par une trace.
+- Correctif (`MageBatisseur`, section « ordre de groupe vers un râtelier plein », même principe que Logistics 0.2.2) :
+  ordre du joueur noté pour un porteur du kit (roue `CmdUnequipIntoRack`, clic droit `ContextualActor.SendOrder`),
+  valable 120 s ; à l'arrivée sans place (`RenvoiPrefix` sur `StoreToolsIn`), renvoi au Tick suivant vers le râtelier
+  le plus proche de sa faction qui a la place (`Labor.BestToolRackToStore`), au plus 4 fois par ordre. Logistics traite
+  les autres Bricktrons, sans double renvoi (partage par `CsrMarqueMage`).
+- Relecture du correctif (mêmes corrections que Logistics 0.2.2) : `RenvoiPrefix`/`RenvoiPostfix` passent dans la
+  classe imbriquée `MageBatisseur.Renvoi` (HarmonyX range `__state` par classe patchante : l'`int` du renvoi était écrit
+  dans le `bool` de `RangerKitPrefix`, même méthode `StoreToolsIn`) ; chaque renvoi promet 3 places (baguette, cape,
+  chapeau) au râtelier choisi jusqu'à son arrivée, et un râtelier déjà promis n'est repris que s'il lui reste la place
+  sur 4, sinon le plus proche de la faction qui l'a (`CanStoreToolOnRack`) ; la note d'ordre du joueur est consommée à
+  l'arrivée à un râtelier qui a la place et effacée par tout autre ordre du clic droit (une boucle de rangement
+  automatique n'est renvoyée que dans les 120 s d'un ordre du joueur pas encore mené à un râtelier) ; un Bricktron
+  n'est mis qu'une fois dans la liste des renvois en attente.
+- Relecture : `RatelierContextuelPostfix` comparait `__result.Instruction`, jamais rempli pour un ordre avec valeur
+  (`OrderPackage<Labor, GameObject>` ne remplit que `InstructionValue`) ; nouveau test `EstOrdre`, la proposition
+  « prendre le kit complet » n'est plus notée comme un refus. Même test resté tel quel dans `RatelierMage`
+  (`GoPickUpFrom`, chapeau du mage) : signalé, non corrigé dans ce cycle.
+- Journal : `[Mage] déséquiper (ordre de groupe) : « … » n'a plus la place pour <nom> (<raison>) ; renvoyé vers « … »
+  (renvoi n/4, 3 places promises)` ou `[Mage] déséquiper (ordre de groupe) refusé pour <nom> : … aucun autre râtelier
+  de la faction n'a la place (renvois en route compris) ; il garde son kit`, en plus des lignes de l'ordre reçu, du refus à l'arrivée et du kit rangé.
+- À observer : 2 ou 3 mages bâtisseurs envoyés d'un seul ordre (roue puis clic droit) vers un même râtelier, avec
+  d'autres râteliers vides : chacun range son kit du premier coup, dans un râtelier différent (deux refusés au même
+  instant ne repartent pas vers le même râtelier) ; un mage seul envoyé ranger son kit le range sans ligne d'erreur.
+- Clôture du 21/12/2026 : la touche X (« Retour au travail ») ne concerne pas les mages, métier Builder (comportement
+  du jeu) ; le bogue des appuis répétés sur X est corrigé par Smarter Bricktrons 0.43.1, validé en jeu le 21/12/2026.
+- Relecture du renvoi, mineurs corrigés (mêmes corrections que Logistics 0.2.2) : la promesse de places d'un mage mort
+  (`Locomotion4.IsDead`) ou détruit en route ne compte plus et sa note est retirée au renvoi suivant ; la raison du
+  refus est calculée avant les trois `Add` (listes du rapport jamais désalignées). Les promesses d'Arcane et de
+  Logistics ne sont pas partagées : « pas plus de renvois que de places » est vrai à l'intérieur de chaque plugin.
+
 ## Arcane 0.3.2 — portrait du mage bâtisseur recadré, kit du mage pièce par pièce
 
 Capture de l'utilisateur du 20/12 (menu Fabriquer de l'autel) : « en effet le mage dépasse du cadre » (point ouvert de #39). Le portrait est celui de l'artificier du jeu, rehaussé de 29 % pour la pointe du chapeau (w × 1,29 h) : le menu le mettait à la largeur des autres icônes, et il débordait en hauteur.

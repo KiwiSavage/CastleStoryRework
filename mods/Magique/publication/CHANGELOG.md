@@ -3,6 +3,25 @@
 Player-facing summary. Full technical log: `docs/CHANGELOG.md` in the GitHub repository.
 Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans le dépôt GitHub.
 
+## 0.3.3
+### Changed / Modifié
+- The builder mage now shows « Builder mage » under his name, above his head (on hover, when selected, or with the
+  name tags key).
+  Le mage bâtisseur affiche maintenant « Mage bâtisseur » sous son nom, au-dessus de sa tête (au survol, à la sélection
+  ou avec la touche des étiquettes).
+- With Logistics, the builder mage no longer picks up an upgraded toolkit and no longer pushes wheelbarrows: he keeps
+  to building.
+  Avec Logistics, le mage bâtisseur ne prend plus de trousse d'outils améliorés et ne pousse plus de brouette : il s'en
+  tient à la construction.
+### Fixed / Corrigé
+- A builder mage who also wears a Logistics toolkit now obeys the first order to unequip into a tool rack.
+  Un mage bâtisseur qui porte aussi une trousse de Logistics obéit maintenant dès le premier ordre de se déséquiper au
+  râtelier.
+- Unequipping several builder mages at once into one tool rack: those who find it full go to the nearest rack with room
+  instead of keeping their kit.
+  Déséquiper plusieurs mages bâtisseurs d'un coup vers un même râtelier : ceux qui le trouvent plein vont au râtelier le
+  plus proche qui a de la place au lieu de garder leur kit.
+
 ## 0.3.2
 ### Fixed / Corrigé
 - The builder mage's portrait no longer sticks out of its frame in the altar's Craft menu: it is now square like the

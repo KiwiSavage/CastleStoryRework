@@ -1,9 +1,110 @@
 # Journal détaillé : Arcane
 
 Page générée par `python outils/Generer-Versions.py` à partir de [docs/CHANGELOG.md](../CHANGELOG.md) (toutes les
-entrées dont le titre nomme Arcane) : ne pas la modifier à la main. Version actuelle : **0.3.2**.
+entrées dont le titre nomme Arcane) : ne pas la modifier à la main. Version actuelle : **0.3.3**.
 Résumé pour les joueurs : [CHANGELOG de publication](../../mods/Magique/publication/CHANGELOG.md) ; versions et
 liens « comparer » : [VERSIONS.md](../../VERSIONS.md#arcane).
+
+## Complete Pack 0.3.4 — Arcane 0.3.3, Logistics 0.2.2, Smarter Bricktrons 0.43.1, Wardrobe 0.1.2
+
+- **Wardrobe entre dans le pack** dès sa première mise en ligne (décision de l'utilisateur du 20/12/2026) : `publie: true` pour
+  Garderobe dans `composition.json`, dépendance `KiwiSavage-CastleStoryRework_Wardrobe-0.1.2`, ligne Wardrobe du tableau
+  du README, description du manifest, « à venir » sans la garde-robe. Le pack ne peut être publié qu'une fois Wardrobe en
+  ligne sur Thunderstore (le job `pack` de `publier.yml` attend toutes ses dépendances).
+- Dépendance `KiwiSavage-CastleStoryRework_Arcane-0.3.3`, tableau du README, liens de la source du ConfigManager au tag `pack-v0.3.4`.
+- Dépendances `KiwiSavage-CastleStoryRework_SmarterBricktrons-0.43.1` et `KiwiSavage-CastleStoryRework_Logistics-0.2.2`
+  (« Tenir sa position » respecté par les brouettes), et versions correspondantes dans le tableau du README.
+
+## Arcane 0.3.3 — nom « Mage bâtisseur » affiché, mage exclu des trousses et des brouettes, déséquipement d'un porteur de trousse
+
+Décisions de l'utilisateur du 20/12 sur les questions de #39 : « Nom affiché » et « Oui, l'exclure » (trousses).
+
+- `MageNom` (nouveau) : le jeu n'affiche aucun texte de métier pour une unité (aucune clé de traduction de métier dans
+  ses DLL ; `TaskbarProjectCrewPanel.lua` et la boussole ne montrent que des portraits). Le seul texte est l'étiquette au-dessus
+  de la tête (`BricktronOverheadDisplayDriver` → `NameTag`), visible au survol, à la sélection ou avec la touche des
+  étiquettes : 1re ligne, le nom du Bricktron ; 2e ligne (`SetContext`), le nom du joueur pour les unités des autres,
+  vide pour les nôtres (`NoContext`). Pour un mage du joueur, la 2e ligne dit « Mage bâtisseur » (« Builder mage » si le
+  jeu est en anglais, `Commun.Langue.T`). Écrite par un postfixe sur `InitValues` et `OnNameChanged` (le jeu y réécrit
+  l'étiquette) et par `MageBatisseur.Lire` quand le Bricktron prend ou range la baguette (ligne effacée par
+  `NoContext`), y compris quand un outil de tireur s'ajoute à la baguette (le Bricktron redevient archer…) ; changer
+  *Actif* par F1 repasse sur toutes les étiquettes (`SettingChanged`). Champs trouvés par réflexion (champ de type `OverheadDisplay` du driver, `NameTag`, accesseur `Get` s'il
+  existe). Les mages des autres joueurs gardent le nom de leur joueur. Journal : `Patch OK : mage bâtisseur (nom
+  « Mage bâtisseur » sous le nom du Bricktron, étiquette …)` ; au plus 3 lignes `[Mage] nom affiché : …` en cas d'erreur.
+- `MageBatisseur.Init` : le mage est inscrit dans `Ouvriers.Exclus` (point d'extension de l'IA, 0.41.2) : Logistique ne
+  lui donne plus de trousse d'outils améliorés (`OutilsAmeliores`) ni de brouette à pousser ou vider, quel que soit
+  `Specialise`. Il n'y avait jusqu'ici que les pousseurs de wagons dans cette liste.
+- À observer : survoler ou sélectionner un mage montre « Mage bâtisseur » sous son nom ; ranger sa baguette au râtelier
+  efface la ligne ; un ouvrier ordinaire n'a pas de 2e ligne ; une partie rechargée avec un mage montre la ligne ; avec
+  Logistics, une trousse commandée à la forge va à un ouvrier, jamais au mage, et le mage ne pousse pas de brouette.
+
+Retour de l'utilisateur du 20/12/2026 (partie Invasion) : « il y a un souci avec l'ordre de se déséquiper, ils
+n'obéissent pas tout de suite (j'ai dû appuyer 3 fois) ».
+
+- Cause probable (hypothèse : le mauvais classement est certain, la raison des deux refus ne l'est pas) : le Bricktron (Pebble) portait le kit du mage ET la trousse de Logistics (`CsrTrousseFer` au cou). La trousse
+  est un clone de la sacoche d'artificier (catégorie `geomancerTool`) ; `MageBatisseur.Examiner` la prenait pour un outil
+  de tireur, donc `EstPorteur` répondait faux : le métier n'était pas ramené à ouvrier (il restait artificier) et aucun
+  correctif du déséquipement ne s'appliquait (clic droit `RatelierContextuelPostfix`, place `ToutLeSacPrefix`), ni
+  aucun journal. Preuve dans le journal : seule la 3e tentative laisse des lignes (pièces rendues, « a rangé sa
+  baguette »), et Logistics y écrit « a reposé sa trousse … avec le reste de son équipement », sa branche des métiers
+  autres qu'ouvrier, depuis le même `ToolNode.StoreToolsIn` où `RangerKitPrefix` (réservé aux porteurs) n'a rien écrit.
+  Les deux premiers ordres se sont vraisemblablement perdus dans le chemin du jeu d'origine
+  (`ToolRack.GetContextualActionFor` / `ToolNode.StoreToolsIn` → `HasRoomForEquipmentOf`), qui répond faux sans rien
+  écrire ; la raison de ces deux refus (état du râtelier à ce moment) n'est pas dans ce journal et reste à confirmer
+  avec les nouvelles lignes.
+- Correctif : `Examiner` ignore les outils esthétiques (`Tool.Aesthetic`, comme le jeu pour le métier :
+  `Toolbag.Tools(…, includeAesthetic = false)`) : un porteur du kit avec une trousse reste « porteur du kit ». Aucun
+  autre plugin ne replaçait ou ne refusait l'ordre : les préfixes `Labor.SendOrder` de la brouette et des portails
+  ne font que noter l'ordre.
+- Journal du déséquipement, une ligne par ordre pour tout Bricktron qui porte une pièce du kit (porteur ou non), les
+  répétitions de la boucle du jeu tues puis comptées : `[Mage] déséquiper : ordre de la roue « ranger au râtelier »
+  pour …` (`UNetContextualCmd.CmdUnequipIntoRack`) ou `ordre de la roue « déséquiper »` (`CmdUnequipAllTools`, tout
+  lâché au sol) ; `… a reçu l'ordre de ranger son kit sur « … »` (`ToolNode.GoStoreToolsInRack` ; tue après une ligne
+  de roue, pour une seule ligne par Bricktron et par ordre : elle signale donc le clic droit) ; `… arrive au râtelier mais le jeu refuse : <raison>` ; `… a rangé son kit`
+  ou `… n'a pas tout rangé`. Chaque ligne donne le métier et, s'il y en a un, l'outil de tireur qui garde le métier du
+  jeu, plus la place au râtelier (détail pièce par pièce en cas de refus).
+- À observer : un ouvrier avec une trousse qui prend un kit de mage, puis reçoit l'ordre de ranger au râtelier (roue,
+  puis clic droit) : le premier ordre doit réussir (le kit au râtelier, la trousse aussi s'il reste de la place) ; sinon
+  la ligne de refus `[Mage] déséquiper : … le jeu refuse : …` en donne la raison. Une seule ligne `[Mage] déséquiper`
+  par Bricktron et par ordre (Logistics n'en ajoute pas pour un porteur du kit).
+- Second retour du 20/12/2026 : « le reste a l'air bon, à part le bug pour déséquiper tout le monde, qui demande
+  toujours d'appuyer plusieurs fois ».
+  Cause (code décompilé, jeu d'origine) : la roue (`Instructions`, « Action_UnequipToolIntoRackContent » →
+  `ForSubjectsOnTarget`, la commande étant déjà rejouée pour chaque sujet par `Instructions.Act` : N envois à chacun des
+  N sélectionnés) et le clic droit groupé (`UNetContextualCmd.CmdBatchedContextualActionGameObject` → `ContextualAction`
+  → `ToolRack.GetContextualActionFor` pour chacun) envoient tous les Bricktrons vers le râtelier visé, et
+  `ToolNode.StoreToolsIn` ne teste la place (`HasRoomForEquipmentOf`) qu'à l'arrivée. Un râtelier tient 4 objets
+  (`TOOLRACK_CAPACITY`) et devient exclusif à la classe de son premier objet (`RefreshExclusivity`) : le premier arrivé
+  (un kit de mage compte 3 pièces) le remplit ou le réserve, les suivants échouent sans bruit (`StorageBecameFull`) et gardent leur équipement. Le
+  journal de la partie ne contenait aucun essai de groupe : cause établie par lecture du code, pas par une trace.
+- Correctif (`MageBatisseur`, section « ordre de groupe vers un râtelier plein », même principe que Logistics 0.2.2) :
+  ordre du joueur noté pour un porteur du kit (roue `CmdUnequipIntoRack`, clic droit `ContextualActor.SendOrder`),
+  valable 120 s ; à l'arrivée sans place (`RenvoiPrefix` sur `StoreToolsIn`), renvoi au Tick suivant vers le râtelier
+  le plus proche de sa faction qui a la place (`Labor.BestToolRackToStore`), au plus 4 fois par ordre. Logistics traite
+  les autres Bricktrons, sans double renvoi (partage par `CsrMarqueMage`).
+- Relecture du correctif (mêmes corrections que Logistics 0.2.2) : `RenvoiPrefix`/`RenvoiPostfix` passent dans la
+  classe imbriquée `MageBatisseur.Renvoi` (HarmonyX range `__state` par classe patchante : l'`int` du renvoi était écrit
+  dans le `bool` de `RangerKitPrefix`, même méthode `StoreToolsIn`) ; chaque renvoi promet 3 places (baguette, cape,
+  chapeau) au râtelier choisi jusqu'à son arrivée, et un râtelier déjà promis n'est repris que s'il lui reste la place
+  sur 4, sinon le plus proche de la faction qui l'a (`CanStoreToolOnRack`) ; la note d'ordre du joueur est consommée à
+  l'arrivée à un râtelier qui a la place et effacée par tout autre ordre du clic droit (une boucle de rangement
+  automatique n'est renvoyée que dans les 120 s d'un ordre du joueur pas encore mené à un râtelier) ; un Bricktron
+  n'est mis qu'une fois dans la liste des renvois en attente.
+- Relecture : `RatelierContextuelPostfix` comparait `__result.Instruction`, jamais rempli pour un ordre avec valeur
+  (`OrderPackage<Labor, GameObject>` ne remplit que `InstructionValue`) ; nouveau test `EstOrdre`, la proposition
+  « prendre le kit complet » n'est plus notée comme un refus. Même test resté tel quel dans `RatelierMage`
+  (`GoPickUpFrom`, chapeau du mage) : signalé, non corrigé dans ce cycle.
+- Journal : `[Mage] déséquiper (ordre de groupe) : « … » n'a plus la place pour <nom> (<raison>) ; renvoyé vers « … »
+  (renvoi n/4, 3 places promises)` ou `[Mage] déséquiper (ordre de groupe) refusé pour <nom> : … aucun autre râtelier
+  de la faction n'a la place (renvois en route compris) ; il garde son kit`, en plus des lignes de l'ordre reçu, du refus à l'arrivée et du kit rangé.
+- À observer : 2 ou 3 mages bâtisseurs envoyés d'un seul ordre (roue puis clic droit) vers un même râtelier, avec
+  d'autres râteliers vides : chacun range son kit du premier coup, dans un râtelier différent (deux refusés au même
+  instant ne repartent pas vers le même râtelier) ; un mage seul envoyé ranger son kit le range sans ligne d'erreur.
+- Clôture du 21/12/2026 : la touche X (« Retour au travail ») ne concerne pas les mages, métier Builder (comportement
+  du jeu) ; le bogue des appuis répétés sur X est corrigé par Smarter Bricktrons 0.43.1, validé en jeu le 21/12/2026.
+- Relecture du renvoi, mineurs corrigés (mêmes corrections que Logistics 0.2.2) : la promesse de places d'un mage mort
+  (`Locomotion4.IsDead`) ou détruit en route ne compte plus et sa note est retirée au renvoi suivant ; la raison du
+  refus est calculée avant les trois `Add` (listes du rapport jamais désalignées). Les promesses d'Arcane et de
+  Logistics ne sont pas partagées : « pas plus de renvois que de places » est vrai à l'intérieur de chaque plugin.
 
 ## Arcane 0.3.2 — portrait du mage bâtisseur recadré, kit du mage pièce par pièce
 

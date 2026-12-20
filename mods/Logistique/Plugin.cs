@@ -14,11 +14,11 @@ using CastleStoryRework.AI;
 namespace CastleStoryRework.Logistique
 {
     [BepInPlugin(Guid, "Castle Story Rework - Logistics", Version)]
-    [BepInDependency(CastleStoryRework.AI.Plugin.Guid, "0.42.0")] // 0.42.0 : nouveau nom de DLL (CastleStoryRework.SmarterBricktrons), référencée par ce plugin ; version minimale : une IA 0.40.x contient encore ce contenu (identifiants Csr en double) ; 0.41.1 : correctifs GetGoalCount et Icones ; 0.41.2 : SourceLiens.Pilote, Ouvriers.Exclus (rails et wagons) ; 0.41.3 : nouveaux GUID, Migration lit aussi la copie des anciens réglages
+    [BepInDependency(CastleStoryRework.AI.Plugin.Guid, "0.43.1")] // 0.43.1 : Ouvriers.TientPosition (« Tenir sa position », brouette 0.2.2) ; 0.42.0 : nouveau nom de DLL (CastleStoryRework.SmarterBricktrons), référencée par ce plugin ; version minimale : une IA 0.40.x contient encore ce contenu (identifiants Csr en double) ; 0.41.1 : correctifs GetGoalCount et Icones ; 0.41.2 : SourceLiens.Pilote, Ouvriers.Exclus (rails et wagons) ; 0.41.3 : nouveaux GUID, Migration lit aussi la copie des anciens réglages
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "fr.kiwisavage.castlestoryrework.logistique";
-        public const string Version = "0.2.1";
+        public const string Version = "0.2.2";
 
         internal static ConfigEntry<bool> LadderEnabled;
         internal static ConfigEntry<float> LadderClimbSpeed;

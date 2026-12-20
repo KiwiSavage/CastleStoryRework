@@ -1,11 +1,86 @@
 # Journal détaillé : Smarter Bricktrons
 
 Page générée par `python outils/Generer-Versions.py` à partir de [docs/CHANGELOG.md](../CHANGELOG.md) (toutes les
-entrées dont le titre nomme Smarter Bricktrons) : ne pas la modifier à la main. Version actuelle : **0.43.0**.
+entrées dont le titre nomme Smarter Bricktrons) : ne pas la modifier à la main. Version actuelle : **0.43.1**.
 Résumé pour les joueurs : [CHANGELOG de publication](../../mods/AI/publication/CHANGELOG.md) ; versions et
 liens « comparer » : [VERSIONS.md](../../VERSIONS.md#smarter-bricktrons).
 
 Avant la 0.41.0, l'IA contenait aussi la brouette, les échelles, le cristal bleu et les portails, repris depuis par Logistique et Magique.
+
+## Smarter Bricktrons 0.43.1 — point d'extension `Ouvriers.TientPosition`, matériaux variantes (Fabrique), touche X juste après le chargement
+
+- `Ouvriers.TientPosition(Labor)` : vrai pour un Bricktron en « Tenir sa position » (`AutonomyStatus` est une classe à
+  instances statiques, pas une énumération : comparaison par référence avec `AutonomyStatus.HoldingPosition`, comme le
+  jeu). `Ouvriers.Indisponible(Labor)` = `TientPosition || EstExclu`, à consulter avant de choisir un ouvrier pour un
+  travail automatique d'un plugin. Gardé à part d'`EstExclu` : un ouvrier qui tient sa position reste ouvrier
+  (`EstExclu` sert aussi aux outils améliorés de Logistics et au rangement dans la brouette, qui n'ont pas à changer).
+- `TientPosition` ne change pas le comportement de l'IA seule ; utilisé par Logistics 0.2.2.
+- **Touche X (« Retour au travail ») à presser plusieurs fois après le chargement** (retour en jeu : les soldats ne
+  rangeaient leur équipement qu'au deuxième ou troisième appui). Cause, dans le jeu d'origine : X envoie
+  `UNetProjectCmd.CmdAddBackToWorkGoal` → `Order.AboutTools.StoreWeapons` (origine `DecisionSource.User`), dont le nœud
+  `ToolNode.GoStoreTools` appelle `Labor.BestToolRackToStore` ; si le râtelier est null, `Node.FailWork<CouldNotFindStorageForInventory>`
+  est rattrapé par `Catch<CouldNotFindStorageForInventory>(Node.Fail)` : l'ordre échoue, sans nouvel essai (IL lu).
+  Le choix passe par `Knowledge.ReacheableObjectsFromWithKey`, qui ne voit que les objets de `KnowledgeUpdater.RegionsOf` ;
+  ce dictionnaire reste vide tant que `KnowledgeDisjointRegionsFinder` n'a pas terminé son premier passage incrémental
+  après le chargement (budget `KnowledgeUpdaterSearchPathBudget` par image, des dizaines de secondes). Journal du test :
+  premiers appuis avec les six râteliers « accessible NON » pendant que le calcul tournait encore (« régions de l'IA :
+  274 étape(s) »), puis appui réussi juste après la première ligne « [Liens] régions de l'IA ». Aucun code des plugins
+  ne vide `RegionsOf` (l'attente réactive ne fait que raccourcir l'intervalle entre deux passages).
+  Correctif (`RetourTravail.cs`, hôte) : préfixe sur `ToolNode.GoStoreTools` (ordre armé 30 s, ouvriers Builder exclus
+  comme dans le jeu : X ne concerne que les soldats) et postfix sur `Labor.BestToolRackToStore` ; un échec pour un
+  soldat que `Knowledge.KnowsAbout` ne connaît pas encore (aucune région) est mis de côté, et l'ordre est renvoyé une
+  seule fois, même origine, dès que Knowledge le connaît (vérifié à chaque image, liste vide = rien à faire). Après
+  relecture : préfixe sur `BaseLabor.SendOrder` (appelé par `Labor.SendOrder`) qui retire le suivi si le soldat reçoit
+  un ordre d'une autre instruction que `Order.AboutTools.StoreWeapons` (comparaison par référence avec
+  `OrderPackage<Labor>.Instruction` de `Task.InitialPackage`), pour que le renvoi n'écrase jamais un ordre plus récent
+  du joueur (attaque, patrouille, déplacement…) ; un ordre renvoyé qui échoue encore n'est pas remis de côté (pas de
+  boucle), mais un nouvel appui du joueur sur X réarme le suivi et efface un échec déjà mis de côté ; un râtelier
+  trouvé retire aussitôt le suivi. Réglage
+  `Rangement.RenvoiRetourAuTravailSecondes` (60 ; 0 = jeu d'origine) : abandon passé ce délai. Un vrai manque de place
+  (soldat connu) n'est pas renvoyé. Journal, au plus une ligne toutes les 2 s : « [Râteliers] retour au travail : N
+  ordre(s) sans râtelier car les régions de l'IA ne connaissent pas encore le soldat… », puis « … N ordre(s) renvoyé(s)
+  après le calcul des régions de l'IA (attente X s au plus) », « … abandonné(s) » ou « … N renvoi(s) annulé(s) : le
+  soldat a reçu un autre ordre entre-temps ». Le diagnostic « ne trouve pas de
+  râtelier » donne maintenant l'état des régions (nombre d'objets rangés, Bricktron connu oui/NON), pour séparer ce cas
+  d'une exclusion (`knowledgeExcluder`). À observer en jeu : X pressé une seule fois dès le chargement suffit, les
+  soldats partent au râtelier quelques secondes plus tard. **Validé en jeu le 21/12/2026 (un seul appui sur X
+  suffit)** : journal « 5 ordre(s) renvoyé(s) après le calcul des régions de l'IA ».
+- `Fabrique.MateriauVariante(source, teinte, lueur)` (lot A de `docs/design/apparence-outils-sacs.md`, #65) : copie
+  teintée d'un matériau, faite une fois et gardée en cache (clé : matériau source + teinte et lueur arrondies au
+  centième). Teinte par la première couleur présente (`_Color`, `_BaseColor`, `_Tint`, `_DiffuseColor`) ; sinon copie
+  de la première texture remplie (`_MainTex`, puis les noms des nœuds Shader Forge `_Diffuse`, `_Albedo`,
+  `_MainTexture`, `_Texture`) multipliée par la teinte sur la carte
+  graphique (copie exacte par `Graphics.Blit`, puis multiplication de la seule couleur par `Hidden/Internal-Colored`
+  en mélange `DstColor`/`Zero`, alpha de la copie conservé ; `Sprites/Default` et `UI/Default`, essayés à la relecture,
+  prémultipliaient la couleur par l'alpha ; ligne d'avertissement si le shader manque, et `CheminTeinte` dit alors
+  « pas de teinte possible » ; pixel central de la source et de la copie journalisé ; sous Direct3D 9 une teinte qui
+  éclaircit, comme celle du sac, reste sans effet sur ce seul chemin ; matériau sans teinte possible : la source sert
+  telle quelle, sans copie ; `ReadPixels` et `Apply(true, true)`, qui libère la copie côté processeur : aucun tableau de pixels
+  managé ; 2048 px au plus, durée journalisée, un seul essai par texture). Shaders listés dans
+  `Fabrique.ShadersCopieTexture` (vide par défaut) envoyés vers la copie de texture même s'ils ont `_Color` ;
+  `Fabrique.CheminTeinte(Material)` dit le chemin pris. Lueur
+  par `_EmissionColor` (mot-clé `_EMISSION`) ou, à défaut, `_FalloffColor` (liseré, jamais utilisé pour la teinte). Une ligne par matériau source dit la voie
+  prise (« teinte par _Color », « par copie de la texture », « aucune teinte possible ») ; en cas d'erreur, le matériau
+  d'origine est rendu. Unity 5.6 ne sait pas énumérer les propriétés d'un shader : une liste de propriétés connues est
+  testée par `HasProperty`.
+- `Fabrique.DecrireMateriaux(GameObject)` : description d'une ligne de chaque rendu d'un modèle (maillage, matériaux,
+  shader, propriétés de couleur présentes et leur valeur, chaque propriété de texture présente avec le nom, la taille
+  et la lisibilité de sa texture, autres propriétés connues, « aucune propriété connue » sinon, mots-clés) et verdict
+  sur la teinte possible. Premier essai en jeu : les outils, le sac et la corde du jeu utilisent tous
+  « Shader Forge/FalloffBumpDiffuse », dont le relevé ne voyait que `_FalloffColor` (aucune `_MainTex`) ; les
+  propriétés de ce shader, lues dans les données du jeu, sont `_Diffuse` (texture), `_Normals` et `_FalloffColor` :
+  `_Diffuse` est maintenant cherchée. Utilisés par Wardrobe 0.1.2 (socle des variantes d'outils et de sacs) ; rien ne
+  change pour l'IA seule.
+
+## Complete Pack 0.3.4 — Arcane 0.3.3, Logistics 0.2.2, Smarter Bricktrons 0.43.1, Wardrobe 0.1.2
+
+- **Wardrobe entre dans le pack** dès sa première mise en ligne (décision de l'utilisateur du 20/12/2026) : `publie: true` pour
+  Garderobe dans `composition.json`, dépendance `KiwiSavage-CastleStoryRework_Wardrobe-0.1.2`, ligne Wardrobe du tableau
+  du README, description du manifest, « à venir » sans la garde-robe. Le pack ne peut être publié qu'une fois Wardrobe en
+  ligne sur Thunderstore (le job `pack` de `publier.yml` attend toutes ses dépendances).
+- Dépendance `KiwiSavage-CastleStoryRework_Arcane-0.3.3`, tableau du README, liens de la source du ConfigManager au tag `pack-v0.3.4`.
+- Dépendances `KiwiSavage-CastleStoryRework_SmarterBricktrons-0.43.1` et `KiwiSavage-CastleStoryRework_Logistics-0.2.2`
+  (« Tenir sa position » respecté par les brouettes), et versions correspondantes dans le tableau du README.
 
 ## Smarter Bricktrons 0.43.0 — réparation de BepInEx installé par Thunderstore
 

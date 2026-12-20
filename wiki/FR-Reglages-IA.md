@@ -1,8 +1,8 @@
 [[English|Settings-AI]] · **Français**
 
-# Réglages — Smarter Bricktrons 0.43.0
+# Réglages — Smarter Bricktrons 0.43.1
 
-<!-- Page générée par outils/Generer-Wiki.py depuis mods/AI/Plugin.cs (AI 0.43.0) : ne pas modifier à la main. -->
+<!-- Page générée par outils/Generer-Wiki.py depuis mods/AI/Plugin.cs (AI 0.43.1) : ne pas modifier à la main. -->
 
 Mod : [[Smarter Bricktrons|FR-Mod-IA]]
 
@@ -68,6 +68,7 @@ Ces réglages se changent en jeu avec **F1** (menu de configuration), ou dans le
 | `BonusPaletteRemplie` | décimal | `30` |  | Une palette déjà entamée attire les ressources du même type : une palette pleine compte comme si elle était plus proche de ce nombre de cases. Le jeu ne le faisait que pour la pierre et les bûches (planches, fer, verre… à 0). 0 = comportement d'origine. |
 | `RegrouperRateliers` | booléen | `true` |  | Quand un soldat ne trouve plus de râtelier avec la place pour tout son équipement, un ouvrier inactif déplace les objets du râtelier le moins rempli vers les autres pour en libérer un. |
 | `RangerRateliersEnPermanence` | booléen | `true` |  | Les ouvriers inactifs regroupent aussi, en tâche de fond, les râteliers à moins de moitié pleins dans les plus remplis, sans attendre qu'un soldat manque de place. |
+| `RenvoiRetourAuTravailSecondes` | décimal | `60` |  | Touche X (« Retour au travail ») juste après le chargement d'une partie : tant que l'IA n'a pas fini son premier calcul des régions, aucun râtelier ne paraît accessible et l'ordre de ranger l'équipement échoue (il fallait rappuyer). L'ordre d'un soldat que l'IA ne connaît pas encore est renvoyé une fois, dès qu'elle le connaît, pendant au plus ce nombre de secondes (hôte). Un autre ordre donné au soldat entre-temps annule le renvoi. Jeu d'origine : pas de renvoi. 0 = désactivé. |
 | `PenaliteHauteurParBloc` | décimal | `3` |  | Pour choisir où ranger, chaque bloc de dénivelé entre le Bricktron et la palette compte comme ce nombre de cases de distance en plus : les palettes du bas (ou du même étage) sont remplies avant celles en haut d'un escalier. 0 = jeu d'origine (distance à vol d'oiseau). |
 | `PalettesReservees` | booléen | `true` |  | Quand une palette est réglée sur « n'accepter que » une ressource, des ouvriers inactifs en retirent les autres ressources et y apportent la ressource demandée depuis les palettes non réservées (le jeu d'origine attend simplement qu'elle arrive). |
 

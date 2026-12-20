@@ -46,7 +46,8 @@ fabriqué à l'atelier de magie : ses trois pièces ont chacune leur ligne dans 
 n'a pas besoin. Le Bricktron qui l'enfile au râtelier reste un ouvrier et fait **voler** les matériaux
 d'un stockage jusqu'à 20 cases ; à 11 cases du bloc au plus, il construit sans marcher. Il porte jusqu'à 3 charges par
 magie, en orbite autour de lui. Par défaut il ne fait que construire (réglage *Specialise*). Un archer, arbalétrier,
-alchimiste ou artificier qui porte une pièce du mage garde son métier.
+alchimiste ou artificier qui porte une pièce du mage garde son métier. « Mage bâtisseur » s'affiche sous son nom
+au-dessus de sa tête ; avec Logistics, il ne prend ni trousse d'outils améliorés ni brouette.
 
 ## Compatibilité
 - **Multijoueur** : tous les joueurs doivent avoir les mêmes mods dans les mêmes versions. Les portails occupent 3 cases

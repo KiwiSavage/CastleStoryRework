@@ -537,5 +537,345 @@ namespace CastleStoryRework.AI
         {
             if (_recettesLuaSignalees.Add(cle)) Plugin.Log.LogError("[Fabrique] " + texte);
         }
+
+        // ---------------------------------------------------------------- matériaux variantes (0.43.1, fiche apparence-outils-sacs § 3.6)
+        // Habillage des objets déjà chargés par le jeu (outils, sacs) sans toucher à leurs matériaux partagés : une copie
+        // teintée par couple (matériau source, teinte, lueur), créée une seule fois à la première demande puis gardée en
+        // cache. Sert à Wardrobe (variantes d'outils et de sacs) et, plus tard, à Logistics (aspect selon le palier).
+        //  - teinte : multipliée à la couleur du matériau. D'abord par la première propriété de couleur présente
+        //    (ProprietesCouleurTeinte : `_Color`…) ; à défaut, par une copie teintée de la première texture présente
+        //    (ProprietesTextureTeinte : `_MainTex`, puis les noms des nœuds Shader Forge, `_Diffuse` pour les
+        //    « FalloffBumpDiffuse » du jeu) : Graphics.Blit vers une RenderTexture puis lecture en Texture2D (les textures
+        //    du jeu ne sont pas lisibles par GetPixels), elle aussi faite une fois par (texture, teinte). `_FalloffColor`
+        //    (liseré) ne sert jamais à teindre.
+        //    Composantes au-dessus de 1 : éclaircit (bornée à 255 dans la copie de texture).
+        //  - lueur (alpha > 0) : `_EmissionColor` (mot-clé _EMISSION), à défaut `_FalloffColor` (reflet de bord des
+        //    shaders « FalloffBumpDiffuse » du jeu). Color.clear = aucune lueur.
+        // Chaque matériau source est journalisé une fois avec la méthode retenue. Ne jamais appeler à chaque image sur de
+        // nouvelles couleurs : chaque couleur différente crée un matériau.
+
+        // Propriétés de couleur et de texture cherchées par HasProperty (Unity 5.6 ne sait pas lister celles d'un shader).
+        // Couleurs (valeur au relevé), textures (nom et taille au relevé), autres (nom seul).
+        static readonly string[] _couleursConnues =
+        {
+            "_Color", "_MainColor", "_TintColor", "_BaseColor", "_DiffuseColor", "_Tint", "_FalloffColor", "_RimColor",
+            "_EmissionColor", "_SpecColor"
+        };
+        static readonly string[] _texturesConnues =
+        {
+            "_MainTex", "_Diffuse", "_Albedo", "_MainTexture", "_Texture", "_Normals", "_BumpMap", "_Normal", "_EmissionMap",
+            "_DiffuseCracks", "_NormalsCracks", "_Mask"
+        };
+        static readonly string[] _autresConnues =
+            { "_Falloff", "_FalloffPower", "_Emission", "_Gloss", "_Shininess", "_SpecularLevel", "_Cutoff", "_Parallax" };
+
+        // Propriétés qui servent à teindre, dans l'ordre d'essai (couleur d'abord, sauf shader forcé vers la copie).
+        static readonly string[] ProprietesCouleurTeinte = { "_Color", "_BaseColor", "_Tint", "_DiffuseColor" };
+        static readonly string[] ProprietesTextureTeinte = { "_MainTex", "_Diffuse", "_Albedo", "_MainTexture", "_Texture" };
+
+        static string ProprieteCouleur(Material m)
+        {
+            for (int i = 0; i < ProprietesCouleurTeinte.Length; i++) if (m.HasProperty(ProprietesCouleurTeinte[i])) return ProprietesCouleurTeinte[i];
+            return null;
+        }
+
+        // première propriété de texture présente et remplie
+        static string ProprieteTexture(Material m, out Texture tx)
+        {
+            for (int i = 0; i < ProprietesTextureTeinte.Length; i++)
+            {
+                string p = ProprietesTextureTeinte[i];
+                if (!m.HasProperty(p)) continue;
+                tx = m.GetTexture(p);
+                if (tx != null) return p;
+            }
+            tx = null;
+            return null;
+        }
+
+        struct CleVariante
+        {
+            public int Source, Tr, Tg, Tb, Ta, Lr, Lg, Lb, La;
+        }
+
+        sealed class ComparateurCle : IEqualityComparer<CleVariante>
+        {
+            public bool Equals(CleVariante a, CleVariante b)
+            {
+                return a.Source == b.Source && a.Tr == b.Tr && a.Tg == b.Tg && a.Tb == b.Tb && a.Ta == b.Ta
+                       && a.Lr == b.Lr && a.Lg == b.Lg && a.Lb == b.Lb && a.La == b.La;
+            }
+
+            public int GetHashCode(CleVariante k)
+            {
+                unchecked
+                {
+                    int h = k.Source;
+                    h = h * 31 + k.Tr; h = h * 31 + k.Tg; h = h * 31 + k.Tb; h = h * 31 + k.Ta;
+                    h = h * 31 + k.Lr; h = h * 31 + k.Lg; h = h * 31 + k.Lb; h = h * 31 + k.La;
+                    return h;
+                }
+            }
+        }
+
+        static readonly Dictionary<CleVariante, Material> _variantes = new Dictionary<CleVariante, Material>(new ComparateurCle());
+        static readonly Dictionary<CleVariante, Texture2D> _texturesTeintees = new Dictionary<CleVariante, Texture2D>(new ComparateurCle());
+        static readonly HashSet<int> _variantesSignalees = new HashSet<int>();
+
+        // couleur arrondie au centième : deux appels avec « la même » couleur retombent sur la même entrée
+        static int Q(float v) { return Mathf.RoundToInt(v * 100f); }
+
+        static CleVariante Cle(int source, Color teinte, Color lueur)
+        {
+            return new CleVariante
+            {
+                Source = source, Tr = Q(teinte.r), Tg = Q(teinte.g), Tb = Q(teinte.b), Ta = Q(teinte.a),
+                Lr = Q(lueur.r), Lg = Q(lueur.g), Lb = Q(lueur.b), La = Q(lueur.a)
+            };
+        }
+
+        /// <summary>Copie teintée (et éventuellement lumineuse) de <paramref name="source"/>, en cache : le même appel
+        /// rend toujours le même matériau. Null si la source est nulle. Si le shader n'offre ni `_Color` ni texture
+        /// principale, la copie est rendue sans teinte (journalisé une fois).</summary>
+        public static Material MateriauVariante(Material source, Color teinte, Color lueur)
+        {
+            if (source == null) return null;
+            CleVariante k = Cle(source.GetInstanceID(), teinte, lueur);
+            Material m;
+            if (_variantes.TryGetValue(k, out m) && m != null) return m;
+            m = null;
+            try
+            {
+                m = new Material(source) { name = source.name + "_CsrVariante" };
+                string methode;
+                bool change = false; // la copie diffère-t-elle de la source ?
+                string pc = CopieForcee(source) ? null : ProprieteCouleur(m);
+                if (pc != null)
+                {
+                    m.SetColor(pc, Multiplier(source.GetColor(pc), teinte));
+                    methode = "teinte par " + pc;
+                    change = true;
+                }
+                else
+                {
+                    Texture src;
+                    string pt = ProprieteTexture(source, out src);
+                    Texture2D tt = pt != null ? TextureTeintee(src, teinte) : null;
+                    string forcee = CopieForcee(source) ? " (shader forcé vers la copie de texture)" : "";
+                    if (tt != null) { m.SetTexture(pt, tt); methode = "teinte par copie de la texture « " + tt.name + " » (" + pt + ")" + forcee; change = true; }
+                    else methode = EstNeutre(teinte) ? "sans teinte" : "aucune teinte possible" + forcee
+                        + (pt == null ? " (aucune propriété de texture reconnue : " + string.Join(", ", ProprietesTextureTeinte) + ")" : " (shader de copie absent ou copie impossible)");
+                }
+                if (lueur.a > 0f)
+                {
+                    if (m.HasProperty("_EmissionColor")) { m.SetColor("_EmissionColor", lueur); m.EnableKeyword("_EMISSION"); methode += ", lueur par _EmissionColor"; change = true; }
+                    else if (m.HasProperty("_FalloffColor")) { m.SetColor("_FalloffColor", lueur); methode += ", lueur par _FalloffColor"; change = true; }
+                    else methode += ", lueur impossible";
+                }
+                if (_variantesSignalees.Add(source.GetInstanceID()))
+                    Plugin.Log.LogInfo("[Fabrique] matériau variante de « " + source.name + " » (shader « " + (source.shader != null ? source.shader.name : "?") + " ») : " + methode
+                                       + (change ? "" : " ; la source sert telle quelle") + ".");
+                if (!change)
+                {
+                    // copie identique à la source : inutile de la garder
+                    UnityEngine.Object.Destroy(m);
+                    m = source;
+                }
+                _variantes[k] = m;
+                return m;
+            }
+            catch (Exception e)
+            {
+                Plugin.Log.LogWarning("[Fabrique] matériau variante de « " + source.name + " » : " + e.Message);
+                if (m != null && m != source) { try { UnityEngine.Object.Destroy(m); } catch { } }
+                _variantes[k] = source; // pas de nouvel essai à chaque appel : la source telle quelle
+                return source;
+            }
+        }
+
+        static bool EstNeutre(Color c) { return Q(c.r) == 100 && Q(c.g) == 100 && Q(c.b) == 100; }
+
+        static Color Multiplier(Color a, Color b) { return new Color(a.r * b.r, a.g * b.g, a.b * b.b, a.a * b.a); }
+
+        /// <summary>Noms de shaders qui ont `_Color` sans s'en servir : leurs matériaux passent toujours par la copie
+        /// teintée de la texture. Vide par défaut ; rempli par un plugin (Wardrobe : réglage ShadersCopieTexture) d'après
+        /// le relevé du journal. Ne touche que les variantes créées ensuite (cache).</summary>
+        public static readonly HashSet<string> ShadersCopieTexture = new HashSet<string>();
+
+        static bool CopieForcee(Material m)
+        {
+            return ShadersCopieTexture.Count > 0 && m != null && m.shader != null && ShadersCopieTexture.Contains(m.shader.name);
+        }
+
+        /// <summary>Chemin de teinte que prendra <see cref="MateriauVariante"/> pour ce matériau (texte du relevé).</summary>
+        public static string CheminTeinte(Material m)
+        {
+            if (m == null) return "pas de teinte possible";
+            bool forcee = CopieForcee(m);
+            string pc = forcee ? null : ProprieteCouleur(m);
+            if (pc != null) return "teinte par " + pc;
+            Texture tx;
+            string pt = ProprieteTexture(m, out tx);
+            if (pt != null)
+            {
+                if (MatMultiplication() == null) return "pas de teinte possible (shader de copie absent)";
+                return "teinte par copie de la texture " + pt + " « " + tx.name + " » (carte graphique)" + (forcee ? ", shader forcé" : "");
+            }
+            return "pas de teinte possible : aucune couleur (" + string.Join(", ", ProprietesCouleurTeinte) + ") ni texture remplie ("
+                   + string.Join(", ", ProprietesTextureTeinte) + ") reconnue" + (forcee ? ", shader forcé" : "");
+        }
+
+        // Matériau qui multiplie la couleur déjà présente dans la cible par _Color, sans toucher à l'alpha de la copie :
+        // Hidden/Internal-Colored en mélange DstColor × Zero (résultat = couleur de destination × couleur du shader).
+        // _Color garde un alpha de 1, car DstColor/Zero multiplie aussi l'alpha de la destination.
+        // (Sprites/Default et UI/Default, essayés avant, prémultipliaient la couleur par l'alpha ou mettaient l'alpha au carré.)
+        const string ShaderMultiplication = "Hidden/Internal-Colored";
+        static Material _matMultiplication;
+        static bool _matMultiplicationCherche;
+
+        static Material MatMultiplication()
+        {
+            if (_matMultiplicationCherche) return _matMultiplication;
+            _matMultiplicationCherche = true;
+            try
+            {
+                Shader sh = Shader.Find(ShaderMultiplication);
+                if (sh != null)
+                {
+                    Material mat = new Material(sh) { name = "CsrMultiplicationTeinte", hideFlags = HideFlags.DontSave };
+                    mat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.DstColor);
+                    mat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.Zero);
+                    mat.SetInt("_ZWrite", 0);
+                    mat.SetInt("_Cull", (int)UnityEngine.Rendering.CullMode.Off);
+                    if (mat.HasProperty("_ZTest")) mat.SetInt("_ZTest", (int)UnityEngine.Rendering.CompareFunction.Always);
+                    _matMultiplication = mat;
+                    Plugin.Log.LogInfo("[Fabrique] copie teintée des textures sur la carte graphique : copie exacte puis multiplication de la couleur par « " + sh.name + " » (alpha conservé).");
+                }
+            }
+            catch (Exception e)
+            {
+                Plugin.Log.LogWarning("[Fabrique] shader de copie « " + ShaderMultiplication + " » inutilisable : " + e.Message);
+                _matMultiplication = null;
+            }
+            if (_matMultiplication == null)
+                Plugin.Log.LogWarning("[Fabrique] shader de copie « " + ShaderMultiplication + " » absent : pas de copie teintée des textures, matériaux sans _Color laissés tels quels.");
+            return _matMultiplication;
+        }
+
+        // Copie teintée de la texture principale, une fois par (texture, teinte), sur la carte graphique (aucun tableau
+        // de pixels côté processeur ; Apply(true, true) libère la copie lisible) : copie exacte par Graphics.Blit, puis
+        // multiplication de la seule couleur (voir MatMultiplication). Null si pas de texture, teinte neutre, shader de
+        // copie absent ou erreur.
+        // Sous Direct3D 9, la couleur passée au sommet est bornée à 1 (et la cible ARGB32 aussi) : une teinte qui
+        // éclaircit (ex. 1,18 du sac) reste sans effet sur ce chemin seulement ; elle est juste par _Color.
+        static Texture2D TextureTeintee(Texture src, Color teinte)
+        {
+            if (EstNeutre(teinte) || src == null) return null;
+            CleVariante k = Cle(src.GetInstanceID(), teinte, Color.clear);
+            Texture2D t;
+            if (_texturesTeintees.TryGetValue(k, out t)) return t;
+            _texturesTeintees[k] = null; // un seul essai par (texture, teinte), même en cas d'échec
+            Material mult = MatMultiplication();
+            if (mult == null) return null;
+            float debut = Time.realtimeSinceStartup;
+            int w = src.width, h = src.height;
+            // au plus 2048 de côté : Blit réduit la copie
+            while (w > 2048 || h > 2048) { w = Mathf.Max(1, w / 2); h = Mathf.Max(1, h / 2); }
+            RenderTexture rt = RenderTexture.GetTemporary(w, h, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Default);
+            RenderTexture avant = RenderTexture.active;
+            t = null;
+            Color centreSource, centreCopie;
+            try
+            {
+                t = new Texture2D(w, h, TextureFormat.RGBA32, true) { name = src.name + "_CsrTeinte" };
+                // 1) copie exacte
+                Graphics.Blit(src, rt);
+                RenderTexture.active = rt;
+                t.ReadPixels(new Rect(0, 0, w, h), 0, 0, false);
+                centreSource = t.GetPixel(w / 2, h / 2);
+                // 2) couleur de la copie × teinte, alpha inchangé
+                mult.color = new Color(teinte.r, teinte.g, teinte.b, 1f);
+                Graphics.Blit(Texture2D.whiteTexture, rt, mult);
+                RenderTexture.active = rt;
+                t.ReadPixels(new Rect(0, 0, w, h), 0, 0, true);
+                centreCopie = t.GetPixel(w / 2, h / 2);
+                t.wrapMode = src.wrapMode;
+                t.filterMode = src.filterMode;
+                t.anisoLevel = src.anisoLevel;
+                t.Apply(true, true);
+            }
+            catch (Exception e)
+            {
+                Plugin.Log.LogWarning("[Fabrique] copie teintée de la texture « " + src.name + " » impossible : " + e.Message);
+                if (t != null) { try { UnityEngine.Object.Destroy(t); } catch { } }
+                return null;
+            }
+            finally
+            {
+                RenderTexture.active = avant;
+                RenderTexture.ReleaseTemporary(rt);
+            }
+            _texturesTeintees[k] = t;
+            Plugin.Log.LogInfo("[Fabrique] texture « " + src.name + " » (" + src.width + "×" + src.height + ") copiée teintée en " + w + "×" + h
+                               + " (" + Mathf.RoundToInt((Time.realtimeSinceStartup - debut) * 1000f) + " ms) ; pixel central : source "
+                               + centreSource + ", copie " + centreCopie + ".");
+            return t;
+        }
+
+        /// <summary>Relevé des matériaux d'un objet pour le journal : par rendu, chaque matériau avec son shader, ses
+        /// propriétés connues présentes (couleur avec sa valeur), sa texture principale (taille, lisible ou non) et ses
+        /// mots-clés. Ne modifie rien.</summary>
+        public static string DecrireMateriaux(GameObject go)
+        {
+            if (go == null) return "objet absent";
+            var sb = new System.Text.StringBuilder();
+            try
+            {
+                foreach (Renderer r in go.GetComponentsInChildren<Renderer>(true))
+                {
+                    if (r == null || r is ParticleSystemRenderer) continue;
+                    sb.Append("[rendu « ").Append(r.name).Append(" » ").Append(r.GetType().Name);
+                    MeshFilter mf = r.GetComponent<MeshFilter>();
+                    if (mf != null && mf.sharedMesh != null) sb.Append(", maillage « ").Append(mf.sharedMesh.name).Append(" »");
+                    sb.Append("] ");
+                    foreach (Material m in r.sharedMaterials)
+                    {
+                        if (m == null) { sb.Append("(matériau nul) ; "); continue; }
+                        sb.Append("« ").Append(m.name).Append(" » shader « ").Append(m.shader != null ? m.shader.name : "?").Append(" » :");
+                        int trouvees = 0;
+                        foreach (string p in _couleursConnues)
+                        {
+                            if (!m.HasProperty(p)) continue;
+                            trouvees++;
+                            Color c = m.GetColor(p);
+                            sb.Append(' ').Append(p).Append('=').Append(c.r.ToString("F2")).Append('/').Append(c.g.ToString("F2")).Append('/').Append(c.b.ToString("F2")).Append('/').Append(c.a.ToString("F2"));
+                            if (p == "_FalloffColor") sb.Append(" (liseré, jamais teint)");
+                        }
+                        foreach (string p in _texturesConnues)
+                        {
+                            if (!m.HasProperty(p)) continue;
+                            trouvees++;
+                            Texture tx = m.GetTexture(p);
+                            sb.Append(' ').Append(p);
+                            if (tx == null) { sb.Append("=aucune"); continue; }
+                            sb.Append("=« ").Append(tx.name).Append(" » ").Append(tx.width).Append('×').Append(tx.height);
+                            bool lisible = false;
+                            var t2 = tx as Texture2D;
+                            if (t2 != null) { try { t2.GetPixel(0, 0); lisible = true; } catch { } }
+                            sb.Append(lisible ? " lisible" : " non lisible");
+                        }
+                        foreach (string p in _autresConnues)
+                            if (m.HasProperty(p)) { trouvees++; sb.Append(' ').Append(p); }
+                        if (trouvees == 0) sb.Append(" aucune propriété connue");
+                        string[] mc = m.shaderKeywords;
+                        if (mc != null && mc.Length > 0) sb.Append(" mots-clés ").Append(string.Join(",", mc));
+                        sb.Append(" → ").Append(CheminTeinte(m));
+                        sb.Append(" ; ");
+                    }
+                }
+            }
+            catch (Exception e) { sb.Append("erreur : ").Append(e.Message); }
+            return sb.Length == 0 ? "aucun rendu" : sb.ToString();
+        }
     }
 }

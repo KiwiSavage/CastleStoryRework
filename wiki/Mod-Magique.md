@@ -44,7 +44,8 @@ workshop: its three pieces each get their own line in the queue, so you can remo
 The Bricktron who puts it on at the rack stays a worker and makes building materials **fly** from a storage up
 to 20 cells away; within 11 cells of the block he builds without walking. He carries up to 3 loads by magic, orbiting
 around him. By default he only builds (setting *Specialise*). An archer, crossbowman, alchemist or artificer wearing a
-mage piece keeps his job.
+mage piece keeps his job. « Builder mage » shows under his name above his head; with Logistics he takes neither
+upgraded toolkits nor wheelbarrows.
 
 ## Compatibility
 - **Multiplayer**: every player needs the same mods and versions. Portals take 3 cells in height; the *PortailArche*

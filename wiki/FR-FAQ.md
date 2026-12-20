@@ -11,7 +11,7 @@ Non. Castle Story Rework est une reprise non officielle, faite par des joueurs, 
 jour. Castle Story et ses fichiers appartiennent à Sauropod Studio ; les mods ne contiennent aucun fichier du jeu.
 
 ### Quels mods me faut-il ?
-[[Smarter Bricktrons|FR-Mod-IA]] est la base : [[Logistics|FR-Mod-Logistique]] et [[Arcane|FR-Mod-Magique]] en ont besoin.
+[[Smarter Bricktrons|FR-Mod-IA]] est la base : [[Logistics|FR-Mod-Logistique]], [[Arcane|FR-Mod-Magique]] et [[Wardrobe|FR-Mod-Garderobe]] en ont besoin.
 [[Weather|FR-Mod-Meteo]] et [[Performance|FR-Mod-Perf]] marchent seuls. Le plus simple est le
 [[Complete Pack|FR-Complete-Pack]]. [[Diagnostics|FR-Mod-Diag]] ne sert qu'au dépannage.
 
@@ -26,7 +26,9 @@ n'existe plus.
 
 ### Mes sauvegardes sont-elles en sécurité ?
 - [[Smarter Bricktrons|FR-Mod-IA]], [[Weather|FR-Mod-Meteo]], [[Performance|FR-Mod-Perf]] et [[Diagnostics|FR-Mod-Diag]] n'enregistrent rien de
-  particulier dans les parties : les désinstaller est sans risque.
+  particulier dans les parties : les désinstaller est sans risque. [[Wardrobe|FR-Mod-Garderobe]] garde les apparences
+  dans un fichier à part, à côté de la sauvegarde (`csr_garderobe.json`) : sans lui, la partie se charge avec les
+  Bricktrons habituels.
 - Une partie qui contient du contenu de [[Logistics|FR-Mod-Logistique]] (échelles, brouettes, trousses) ou de
   [[Arcane|FR-Mod-Magique]] (cristaux, fournaise, portails, kits de mage) a besoin de ce mod pour se charger.
 - Avant de désinstaller un mod de contenu, sauvegardez `Castle Story\Info\Saves`.

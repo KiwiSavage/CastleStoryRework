@@ -185,6 +185,10 @@ namespace CastleStoryRework.Magique
 
         internal static void Init(Harmony h)
         {
+            // 0.3.3 : le mage est écarté des travaux automatiques des autres plugins (trousses d'outils améliorés et
+            // brouettes de Logistique), point d'extension Ouvriers.Exclus de l'IA ; décision du 20/12/2026 (#39)
+            Ouvriers.Exclus.Add(l => EstMage(l));
+
             // recette : après la fournaise (même méthode patchée, enregistrée après elle → numéros de recette stables)
             try
             {
@@ -208,6 +212,7 @@ namespace CastleStoryRework.Magique
             Patch(h, typeof(Toolbag), "CompileToolStatistics", "EquipementPostfix", null, "métier recalculé à chaque changement d'équipement");
             Patch(h, typeof(Toolbag), "SelectBestTool", null, "SelectBestToolPostfix", "kit d'artificier inchangé");
             Patch(h, typeof(Builder), "get_Icon32", null, "IconePostfix", "icône du mage");
+            MageNom.Init(h);   // 0.3.3 : nom affiché dans l'étiquette au-dessus de la tête (#39)
             // file de fabrication : le jeu met un kit en file pièce par pièce (3 commandes), chacune affichée et retirable
             // seule (numéros Lua 104-106) ; la lecture de la file sert encore à suivre l'autel
             PatchLambda(h, "<lua_GetQueue>", null, "FileLuaPostfix", "file de l'atelier : suivi de l'autel");
@@ -232,7 +237,14 @@ namespace CastleStoryRework.Magique
             Patch(h, typeof(ToolRack), "GetContextualActionFor", null, "RatelierContextuelPostfix", "déséquiper : clic droit sur un râtelier", Priority.Low);
             Patch(h, typeof(Recepteur), "HasRoomForAllOf", "ToutLeSacPrefix", null, "déséquiper : seules les pièces du kit comptent pour le râtelier");
             Patch(h, typeof(ToolNode), "GoStoreToolsInRack", "OrdreRatelierPrefix", null, "déséquiper : journal de l'ordre reçu");
+            // 20/12 : chemin de l'ordre (roue « ranger au râtelier » ou « déséquiper ») ; le clic droit n'y passe pas
+            Patch(h, AccessTools.TypeByName("Brix.Game.Network.UNetContextualCmd"), "CmdUnequipIntoRack", "RoueRatelierPrefix", null, "déséquiper : journal de la roue (ranger au râtelier)");
+            Patch(h, AccessTools.TypeByName("Brix.Game.Network.UNetContextualCmd"), "CmdUnequipAllTools", "RoueToutLacherPrefix", null, "déséquiper : journal de la roue (tout lâcher)");
             Patch(h, typeof(ToolNode), "StoreToolsIn", "RangerKitPrefix", "RangerKitPostfix", "déséquiper : journal du rangement au râtelier");
+            // 20/12 : ordre de groupe vers un râtelier qui n'a de place que pour le premier kit arrivé (renvoi vers un autre râtelier)
+            Patch(h, AccessTools.TypeByName("Brix.Input.ContextualOrders.ContextualActor"), "SendOrder", "OrdreJoueurPrefix", null, "déséquiper : ordre du clic droit noté");
+            // classe distincte : son __state (int) ne doit pas écraser celui de RangerKitPrefix (bool, même méthode StoreToolsIn)
+            Patch(h, typeof(ToolNode), "StoreToolsIn", "RenvoiPrefix", "RenvoiPostfix", "déséquiper : râtelier plein à l'arrivée, renvoi vers un autre râtelier", -1, typeof(Renvoi));
             try
             {
                 var m = AccessTools.Method(typeof(ToolRack), "StoreFromToolBag", new Type[] { typeof(Tool) });
@@ -268,16 +280,19 @@ namespace CastleStoryRework.Magique
             catch (Exception e) { Plugin.Log.LogError("Mage bâtisseur : Portage.MainsVides : " + e.Message); }
         }
 
-        static void Patch(Harmony h, Type t, string methode, string prefix, string postfix, string libelle, int priorite = -1)
+        // classe : celle qui déclare les méthodes du patch (MageBatisseur par défaut). HarmonyX range __state par classe
+        // patchante : deux patchs d'une même méthode qui ont chacun un __state doivent venir de deux classes distinctes.
+        static void Patch(Harmony h, Type t, string methode, string prefix, string postfix, string libelle, int priorite = -1, Type classe = null)
         {
             try
             {
                 if (t == null) throw new Exception("type introuvable");
                 var m = AccessTools.Method(t, methode);
                 if (m == null) throw new Exception(t.Name + "." + methode + " introuvable");
+                if (classe == null) classe = typeof(MageBatisseur);
                 HarmonyMethod pre = null, post = null;
-                if (prefix != null) { pre = new HarmonyMethod(typeof(MageBatisseur).GetMethod(prefix)); if (priorite >= 0) pre.priority = priorite; }
-                if (postfix != null) { post = new HarmonyMethod(typeof(MageBatisseur).GetMethod(postfix)); if (priorite >= 0) post.priority = priorite; }
+                if (prefix != null) { pre = new HarmonyMethod(classe.GetMethod(prefix)); if (priorite >= 0) pre.priority = priorite; }
+                if (postfix != null) { post = new HarmonyMethod(classe.GetMethod(postfix)); if (priorite >= 0) post.priority = priorite; }
                 h.Patch(m, prefix: pre, postfix: post);
                 Plugin.Log.LogInfo("Patch OK : mage bâtisseur (" + libelle + ")");
             }
@@ -740,8 +755,10 @@ namespace CastleStoryRework.Magique
             {
                 Labor labor = __0;
                 if (__instance == null || labor == null || labor.Profession == null || !EstPorteur(labor.Profession.toolbag)) return;
-                if (__result != null && (ReferenceEquals(__result.Instruction, Order.AboutTools.GoStoreInRack) ||
-                                         ReferenceEquals(__result.Instruction, Order.Transfer.GoStoreInto))) return;
+                // 20/12 : un ordre avec valeur (OrderPackage<Labor, GameObject>) ne remplit que InstructionValue, jamais
+                // Instruction : l'ancien test ne reconnaissait aucun ordre. GoStoreInto (ranger ce qu'il tient en main) reste
+                // remplacé par GoStoreInRack, comme c'était le cas de fait : « déséquiper » range d'abord le kit.
+                if (EstOrdre(__result, Order.AboutTools.GoStoreInRack)) return;
                 // appelé aussi au survol, à chaque image : test du jeu d'abord, aucune chaîne construite sans ligne à écrire
                 if (__instance.HasRoomForEquipmentOf(labor))
                 {
@@ -749,7 +766,7 @@ namespace CastleStoryRework.Magique
                     return;
                 }
                 // le jeu propose de s'équiper du kit complet du râtelier : pas un refus
-                if (__result != null && ReferenceEquals(__result.Instruction, Order.AboutTools.GoEquipRackContent)) return;
+                if (EstOrdre(__result, Order.AboutTools.GoEquipRackContent)) return;
                 // une ligne par couple Bricktron/râtelier et par raison
                 int cle = labor.GetInstanceID() ^ (__instance.GetInstanceID() * 397);
                 int code = !__instance.recepteur.HasRoomForAllOf(labor.Profession.toolbag) ? 1 : 2;
@@ -763,30 +780,170 @@ namespace CastleStoryRework.Magique
             catch (Exception e) { if (!_averti) { _averti = true; Plugin.Log.LogWarning("[Mage] déséquiper (clic droit) : " + e); } }
         }
 
-        // ToolNode.GoStoreToolsInRack : construit au moment où l'ordre (clic droit ou roue) est exécuté
+        // ---------------------------------------------------------------- journal du déséquipement (20/12)
+        // Une ligne par ordre, pour tout Bricktron qui porte une pièce du kit (porteur ou non) : chemin (roue ou clic droit),
+        // ordre exécuté, arrivée au râtelier et raison d'un refus. Les répétitions de la boucle du jeu (ToolNode.GoStoreTools
+        // recommence tant que le métier n'est pas ouvrier) sont tues puis comptées.
+        struct Note { public float Prochain; public int Tus; }
+        static readonly Dictionary<int, Note> _notes = new Dictionary<int, Note>();
+        const int CanalRoue = 0, CanalOrdre = 1, CanalRefus = 2, CanalBilan = 3;
+
+        // -1 : ligne à taire ; sinon nombre de lignes tues depuis la précédente
+        static int Noter(Labor l, int canal, float delai)
+        {
+            int cle = l.GetInstanceID() * 8 + canal;
+            float now = Time.realtimeSinceStartup;
+            Note n;
+            if (_notes.TryGetValue(cle, out n) && now < n.Prochain) { n.Tus++; _notes[cle] = n; return -1; }
+            int tus = n.Tus < 0 ? 0 : n.Tus;
+            if (_notes.Count > 400) _notes.Clear();
+            n.Prochain = now + delai; n.Tus = 0;
+            _notes[cle] = n;
+            return tus;
+        }
+
+        // la ligne de la roue vient d'être écrite : l'ordre exécuté qui suit (GoStoreToolsInRack) se tait, une ligne par
+        // Bricktron et par ordre (Tus = -1 : ce silence attendu n'est pas compté)
+        static void Taire(Labor l, int canal, float delai)
+        {
+            Note n;
+            n.Prochain = Time.realtimeSinceStartup + delai; n.Tus = -1;
+            if (_notes.Count > 400) _notes.Clear();
+            _notes[l.GetInstanceID() * 8 + canal] = n;
+        }
+
+        static string Tus(int n) { return n > 0 ? " (" + n + " ligne(s) semblable(s) tue(s))" : ""; }
+
+        static Toolbag.ToolLimbPair Emplacement(Toolbag tb, int i)
+        {
+            switch (i)
+            {
+                case 0: return tb.Head;
+                case 1: return tb.Neck;
+                case 2: return tb.Front;
+                case 3: return tb.RightHand;
+                case 4: return tb.LeftHand;
+                case 5: return tb.Back;
+                case 6: return tb.RightFoot;
+                default: return tb.LeftFoot;
+            }
+        }
+
+        // porte au moins une pièce du kit, avec ou sans outil de tireur (sans cache : appelé une fois par ordre)
+        static bool PortePiece(Toolbag tb)
+        {
+            if (tb == null) return false;
+            for (int i = 0; i < 8; i++)
+            {
+                Toolbag.ToolLimbPair p = Emplacement(tb, i);
+                if (p != null && p.Tool != null && p.Tool.GetComponent<CsrMarqueMage>() != null) return true;
+            }
+            return false;
+        }
+
+        // premier outil de tireur porté (hors pièces du kit et outils esthétiques), ou null
+        static string OutilTireur(Toolbag tb)
+        {
+            for (int i = 0; i < 8; i++)
+            {
+                Toolbag.ToolLimbPair p = Emplacement(tb, i);
+                if (p == null || p.Tool == null || p.Tool.GetComponent<CsrMarqueMage>() != null || Esthetique(p.Tool)) continue;
+                if (EstTireur(p.Tool)) return p.Tool.name;
+            }
+            return null;
+        }
+
+        static string Metier(Labor l)
+        {
+            try
+            {
+                Occupation.Type ty = l.Profession.OccupationType;
+                return ty.ToString() + (ty == Occupation.Type.Builder ? " (ouvrier)" : "");
+            }
+            catch { return "?"; }
+        }
+
+        // « métier X, porteur du kit » ou « métier X, kit porté avec l'outil de tireur « Y » (métier du jeu) »
+        static string EtatKit(Labor l)
+        {
+            Toolbag tb = l.Profession != null ? l.Profession.toolbag : null;
+            if (tb == null) return "sac introuvable";
+            string tireur = OutilTireur(tb);
+            return "métier " + Metier(l) + (tireur == null ? ", porteur du kit" :
+                   ", kit porté avec l'outil de tireur « " + tireur + " » : métier du jeu, correctifs du mage non appliqués");
+        }
+
+        static string PlaceRatelier(Labor l, GameObject go)
+        {
+            ToolRack rack = go != null ? go.GetComponent<ToolRack>() : null;
+            if (rack == null) return "ce n'est pas un râtelier";
+            if (rack.HasRoomForEquipmentOf(l)) return "le râtelier a la place";
+            return RefusRatelier(rack, l) ?? "le râtelier refuse (raison inconnue)";
+        }
+
+        // roue « ranger au râtelier » (UNetContextualCmd.CmdUnequipIntoRack, chez l'hôte) : le clic droit n'y passe pas
+        public static void RoueRatelierPrefix(GameObject __0, GameObject __1)
+        {
+            try
+            {
+                Labor l = __0 != null ? __0.GetComponent<Labor>() : null;
+                if (l == null || l.Profession == null || !PortePiece(l.Profession.toolbag)) return;
+                NoterOrdreJoueur(l);
+                int tus = Noter(l, CanalRoue, 1f);
+                if (tus < 0) return;
+                Taire(l, CanalOrdre, 3f);
+                Plugin.Log.LogInfo("[Mage] déséquiper : ordre de la roue « ranger au râtelier » pour " + Nom(l) + " vers « " +
+                                   (__1 != null ? __1.name : "?") + " » (" + EtatKit(l) + " ; " + PlaceRatelier(l, __1) + ")" + Tus(tus) + ".");
+            }
+            catch (Exception e) { if (!_averti) { _averti = true; Plugin.Log.LogWarning("[Mage] déséquiper (roue) : " + e); } }
+        }
+
+        // roue « déséquiper » (UNetContextualCmd.CmdUnequipAllTools) : le jeu lâche tout au sol (ToolNode.UnequipTools)
+        public static void RoueToutLacherPrefix(GameObject __0)
+        {
+            try
+            {
+                Labor l = __0 != null ? __0.GetComponent<Labor>() : null;
+                if (l == null || l.Profession == null || !PortePiece(l.Profession.toolbag)) return;
+                int tus = Noter(l, CanalRoue, 1f);
+                if (tus < 0) return;
+                Plugin.Log.LogInfo("[Mage] déséquiper : ordre de la roue « déséquiper » pour " + Nom(l) + " : le jeu lâche son équipement au sol (" +
+                                   EtatKit(l) + ")" + Tus(tus) + ".");
+            }
+            catch (Exception e) { if (!_averti) { _averti = true; Plugin.Log.LogWarning("[Mage] déséquiper (roue, tout lâcher) : " + e); } }
+        }
+
+        // ToolNode.GoStoreToolsInRack : construit au moment où l'ordre (clic droit ou roue) est exécuté ; après la ligne de la
+        // roue, il se tait : cette ligne vient donc du clic droit (ou de la boucle du jeu)
         public static void OrdreRatelierPrefix(Labor __0, GameObject __1)
         {
             try
             {
-                if (__0 == null || __0.Profession == null || !EstPorteur(__0.Profession.toolbag)) return;
+                if (__0 == null || __0.Profession == null || !PortePiece(__0.Profession.toolbag)) return;
+                int tus = Noter(__0, CanalOrdre, 3f);
+                if (tus < 0) return;
                 Plugin.Log.LogInfo("[Mage] déséquiper : " + Nom(__0) + " a reçu l'ordre de ranger son kit sur « " +
-                                   (__1 != null ? __1.name : "?") + " ».");
+                                   (__1 != null ? __1.name : "?") + " » (" + EtatKit(__0) + ")" + Tus(tus) + ".");
             }
             catch { }
         }
 
-        // ToolNode.StoreToolsIn (privée) : arrivée au râtelier, pièces rendues une à une
+        // ToolNode.StoreToolsIn (privée) : arrivée au râtelier, pièces rendues une à une ; le jeu répond faux sans rien
+        // rendre si ce n'est plus un râtelier ou si HasRoomForEquipmentOf refuse
         public static void RangerKitPrefix(Labor __0, GameObject __1, out bool __state)
         {
             __state = false;
             try
             {
-                if (__0 == null || __0.Profession == null || !EstPorteur(__0.Profession.toolbag)) return;
+                if (__0 == null || __0.Profession == null || !PortePiece(__0.Profession.toolbag)) return;
                 __state = true;
                 ToolRack rack = __1 != null ? __1.GetComponent<ToolRack>() : null;
-                string raison = rack == null ? "ce n'est plus un râtelier" : RefusRatelier(rack, __0);
-                if (raison != null)
-                    Plugin.Log.LogWarning("[Mage] déséquiper : " + Nom(__0) + " arrive au râtelier mais le jeu refuse : " + raison + ".");
+                string raison = rack == null ? "ce n'est plus un râtelier" : (rack.HasRoomForEquipmentOf(__0) ? null : (RefusRatelier(rack, __0) ?? "raison inconnue"));
+                if (raison == null) return;
+                int tus = Noter(__0, CanalRefus, 10f);
+                if (tus < 0) return;
+                Plugin.Log.LogWarning("[Mage] déséquiper : " + Nom(__0) + " arrive au râtelier mais le jeu refuse : " + raison + " (" +
+                                      EtatKit(__0) + ")" + Tus(tus) + ".");
             }
             catch { }
         }
@@ -797,21 +954,226 @@ namespace CastleStoryRework.Magique
             try
             {
                 Toolbag tb = __0.Profession != null ? __0.Profession.toolbag : null;
-                bool reste = EstPorteur(tb);
-                string metier = "?";
-                try
-                {
-                    Occupation.Type ty = __0.Profession.OccupationType;
-                    metier = ty.ToString() + (ty == Occupation.Type.Builder ? " (ouvrier)" : "");
-                }
-                catch { }
+                bool reste = PortePiece(tb);
                 if (__result && !reste)
-                    Plugin.Log.LogInfo("[Mage] déséquiper : " + Nom(__0) + " a rangé son kit ; métier : " + metier + ".");
-                else
-                    Plugin.Log.LogWarning("[Mage] déséquiper : " + Nom(__0) + " n'a pas tout rangé (résultat " + __result +
-                                          ", porte encore une pièce : " + reste + ", métier : " + metier + ").");
+                {
+                    Plugin.Log.LogInfo("[Mage] déséquiper : " + Nom(__0) + " a rangé son kit ; métier : " + Metier(__0) + ".");
+                    return;
+                }
+                int tus = Noter(__0, CanalBilan, 10f);
+                if (tus < 0) return;
+                Plugin.Log.LogWarning("[Mage] déséquiper : " + Nom(__0) + " n'a pas tout rangé (résultat " + __result +
+                                      ", porte encore une pièce : " + reste + ", métier : " + Metier(__0) + ")" + Tus(tus) + ".");
             }
             catch { }
+        }
+
+        // ---------------------------------------------------------------- ordre de groupe vers un râtelier plein (20/12)
+        // Retour joueur (20/12) : déséquiper UN Bricktron marche du premier coup ; toute une sélection demande encore
+        // plusieurs appuis. Cause (jeu d'origine) : la roue (Instructions « Action_UnequipToolIntoRackContent »,
+        // ForSubjectsOnTarget) comme le clic droit groupé (UNetContextualCmd.CmdBatchedContextualActionGameObject) envoient
+        // TOUS les Bricktrons vers le râtelier visé, et ToolNode.StoreToolsIn ne teste la place (HasRoomForEquipmentOf)
+        // qu'à l'arrivée. Un râtelier tient 4 objets : un kit de mage (3 pièces) le remplit et le réserve à sa classe ; les
+        // porteurs suivants échouent sans bruit (StorageBecameFull) et gardent leur kit jusqu'au prochain ordre.
+        // Correctif : un porteur qui arrive, sur ordre du joueur, à un râtelier qui n'a plus la place est renvoyé vers le
+        // râtelier le plus proche de sa faction qui l'a (Labor.BestToolRackToStore, test du jeu CanStoreToolOnRack), au plus
+        // RenvoisMax fois par ordre ; sinon une ligne dit pourquoi. Soldats et porteurs de trousse : Logistics.
+        // BestToolRackToStore ne réserve rien : chaque renvoi promet ses places au râtelier choisi (Cible, Places) jusqu'à
+        // l'arrivée, et un râtelier déjà promis n'est repris que s'il lui reste la place (sinon le plus proche qui l'a).
+        // Promesse d'un Bricktron mort ou disparu en route (Qui) : plus comptée, et la note est retirée au renvoi suivant.
+        // La note d'ordre du joueur est consommée à l'arrivée à un râtelier qui a la place, ou effacée par un autre ordre
+        // du clic droit : une boucle de rangement automatique (GoStoreTools) n'est pas prise pour un ordre du joueur.
+        const float DureeOrdreJoueur = 120f;
+        const int RenvoisMax = 4, CanalRenvoi = 4;
+        const int CapaciteRatelier = 4, PlacesKit = 3;   // ToolRack.TOOLRACK_CAPACITY ; baguette, cape et chapeau
+        struct OrdreJoueur { public float Quand; public int Renvois; public GameObject Cible; public int Places; public Labor Qui; }
+        static readonly Dictionary<int, OrdreJoueur> _ordresJoueur = new Dictionary<int, OrdreJoueur>();
+        static readonly List<int> _notesPerdues = new List<int>();   // réutilisée par TraiterRenvois (pas d'allocation)
+        // renvois en attente, envoyés au Tick suivant (pas d'ordre donné pendant l'exécution de la tâche qui échoue)
+        static readonly List<Labor> _aRenvoyer = new List<Labor>();
+        static readonly List<GameObject> _ratelierPlein = new List<GameObject>();
+        static readonly List<string> _raisonPlein = new List<string>();
+        static ToolRack[] _rateliersRenvoi;   // relevés une fois par TraiterRenvois, si le premier choix est déjà promis
+
+        static bool EstOrdre(OrderPackage<Labor> p, Brix.Game.AI.InstructionType.WorkInstruction<Labor, GameObject> instr)
+        {
+            OrderPackage<Labor, GameObject> v = p as OrderPackage<Labor, GameObject>;
+            return v != null && ReferenceEquals(v.InstructionValue, instr);
+        }
+
+        static bool PorteKit(Labor l) { return l != null && l.Profession != null && PortePiece(l.Profession.toolbag); }
+
+        // ordre du joueur « ranger au râtelier » (roue ou clic droit) ; la roue l'envoie N fois à chacun des N Bricktrons
+        // sélectionnés (Instructions.Act boucle déjà sur les sujets) : sans effet, la note est seulement refaite
+        static void NoterOrdreJoueur(Labor l)
+        {
+            OrdreJoueur o; o.Quand = Time.realtimeSinceStartup; o.Renvois = 0; o.Cible = null; o.Places = 0; o.Qui = l;
+            if (_ordresJoueur.Count > 200) _ordresJoueur.Clear();
+            _ordresJoueur[l.GetInstanceID()] = o;
+        }
+
+        // ContextualActor.SendOrder : clic droit (seul ou groupé), une fois par Bricktron ; le survol n'y passe pas.
+        // La ligne « a reçu l'ordre » est celle de GoStoreToolsInRack (OrdreRatelierPrefix).
+        public static void OrdreJoueurPrefix(Labor ___subject, OrderPackage<Labor> ___orderPackage)
+        {
+            try
+            {
+                if (___subject == null) return;
+                if (!EstOrdre(___orderPackage, Order.AboutTools.GoStoreInRack))
+                {
+                    // autre ordre du joueur : l'ordre de ranger en cours est abandonné, sa note avec
+                    if (_ordresJoueur.Count > 0) _ordresJoueur.Remove(___subject.GetInstanceID());
+                    return;
+                }
+                if (!PorteKit(___subject)) return;
+                NoterOrdreJoueur(___subject);
+            }
+            catch (Exception e) { if (!_averti) { _averti = true; Plugin.Log.LogWarning("[Mage] déséquiper (clic droit, ordre noté) : " + e); } }
+        }
+
+        // Patchs de ToolNode.StoreToolsIn du renvoi, dans une classe à part : HarmonyX range __state par classe patchante,
+        // et RangerKitPrefix/RangerKitPostfix (même méthode, classe MageBatisseur) ont le leur.
+        internal static class Renvoi
+        {
+            // 1 = ordre du joueur et place au râtelier ; 2 = ordre du joueur, plus de place (renvoi)
+            public static void RenvoiPrefix(Labor __0, GameObject __1, out int __state)
+            {
+                __state = 0;
+                if (__0 == null || __1 == null || _ordresJoueur.Count == 0) return;
+                try
+                {
+                    int id = __0.GetInstanceID();
+                    OrdreJoueur o;
+                    if (!_ordresJoueur.TryGetValue(id, out o)) return;
+                    if (Time.realtimeSinceStartup - o.Quand > DureeOrdreJoueur || !PorteKit(__0)) { _ordresJoueur.Remove(id); return; }
+                    // arrivé : les places promises à ce râtelier par un renvoi ne sont plus à compter
+                    if (o.Cible != null) { o.Cible = null; o.Places = 0; _ordresJoueur[id] = o; }
+                    ToolRack rack = __1.GetComponent<ToolRack>();
+                    if (rack != null && rack.HasRoomForEquipmentOf(__0)) { __state = 1; return; }
+                    __state = 2;
+                    if (_aRenvoyer.Contains(__0)) return;
+                    // raison écrite maintenant (au Tick, un autre Bricktron peut avoir changé le râtelier), et avant les
+                    // ajouts : une exception ne laisse pas les trois listes désalignées
+                    string raison = rack == null ? "ce n'est plus un râtelier" : (RefusRatelier(rack, __0) ?? "raison inconnue");
+                    _aRenvoyer.Add(__0); _ratelierPlein.Add(__1); _raisonPlein.Add(raison);
+                }
+                catch (Exception e) { if (!_averti) { _averti = true; Plugin.Log.LogWarning("[Mage] déséquiper (renvoi) : " + e); } }
+            }
+
+            // arrivé à un râtelier qui avait la place : l'ordre du joueur est consommé, réussi ou non (ligne « a rangé son
+            // kit » ou « n'a pas tout rangé » : RangerKitPostfix) ; une boucle de rangement du jeu ne sera pas prise pour lui
+            public static void RenvoiPostfix(Labor __0, int __state)
+            {
+                if (__state != 1) return;
+                try { _ordresJoueur.Remove(__0.GetInstanceID()); }
+                catch { }
+            }
+        }
+
+        // Bricktron mort ou disparu (objet Unity détruit) : sa promesse de place ne compte plus
+        static bool Perdu(Labor l)
+        {
+            if (l == null) return true;
+            Locomotion4 m = l.GetComponent<Locomotion4>();
+            return m != null && m.IsDead;
+        }
+
+        // places promises à ce râtelier par les renvois encore en route (autres que celui de « sauf »)
+        static int PlacesPromises(GameObject rack, int sauf, float now)
+        {
+            int n = 0;
+            foreach (KeyValuePair<int, OrdreJoueur> kv in _ordresJoueur)
+                if (kv.Key != sauf && kv.Value.Cible == rack && now - kv.Value.Quand <= DureeOrdreJoueur && !Perdu(kv.Value.Qui)) n += kv.Value.Places;
+            return n;
+        }
+
+        // notes des Bricktrons morts ou disparus en route : retirées, leurs places promises avec
+        static void OublierPerdus()
+        {
+            _notesPerdues.Clear();
+            foreach (KeyValuePair<int, OrdreJoueur> kv in _ordresJoueur)
+                if (kv.Value.Cible != null && Perdu(kv.Value.Qui)) _notesPerdues.Add(kv.Key);
+            for (int k = 0; k < _notesPerdues.Count; k++) _ordresJoueur.Remove(_notesPerdues[k]);
+            _notesPerdues.Clear();
+        }
+
+        // râtelier acceptable pour un renvoi : pas celui qui vient de refuser ; s'il est déjà promis à d'autres, il doit
+        // lui rester la place d'un kit après eux (sans promesse, le test du jeu, déjà fait par l'appelant, suffit)
+        static bool PeutPromettre(GameObject rack, GameObject plein, int id, float now)
+        {
+            if (rack == null || rack == plein) return false;
+            int promises = PlacesPromises(rack, id, now);
+            if (promises == 0) return true;
+            ToolRack r = rack.GetComponent<ToolRack>();
+            if (r == null || r.recepteur == null || r.recepteur.StoredItems == null) return false;
+            return CapaciteRatelier - r.recepteur.StoredItems.Count - promises >= PlacesKit;
+        }
+
+        // premier choix (BestToolRackToStore) déjà promis : râtelier de la faction le plus proche qui accepte le kit
+        // (test du jeu CanStoreToolOnRack) et à qui il reste la place
+        static GameObject AutreRatelier(Labor l, GameObject plein, int id, float now)
+        {
+            if (_rateliersRenvoi == null) _rateliersRenvoi = UnityEngine.Object.FindObjectsOfType<ToolRack>();
+            GameObject best = null;
+            float bd = float.MaxValue;
+            Vector3 pos = l.transform.position;
+            for (int k = 0; k < _rateliersRenvoi.Length; k++)
+            {
+                ToolRack tr = _rateliersRenvoi[k];
+                if (tr == null || !tr.isActiveAndEnabled || tr.faction != l.faction) continue;
+                GameObject go = tr.gameObject;
+                if (!l.CanStoreToolOnRack(go) || !PeutPromettre(go, plein, id, now)) continue;
+                float d = (tr.transform.position - pos).sqrMagnitude;
+                if (d < bd) { bd = d; best = go; }
+            }
+            return best;
+        }
+
+        static void TraiterRenvois()
+        {
+            float now = Time.realtimeSinceStartup;
+            _rateliersRenvoi = null;
+            try { OublierPerdus(); }
+            catch (Exception e) { if (!_averti) { _averti = true; Plugin.Log.LogWarning("[Mage] déséquiper (renvoi, notes perdues) : " + e); } }
+            for (int i = 0; i < _aRenvoyer.Count; i++)
+            {
+                Labor l = _aRenvoyer[i];
+                GameObject plein = _ratelierPlein[i];
+                try
+                {
+                    if (Perdu(l)) { if (!ReferenceEquals(l, null)) _ordresJoueur.Remove(l.GetInstanceID()); continue; }
+                    if (!PorteKit(l)) continue;
+                    int id = l.GetInstanceID();
+                    OrdreJoueur o;
+                    if (!_ordresJoueur.TryGetValue(id, out o)) continue;
+                    string nomPlein = plein != null ? plein.name : "?";
+                    GameObject autre = null;
+                    if (o.Renvois < RenvoisMax)
+                    {
+                        autre = l.BestToolRackToStore(null);
+                        if (!PeutPromettre(autre, plein, id, now)) autre = AutreRatelier(l, plein, id, now);
+                    }
+                    if (autre != null)
+                    {
+                        o.Renvois++; o.Cible = autre; o.Places = PlacesKit;
+                        Taire(l, CanalOrdre, 3f);   // la ligne « a reçu l'ordre » de l'ordre renvoyé est remplacée par celle-ci
+                        Order.AboutTools.GoStoreInRack.Send(l, autre, Labor.DecisionSource.User);
+                        _ordresJoueur[id] = o;   // après l'envoi : une note refaite pendant l'envoi ne remet pas les renvois à zéro
+                        Plugin.Log.LogInfo("[Mage] déséquiper (ordre de groupe) : « " + nomPlein + " » n'a plus la place pour " + Nom(l) + " (" + _raisonPlein[i] +
+                                           ") ; renvoyé vers « " + autre.name + " » (renvoi " + o.Renvois + "/" + RenvoisMax + ", " + PlacesKit + " places promises).");
+                        continue;
+                    }
+                    _ordresJoueur.Remove(id);
+                    int tus = Noter(l, CanalRenvoi, 10f);
+                    if (tus < 0) continue;
+                    Plugin.Log.LogWarning("[Mage] déséquiper (ordre de groupe) refusé pour " + Nom(l) + " : « " + nomPlein + " » n'a plus la place (" + _raisonPlein[i] + ") et " +
+                                          (o.Renvois >= RenvoisMax ? RenvoisMax + " renvois déjà faits" : "aucun autre râtelier de la faction n'a la place (renvois en route compris)") +
+                                          " ; il garde son kit (" + EtatKit(l) + ")" + Tus(tus) + ".");
+                }
+                catch (Exception e) { if (!_averti) { _averti = true; Plugin.Log.LogWarning("[Mage] déséquiper (renvoi) : " + e); } }
+            }
+            _aRenvoyer.Clear(); _ratelierPlein.Clear(); _raisonPlein.Clear();
+            _rateliersRenvoi = null;
         }
 
         // ToolRack.StoreFromToolBag(Tool) : 0 = autre outil, 1 = pièce du kit et place libre (rendue), 2 = pas de place
@@ -1238,6 +1600,7 @@ namespace CastleStoryRework.Magique
             float now = Time.realtimeSinceStartup;
             if (_etats.TryGetValue(tb, out e) && now < e.Expire) return e;
             bool avant = e.Baguette;
+            bool mageAvant = e.Baguette && !e.Tireur;
             bool connu = e.Expire > 0f;
             e.Porteur = false; e.Baguette = false; e.Tireur = false;
             Examiner(tb.Head, ref e); Examiner(tb.Neck, ref e); Examiner(tb.Front, ref e); Examiner(tb.RightHand, ref e);
@@ -1250,6 +1613,8 @@ namespace CastleStoryRework.Magique
                 if (e.Baguette) Plugin.Log.LogInfo("[Mage] " + nom + " s'équipe de la baguette : mage bâtisseur" + (Actif ? "." : " (Actif = false : ouvrier ordinaire)."));
                 else Plugin.Log.LogInfo("[Mage] " + nom + " a rangé sa baguette : ouvrier.");
             }
+            // 0.3.3 : « Mage bâtisseur » sous son nom, ou effacé (aussi quand un outil de tireur s'y ajoute ou s'en va)
+            if ((e.Baguette && !e.Tireur) != mageAvant && (connu || e.Baguette)) MageNom.Maj(tb);
             return e;
         }
 
@@ -1258,7 +1623,7 @@ namespace CastleStoryRework.Magique
             if (p == null || p.Tool == null) return;
             if (p.Tool.GetComponent<CsrMarqueMage>() == null)
             {
-                if (!e.Tireur && EstTireur(p.Tool.gameObject)) e.Tireur = true;
+                if (!e.Tireur && !Esthetique(p.Tool) && EstTireur(p.Tool.gameObject)) e.Tireur = true;
                 return;
             }
             e.Porteur = true;
@@ -1282,6 +1647,19 @@ namespace CastleStoryRework.Magique
                 ApparenceMagique.Releve("de la pièce portée « " + go.name + " »", go, true);
             }
             catch (Exception ex) { Plugin.Log.LogWarning("[Mage] relevé de la pièce portée : " + ex.Message); }
+        }
+
+        // Retour joueur (20/12) : « ils n'obéissent pas tout de suite (j'ai dû appuyer 3 fois) ». Journal : ni « a reçu
+        // l'ordre » ni « a rangé son kit » pour Pebble, porteur du kit ET de la trousse de Logistique (CsrTrousseFer au cou),
+        // alors que ToolNode.StoreToolsIn avait bien tourné (ligne « a reposé sa trousse … avec le reste de son équipement »,
+        // donc métier ≠ ouvrier). La trousse est un clone de la sacoche d'artificier (catégorie geomancerTool) : Examiner la
+        // prenait pour un outil de tireur, EstPorteur répondait faux, le porteur restait artificier et aucun correctif du
+        // déséquipement (ni journal) ne s'appliquait. Le jeu ignore les outils esthétiques pour le métier
+        // (Toolbag.Tools(…, includeAesthetic = false) dans CompileToolStatistics) : on fait de même.
+        static bool Esthetique(GameObject outil)
+        {
+            Tool t = outil.GetComponent<Tool>();
+            return t != null && t.Aesthetic;
         }
 
         // mêmes catégories que Occupation.OccupationsPerTools → Type.Archer
@@ -2729,7 +3107,7 @@ namespace CastleStoryRework.Magique
                 _chantiersLaisses.Clear(); _refusJournalises.Clear(); _minRaisons.Clear();
                 _lumieres.Clear(); _finSort.Clear(); _dernierSon.Clear();
                 _prochainRecensement = 0f;
-                _stationKit = null; _dernierDiagKit = null; _ratteliersSignales.Clear(); _refusRatelier.Clear(); _recetteSuivie = -1; _pieceDansAutel = null;
+                _stationKit = null; _dernierDiagKit = null; _ratteliersSignales.Clear(); _refusRatelier.Clear(); _ordresJoueur.Clear(); _aRenvoyer.Clear(); _ratelierPlein.Clear(); _raisonPlein.Clear(); _rateliersRenvoi = null; _recetteSuivie = -1; _pieceDansAutel = null;
             }
             catch (Exception e) { Plugin.Log.LogWarning("[Mage] changement de scène : " + e.Message); }
         }
@@ -2753,6 +3131,7 @@ namespace CastleStoryRework.Magique
             }
             else if (_kitFait && !_luaFait && !_kitEchec && rt >= _prochainKit) { _prochainKit = rt + 1f; MapLua(); }
             DiagKit(rt);
+            if (_aRenvoyer.Count > 0) TraiterRenvois();
 
             if (rt >= _purge)
             {

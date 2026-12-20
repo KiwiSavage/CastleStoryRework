@@ -105,7 +105,7 @@ Dans ce fichier, « l'IA » désigne le plugin du dossier `mods/AI` (Smarter Bri
   `Locomotion4`), état diffusé par l'hôte (`MeteoNet`, n° 9432) aux seuls invités qui s'annoncent (n° 9436), bandeau
   (`MeteoBandeau`). Fiche : `docs/design/meteo.md`.
 - **Messages réseau des plugins** (numéros UNet, à ne pas réutiliser) : 9431 brouette, 9432/9436 Météo, 9433
-  agriculture, 9434 ennemis, 9435 Rival, 9437 pont-levis, 9438/9439 brouette (annonce, ordres). Un invité sans le
+  agriculture, 9434 ennemis, 9435 Rival, 9437 pont-levis, 9438/9439 brouette (annonce, ordres), 9440 agriculture (annonce de l'invité). Un invité sans le
   plugin jette le reste du paquet sur un numéro inconnu : n'envoyer qu'aux connexions annoncées.
 - **Perf** : mémoire et GC (réserve Lua, GameAnalytics coupé, miniature de sauvegarde).
 - **Diag** : diagnostic de freezes, temps Lua, recensement des types (touches F8/F10/F11/F12). **Outil de dépannage**

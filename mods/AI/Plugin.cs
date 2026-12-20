@@ -17,7 +17,7 @@ namespace CastleStoryRework.AI
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "fr.kiwisavage.castlestoryrework.ai";
-        public const string Version = "0.43.0";
+        public const string Version = "0.43.1";
 
         internal static ConfigEntry<float> IdleResetSeconds;
         internal static ConfigEntry<int> CrowdPenalty;
@@ -50,6 +50,7 @@ namespace CastleStoryRework.AI
         internal static ConfigEntry<float> PalletFillBonus;
         internal static ConfigEntry<bool> RackConsolidation;
         internal static ConfigEntry<bool> RackTidyAlways;
+        internal static ConfigEntry<float> BackToWorkRetrySeconds;
         internal static ConfigEntry<float> PrioritizeAttackers;
         internal static ConfigEntry<int> ContinuityBonus;
         internal static ConfigEntry<float> ContinuityRadius;
@@ -186,6 +187,12 @@ namespace CastleStoryRework.AI
             RackTidyAlways = Config.Bind("Rangement", "RangerRateliersEnPermanence", true,
                 "Les ouvriers inactifs regroupent aussi, en tâche de fond, les râteliers à moins de moitié pleins dans les plus " +
                 "remplis, sans attendre qu'un soldat manque de place.");
+            BackToWorkRetrySeconds = Config.Bind("Rangement", "RenvoiRetourAuTravailSecondes", 60f,
+                "Touche X (« Retour au travail ») juste après le chargement d'une partie : tant que l'IA n'a pas fini son premier " +
+                "calcul des régions, aucun râtelier ne paraît accessible et l'ordre de ranger l'équipement échoue (il fallait " +
+                "rappuyer). L'ordre d'un soldat que l'IA ne connaît pas encore est renvoyé une fois, dès qu'elle le connaît, " +
+                "pendant au plus ce nombre de secondes (hôte). Un autre ordre donné au soldat entre-temps annule le renvoi. " +
+                "Jeu d'origine : pas de renvoi. 0 = désactivé.");
             PrioritizeAttackers = Config.Bind("Soldats", "MemoireAttaqueSecondes", 10f,
                 "Les soldats visent en priorité, parmi les ennemis à portée, ceux qui ont abîmé un bloc, une structure ou un " +
                 "Bricktron depuis moins de ce nombre de secondes (au lieu du plus proche). 0 = choix d'origine.");
@@ -310,6 +317,20 @@ namespace CastleStoryRework.AI
                 Logger.LogInfo("Patch OK : rangement des armes (remplissage des râteliers, choix du râtelier pour un kit)");
             }
             catch (Exception e) { Logger.LogError("Rangement des armes : patch échoué : " + e.Message); }
+            try
+            {
+                // Touche X juste après le chargement : ordre renvoyé quand les régions de l'IA connaissent le soldat
+                h.Patch(AccessTools.Method(typeof(Brix.Game.AI.Nodes.ToolNode), "GoStoreTools", new[] { typeof(Labor), typeof(Accessoire) }),
+                    prefix: new HarmonyMethod(typeof(RetourTravail).GetMethod("GoStoreToolsPrefix")));
+                h.Patch(AccessTools.Method(typeof(Labor), "BestToolRackToStore"),
+                    postfix: new HarmonyMethod(typeof(RetourTravail).GetMethod("BestToolRackToStorePostfix")));
+                // Tout autre ordre reçu entre-temps annule le renvoi (Labor.SendOrder appelle BaseLabor.SendOrder)
+                h.Patch(AccessTools.Method(typeof(BaseLabor), "SendOrder", new[] { typeof(Task), typeof(Labor.DecisionSource) }),
+                    prefix: new HarmonyMethod(typeof(RetourTravail).GetMethod("SendOrderPrefix")));
+                Logger.LogInfo("Patch OK : retour au travail (X) renvoyé après le premier calcul des régions de l'IA ("
+                               + (BackToWorkRetrySeconds.Value > 0f ? BackToWorkRetrySeconds.Value + " s au plus" : "désactivé") + ")");
+            }
+            catch (Exception e) { Logger.LogError("Retour au travail : patch échoué : " + e.Message); }
             try { Minage.Init(h); } catch (Exception e) { Logger.LogError("Minage : patch échoué : " + e.Message); }
             try { Portage.Init(h); } catch (Exception e) { Logger.LogError("Portage : patch échoué : " + e.Message); }
             // 0.41.0 : échelles et brouette (plugin Logistique), cristal bleu, fournaise magique et portail (plugin Magique)
@@ -584,6 +605,7 @@ namespace CastleStoryRework.AI
         void Update()
         {
             Fabrique.Tick();
+            RetourTravail.Tick();
             if (Input.GetKeyDown(KeyCode.F9)) LogCarryCapacity();
             float secs = IdleResetSeconds.Value;
             if (secs <= 0f) return;

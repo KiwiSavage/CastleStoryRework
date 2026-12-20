@@ -15,9 +15,11 @@ issue (étiquette de mod, milestone, place dans le projet), qui renvoie à sa fi
 
 ## Cycle en cours
 
-- Publiés : Smarter Bricktrons 0.43.0, Logistics 0.2.0, Arcane 0.3.1, Weather 0.2.0, Performance 0.10.0,
-  Diagnostics 0.15.0, Complete Pack 0.3.2 (versions et liens : `VERSIONS.md`).
-- Codés, en attente du test en jeu : Farming, Enemies, Rival et Wardrobe 0.1.1 ; dans Logistics, le pont-levis, la
+- Publiés : Smarter Bricktrons 0.43.0, Logistics 0.2.1, Arcane 0.3.2, Weather 0.2.0, Performance 0.10.0,
+  Diagnostics 0.15.0, Complete Pack 0.3.3 (versions et liens : `VERSIONS.md`). Sur `development` : Arcane 0.3.3
+  et Complete Pack 0.3.4.
+- Codés, en attente du test en jeu : Farming, Enemies et Rival 0.1.1, Wardrobe 0.1.2 (fenêtre de la
+  garde-robe en cours, #60) ; dans Logistics, le pont-levis, la
   herse, les rails et les wagons (version d'essai seulement, `-p:Essai=true`).
 
 ## Milestones
@@ -25,12 +27,14 @@ issue (étiquette de mod, milestone, place dans le projet), qui renvoie à sa fi
 | Milestone | Issues |
 |---|---|
 | Logistics – drawbridge, portcullis, rails | #23 pont-levis et herse, #24 rails et wagons, #25 points non revus |
-| Farming – first release | #26, question #40 |
+| Farming – first release | #26, question #40, #61 message de refus et propriétaire du resemis |
 | Enemies – first release | #27, question #41 |
-| Rival – first release | #28, question #42 |
-| Wardrobe – first release | #29, question #43 |
+| Rival – first release | #28, question #42, #62 victoire au cristal et emblème |
+| Wardrobe – first release | #29, question #43, #60 fenêtre de la garde-robe |
 | Weather – next steps | #30 lots de la suite à confirmer, #31 idées suivantes |
 | Autosave – new mod | #32 |
-| Localization EN/FR | #33 réglages F1 en anglais |
+| Localization EN/FR | #33 réglages F1 en anglais, #52 et #53 relecture des textes anglais |
 | Later | #35 rails V2, #37 mémoire au-delà du tas, #38 boss de vague |
-| (sans milestone) | questions #39 (Arcane), #45 (partie du 16/12) |
+| Arcane – next version | question #39 (mage bâtisseur : ateliers) |
+| Smarter Bricktrons – next version | #63 évènements communs « bloc terminé » et « ressource déposée » |
+| Bugs and test feedback | question #45 (partie du 16/12, plantage au chargement) |

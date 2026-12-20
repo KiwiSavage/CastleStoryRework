@@ -299,6 +299,9 @@ Descriptions F1 (FR) :
 7. **Son** : `Bricktron_Spawn` comme au portail, mais il serait très fréquent ici. Proposé : désactivé par défaut.
 8. **Arc de vol réservé à l'hôte** en v1 (le client voit l'objet flotter près du mage) : acceptable ?
 9. **Nom affiché** « Mage bâtisseur » dans le panneau de l'unité (patch Lua de l'interface) ou seulement l'icône en v1 ?
+   *Décidé le 20/12/2026 : le nom est affiché.* Le jeu n'a pas de texte de métier ; le seul texte d'une unité est
+   l'étiquette au-dessus de sa tête. Arcane 0.3.3 écrit « Mage bâtisseur » sur sa 2e ligne, sous le nom du Bricktron,
+   pour les mages du joueur (`MageNom`). Les mages des autres joueurs gardent le nom de leur joueur sur cette ligne.
 10. **Chapeau** dans le kit (3 objets comme les autres kits) ou baguette + cape seulement ? À trancher avec la fiche
     personnage.
 
@@ -339,8 +342,9 @@ Implémentation : `mods/Magique/MageBatisseur.cs` (Magique 0.2.0). Ce qui diffè
    depuis le dernier regard : heuristique). Ligne de vue (`LigneDeVue`) : `Physics.Linecast` entre le mage et le stockage.
 10. **Spécialisation** : avec `Specialise = true`, refus de `CleanUpGoal`, `LitterGoal`, `TransformGoal`, `RepairGoal` ;
     toujours refus de `DigGoal`, `LandscapeGoal`, `TreeGoal`, `NatureHarvestGoal`, `BuildStairsGoal` et des plans de
-    démolition. Avec `Specialise = false`, il répare. **Non couvert** : opérer un atelier, pousser ou vider une
-    brouette (Logistique) : il faut un point d'extension de l'IA (`Ouvriers.Exclus`, voir le rapport).
+    démolition. Avec `Specialise = false`, il répare. **Non couvert** : opérer un atelier. Depuis Arcane 0.3.3
+    (décision du 20/12/2026), le mage est inscrit dans `Ouvriers.Exclus` de l'IA : Logistique ne lui donne ni brouette
+    ni trousse d'outils améliorés, quel que soit `Specialise`.
 11. **Lumière** : lueur bleue au-dessus du mage pendant le sort (pas fixée au bout de la baguette, dont la position
     dépend du modèle).
 12. **Arme** (§ 1, « `IsWepon` faux ») : rien n'est patché. `Toolbag.HasWepon` n'a aucun appelant dans le jeu

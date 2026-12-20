@@ -8,4 +8,9 @@
     <CsrDependIA>true</CsrDependIA>
   </PropertyGroup>
 
+  <!-- Icônes de la fenêtre de la garde-robe (dessin original, outils\Generer-Icones-Garderobe.py), lues par Ressources.cs -->
+  <ItemGroup>
+    <EmbeddedResource Include="Ressources\*.png" LogicalName="CsrGarderobe/%(Filename)%(Extension)" />
+  </ItemGroup>
+
 </Project>

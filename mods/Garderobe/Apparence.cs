@@ -1,4 +1,4 @@
-// Apparence des Bricktrons du joueur : chapeau (et sa teinte), sac ou écharpe, prénom.
+// Apparence des Bricktrons du joueur : chapeau (et sa teinte), sac ou écharpe (prénoms retirés le 20/12/2026).
 //  - Objets purement visuels et locaux : un GameObject « CsrGarderobe… » avec MeshFilter + MeshRenderer, rattaché à la
 //    prise (GripSocket) de la tête ou du dos, placé comme Grip.AlignToSocket le ferait (socketMatrix × prise⁻¹). Aucun
 //    composant Tool, NetworkIdentity ni GameComponent : l'IA, les métiers, les râteliers et la sauvegarde du jeu ne les
@@ -6,8 +6,13 @@
 //  - « Le métier passe avant » : vérifié deux fois par seconde, sans allocation ; le chapeau est masqué quand la prise
 //    de tête porte un vrai objet (casque…), le sac quand sa prise porte un vrai objet (carquois, écharpe d'origine…).
 //    Le rendu suit aussi le corps du Bricktron (brouillard de guerre : rendu du corps coupé = accessoires coupés).
-//  - Têtes « repliées » du jeu d'origine (citrouille, œil, extraterrestre) : la tête n'est pas repliée ici ; le facteur
-//    0,1 du repli est remis à la main pour garder la taille du modèle.
+//  - Têtes « repliées » du jeu d'origine (citrouille, œil, extraterrestre) : portées en casque, la tête du Bricktron est
+//    cachée (ShadowsOnly) par CacherTete au lieu d'être repliée ; le facteur 0,1 du repli est remis à la main pour garder
+//    la taille du modèle.
+//  - Refonte des paliers (20/12/2026) : chaque tenue garde le chapeau, la teinte et le sac choisis (Chapeau, Teinte, Sac,
+//    sauvegardés tels quels) ; seuls les objets débloqués sont construits (valeurs « effectives », 0 si verrouillé).
+//    Un objet reverrouillé est donc caché, jamais effacé, et revient dès que son palier est racheté (Reappliquer).
+//    Les boutons « suivant » ne parcourent que les objets débloqués (et « rien »).
 //  - ApparencesAuHasard : nouveaux Bricktrons de sa faction (recensement toutes les 5 s) habillés au hasard parmi les
 //    objets débloqués ; les Bricktrons présents au chargement du niveau ne sont pas touchés.
 using System;
@@ -19,6 +24,7 @@ using Brix.Lifecycle.Pooling;
 using Brix.External.Factories;
 using CastleStoryRework.Commun;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace CastleStoryRework.Garderobe
 {
@@ -26,14 +32,16 @@ namespace CastleStoryRework.Garderobe
     {
         public Labor Bricktron;
         public int Id;
-        public int Chapeau, Teinte, Sac, Prenom = -1;
-        public int VueChapeau, VueSac;                 // objet montré par « suivant » (verrouillés compris)
+        public int Chapeau, Teinte, Sac;
         public GameObject ObjChapeau, ObjSac;
         public int ChapeauFait, TeinteFaite, SacFait;  // ce qui est construit
         public Renderer Corps;
         public bool ChapeauVisible, SacVisible;
+        public Renderer Tete;                          // maillage de la tête, caché sous un chapeau « casque »
+        public ShadowCastingMode OmbreTete;            // réglage d'origine, remis quand la tête réapparaît
+        public bool TeteCachee;
 
-        public bool Vide { get { return Chapeau == 0 && Teinte == 0 && Sac == 0 && Prenom < 0; } }
+        public bool Vide { get { return Chapeau == 0 && Teinte == 0 && Sac == 0; } }
     }
 
     internal static class Apparence
@@ -48,12 +56,14 @@ namespace CastleStoryRework.Garderobe
         static bool _premierRecensement = true;
         static int _niveau;
         static readonly System.Random _hasard = new System.Random();
-        static bool _avertiConstruction;
+        static bool _avertiConstruction, _avertiTete;
 
         /// <summary>Bricktrons de la faction du joueur au dernier recensement (toutes les 5 s).</summary>
         internal static int NombreBricktrons { get { return _miens.Count; } }
 
         internal static IList<Tenue> Tenues { get { return _tenues; } }
+        /// <summary>Bricktrons de sa faction (recensés toutes les 5 s, garde-robe active) : style des outils et sacs.</summary>
+        internal static IList<Labor> Miens { get { return _miens; } }
 
         // ------------------------------------------------------------------ accès
         /// <summary>Bricktron vivant : ni détruit, ni rendu à la réserve d'objets (ObjectPoolSingleton) qui le réutilisera.</summary>
@@ -123,6 +133,7 @@ namespace CastleStoryRework.Garderobe
 
         static void Supprimer(Tenue t)
         {
+            CacherTete(t, false);
             Detruire(ref t.ObjChapeau);
             Detruire(ref t.ObjSac);
             _tenues.Remove(t);
@@ -135,27 +146,37 @@ namespace CastleStoryRework.Garderobe
             go = null;
         }
 
-        internal static string Prenom(Tenue t)
-        {
-            if (t == null || t.Prenom < 0) return null;
-            List<string> p = Catalogue.Prenoms;
-            return p[t.Prenom % p.Count];
-        }
-
         // ------------------------------------------------------------------ boutons de la garde-robe
-        static string Verrouille(string fr, string en, int palier, out string enOut)
+        // objets effectivement construits : un objet verrouillé (palier non acheté) compte pour « rien »
+        internal static int ChapeauEffectif(Tenue t) { return Points.ChapeauDebloque(t.Chapeau) ? t.Chapeau : 0; }
+        internal static int TeinteEffective(Tenue t) { return Points.TeinteDebloquee(t.Teinte) ? t.Teinte : 0; }
+        internal static int SacEffectif(Tenue t) { return Points.SacDebloque(t.Sac) ? t.Sac : 0; }
+
+        // indice suivant parmi 0 (« rien ») et les objets débloqués ; -1 s'il n'y a que le point de départ
+        internal static int Suivant(int depart, int n, int sens, int genre)
         {
-            int prix = Points.Prix(palier);
-            enOut = en + ": locked, " + prix + " points";
-            return fr + " : verrouillé, " + prix + " points";
+            for (int k = 1; k <= n; k++)
+            {
+                int i = ((depart + sens * k) % n + n) % n;
+                if (i == depart) return -1;
+                if (i == 0) return 0;
+                if (genre == 0 && Points.ChapeauDebloque(i) && !Catalogue.Chapeaux[i].Absent) return i;
+                if (genre == 1 && Points.TeinteDebloquee(i)) return i;
+                if (genre == 2 && Points.SacDebloque(i) && !Catalogue.Accessoires[i].Absent) return i;
+            }
+            return -1;
         }
 
         internal static void ChapeauSuivant(Labor l, int sens)
         {
             Tenue t = Obtenir(l);
-            int n = Catalogue.Chapeaux.Length;
-            t.VueChapeau = ((t.VueChapeau + sens) % n + n) % n;
-            int i = t.VueChapeau;
+            int i = Suivant(ChapeauEffectif(t), Catalogue.Chapeaux.Length, sens < 0 ? -1 : 1, 0);
+            if (i < 0)
+            {
+                Bandeau.Message("Aucun chapeau débloqué", "No hat unlocked");
+                Nettoyer(t);
+                return;
+            }
             if (i == 0)
             {
                 t.Chapeau = 0;
@@ -165,47 +186,45 @@ namespace CastleStoryRework.Garderobe
                 return;
             }
             Catalogue.Chapeau c = Catalogue.Chapeaux[i];
-            if (!Points.PalierDebloque(c.Palier))
-            {
-                string en;
-                string fr = Verrouille(c.Fr, c.En, c.Palier, out en);
-                Bandeau.Message(fr, en);
-                return;
-            }
             if (Catalogue.ChapeauPret(i) == null)
             {
                 Bandeau.Message(c.Fr + " : modèle introuvable (voir le journal)", c.En + ": model not found (see the log)");
+                Nettoyer(t);
                 return;
             }
             t.Chapeau = i;
             Construire(t);
-            Bandeau.Message(c.Fr, c.En);
+            MessageChapeau(t, c.Fr, c.En);
         }
 
         internal static void TeinteSuivante(Labor l)
         {
-            if (!Points.PalierDebloque(Catalogue.PalierTeintes))
+            Tenue t = Obtenir(l);
+            int i = Suivant(TeinteEffective(t), Catalogue.NombreTeintes, 1, 1);
+            if (i < 0)
             {
-                string en;
-                string fr = Verrouille("Teintes", "Tints", Catalogue.PalierTeintes, out en);
-                Bandeau.Message(fr, en);
+                Bandeau.Message("Aucune teinte débloquée", "No colour unlocked");
+                Nettoyer(t);
                 return;
             }
-            Tenue t = Obtenir(l);
-            t.Teinte = (t.Teinte + 1) % Catalogue.NombreTeintes;
+            t.Teinte = i;
             Construire(t);
-            string nomFr = Catalogue.TeintesFr[t.Teinte], nomEn = Catalogue.TeintesEn[t.Teinte];
-            if (t.Chapeau == 0) Bandeau.Message("Teinte : " + nomFr + " (sans chapeau, rien à teindre)", "Tint: " + nomEn + " (no hat to tint)");
-            else Bandeau.Message("Teinte : " + nomFr, "Tint: " + nomEn);
+            string nomFr = Catalogue.TeintesFr[i], nomEn = Catalogue.TeintesEn[i];
+            if (ChapeauEffectif(t) == 0) Bandeau.Message("Teinte : " + nomFr + " (sans chapeau, rien à teindre)", "Tint: " + nomEn + " (no hat to tint)");
+            else MessageChapeau(t, "Teinte : " + nomFr, "Tint: " + nomEn);
             Nettoyer(t);
         }
 
         internal static void SacSuivant(Labor l)
         {
             Tenue t = Obtenir(l);
-            int n = Catalogue.Accessoires.Length;
-            t.VueSac = (t.VueSac + 1) % n;
-            int i = t.VueSac;
+            int i = Suivant(SacEffectif(t), Catalogue.Accessoires.Length, 1, 2);
+            if (i < 0)
+            {
+                Bandeau.Message("Aucun sac débloqué", "No bag unlocked");
+                Nettoyer(t);
+                return;
+            }
             if (i == 0)
             {
                 t.Sac = 0;
@@ -215,37 +234,15 @@ namespace CastleStoryRework.Garderobe
                 return;
             }
             Catalogue.Accessoire a = Catalogue.Accessoires[i];
-            if (!Points.PalierDebloque(a.Palier))
-            {
-                string en;
-                string fr = Verrouille(a.Fr, a.En, a.Palier, out en);
-                Bandeau.Message(fr, en);
-                return;
-            }
             if (Catalogue.AccessoirePret(i) == null)
             {
                 Bandeau.Message(a.Fr + " : modèle introuvable (voir le journal)", a.En + ": model not found (see the log)");
+                Nettoyer(t);
                 return;
             }
             t.Sac = i;
             Construire(t);
-            Bandeau.Message(a.Fr, a.En);
-        }
-
-        internal static void PrenomSuivant(Labor l)
-        {
-            if (!Points.PalierDebloque(Catalogue.PalierPrenoms))
-            {
-                string en;
-                string fr = Verrouille("Prénoms", "Names", Catalogue.PalierPrenoms, out en);
-                Bandeau.Message(fr, en);
-                return;
-            }
-            Tenue t = Obtenir(l);
-            int n = Catalogue.Prenoms.Count;
-            t.Prenom = t.Prenom < 0 ? _hasard.Next(n) : (t.Prenom + 1) % n;
-            string p = Prenom(t);
-            Bandeau.Message("Prénom : " + p, "Name: " + p);
+            MessageSac(t, a.Fr, a.En);
         }
 
         internal static void ToutRetirer(Labor l)
@@ -255,7 +252,84 @@ namespace CastleStoryRework.Garderobe
             Bandeau.Message("Apparence retirée", "Appearance removed");
         }
 
-        // copie chapeau, teinte et sac (pas le prénom) sur les Bricktrons de sa faction, du même métier, qui n'ont encore rien
+        // « Tout retirer (tous) » : bouton de la roue et case F1 RetirerToutesTenues. Destructif : le premier appel arme
+        // une confirmation (bandeau), un second dans le délai retire tout. Un délai par origine : un clic dans la roue
+        // ne confirme pas une case cochée, et inversement.
+        internal const float DelaiConfirmationRoue = 8f, DelaiConfirmationCase = 10f;
+        static float _confirmerRoueAvant = -1f, _confirmerCaseAvant = -1f;
+
+        /// <summary>Vrai si un premier clic sur « Tout retirer (tous) » de la roue attend sa confirmation.</summary>
+        internal static bool ConfirmationTousRoue { get { return Time.realtimeSinceStartup < _confirmerRoueAvant; } }
+
+        internal static void DemandeToutRetirerTous(bool depuisCase)
+        {
+            float maintenant = Time.realtimeSinceStartup;
+            float avant = depuisCase ? _confirmerCaseAvant : _confirmerRoueAvant;
+            if (maintenant > avant)
+            {
+                if (depuisCase) _confirmerCaseAvant = maintenant + DelaiConfirmationCase;
+                else _confirmerRoueAvant = maintenant + DelaiConfirmationRoue;
+                if (depuisCase) Bandeau.Message("Cochez encore dans les 10 s pour tout retirer", "Tick again within 10 s to remove all");
+                else Bandeau.Message("Cliquez encore pour tout retirer", "Click again to remove all");
+                Plugin.Log.LogInfo("[Garde-robe] « Tout retirer (tous) » demandé (" + (depuisCase ? "case F1" : "roue") + ") : en attente de confirmation.");
+                return;
+            }
+            if (depuisCase) _confirmerCaseAvant = -1f; else _confirmerRoueAvant = -1f;
+            ToutRetirerTous(depuisCase ? "case F1" : "roue");
+        }
+
+        // retire chapeau, teinte et sac de tous les Bricktrons de sa faction ; points et paliers inchangés
+        internal static int ToutRetirerTous(string origine)
+        {
+            Recenser();
+            int n = 0;
+            for (int i = 0; i < _miens.Count; i++)
+            {
+                Tenue t = Trouver(_miens[i]);
+                if (t == null) continue;
+                Supprimer(t);
+                n++;
+            }
+            Bandeau.Message("Tenues retirées : " + n + " Bricktrons", "Outfits removed: " + n + " Bricktrons");
+            Plugin.Log.LogInfo("[Garde-robe] « Tout retirer (tous) » (" + origine + ") : tenues retirées de " + n
+                               + " Bricktron(s) ; points et paliers inchangés.");
+            return n;
+        }
+
+        // ------------------------------------------------------------------ « le métier passe avant »
+        // Test de masquage commun à Visibilite (deux fois par seconde) et aux messages du bandeau (juste après Construire) :
+        // chapeau caché quand la prise de tête porte un vrai objet (casque de métier…), sac quand sa prise en porte un.
+        static bool ChapeauMasque(Toolbag sac)
+        {
+            return sac != null && sac.ToolAt(Slot.Head) != null;
+        }
+
+        static bool SacMasque(Toolbag sac, int accessoire)
+        {
+            return sac != null && sac.ToolAt(Catalogue.Accessoires[accessoire].Emplacement) != null;
+        }
+
+        static void MessageChapeau(Tenue t, string fr, string en)
+        {
+            if (t.ChapeauFait > 0 && t.Bricktron != null && ChapeauMasque(t.Bricktron.toolbag))
+            {
+                fr += " (caché tant qu'il porte son casque)";
+                en += " (hidden while wearing a helmet)";
+            }
+            Bandeau.Message(fr, en);
+        }
+
+        static void MessageSac(Tenue t, string fr, string en)
+        {
+            if (t.SacFait > 0 && t.Bricktron != null && SacMasque(t.Bricktron.toolbag, t.SacFait))
+            {
+                fr += " (caché tant que sa place est prise)";
+                en += " (hidden while its slot is used)";
+            }
+            Bandeau.Message(fr, en);
+        }
+
+        // copie chapeau, teinte et sac sur les Bricktrons de sa faction, du même métier, qui n'ont encore rien
         internal static void AppliquerATous(Labor l)
         {
             Tenue s = Trouver(l);
@@ -266,7 +340,7 @@ namespace CastleStoryRework.Garderobe
             }
             Recenser();
             int metier = Metier(l);
-            int n = 0;
+            int n = 0, chapeauxCaches = 0, sacsCaches = 0;
             for (int i = 0; i < _miens.Count; i++)
             {
                 Labor x = _miens[i];
@@ -274,13 +348,27 @@ namespace CastleStoryRework.Garderobe
                 Tenue t = Trouver(x);
                 if (t != null && (t.Chapeau != 0 || t.Sac != 0 || t.Teinte != 0)) continue;
                 t = Obtenir(x);
-                t.Chapeau = s.Chapeau; t.VueChapeau = s.Chapeau;
+                t.Chapeau = s.Chapeau;
                 t.Teinte = s.Teinte;
-                t.Sac = s.Sac; t.VueSac = s.Sac;
+                t.Sac = s.Sac;
                 Construire(t);
                 n++;
+                Toolbag sac = x.toolbag;
+                if (t.ChapeauFait > 0 && ChapeauMasque(sac)) chapeauxCaches++;
+                if (t.SacFait > 0 && SacMasque(sac, t.SacFait)) sacsCaches++;
             }
-            Bandeau.Message("Apparence copiée sur " + n + " " + NomMetier(l) + "(s)", "Appearance copied to " + n + " " + NomMetier(l) + "(s)");
+            string fr = "Apparence copiée sur " + n + " " + NomMetier(l) + "(s)", en = "Appearance copied to " + n + " " + NomMetier(l) + "(s)";
+            if (chapeauxCaches > 0)
+            {
+                fr += " (chapeau caché chez " + chapeauxCaches + " tant qu'ils portent leur casque)";
+                en += " (hat hidden on " + chapeauxCaches + " while they wear a helmet)";
+            }
+            if (sacsCaches > 0)
+            {
+                fr += " (sac caché chez " + sacsCaches + " tant que sa place est prise)";
+                en += " (bag hidden on " + sacsCaches + " while its slot is used)";
+            }
+            Bandeau.Message(fr, en);
             Plugin.Log.LogInfo("[Garde-robe] « Appliquer à tous » : apparence copiée sur " + n + " Bricktron(s).");
         }
 
@@ -290,24 +378,19 @@ namespace CastleStoryRework.Garderobe
         }
 
         // ------------------------------------------------------------------ réglages
-        // objets d'un palier redevenu verrouillé (remise à zéro, ToutDebloquer décoché) : retirés
-        internal static void RetirerVerrouilles()
+        // paliers changés (achat, remise à zéro, ToutDebloquer) : chaque tenue est reconstruite d'après ses objets
+        // débloqués ; les objets notés mais reverrouillés sont cachés, pas effacés (ils reviennent au rachat du palier)
+        internal static void Reappliquer()
         {
-            int retires = 0;
+            int caches = 0;
             for (int k = _tenues.Count - 1; k >= 0; k--)
             {
                 Tenue t = _tenues[k];
-                bool change = false;
-                if (t.Chapeau > 0 && !Points.PalierDebloque(Catalogue.Chapeaux[t.Chapeau].Palier)) { t.Chapeau = 0; t.VueChapeau = 0; change = true; }
-                if (t.Sac > 0 && !Points.PalierDebloque(Catalogue.Accessoires[t.Sac].Palier)) { t.Sac = 0; t.VueSac = 0; change = true; }
-                if (t.Teinte > 0 && !Points.PalierDebloque(Catalogue.PalierTeintes)) { t.Teinte = 0; change = true; }
-                if (t.Prenom >= 0 && !Points.PalierDebloque(Catalogue.PalierPrenoms)) { t.Prenom = -1; change = true; }
-                if (!change) continue;
-                retires++;
-                if (t.Vide) Supprimer(t);
-                else Construire(t);
+                if ((t.Chapeau > 0 && ChapeauEffectif(t) == 0) || (t.Teinte > 0 && TeinteEffective(t) == 0) || (t.Sac > 0 && SacEffectif(t) == 0))
+                    caches++;
+                Construire(t);
             }
-            if (retires > 0) Plugin.Log.LogInfo("[Garde-robe] objets reverrouillés retirés de " + retires + " Bricktron(s).");
+            if (caches > 0) Plugin.Log.LogInfo("[Garde-robe] " + caches + " tenue(s) avec un objet verrouillé : objet caché, gardé pour plus tard.");
         }
 
         internal static void ActivationChangee()
@@ -321,6 +404,7 @@ namespace CastleStoryRework.Garderobe
                 if (t.ObjChapeau != null) t.ObjChapeau.SetActive(false);
                 if (t.ObjSac != null) t.ObjSac.SetActive(false);
                 t.ChapeauVisible = t.SacVisible = false;
+                CacherTete(t, false);
             }
         }
 
@@ -335,29 +419,30 @@ namespace CastleStoryRework.Garderobe
                 if (sac == null) return;
                 if (t.Corps == null) t.Corps = TrouverCorps(l, sac);
 
-                // chapeau
-                if (t.Chapeau != t.ChapeauFait || (t.Chapeau > 0 && (t.Teinte != t.TeinteFaite || t.ObjChapeau == null)))
+                // chapeau (objets débloqués seulement)
+                int chapeau = ChapeauEffectif(t), teinte = TeinteEffective(t), accessoire = SacEffectif(t);
+                if (chapeau != t.ChapeauFait || (chapeau > 0 && (teinte != t.TeinteFaite || t.ObjChapeau == null)))
                 {
                     Detruire(ref t.ObjChapeau);
-                    t.ChapeauFait = t.Chapeau;
-                    t.TeinteFaite = t.Teinte;
-                    Catalogue.Chapeau c = Catalogue.ChapeauPret(t.Chapeau);
+                    t.ChapeauFait = chapeau;
+                    t.TeinteFaite = teinte;
+                    Catalogue.Chapeau c = Catalogue.ChapeauPret(chapeau);
                     GripSocket prise = sac.Head == null ? null : sac.Head.Limb;
                     if (c != null && prise != null)
                     {
                         Matrix4x4 m = prise.socketMatrix * c.Locale;
                         if (c.Replie) m = Matrix4x4.Scale(new Vector3(0.1f, 0.1f, 0.1f)) * m;
-                        t.ObjChapeau = Objet("CsrGarderobeChapeau", prise.transform, m, c.Maillage, Catalogue.MateriauChapeau(t.Chapeau, t.Teinte));
+                        t.ObjChapeau = Objet("CsrGarderobeChapeau", prise.transform, m, c.Maillage, Catalogue.MateriauChapeau(chapeau, teinte));
                         t.ChapeauVisible = true;
                     }
                 }
 
                 // sac ou écharpe
-                if (t.Sac != t.SacFait || (t.Sac > 0 && t.ObjSac == null))
+                if (accessoire != t.SacFait || (accessoire > 0 && t.ObjSac == null))
                 {
                     Detruire(ref t.ObjSac);
-                    t.SacFait = t.Sac;
-                    Catalogue.Accessoire a = Catalogue.AccessoirePret(t.Sac);
+                    t.SacFait = accessoire;
+                    Catalogue.Accessoire a = Catalogue.AccessoirePret(accessoire);
                     Toolbag.ToolLimbPair paire = a == null ? null : sac.GetToolLimbPair(a.Emplacement);
                     GripSocket prise = paire == null ? null : paire.Limb;
                     if (a != null && prise != null)
@@ -378,7 +463,7 @@ namespace CastleStoryRework.Garderobe
             }
         }
 
-        static void AjouterNoeuds(Transform racine, ModeleVisuel m)
+        internal static void AjouterNoeuds(Transform racine, ModeleVisuel m)
         {
             if (m == null) return;
             if (m.Maillage != null) Objet("CsrGarderobeMaillage", racine, m.Locale, m.Maillage, m.Materiau);
@@ -386,7 +471,7 @@ namespace CastleStoryRework.Garderobe
             for (int i = 0; i < m.Enfants.Length; i++) AjouterNoeuds(racine, m.Enfants[i]);
         }
 
-        static GameObject Objet(string nom, Transform parent, Matrix4x4 locale, Mesh maillage, Material materiau)
+        internal static GameObject Objet(string nom, Transform parent, Matrix4x4 locale, Mesh maillage, Material materiau)
         {
             var go = new GameObject(nom);
             go.layer = parent.gameObject.layer;
@@ -447,8 +532,9 @@ namespace CastleStoryRework.Garderobe
             {
                 Tenue t = _tenues[k];
                 if (!EstAMoi(t.Bricktron)) { Oublier(t); continue; } // mort, recyclé ou passé à une autre faction
-                if ((t.Chapeau > 0 && t.ObjChapeau == null && !Catalogue.Chapeaux[t.Chapeau].Absent)
-                    || (t.Sac > 0 && t.ObjSac == null && !Catalogue.Accessoires[t.Sac].Absent))
+                int chapeau = ChapeauEffectif(t), accessoire = SacEffectif(t);
+                if ((chapeau > 0 && t.ObjChapeau == null && !Catalogue.Chapeaux[chapeau].Absent)
+                    || (accessoire > 0 && t.ObjSac == null && !Catalogue.Accessoires[accessoire].Absent))
                     Construire(t);
                 Visibilite(t);
             }
@@ -462,14 +548,50 @@ namespace CastleStoryRework.Garderobe
             bool actif = Plugin.Activer.Value && (t.Corps == null || t.Corps.enabled);
             if (t.ObjChapeau != null)
             {
-                bool v = actif && (sac == null || sac.ToolAt(Slot.Head) == null);
+                bool v = actif && !ChapeauMasque(sac);
                 if (v != t.ChapeauVisible || t.ObjChapeau.activeSelf != v) { t.ChapeauVisible = v; t.ObjChapeau.SetActive(v); }
             }
             if (t.ObjSac != null)
             {
-                Catalogue.Accessoire a = Catalogue.Accessoires[t.Sac];
-                bool v = actif && (sac == null || sac.ToolAt(a.Emplacement) == null);
+                bool v = actif && !SacMasque(sac, t.SacFait);
                 if (v != t.SacVisible || t.ObjSac.activeSelf != v) { t.SacVisible = v; t.ObjSac.SetActive(v); }
+            }
+            CacherTete(t, t.ChapeauVisible && t.ObjChapeau != null && t.ChapeauFait > 0 && Catalogue.Chapeaux[t.ChapeauFait].Replie);
+        }
+
+        // Chapeaux « casque » (citrouille, œil, extraterrestre ; décision du 20/12/2026, #43) : la tête, qui dépassait,
+        // ne garde que son ombre (ShadowsOnly). Le brouillard de guerre (GripSocket.AdjustFactionVision) ne touche qu'à
+        // Renderer.enabled : il reste maître de la visibilité, et Visibilite le lit toujours dans Corps.enabled.
+        // Seul le maillage propre à la prise de tête est caché, jamais le SkinnedMeshRenderer du corps entier.
+        static void CacherTete(Tenue t, bool cacher)
+        {
+            if (cacher == t.TeteCachee) return;
+            try
+            {
+                if (cacher)
+                {
+                    Toolbag sac = t.Bricktron == null ? null : t.Bricktron.toolbag;
+                    GripSocket prise = sac == null || sac.Head == null ? null : sac.Head.Limb;
+                    Renderer r = prise == null ? null : prise.GetComponent<Renderer>();
+                    if (r == null || r is SkinnedMeshRenderer) return;
+                    t.Tete = r;
+                    t.OmbreTete = r.shadowCastingMode;
+                    r.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
+                    t.TeteCachee = true;
+                }
+                else
+                {
+                    if (t.Tete != null) t.Tete.shadowCastingMode = t.OmbreTete;
+                    t.Tete = null;
+                    t.TeteCachee = false;
+                }
+            }
+            catch (Exception e)
+            {
+                t.TeteCachee = false;
+                if (_avertiTete) return;
+                _avertiTete = true;
+                Plugin.Log.LogWarning("[Garde-robe] tête sous un chapeau « casque » : " + e.Message);
             }
         }
 
@@ -498,14 +620,17 @@ namespace CastleStoryRework.Garderobe
             Tenue t = Obtenir(l);
             _choix.Clear(); _choix.Add(0);
             for (int i = 1; i < Catalogue.Chapeaux.Length; i++)
-                if (Points.PalierDebloque(Catalogue.Chapeaux[i].Palier) && !Catalogue.Chapeaux[i].Absent) _choix.Add(i);
-            t.Chapeau = t.VueChapeau = _choix[_hasard.Next(_choix.Count)];
+                if (Points.ChapeauDebloque(i) && !Catalogue.Chapeaux[i].Absent) _choix.Add(i);
+            t.Chapeau = _choix[_hasard.Next(_choix.Count)];
             _choix.Clear(); _choix.Add(0);
             for (int i = 1; i < Catalogue.Accessoires.Length; i++)
-                if (Points.PalierDebloque(Catalogue.Accessoires[i].Palier) && !Catalogue.Accessoires[i].Absent) _choix.Add(i);
-            t.Sac = t.VueSac = _choix[_hasard.Next(_choix.Count)];
-            if (Points.PalierDebloque(Catalogue.PalierTeintes)) t.Teinte = _hasard.Next(Catalogue.NombreTeintes);
-            if (Points.PalierDebloque(Catalogue.PalierPrenoms)) t.Prenom = _hasard.Next(Catalogue.Prenoms.Count);
+                if (Points.SacDebloque(i) && !Catalogue.Accessoires[i].Absent) _choix.Add(i);
+            t.Sac = _choix[_hasard.Next(_choix.Count)];
+            // couleur d'origine (0) et teintes débloquées seulement
+            _choix.Clear(); _choix.Add(0);
+            for (int i = 1; i < Catalogue.NombreTeintes; i++)
+                if (Points.TeinteDebloquee(i)) _choix.Add(i);
+            t.Teinte = _choix[_hasard.Next(_choix.Count)];
             if (t.Vide) { Supprimer(t); return; }
             Construire(t);
         }
@@ -520,16 +645,18 @@ namespace CastleStoryRework.Garderobe
             _miens.Clear();
             _premierRecensement = true;
             _niveau = 0;
+            // une confirmation « Tout retirer (tous) » en attente ne survit pas au changement de partie
+            _confirmerRoueAvant = _confirmerCaseAvant = -1f;
         }
 
-        /// <summary>Remet une apparence lue dans le fichier compagnon (indices déjà vérifiés par l'appelant).</summary>
-        internal static void Remettre(Labor l, int chapeau, int teinte, int sac, int prenom)
+        /// <summary>Remet une apparence lue dans le fichier compagnon (indices déjà vérifiés par l'appelant) ; les objets
+        /// verrouillés sont gardés tels quels et seulement cachés.</summary>
+        internal static void Remettre(Labor l, int chapeau, int teinte, int sac)
         {
             Tenue t = Obtenir(l);
-            t.Chapeau = t.VueChapeau = chapeau;
+            t.Chapeau = chapeau;
             t.Teinte = teinte;
-            t.Sac = t.VueSac = sac;
-            t.Prenom = prenom;
+            t.Sac = sac;
             if (t.Vide) { Supprimer(t); return; }
             _vus.Add(l.GetInstanceID());
             Construire(t);

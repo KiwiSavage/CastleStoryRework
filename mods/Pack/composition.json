@@ -13,7 +13,7 @@
     { "dossier": "Agriculture", "paquet": "CastleStoryRework_Farming",            "dll": "CastleStoryRework.Farming.dll",            "publie": false },
     { "dossier": "Ennemis",     "paquet": "CastleStoryRework_Enemies",            "dll": "CastleStoryRework.Enemies.dll",            "publie": false },
     { "dossier": "Rival",       "paquet": "CastleStoryRework_Rival",              "dll": "CastleStoryRework.Rival.dll",              "publie": false },
-    { "dossier": "Garderobe",   "paquet": "CastleStoryRework_Wardrobe",           "dll": "CastleStoryRework.Wardrobe.dll",           "publie": false }
+    { "dossier": "Garderobe",   "paquet": "CastleStoryRework_Wardrobe",           "dll": "CastleStoryRework.Wardrobe.dll",           "publie": true }
   ],
   "exclus": { "Diag": "outil de dépannage, à n'installer que sur demande (décision du 18/12/2026)" },
   "configmanager": {

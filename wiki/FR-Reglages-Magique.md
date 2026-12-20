@@ -1,8 +1,8 @@
 [[English|Settings-Magique]] · **Français**
 
-# Réglages — Arcane 0.3.2
+# Réglages — Arcane 0.3.3
 
-<!-- Page générée par outils/Generer-Wiki.py depuis mods/Magique/Plugin.cs (Magique 0.3.2) : ne pas modifier à la main. -->
+<!-- Page générée par outils/Generer-Wiki.py depuis mods/Magique/Plugin.cs (Magique 0.3.3) : ne pas modifier à la main. -->
 
 Mod : [[Arcane|FR-Mod-Magique]]
 
