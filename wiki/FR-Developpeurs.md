@@ -18,12 +18,14 @@ Voir aussi : [[Architecture|FR-Architecture]] · [[Ajouter du contenu|FR-Ajouter
 ## Compilation
 ```powershell
 mods\AI\build.bat                 # compile un plugin et l'installe dans work\Castle Story
-mods\Logistique\build.bat         # Logistics et Arcane compilent Smarter Bricktrons (mods\AI) d'abord
+mods\Logistique\build.bat         # les mods de contenu compilent Smarter Bricktrons (mods\AI) d'abord
+dotnet build CastleStoryRework.sln -c Release -nologo       # tous les plugins
 dotnet build mods\AI\CastleStoryRework.AI.csproj -c Release -nologo
 dotnet build mods\AI\CastleStoryRework.AI.csproj -c Release -p:GameDir="D:\Jeux\Castle Story\"
 ```
 Les plugins référencent les DLL du jeu et de BepInEx depuis `$(GameDir)`. Le jeu doit être fermé pour remplacer une
-DLL.
+DLL. Chaque `build.bat` appelle `outils\Compiler-Mod.ps1 -Mod <dossier> -Installer` ; les réglages et références
+communs à tous les plugins sont dans `mods\Directory.Build.props` et `mods\Directory.Build.targets`.
 
 ## Vérifications
 Pas de tests automatisés du jeu : chaque changement est validé **en jeu**. Seule vérification automatique, sans le jeu :

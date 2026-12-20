@@ -27,18 +27,25 @@ testent depuis Thunderstore (r2modman) ; les mods non publiés et les versions d
 
 Prérequis : SDK .NET 8. Les plugins ciblent `net35` (profil Unity 5.6) via `Microsoft.NETFramework.ReferenceAssemblies`,
 et référencent les DLL du jeu et de BepInEx depuis `$(GameDir)` (par défaut `..\..\work\Castle Story\`).
+Tout ce qui est commun aux plugins est dans `mods/Directory.Build.props` (propriétés, `GameDir`) et
+`mods/Directory.Build.targets` (`Commun/*.cs`, superpositions incorporées, références du jeu, de BepInEx, de Harmony et,
+avec `<CsrDependIA>true</CsrDependIA>`, de l'IA) : un csproj ne garde que son nom et ses particularités (Amorce de
+l'IA, `Essai` de Logistique). `mods/ConfigManager/src` a son propre `Directory.Build.props` et n'en hérite pas.
 
 ```powershell
 # Un plugin (compile puis copie la DLL dans work\Castle Story\BepInEx\plugins) :
-mods\AI\build.bat            # aussi mods\Logistique, mods\Magique (compilent l'IA d'abord), mods\Meteo, mods\Perf, mods\Diag, mods\ConfigManager
-# Compiler seul, sans installer :
+mods\AI\build.bat            # chaque mods\<Mod>\build.bat appelle outils\Compiler-Mod.ps1 -Mod <Mod> -Installer (ConfigManager : le sien)
+# Sans pause, pour un usage non interactif (-Installer pour copier dans work\, -Essai pour Logistique) :
+powershell -ExecutionPolicy Bypass -File outils\Compiler-Mod.ps1 -Mod Logistique -Installer -Essai
+# Compiler seul, sans installer (ou tous les plugins : CastleStoryRework.sln) :
 dotnet build mods\AI\CastleStoryRework.AI.csproj -c Release -nologo
 # Vers une autre copie du jeu :
 dotnet build mods\AI\CastleStoryRework.AI.csproj -c Release -p:GameDir="D:\Jeux\Castle Story\"
 ```
 
-Les `build.bat` se terminent par `pause` : pour un usage non interactif, préférer `dotnet build` puis copier la DLL
-`bin\Release\CastleStoryRework.<Ident>.dll` à la main (nom anglais, voir « Noms publics »). Le jeu doit être fermé pour remplacer une DLL.
+Les `build.bat` se terminent par `pause` : pour un usage non interactif, appeler `outils\Compiler-Mod.ps1` (compile l'IA
+d'abord pour les mods de contenu, copie `bin\Release\CastleStoryRework.<Ident>.dll` au nom anglais, voir « Noms publics »,
+et le patcher de l'IA, retire l'ancienne DLL au nom français). Le jeu doit être fermé pour remplacer une DLL.
 
 Pas de tests automatisés du jeu : la validation se fait en jeu. Seule vérification automatique, sans le jeu :
 `python outils\Verifier-Depot.py` (aucun fichier du jeu suivi, versions Plugin.cs = manifest = CHANGELOG de publication,
@@ -139,6 +146,9 @@ Pour une recherche de fichiers, la lecture d'un journal, un résumé de code ou 
   en haut de `docs/CHANGELOG.md` (`## <Mod> <version> — titre`) et de `publication/CHANGELOG.md` ; les modifications
   suivantes du cycle complètent ces entrées sans changer le numéro (`git diff origin/main --stat -- mods/<Mod>` dit si le
   mod a déjà changé). Modifier un fichier de `mods/Commun/` compte pour les six mods, sauf Diag (facultatif) ; en ajouter un nouveau ne donne qu'un avertissement.
+  Les fichiers de compilation (`*.csproj`, `build.bat`, `mods/Directory.Build.*`) ne comptent pas (décision du
+  20/12/2026), sauf s'ils changent ce qui est compilé (sources, ressources incorporées, constantes) : la DLL change
+  alors, et le mod demande une version. Pour s'en assurer, comparer les SHA-256 des DLL avant et après.
 - À la fusion, `.github/workflows/tags.yml` pose le tag `<préfixe>-v<version>` (`smarter-`, `logistics-`, `arcane-`, `weather-`,
   `performance-`, `diagnostics-`… ; `ia-`, `logistique-`… pour les versions d'avant le renommage) de chaque nouvelle version (`outils/Taguer-Versions.py`) ; une release se crée ensuite sur ce tag. Si le
   commit de fusion modifie `.github/workflows/`, GitHub refuse ce tag au jeton du workflow : le poser depuis le poste

@@ -143,7 +143,8 @@ it provides the game's DLLs to build against and runs the unreleased mods. Relea
 
 ```powershell
 mods\AI\build.bat                               # builds a plugin and installs it into work\Castle Story
-mods\Logistique\build.bat                       # (Logistique and Magique: build AI first)
+mods\Logistique\build.bat                       # content mods build AI first (outils\Compiler-Mod.ps1)
+dotnet build CastleStoryRework.sln -c Release   # every plugin (also opens in Visual Studio / Rider)
 dotnet build mods\AI\CastleStoryRework.AI.csproj -c Release -p:GameDir="D:\Jeux\Castle Story\"
 outils\Construire-Paquets.ps1                   # Thunderstore / Nexus / GitHub packages in dist\
 ```
@@ -151,6 +152,7 @@ outils\Construire-Paquets.ps1                   # Thunderstore / Nexus / GitHub 
 | Folder | Contents |
 |---|---|
 | `mods/AI`, `mods/Logistique`, `mods/Magique`, `mods/Meteo`, `mods/Agriculture`, `mods/Ennemis`, `mods/Rival`, `mods/Garderobe`, `mods/Perf`, `mods/Diag` | The plugins (Logistique, Magique, Agriculture, Ennemis, Rival and Garderobe depend on AI); `publication/` holds each package's manifest, README, player changelog and icon. |
+| `mods/Directory.Build.props`, `.targets` | Build settings and references shared by every plugin. |
 | `mods/Commun` | Code compiled into every plugin: version line in the log, Ctrl+F12 report. |
 | `mods/ConfigManager` | Copy of BepInEx.ConfigurationManager (LGPL) with setting names in French: F1 menu. |
 | `outils/`, `notes/tools/` | Icon and overlay generation, package building, .NET DLL analysis. |

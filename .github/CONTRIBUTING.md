@@ -15,7 +15,7 @@ Thanks for your interest in Castle Story Rework! Bug reports and ideas are the m
 - **Branch `development`.** Open pull requests against `development`; `main` only receives versions validated in game.
 - **One version per cycle.** The first change to a mod since `main` bumps `Version` in its `Plugin.cs` and opens an entry
   in `docs/CHANGELOG.md` and `mods/<Mod>/publication/CHANGELOG.md`; later changes in the same cycle complete that entry.
-  Build files (`*.csproj`, `build.bat`) do not count as a change.
+  Build files (`*.csproj`, `build.bat`, `mods/Directory.Build.*`) do not count as a change, unless they change what gets compiled.
 - **Check before pushing:** `python outils/Verifier-Depot.py --base origin/main` (the CI runs it on every pull request).
   After changing a setting, run `python outils/Generer-Wiki.py`; after a version or changelog change,
   `python outils/Generer-Versions.py`.
@@ -43,7 +43,7 @@ pour un bug.
 - **Branche `development`.** Les pull requests visent `development` ; `main` ne reçoit que des versions validées en jeu.
 - **Une version par cycle.** La première modification d'un mod depuis `main` incrémente `Version` dans son `Plugin.cs`
   et ouvre une entrée dans `docs/CHANGELOG.md` et `mods/<Mod>/publication/CHANGELOG.md` ; les modifications suivantes
-  du cycle complètent cette entrée. Les fichiers de compilation (`*.csproj`, `build.bat`) ne comptent pas.
+  du cycle complètent cette entrée. Les fichiers de compilation (`*.csproj`, `build.bat`, `mods/Directory.Build.*`) ne comptent pas, sauf s'ils changent ce qui est compilé.
 - **Vérifier avant de pousser :** `python outils/Verifier-Depot.py --base origin/main` (la CI le lance sur chaque pull
   request). Après un changement de réglage, `python outils/Generer-Wiki.py` ; après un changement de version ou de
   changelog, `python outils/Generer-Versions.py`.

@@ -480,6 +480,14 @@ def verifier_versions_base(base):
         return
     tags = set((git("tag", "--list") or "").split())
     changes = set((git("diff", "--name-only", f"{base}...HEAD") or "").split("\n"))
+    # Fichiers de compilation (décision du 20/12/2026) : un *.csproj, un build.bat ou mods/Directory.Build.* ne compte
+    # pas comme un changement de mod. Réserve : s'il change ce qui est compilé (sources, ressources, constantes), la
+    # DLL change aussi et le mod demande quand même une version (à juger à la relecture).
+    compilation = {f for f in changes if f.endswith(".csproj") or f.endswith("/build.bat")
+                   or f.startswith("mods/Directory.Build.")}
+    if compilation:
+        print(f"  fichiers de compilation ignorés : {len(compilation)}")
+    changes -= compilation
     # Un fichier ajouté à mods/Commun/ (classe interne nouvelle, que le code des autres mods à cette base n'appelle pas)
     # ne change rien pour eux : avertissement seulement. Modifier ou retirer un fichier existant de Commun compte.
     nouveaux = set((git("diff", "--name-only", "--diff-filter=A", f"{base}...HEAD", "--", "mods/Commun/") or "").split("\n"))

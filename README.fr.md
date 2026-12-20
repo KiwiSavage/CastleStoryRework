@@ -142,7 +142,8 @@ elle fournit les DLL du jeu pour compiler et sert à essayer les mods non publi�
 
 ```powershell
 mods\AI\build.bat                               # compile un plugin et l'installe dans work\Castle Story
-mods\Logistique\build.bat                       # (Logistique et Magique : compiler l'IA d'abord)
+mods\Logistique\build.bat                       # les mods de contenu compilent l'IA d'abord (outils\Compiler-Mod.ps1)
+dotnet build CastleStoryRework.sln -c Release   # tous les plugins (s'ouvre aussi dans Visual Studio / Rider)
 dotnet build mods\AI\CastleStoryRework.AI.csproj -c Release -p:GameDir="D:\Jeux\Castle Story\"
 outils\Construire-Paquets.ps1                   # paquets Thunderstore / Nexus / GitHub dans dist\
 ```
@@ -150,6 +151,7 @@ outils\Construire-Paquets.ps1                   # paquets Thunderstore / Nexus /
 | Dossier | Contenu |
 |---|---|
 | `mods/AI`, `mods/Logistique`, `mods/Magique`, `mods/Meteo`, `mods/Agriculture`, `mods/Ennemis`, `mods/Rival`, `mods/Garderobe`, `mods/Perf`, `mods/Diag` | Les plugins (Logistique, Magique, Agriculture, Ennemis, Rival et Garderobe dépendent de l'IA) ; `publication/` contient le manifest, le README, le changelog joueur et l'icône de chaque paquet. |
+| `mods/Directory.Build.props`, `.targets` | Réglages de compilation et références communs à tous les plugins. |
 | `mods/Commun` | Code compilé dans chaque plugin : ligne de versions dans le journal, rapport Ctrl+F12. |
 | `mods/ConfigManager` | Copie de BepInEx.ConfigurationManager (LGPL) avec les noms de réglages en français : menu F1. |
 | `outils/`, `notes/tools/` | Génération des icônes et des superpositions, construction des paquets, analyse des DLL .NET. |
