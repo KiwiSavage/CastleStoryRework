@@ -704,3 +704,9 @@ Détail dans `docs/design/personnalisation-bricktrons.md` (sections V2 et « Ape
    Après relecture : la **victoire en Conquête ne paie que s'il y avait au moins une faction adverse au début de la
    partie** (pas de victoire gratuite sur une carte sans adversaire) ; un invité ne garde pas, d'un chargement à
    l'autre, la liste des cristaux et de la victoire déjà payés (limite acceptée, pas de message réseau).
+
+## Touche X : ranger les armes (21/12) — réponse de l'utilisateur
+
+1. **X ne concerne que les soldats** : la touche range les armes des soldats sélectionnés ; les ouvriers et les autres métiers de la sélection sont laissés tels quels. Un seul appui suffit
+   (Smarter Bricktrons 0.43.1, `mods/AI/RetourTravail.cs` : l'ordre `StoreWeapons` est renvoyé une fois les régions
+   connues), validé en jeu le 21/12/2026.
