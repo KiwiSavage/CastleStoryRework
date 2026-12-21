@@ -710,3 +710,15 @@ Détail dans `docs/design/personnalisation-bricktrons.md` (sections V2 et « Ape
 1. **X ne concerne que les soldats** : la touche range les armes des soldats sélectionnés ; les ouvriers et les autres métiers de la sélection sont laissés tels quels. Un seul appui suffit
    (Smarter Bricktrons 0.43.1, `mods/AI/RetourTravail.cs` : l'ordre `StoreWeapons` est renvoyé une fois les régions
    connues), validé en jeu le 21/12/2026.
+
+## Publication avant le test en jeu (21/12) — demande de l'utilisateur
+
+1. **Exception à la règle « main ne reçoit que des versions validées en jeu »** : le lot du 21/12/2026 au soir (PR #75 :
+   Smarter Bricktrons 0.43.2, Logistics 0.2.3, Arcane 0.3.4, Performance 0.11.0, Weather 0.2.1, Wardrobe 0.1.3,
+   Complete Pack 0.3.5) est fusionné et mis en ligne **sans test en jeu**, à la demande de l'utilisateur, pour que
+   l'invité puisse tester le multijoueur avec les versions de Thunderstore (r2modman). Les entrées de `docs/CHANGELOG.md`
+   restent marquées « Non testé en jeu » jusqu'au test.
+2. Conséquence : le test à deux de ce lot (issue #82) est la priorité du cycle suivant ; une régression qu'il montre
+   donne un correctif publié aussitôt (nouvelle version du mod concerné), avant tout nouveau chantier.
+3. Ce n'est pas une règle générale : la publication suivante revient à « test en jeu, puis fusion », sauf nouvelle
+   demande de l'utilisateur pour la même raison (test multijoueur qui demande les versions en ligne).
