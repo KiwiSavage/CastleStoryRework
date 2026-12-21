@@ -85,9 +85,15 @@ modèle de clonage d'accessoire) ; « mains vides » réglable par d'autres plug
   rangement général, poussée et vidage de brouette. Avec `Specialise = false`, il fait tout ce que fait un ouvrier, mais
   seuls les chantiers profitent de la lévitation ; creuser/abattre/miner restent interdits (ils lui feraient lâcher sa
   baguette, `Labor.cs:525`).
-- **Ateliers** (billot, forge, métier à tisser…), quel que soit `Specialise` (0.3.4, retour du 21/12/2026) : le mage n'y
-  travaille jamais (ses outils sont cachés, il coupait les troncs « sans hache ») ; il peut y apporter les ingrédients et
-  en ranger la production, et un ouvrier ordinaire le remplace toujours comme opérateur.
+- **Ateliers** (billot, forge, métier à tisser…), quel que soit `Specialise` (0.3.5, demande du 21/12/2026) : le mage y
+  travaille comme un ouvrier, **avec l'outil du jeu en main** le temps du travail (hache au billot, marteau à la forge et
+  aux établis : celui que le jeu équipe au début du travail), baguette rangée ; à la fin du travail, l'outil est recaché
+  et il reprend sa baguette. Il y apporte aussi les ingrédients et en range la production. Un ouvrier ordinaire peut le
+  remplacer comme opérateur, mais seulement entre deux travaux, jamais pendant. L'état est suivi chez l'hôte et chez
+  chaque invité, y compris un invité arrivé pendant un travail.
+  Limites restantes : la bascule est relue au plus toutes les 0,25 s (ou à l'image qui suit un début de travail), donc
+  la baguette peut réapparaître jusqu'à 0,25 s après la fin ; un atelier détruit en plein travail rend la baguette à la
+  relecture suivante. (0.3.4 refusait tout travail aux ateliers : le mage coupait les troncs « sans hache ».)
 - Les **ordres directs** du joueur (prendre ici, ranger là, aller à) restent ceux d'un ouvrier : marche normale.
 - Face au danger : comme un ouvrier (la baguette ne donne aucune attaque).
 - Sa vitesse de course, sa capacité de port et ses priorités de chantier sont celles d'un ouvrier (règles de

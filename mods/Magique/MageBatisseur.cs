@@ -73,6 +73,7 @@ namespace CastleStoryRework.Magique
         // baguette : porteur au travail à un atelier (outil de l'atelier montré, visuel de la baguette rangé), relu à ProchainAtelier
         [NonSerialized] internal bool Atelier;
         [NonSerialized] internal float ProchainAtelier;
+        [NonSerialized] internal int VersionAtelier;   // relu tout de suite quand un atelier commence (MageBatisseur._versionAteliers)
         // relecture finale : porteur désactivé puis réactivé, OnDisable a oublié le porteur (Restaurer) et aucun
         // OnEquipTool ne viendra ; la pièce encore équipée est reprise à la première image (LateUpdate : pas de
         // changement de hiérarchie pendant l'activation)
@@ -275,6 +276,9 @@ namespace CastleStoryRework.Magique
             // ateliers au travail ; la baguette (Tenir, chaque image) y cherche son porteur : outil montré, baguette
             // rangée, puis l'inverse à la fin du travail.
             Patch(h, typeof(CraftingState), "RefreshWorking", null, "TravailAtelierPostfix", "outil de l'atelier en main, baguette rangée pendant le travail");
+            // invité arrivé pendant un travail : l'état initial de OnDeserialize écrit « travail en cours » sans appeler
+            // le crochet RefreshWorking (relecture du 21/12/2026)
+            Patch(h, typeof(CraftingState), "OnDeserialize", null, "EtatInitialAtelierPostfix", "atelier déjà au travail à l'arrivée d'un invité");
             // chaque ordre de l'atelier (apporter, ranger) inscrit l'ouvrier comme opérateur (Hire) et HasRoomFor n'admet
             // que lui : un mage qui a apporté les troncs bloquait le billot. Un ouvrier ordinaire peut le remplacer
             // (son Hire congédie le mage sans annuler ses ordres en cours).
@@ -2002,11 +2006,16 @@ namespace CastleStoryRework.Magique
             }
             if (!Actif) { SortirAtelier(app); Rallumer(app); return; }
             if (app.Piece != 0) return;
-            // travail à un atelier : relu toutes les 0,25 s ; pendant le travail, l'outil reste visible et la baguette rangée
+            // relecture du 21/12 : SortirAtelier appelé pendant la désactivation de la hiérarchie (OnDisable → Restaurer)
+            // peut voir son SetActive(true) refusé par Unity ; la baguette est rallumée ici, hors travail à l'atelier
+            if (!app.Atelier && app.Visuel != null && !app.Visuel.gameObject.activeSelf) app.Visuel.gameObject.SetActive(true);
+            // travail à un atelier : relu toutes les 0,25 s, et tout de suite quand un atelier commence (outil de
+            // l'atelier visible dès le premier coup) ; pendant le travail, l'outil reste visible et la baguette rangée
             float t = Time.time;
-            if (t >= app.ProchainAtelier)
+            if (t >= app.ProchainAtelier || app.VersionAtelier != _versionAteliers)
             {
                 app.ProchainAtelier = t + 0.25f;
+                app.VersionAtelier = _versionAteliers;
                 bool a = AuTravailAtelier(app.Sac);
                 if (a != app.Atelier) BasculerAtelier(app, a);
             }
@@ -2175,14 +2184,27 @@ namespace CastleStoryRework.Magique
         // ateliers dont le travail est en cours, vus localement (hôte et invités : crochet de la variable synchronisée)
         static readonly List<CraftingState> _ateliersAuTravail = new List<CraftingState>();
         static readonly HashSet<string> _relevesAtelier = new HashSet<string>();
+        // incrémenté à chaque début de travail : chaque baguette relit la liste à l'image suivante, sans attendre 0,25 s
+        static int _versionAteliers;
 
         public static void TravailAtelierPostfix(CraftingState __instance, bool __0)
         {
             if (__instance == null) return;
             try
             {
-                if (__0) { if (!_ateliersAuTravail.Contains(__instance)) _ateliersAuTravail.Add(__instance); }
+                if (__0) { if (!_ateliersAuTravail.Contains(__instance)) _ateliersAuTravail.Add(__instance); _versionAteliers++; }
                 else _ateliersAuTravail.Remove(__instance);
+            }
+            catch { }
+        }
+
+        // état initial reçu par un invité : atelier déjà au travail ajouté à la liste (le crochet n'est pas appelé)
+        public static void EtatInitialAtelierPostfix(CraftingState __instance, bool __1)
+        {
+            if (!__1 || __instance == null) return;
+            try
+            {
+                if (__instance.Working && !_ateliersAuTravail.Contains(__instance)) { _ateliersAuTravail.Add(__instance); _versionAteliers++; }
             }
             catch { }
         }
@@ -2194,9 +2216,23 @@ namespace CastleStoryRework.Magique
             for (int i = _ateliersAuTravail.Count - 1; i >= 0; i--)
             {
                 CraftingState st = _ateliersAuTravail[i];
-                if (st == null || !st.Working) { _ateliersAuTravail.RemoveAt(i); continue; }
+                // atelier détruit, arrêté, ou rendu à la réserve (WrapNode saute WorkEnded si l'atelier est libéré)
+                if (st == null || !st.Working || !st.isActiveAndEnabled) { _ateliersAuTravail.RemoveAt(i); continue; }
                 Labor op = st.Operator;
                 if (op != null && op.toolbag == sac) return true;
+            }
+            return false;
+        }
+
+        // cet ouvrier opère-t-il un atelier au travail ? (même nettoyage que AuTravailAtelier)
+        static bool OpereAtelierAuTravail(Labor labor)
+        {
+            if (labor == null) return false;
+            for (int i = _ateliersAuTravail.Count - 1; i >= 0; i--)
+            {
+                CraftingState st = _ateliersAuTravail[i];
+                if (st == null || !st.Working || !st.isActiveAndEnabled) { _ateliersAuTravail.RemoveAt(i); continue; }
+                if (st.Operator == labor) return true;
             }
             return false;
         }
@@ -2208,11 +2244,13 @@ namespace CastleStoryRework.Magique
             if (app.Visuel != null) app.Visuel.gameObject.SetActive(!auTravail);
             if (auTravail) Rallumer(app);
             else if (app.Sac != null) OutilsCaches(app.Sac);
-            string qui = app.Porteur != null ? app.Porteur.name : "?";
             if (_relevesAtelier.Add(auTravail ? "debut" : "fin"))
+            {
+                string qui = app.Porteur != null ? app.Porteur.name : "?";
                 Plugin.Log.LogInfo(auTravail
                     ? "[Mage] " + qui + " travaille à un atelier : outil de l'atelier en main, baguette rangée (relevé unique)."
                     : "[Mage] " + qui + " a fini à l'atelier : outil caché, baguette reprise (relevé unique).");
+            }
         }
 
         // baguette montrée de nouveau (pièce rangée, lâchée, désactivée, mage désactivé)
@@ -2226,7 +2264,14 @@ namespace CastleStoryRework.Magique
         public static void AtelierPlacePostfix(CraftingStation __instance, Labor __0, ref bool __result)
         {
             if (__result || __0 == null || __instance == null) return;
-            try { if (EstMage(__instance.Operator) && !EstMage(__0)) __result = true; } catch { }
+            try
+            {
+                // relecture du 21/12 : pas pendant le travail du mage à cet atelier (sinon deux Bricktrons sur la même
+                // recette, et la baguette du mage revenait en plein travail)
+                Labor op = __instance.Operator;
+                if (EstMage(op) && !EstMage(__0) && !OpereAtelierAuTravail(op)) __result = true;
+            }
+            catch { }
         }
 
         public static void SpecialisePostfix(Labor labor, ref bool __result)
@@ -3189,7 +3234,7 @@ namespace CastleStoryRework.Magique
             {
                 EteindreVisuels();
                 _mages.Clear(); _etats.Clear(); _mains.Clear(); _positions.Clear(); _portees.Clear(); _enVol.Clear();
-                _chantiersLaisses.Clear(); _refusJournalises.Clear(); _minRaisons.Clear();
+                _chantiersLaisses.Clear(); _refusJournalises.Clear(); _minRaisons.Clear(); _ateliersAuTravail.Clear();
                 _lumieres.Clear(); _finSort.Clear(); _dernierSon.Clear();
                 _prochainRecensement = 0f;
                 _stationKit = null; _dernierDiagKit = null; _ratteliersSignales.Clear(); _refusRatelier.Clear(); _ordresJoueur.Clear(); _aRenvoyer.Clear(); _ratelierPlein.Clear(); _raisonPlein.Clear(); _rateliersRenvoi = null; _recetteSuivie = -1; _pieceDansAutel = null;

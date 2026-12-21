@@ -25,8 +25,22 @@ associé en main le temps de faire puis reprend sa baguette ».
   `… a fini à l'atelier` (relevés uniques).
 - Description de `Specialise` (et `wiki/sources/reglages-en.json`) : le travail aux ateliers n'est plus refusé.
 - **Non testé en jeu.** À observer : un mage au billot tient une hache, à la forge un marteau, sans baguette ; il la
-  reprend à la fin ; même chose vue par un invité. Limite connue : un invité arrivé pendant un travail déjà commencé
-  voit la baguette jusqu'au prochain travail (pas de crochet sur l'état initial).
+  reprend à la fin ; même chose vue par un invité, y compris un invité arrivé pendant un travail déjà commencé.
+- **Relecture** (21/12/2026) :
+  - `AtelierPlacePostfix` : un ouvrier ne prend plus l'atelier au mage pendant que celui-ci y travaille
+    (`OpereAtelierAuTravail`) ; avant, deux Bricktrons se retrouvaient sur la même recette et la baguette du mage
+    revenait en plein travail. Il le remplace toujours entre deux travaux.
+  - `Tenir` : hors travail à l'atelier, un visuel de baguette resté caché est rallumé (le `SetActive(true)` de
+    `SortirAtelier`, appelé par `OnDisable` → `Restaurer` pendant la désactivation de la hiérarchie, peut être refusé par
+    Unity : baguette invisible pour de bon).
+  - Début du travail : chaque baguette relit la liste à l'image suivante (`_versionAteliers`), au lieu d'attendre
+    jusqu'à 0,25 s pendant lesquelles l'outil de l'atelier restait caché.
+  - Postfix `CraftingState.OnDeserialize` (`EtatInitialAtelierPostfix`) : l'état initial reçu par un invité écrit
+    « travail en cours » sans appeler le crochet ; un atelier déjà au travail est ajouté à la liste (limite levée).
+  - Liste vidée au changement de scène ; ateliers rendus à la réserve (`!isActiveAndEnabled`, `WrapNode` saute alors
+    `WorkEnded`) retirés ; nom du porteur construit seulement quand le relevé unique est écrit.
+  - À observer en plus : un ouvrier ne coupe pas le travail d'un mage au billot ; la baguette ne disparaît jamais après
+    qu'un mage a été désactivé puis réactivé.
 
 ## Arcane 0.3.4 — icônes du kit de mage bâtisseur réduites, baguette lâchée qui disparaissait
 
