@@ -11,11 +11,11 @@ using CastleStoryRework.AI;
 namespace CastleStoryRework.Magique
 {
     [BepInPlugin(Guid, "Castle Story Rework - Arcane", Version)]
-    [BepInDependency(CastleStoryRework.AI.Plugin.Guid, "0.42.0")] // 0.42.0 : nouveau nom de DLL (CastleStoryRework.SmarterBricktrons), référencée par ce plugin ; version minimale : une IA 0.40.x contient encore ce contenu (identifiants Csr en double) ; 0.41.1 : correctifs GetGoalCount et Icones ; 0.41.2 : SourceLiens.Pilote (Bricktron tenu devant le voile) ; 0.41.3 : nouveaux GUID, Migration lit aussi la copie des anciens réglages
+    [BepInDependency(CastleStoryRework.AI.Plugin.Guid, "0.43.2")] // 0.42.0 : nouveau nom de DLL (CastleStoryRework.SmarterBricktrons), référencée par ce plugin ; version minimale : une IA 0.40.x contient encore ce contenu (identifiants Csr en double) ; 0.41.1 : correctifs GetGoalCount et Icones ; 0.41.2 : SourceLiens.Pilote (Bricktron tenu devant le voile) ; 0.41.3 : nouveaux GUID, Migration lit aussi la copie des anciens réglages ; 0.43.2 : SourceLiens.CoutTrajet (coût des passages de portail dans le calcul de chemin)
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "fr.kiwisavage.castlestoryrework.magique";
-        public const string Version = "0.3.3";
+        public const string Version = "0.3.4";
 
         internal static ConfigEntry<bool> BlueCrystals;
         internal static ConfigEntry<float> BlueCrystalThreshold;
@@ -30,6 +30,7 @@ namespace CastleStoryRework.Magique
         internal static ConfigEntry<bool> PortailOrdreTraverser;
         // 0.2.0 : attente devant le voile avant la téléportation (décision 3 de la fiche portail)
         internal static ConfigEntry<float> PortailDelaiPassage;
+        internal static ConfigEntry<int> PortailCoutTrajet;
         internal static ConfigEntry<bool> JournalDetaille;
         // 0.2.0 : section « Mage bâtisseur » (docs/design/mage-batisseur.md)
         internal static ConfigEntry<bool> MageActif, MageSpecialise, MageLigneDeVue, MageLumiere, MageSon, MageOrbite;
@@ -94,6 +95,14 @@ namespace CastleStoryRework.Magique
                     "avant d'être téléporté. Ordre annulé, Bricktron tué ou portail détruit pendant ce temps : il n'est pas téléporté. " +
                     "Décidé par l'hôte seulement. Avant 0.2.0 : 0 (passage instantané). 0 = désactivé.",
                     new AcceptableValueRange<float>(0f, 2f)));
+            // retour en jeu du 21/12 (« ils préfèrent y aller à pied ») : le calcul de chemin du jeu comptait toute la distance
+            // entre les deux portails, et son estimation fonçait vers le but sans voir le portail (LiensRaccourcis du plugin IA)
+            PortailCoutTrajet = Config.Bind("Portails", "PortailCoutTrajet", 3,
+                new ConfigDescription("Longueur, en cases de marche, comptée pour un passage de portail dans le calcul de chemin des Bricktrons. " +
+                    "Plus petit = portail préféré plus souvent à la marche. Le calcul de chemin vise aussi les portails qui rapprochent du but, " +
+                    "même s'ils sont dans une autre direction. Pris en compte en une seconde. Décidé par l'hôte (chemins calculés chez lui). " +
+                    "Jeu d'origine : sans objet ; avant 0.3.4 : la distance entre les deux portails, comme à pied. -1 = désactivé (calcul d'avant).",
+                    new AcceptableValueRange<int>(-1, 50)));
             // relecture 0.1.1 : relevés volumineux du journal (hiérarchie des objets du portail et de la fournaise, environ
             // 90 lignes au démarrage) réservés au diagnostic
             JournalDetaille = Config.Bind("Diagnostic", "JournalDetaille", false,
@@ -138,7 +147,7 @@ namespace CastleStoryRework.Magique
             MageSpecialise = Config.Bind(M, "Specialise", true,
                 "Le mage ne fait que construire : il refuse aussi le rangement, les détritus, la transformation et la réparation " +
                 "(désactivé : il fait ces travaux d'ouvrier). Dans les deux cas, il refuse toujours le terrassement (creuser, miner, aplanir), " +
-                "la récolte (abattre, cueillir), les escaliers (BuildStairsGoal) et les démolitions de plan. " +
+                "la récolte (abattre, cueillir), le travail aux ateliers (billot, forge, métier à tisser…), les escaliers (BuildStairsGoal) et les démolitions de plan. " +
                 "Jeu d'origine : désactivé (un ouvrier fait tout).");
             MageLigneDeVue = Config.Bind(M, "LigneDeVue", false,
                 "Le stockage doit être visible depuis le mage (aucun bloc entre les deux). Jeu d'origine : sans objet. Désactivé par défaut.");

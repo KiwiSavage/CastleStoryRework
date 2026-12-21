@@ -232,6 +232,10 @@ namespace CastleStoryRework.Logistique
         static string _fr, _en;
         static float _jusque;
         static GUIStyle _style;
+        static int _versionEcran = -1;   // échelle de l'écran du style en cache (Commun.Ecran)
+        static readonly GUIContent _contenu = new GUIContent();
+        static string _texteMesure;        // texte dont la largeur est en cache (Langue.T rend une chaîne existante)
+        static float _largeur = -1f;
 
         internal static void Message(string fr, string en) { _fr = fr; _en = en; _jusque = Time.realtimeSinceStartup + 4f; }
 
@@ -245,12 +249,24 @@ namespace CastleStoryRework.Logistique
             if (_fr == null || Time.realtimeSinceStartup >= _jusque) return;
             try
             {
-                if (_style == null)
+                if (_style == null || _versionEcran != CastleStoryRework.Commun.Ecran.Version)
                 {
-                    _style = new GUIStyle(GUI.skin.box) { fontSize = 17, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+                    // police et taille suivent la hauteur de l'écran (17 px à 1080p)
+                    _versionEcran = CastleStoryRework.Commun.Ecran.Version;
+                    _style = new GUIStyle(GUI.skin.box) { fontSize = CastleStoryRework.Commun.Ecran.Police(17), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
                     _style.normal.textColor = new Color(1f, 0.85f, 0.3f);
+                    _largeur = -1f;
                 }
-                GUI.Box(new Rect((Screen.width - 640f) / 2f, 88f, 640f, 36f), CastleStoryRework.Commun.Langue.T(_fr, _en), _style);
+                // rangée des réponses aux ordres : sous les annonces de la Météo et de la Garde-robe, sans les recouvrir
+                string texte = CastleStoryRework.Commun.Langue.T(_fr, _en);
+                if (_largeur < 0f || !ReferenceEquals(texte, _texteMesure))
+                {
+                    // mesuré une fois par texte, pas à chaque événement OnGUI
+                    _texteMesure = texte;
+                    _contenu.text = texte;
+                    _largeur = CastleStoryRework.Commun.Ecran.Largeur(_style, _contenu, 640f);
+                }
+                GUI.Box(CastleStoryRework.Commun.Ecran.Bandeau(CastleStoryRework.Commun.Ecran.RangeeOrdres, _largeur, 36f), _contenu, _style);
             }
             catch (Exception e) { _fr = null; Plugin.Log.LogWarning("[Brouette] bandeau de messages : " + e.Message); }
         }

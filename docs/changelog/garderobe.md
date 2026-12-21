@@ -1,9 +1,58 @@
 # Journal détaillé : Wardrobe
 
 Page générée par `python outils/Generer-Versions.py` à partir de [docs/CHANGELOG.md](../CHANGELOG.md) (toutes les
-entrées dont le titre nomme Wardrobe) : ne pas la modifier à la main. Version actuelle : **0.1.2**.
+entrées dont le titre nomme Wardrobe) : ne pas la modifier à la main. Version actuelle : **0.1.3**.
 Résumé pour les joueurs : [CHANGELOG de publication](../../mods/Garderobe/publication/CHANGELOG.md) ; versions et
 liens « comparer » : [VERSIONS.md](../../VERSIONS.md#wardrobe).
+
+## Wardrobe 0.1.3 — points des invités en multijoueur
+
+Retour de l'utilisateur du 21/12/2026 : « la collecte de points ne fonctionne pas en multijoueur ».
+
+- Cause : les blocs terminés (`Blueprint.MorphToObject`), les dépôts de ressources (`CompoundRecepteur.AddRessource`) et
+  les vagues (`_OnRemoveRaid`) ne se voient que chez l'hôte, et n'y étaient crédités qu'à la faction de l'hôte. Un invité
+  ne gagnait que les aubes, les cristaux et la victoire de Conquête. Journal de l'hôte de cette partie : 109 points
+  comptés normalement (55 blocs, 54 ressources).
+- Nouveau `GarderobeNet.cs` : l'invité s'annonce à l'hôte (message n° 9442, vide), l'hôte répond puis lui envoie ses
+  événements au plus une fois par seconde (n° 9443 : positions des blocs, unités déposées, vagues). L'invité les crédite
+  avec ses propres réglages, son type de points et ses plafonds. Rien n'est envoyé à une connexion non annoncée. Le
+  n° 9441 reste réservé aux apparences.
+- Ressources d'un invité : le stock commun (`FactionStorage`) ne contient que les palettes du joueur local ; l'hôte lit
+  donc `Recepteur.SetResourceAdded` sur les palettes de la faction de l'invité (une fois par objet et par jour).
+- Les réglages de l'hôte (`Activer`, barème) ne changent rien aux points des invités. Joueurs d'une même faction : chacun
+  est payé. Vagues : tous les joueurs annoncés, sauf les spectateurs.
+- Hôte sans Wardrobe 0.1.3 : après 75 s, avertissement dans le journal et bandeau chez l'invité.
+- Tous les joueurs doivent avoir la 0.1.3, l'hôte compris. **Non testé en jeu.**
+- À observer, à deux : chez l'hôte, `réseau : la connexion n° … a la Garde-robe` puis `faction « … »` ; chez l'invité,
+  `réseau : l'hôte envoie les points…`, et ses points montent quand SES Bricktrons terminent un bloc ou déposent une
+  ressource, et à chaque vague repoussée ; ceux de l'hôte ne montent pas pour le travail de l'invité (factions séparées).
+
+### Annonce « Assez de points pour débloquer »
+
+Demande de l'utilisateur du 21/12/2026 : « Il faudrait un message pour dire que j'ai obtenu assez de points pour
+débloquer une personnalisation de la garde-robe ».
+
+- L'annonce existait (« Nouvel objet abordable », 4 s), mais elle passait inaperçue. Elle ne regardait que la voie du
+  mode en cours : avec `ReserveCommune`, l'autre voie n'était jamais annoncée. Un gain de vague, de cristal ou de victoire
+  arrivé juste après la remplaçait. Le texte ne disait pas quoi faire.
+- `Points.SignalerAbordables` (après chaque gain, hôte ou invité) contrôle les deux voies. Elle annonce une fois chaque
+  palier qui devient abordable : « Assez de points pour débloquer : Chapeau… (palier 2, voie Invasion), ouvrez la
+  garde-robe ». Un palier redevenu trop cher (réserve commune dépensée dans l'autre voie) est réarmé. Rien au chargement
+  des points ni avec `ToutDebloquer`.
+- `Bandeau` : annonce prioritaire de 8 s. Les gains qui arrivent pendant qu'elle est affichée attendent le bandeau groupé
+  suivant, au lieu de la remplacer.
+- **Non testé en jeu.** À observer : la ligne `Palier N de la voie … abordable` au journal, au moment où le bandeau
+  s'affiche.
+
+Relecture générale du 21/12/2026 (usage par le plus grand nombre) : nouveau `Commun/Ecran.cs` (échelle = hauteur de
+l'écran / 1080, entre 0,75 et 2, et une rangée par plugin pour les bandeaux du haut de l'écran).
+- Bandeau des annonces : rangée lue dans `Commun.Ecran` (même place qu'avant, 86 px à 1080p).
+
+## Complete Pack 0.3.5 — Smarter Bricktrons 0.43.2, Wardrobe 0.1.3, Arcane 0.3.4, Logistics 0.2.3, Performance 0.11.0, Weather 0.2.1
+
+- Dépendances `KiwiSavage-CastleStoryRework_SmarterBricktrons-0.43.2`, `KiwiSavage-CastleStoryRework_Wardrobe-0.1.3`, `KiwiSavage-CastleStoryRework_Arcane-0.3.4`,
+  `KiwiSavage-CastleStoryRework_Logistics-0.2.3`, `KiwiSavage-CastleStoryRework_Performance-0.11.0` et `KiwiSavage-CastleStoryRework_Weather-0.2.1`, tableau du README, liens de la source du ConfigManager au tag
+  `pack-v0.3.5`.
 
 ## Wardrobe 0.1.2 — fenêtre de la garde-robe, bouton « Il manque N points », chapeaux d'Halloween en casque, « Tout retirer (tous) », paliers par mode, socle des variantes d'outils et de sacs
 

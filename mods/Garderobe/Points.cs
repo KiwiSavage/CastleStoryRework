@@ -238,19 +238,50 @@ namespace CastleStoryRework.Garderobe
             _total[type] = _total[type] > int.MaxValue - n ? int.MaxValue : _total[type] + n;
             _sale = true;
             Version++;
+            // annonce avant le gain : Bandeau.Gain voit l'annonce affichée et met le gain en attente (sinon l'annonce
+            // effaçait aussitôt le « +40 points » qui l'avait déclenchée)
+            SignalerAbordables();
             Bandeau.Gain(type, source, n, detail);
             if (Plugin.JournalDetaille.Value)
                 Plugin.Log.LogInfo("[Garde-robe] +" + n + " " + NomTypeFr(type) + " (" + RaisonFr(source) + ") : " + _total[type] + ".");
-            int voie = VoieDuType(type);
-            if (voie > 0 && !_abordableSignale[voie] && Abordable(voie))
+        }
+
+        // « Assez de points pour débloquer » : une annonce par palier qui devient abordable, dans les deux voies (avec la
+        // réserve commune, des points d'une voie suffisent aussi pour l'autre). Un palier qui redevient trop cher (points
+        // dépensés ailleurs) sera annoncé de nouveau. Pas d'annonce au chargement (Journal) ni avec ToutDebloquer.
+        // Plusieurs voies abordables au même gain : un seul message qui les cite toutes, voie du mode en cours d'abord
+        // (deux messages successifs se remplaçaient dans la même image).
+        static void SignalerAbordables()
+        {
+            string fr = null, en = null;
+            int courante = VoieCourante;
+            for (int i = 0; i <= Catalogue.NombreVoies; i++)
             {
+                int voie = i == 0 ? courante : i;
+                if (voie < 1 || voie > Catalogue.NombreVoies || (i > 0 && voie == courante)) continue;
+                bool abordable = Abordable(voie);
+                if (!abordable) { _abordableSignale[voie] = false; continue; }
+                if (_abordableSignale[voie]) continue;
                 _abordableSignale[voie] = true;
-                int p = ProchainPalier(voie);
-                Bandeau.Message("Nouvel objet abordable : " + Catalogue.PremierObjet(voie, p, true),
-                                "New item affordable: " + Catalogue.PremierObjet(voie, p, false));
+                if (Plugin.ToutDebloquer.Value) continue;
+                int p = ProchainPalier(voie), type = TypeDeVoie(voie);
+                string partFr = Catalogue.PremierObjet(voie, p, true) + " (palier " + p + ", voie " + Catalogue.NomVoie(voie, true) + ")";
+                string partEn = Catalogue.PremierObjet(voie, p, false) + " (" + Catalogue.NomVoie(voie, false) + " tier " + p + ")";
+                fr = fr == null ? partFr : fr + " et " + partFr;
+                en = en == null ? partEn : en + " and " + partEn;
                 Plugin.Log.LogInfo("[Garde-robe] Palier " + p + " de la voie " + Catalogue.NomVoie(voie, true) + " abordable (" +
                                    Prix(p) + " points, " + Solde(type) + " " + NomTypeFr(type) + ").");
             }
+            if (fr != null)
+                Bandeau.Message("Assez de points pour débloquer : " + fr + ", ouvrez la garde-robe",
+                                "Enough points to unlock: " + en + ", open the wardrobe", Bandeau.DureeAnnonce, true);
+        }
+
+        /// <summary>ToutDebloquer décoché : les paliers déjà abordables seront annoncés au gain suivant.</summary>
+        internal static void ReglageToutDebloquer()
+        {
+            if (Plugin.ToutDebloquer.Value) return;
+            for (int v = 1; v <= Catalogue.NombreVoies; v++) _abordableSignale[v] = false;
         }
 
         internal static void NouveauJour()
@@ -294,7 +325,8 @@ namespace CastleStoryRework.Garderobe
                 reste = Debiter(Rival, reste);
             }
             _paliers[voie] = p;
-            _abordableSignale[voie] = Abordable(voie);   // déjà abordable : pas de nouvelle annonce
+            // déjà abordable : pas de nouvelle annonce ; les autres voies (réserve commune entamée) sont réarmées
+            for (int v = 1; v <= Catalogue.NombreVoies; v++) if (v == voie || !Abordable(v)) _abordableSignale[v] = Abordable(v);
             _sale = true;
             Version++;
             Ecrire();

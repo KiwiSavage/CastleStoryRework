@@ -364,6 +364,8 @@ namespace CastleStoryRework.Magique
                 for (int i = 0; i < dests.Count; i++) LiensChemin.AjouterBranche(noeud, lod, dests[i], Weight);
             }
             public override bool Demarrer(Locomotion4 l) { return TryTeleport(l); }
+            // 0.3.4 : longueur d'un passage dans le calcul de chemin (réglage PortailCoutTrajet, point d'extension de l'IA 0.43.2)
+            public override int CoutTrajet { get { return Plugin.PortailCoutTrajet == null ? 3 : Plugin.PortailCoutTrajet.Value; } }
             // 0.2.0 : Bricktron en attente devant le voile (hôte) ; détection des sauts chez l'invité
             public override bool Occupe { get { return _attentes.Count > 0 || (Markers.Count >= 2 && EstInvite()); } }
             public override bool Poursuivre(Locomotion4 l)

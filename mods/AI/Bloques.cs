@@ -31,6 +31,9 @@ namespace CastleStoryRework.AI
         static float _nextScan;
         static GUIStyle _style;
         static string _txt;
+        static readonly GUIContent _contenuTxt = new GUIContent();
+        static float _largeurTxt = -1f;
+        static int _versionEcran = -1;   // échelle de l'écran du style en cache (Commun.Ecran)
         static int _txtCount;
         static int _txtLangue = -1;
 
@@ -111,11 +114,14 @@ namespace CastleStoryRework.AI
         void OnGUI()
         {
             if (_stuck.Count == 0 || Plugin.StuckDelay.Value <= 0f) return;
-            if (_style == null)
+            if (_style == null || _versionEcran != Ecran.Version)
             {
-                _style = new GUIStyle(GUI.skin.button) { fontSize = 16, fontStyle = FontStyle.Bold };
+                // police et taille suivent la hauteur de l'écran (16 px à 1080p)
+                _versionEcran = Ecran.Version;
+                _style = new GUIStyle(GUI.skin.button) { fontSize = Ecran.Police(16), fontStyle = FontStyle.Bold };
                 _style.normal.textColor = new Color(1f, 0.85f, 0.3f);
                 _style.hover.textColor = Color.white;
+                _largeurTxt = -1f;
             }
             int langue = Langue.Version;
             if (_txt == null || _txtCount != _stuck.Count || _txtLangue != langue)   // texte refait seulement si le nombre ou la langue change
@@ -126,10 +132,12 @@ namespace CastleStoryRework.AI
                 _txt = Langue.Francais
                     ? string.Format("{0} Bricktron{1} bloqué{1} — {2} ou clic pour aller voir", _stuck.Count, s, Plugin.StuckKey.Value)
                     : string.Format("{0} stuck Bricktron{1} — {2} or click to go see", _stuck.Count, s, Plugin.StuckKey.Value);
+                _contenuTxt.text = _txt;
+                _largeurTxt = -1f;
             }
-            string txt = _txt;
-            float w = 460f, h = 34f;
-            if (GUI.Button(new Rect((Screen.width - w) / 2f, 8f, w, h), txt, _style)) GoToNext();
+            // largeur au texte (460 px au moins à 1080p) : un nom de touche long ou une autre langue ne déborde plus
+            if (_largeurTxt < 0f) _largeurTxt = Ecran.Largeur(_style, _contenuTxt, 460f);
+            if (GUI.Button(Ecran.Bandeau(Ecran.RangeeBloques, _largeurTxt, 34f), _contenuTxt, _style)) GoToNext();
         }
 
         static void GoToNext()

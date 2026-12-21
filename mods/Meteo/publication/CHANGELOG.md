@@ -3,6 +3,13 @@
 Player-facing summary. Full technical log: `docs/CHANGELOG.md` in the GitHub repository.
 Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans le dépôt GitHub.
 
+## 0.2.1
+### Changed / Modifié
+- Quieter storms: thunder and gusts are half as loud, and storm rain is no louder than ordinary rain. The volume can
+  still be set with `VolumeSons`.
+  Orages moins bruyants : tonnerre et rafales deux fois moins forts, et pluie d'orage pas plus forte que la pluie
+  ordinaire. Le volume reste réglable avec `VolumeSons`.
+
 ## 0.2.0
 ### Changed / Modifié
 - The mod is renamed **Weather** (package `CastleStoryRework_Weather`, file `CastleStoryRework.Weather.dll`).

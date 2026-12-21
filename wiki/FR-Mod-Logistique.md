@@ -24,6 +24,7 @@ d'échelles ; les autres attendent leur tour (réglage *GrimpeursParColonne*, 0 
 Brouettes, à construire depuis le menu Structures. Un Bricktron qui pousse une brouette porte plus, plus lentement, la gare
 près du stockage et la vide charge par charge. Les brouettes ne montent jamais les escaliers.
 - **Ctrl + clic gauche** sur une brouette pour la faire déplacer (hôte seulement).
+- **Clic droit maintenu** sur une brouette, sans la sélectionner, pour ouvrir sa roue (Bricktrons désélectionnés).
 - Sa roue ajoute trois ordres (hôte seulement) : **Attendre qu'elle soit pleine** / **Vider dès que possible**,
   **Laisser ici** (son nouveau point de retour) et **Vider**.
 
@@ -31,7 +32,9 @@ près du stockage et la vide charge par charge. Les brouettes ne montent jamais 
 Deux trousses à fabriquer à la forge : *Trousse d'outils de fer* (2 fer, 2 blocs de planches) et *Trousse d'outils
 renforcés* (4 fer, 1 engrenage, 2 blocs de planches). Les ranger au râtelier, puis clic droit sur le râtelier avec un
 ouvrier : il prend la meilleure trousse. Un ouvrier qui en porte une utilise des outils teintés et abat, creuse et mine
-**1,5 fois** (fer) ou **2 fois** (renforcée) plus vite, et construit aussi plus vite par défaut.
+**1,5 fois** (fer) ou **2 fois** (renforcée) plus vite, et construit aussi plus vite par défaut. Entre deux tâches de même priorité, un porteur de trousse choisit
+celle qui demande un outil (abattre, miner, creuser ; construire et réparer aussi quand la construction est accélérée) :
+réglage `PrioriteTachesOutil`.
 
 ## Compatibilité
 - **Multijoueur** : tous les joueurs ont besoin des mêmes mods dans les mêmes versions, et des mêmes réglages

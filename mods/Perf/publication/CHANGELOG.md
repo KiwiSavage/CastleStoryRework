@@ -3,6 +3,20 @@
 Player-facing summary. Full technical log: `docs/CHANGELOG.md` in the GitHub repository.
 Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans le dépôt GitHub.
 
+## 0.11.0
+### Fixed / Corrigé
+- Multiplayer: for players who join a game, units now move at a steady speed instead of in small jerks between two
+  positions received from the host, following the host's path without cutting through blocks. Install it on the joining
+  player's PC; the host does not need it.
+  Multijoueur : chez les joueurs qui rejoignent une partie, les unités avancent à vitesse constante au lieu d'avancer par
+  à-coups entre deux positions reçues de l'hôte, en suivant le chemin de l'hôte sans traverser les blocs. À installer chez le joueur qui rejoint ; l'hôte n'en a pas besoin.
+- Multiplayer: for a joining player, a Bricktron that dies no longer leaves its body sinking through the ground.
+  Multijoueur : chez le joueur qui rejoint, le corps d'un Bricktron qui meurt ne passe plus à travers le sol.
+- Multiplayer: when a joining player lags and clicks again, the host no longer places the same block twice at the same
+  spot. Install it on the host's PC.
+  Multijoueur : quand un joueur qui a rejoint la partie lagge et clique de nouveau, l'hôte ne pose plus deux fois le même
+  bloc au même endroit. À installer chez l'hôte.
+
 ## 0.10.0
 ### Changed / Modifié
 - The mod is renamed **Performance** (package `CastleStoryRework_Performance`, file `CastleStoryRework.Performance.dll`).

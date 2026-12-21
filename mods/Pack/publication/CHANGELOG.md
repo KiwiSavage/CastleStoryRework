@@ -5,6 +5,37 @@ changed in it.
 Résumé pour les joueurs. Le pack change de version dès que l'un de ses mods change ; le journal de chaque mod dit ce
 qui a changé dans ce mod.
 
+## 0.3.5
+### Fixed / Corrigé
+- Wardrobe 0.1.3: in multiplayer, players who join a game now earn points for their blocks, resources and waves
+  (every player, host included, needs this version). A clear message now says when you have enough points to unlock a
+  tier.
+  Wardrobe 0.1.3 : en multijoueur, les joueurs qui rejoignent une partie gagnent maintenant des points pour leurs blocs,
+  leurs ressources et les vagues (tous les joueurs, hôte compris, doivent avoir cette version). Un message clair dit maintenant quand on a assez de points pour débloquer un palier.
+- Performance 0.11.0: in multiplayer, units move smoothly for players who join a game, and a lagging player no longer
+  places the same block twice.
+  Performance 0.11.0 : en multijoueur, les unités avancent sans à-coups chez les joueurs qui rejoignent une partie, et un
+  joueur qui lagge ne pose plus deux fois le même bloc.
+- Logistics 0.2.3: Bricktrons no longer fall once they reach the top of a ladder; hold right-click on a wheelbarrow to
+  open its wheel menu, without selecting it first; in multiplayer, Bricktrons no longer stay in the climbing animation
+  for players who joined; Bricktrons carrying a toolkit prefer tasks that need a tool.
+  Logistics 0.2.3 : les Bricktrons ne tombent plus une fois arrivés en haut d'une échelle ; un clic droit maintenu sur une
+  brouette ouvre sa roue, sans la sélectionner d'abord ; en multijoueur, les Bricktrons ne restent plus en animation de
+  grimpe chez les joueurs qui ont rejoint ; les porteurs de trousse préfèrent les tâches à outil.
+- Arcane 0.3.4: a dropped builder mage kit piece no longer falls through the terrain and vanishes; the builder mage no
+  longer works at workshops (chopping block, forge…) with his tools hidden.
+  Arcane 0.3.4 : une pièce du kit de mage bâtisseur lâchée au sol ne traverse plus le terrain pour disparaître ; le mage
+  bâtisseur ne travaille plus aux ateliers (billot, forge…) avec ses outils cachés.
+- Smarter Bricktrons 0.43.2: in multiplayer, with *Repair on the whole map*, players who join no longer see repair
+  markers on blocks already repaired.
+  Smarter Bricktrons 0.43.2 : en multijoueur, avec *Réparation sur toute la carte*, les joueurs qui rejoignent ne voient
+  plus de marques de réparation sur les blocs déjà réparés.
+### Changed / Modifié
+- Arcane 0.3.4: smaller icons for the builder mage kit.
+  Arcane 0.3.4 : icônes plus petites pour le kit de mage bâtisseur.
+- Weather 0.2.1: quieter storms.
+  Weather 0.2.1 : orages moins bruyants.
+
 ## 0.3.4
 ### Added / Ajouté
 - Wardrobe 0.1.2 joins the pack: points earned by playing unlock hats, tints and bags for your Bricktrons

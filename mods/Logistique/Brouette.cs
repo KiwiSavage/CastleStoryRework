@@ -456,6 +456,19 @@ namespace CastleStoryRework.Logistique
                 Plugin.Log.LogInfo("[Brouette] diagnostic du menu en roue : " + (test != null ? "Menu.Test suivi" : "Menu.Test introuvable"));
             }
             catch (Exception e) { Plugin.Log.LogWarning("[Brouette] diagnostic du menu : " + e.Message); }
+            try
+            {
+                Type roue = AccessTools.TypeByName("RadialLayoutGroup");
+                MethodInfo cible = roue == null ? null : AccessTools.Method(roue, "GetTarget");
+                _cibleRoueF = roue == null ? null : AccessTools.Field(roue, "pieMenuTarget");
+                if (cible == null || _cibleRoueF == null) Plugin.Log.LogWarning("[Brouette] RadialLayoutGroup.GetTarget / pieMenuTarget introuvable : la roue peut demander de sélectionner la brouette.");
+                else
+                {
+                    h.Patch(cible, postfix: new HarmonyMethod(typeof(Brouette).GetMethod("CibleRouePostfix")));
+                    Plugin.Log.LogInfo("Patch OK : RadialLayoutGroup.GetTarget (roue d'une brouette non sélectionnée)");
+                }
+            }
+            catch (Exception e) { Plugin.Log.LogError("[Brouette] patch RadialLayoutGroup.GetTarget échoué : " + e.Message); }
             Plugin.Log.LogInfo("Patch OK : brouettes posables (" + (_hasRoom != null ? "place" : "place ?") + ", " + (_dropAll != null ? "vidage" : "vidage ?") + ")");
         }
 
@@ -883,6 +896,26 @@ namespace CastleStoryRework.Logistique
             if (arg == null || !(arg.Contains("Brouette") || arg.Contains("Palette") || arg.Contains("ActorIsMine") || arg.Contains("Stockpile"))) return;
             if (!Jrn("menu-oui", 30)) return;
             Plugin.Log.LogInfo("[Brouette] menu en roue : " + kind + ": " + arg + " → " + (__result ? "oui" : "non"));
+        }
+
+        // 0.2.3 : clic droit sur une partie de la brouette (planche, chargement) : la cible de la roue devient la brouette
+        // elle-même, car Condition_TargetIsMine et les ordres de stockage ne lisent la faction et le Recepteur que sur
+        // l'objet visé, pas sur ses parents.
+        static FieldInfo _cibleRoueF;
+        public static void CibleRouePostfix()
+        {
+            try
+            {
+                object o = _cibleRoueF.GetValue(null);
+                Component c = o as Component;
+                GameObject go = c != null ? c.gameObject : o as GameObject;
+                if (go == null) return;
+                BrouetteObjet b = go.GetComponentInParent<BrouetteObjet>();
+                if (b == null) return;
+                _cibleRoueF.SetValue(null, b.gameObject);
+                if (Jrn("cible-roue", 10)) Plugin.Log.LogInfo("[Brouette] clic droit : cible de la roue « " + go.name + " » → brouette « " + b.name + " ».");
+            }
+            catch (Exception e) { if (Jrn("cible-roue-err", 1)) Plugin.Log.LogWarning("[Brouette] cible de la roue : " + e.Message); }
         }
 
         // v0.38.8 : ce que le menu en roue voit de la brouette, comparé à une palette (Oracle.TrouverTag, composants PieMenuable)
@@ -1403,6 +1436,10 @@ namespace CastleStoryRework.Logistique
         // Labor.SendOrder(tâche, User) : ordre du joueur (les chantiers envoient Project). Nos propres ordres de marche et
         // de rangement passent aussi par là avec la source User : ils sont donnés sous _ordreInterne et ignorés.
         static bool _ordreInterne, _liberation;
+        // 0.2.3 (retour : « vider la brouette sans voir les flèches bleues de déplacement ») : marches du vidage données
+        // sans l'icône de déplacement (marche ou course) que la tâche du jeu affiche sur l'ouvrier ; null = pas d'icône,
+        // valeur que le jeu remet lui-même à la fin de chaque travail (Labor : HasFinishedWork → CurrentIconKey = null)
+        static bool _sansIcone;
         static readonly Dictionary<Labor, Brix.Game.AI.Task> _tachesJoueur = new Dictionary<Labor, Brix.Game.AI.Task>();
         // ouvrier → brouette qu'il tenait quand l'ordre est arrivé (lu par PlusOuvrier, retiré dans Free et FinVidage)
         static readonly Dictionary<Labor, BrouetteObjet> _ordreRecu = new Dictionary<Labor, BrouetteObjet>();
@@ -1418,6 +1455,7 @@ namespace CastleStoryRework.Logistique
                     // l'ouvrier passe en « Tenir sa position » en cours de route (AnnulerMarche)
                     if (_marches.Count > 64) _marches.Clear();   // Bricktrons disparus
                     _marches[__instance] = task;
+                    if (_sansIcone && task != null) task.IconKey = null;
                     return;
                 }
                 if (_tachesJoueur.Count > 256) _tachesJoueur.Clear();   // Bricktrons disparus
@@ -1843,7 +1881,7 @@ namespace CastleStoryRework.Logistique
             b.moveProject = Deplacer.IsIdleProject(proj) ? null : proj;
             b.owner = w; b.storage = sto; b.state = BrouetteObjet.Etat.VaVider; b.videTente = 0;
             b.moveOrderAt = now; b.moveNudge = now; b.still = 0f; b.hasPrev = false; b.lastUse = now;
-            Deplacer.MoveTo(w, b.transform.position);
+            Deplacer.MoveTo(w, b.transform.position, true);
             if (Jrn("vidage-ordre", 60)) Plugin.Log.LogInfo("[Brouette] " + w.name + " (" + who + ") va vider une brouette chargée (" + Count(b) + " objets) dans " + sto.name + " (" + Vector3.Distance(b.transform.position, sto.transform.position).ToString("0") + " m)" + (b.moveProject != null ? ", puis reprendra son travail" : "") + ".");
             return true;
         }
@@ -1878,10 +1916,10 @@ namespace CastleStoryRework.Logistique
                     Speed(l, true);
                     PlayAnim(b, l, TakeKeys, "prise");
                     Sound(b.gameObject, "Bricktron_PickUp_TwoHanded");
-                    Deplacer.MoveTo(l, b.storage.transform.position);
+                    Deplacer.MoveTo(l, b.storage.transform.position, true);
                 }
                 else if (now - b.moveOrderAt > 90f) { EchecVidage(b, "ouvrier jamais arrivé à la brouette", true); FinVidage(b, l, now); }
-                else if (now - b.moveNudge > 8f) { b.moveNudge = now; Deplacer.MoveTo(l, b.transform.position); }
+                else if (now - b.moveNudge > 8f) { b.moveNudge = now; Deplacer.MoveTo(l, b.transform.position, true); }
                 return;
             }
             Push(b, l);
@@ -1902,7 +1940,7 @@ namespace CastleStoryRework.Logistique
             // et délai de 150 s comme avant (l'échelle est traitée avant, dans TickBarrows).
             if (b.still > 4f && (StairUnder(p) || StairAhead(l, p))) { GarerEtDecharger(b, l, now, "immobile " + b.still.ToString("0") + " s sur ou devant une marche, " + UnderNames(p)); return; }
             if (now - b.moveOrderAt > 150f) { EchecVidage(b, "stockage trop long à atteindre", true); FinVidage(b, l, now); }
-            else if (b.still > 2f && now - b.moveNudge > 4f) { b.moveNudge = now; Deplacer.MoveTo(l, b.storage.transform.position); }
+            else if (b.still > 2f && now - b.moveNudge > 4f) { b.moveNudge = now; Deplacer.MoveTo(l, b.storage.transform.position, true); }
         }
 
         // brouette posée (par l'appelant) : passage au déchargement charge par charge
@@ -1976,7 +2014,7 @@ namespace CastleStoryRework.Logistique
                 {
                     b.videCharges++; b.videSansPlace = 0; b.videEchecs = 0; b.videEchecsSto = 0;
                     b.videPhase = 0; b.videPhaseAt = now; b.moveNudge = now; b.videTente = 0;
-                    if (n > 0) Deplacer.MoveTo(l, b.transform.position);
+                    if (n > 0) Deplacer.MoveTo(l, b.transform.position, true);
                     return;
                 }
                 if (now - b.videPhaseAt > 60f)
@@ -1999,7 +2037,7 @@ namespace CastleStoryRework.Logistique
             if (now - b.videPhaseAt > 60f) { ArretDechargement(b, "ouvrier jamais revenu à la brouette", true); FinVidage(b, l, now); return; }
             if (Vector3.Distance(p, b.transform.position) > 2.2f)
             {
-                if (now - b.moveNudge > 6f) { b.moveNudge = now; Deplacer.MoveTo(l, b.transform.position); }
+                if (now - b.moveNudge > 6f) { b.moveNudge = now; Deplacer.MoveTo(l, b.transform.position, true); }
                 return;
             }
             if (Carrying(l)) { StoreInto(b, l); return; }   // il portait autre chose : dans la brouette, puis charge suivante
@@ -2825,7 +2863,7 @@ namespace CastleStoryRework.Logistique
             internal static bool PeutMarcher { get { Init(); return _moveTo != null; } }
             internal static object Projet(Labor w) { object pr = null; try { pr = _project == null ? null : _project.GetValue(w, null); } catch { } return pr; }
 
-            internal static void MoveTo(Labor l, Vector3 p)
+            internal static void MoveTo(Labor l, Vector3 p, bool sansIcone = false)
             {
                 if (_moveTo == null || l == null) return;
                 ParameterInfo[] ps = _moveTo.GetParameters();
@@ -2834,7 +2872,8 @@ namespace CastleStoryRework.Logistique
                 args[1] = p;
                 for (int i = 2; i < ps.Length; i++) args[i] = ps[i].ParameterType.IsValueType ? Activator.CreateInstance(ps[i].ParameterType) : null;
                 OrdreInterne(true);   // 0.1.2 : pas compté comme un ordre du joueur (SendOrderPrefix)
-                try { _moveTo.Invoke(null, args); } finally { OrdreInterne(false); }
+                _sansIcone = sansIcone;
+                try { _moveTo.Invoke(null, args); } finally { OrdreInterne(false); _sansIcone = false; }
             }
 
             internal static bool IsIdleProject(object pr) { return pr != null && pr.GetType().Name.Contains("Idle"); }

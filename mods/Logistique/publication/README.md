@@ -27,8 +27,10 @@ Until 0.40.1, this content was inside the AI plugin (now Smarter Bricktrons).
 - **Improved tools**: two toolkits made at the forge, *Iron toolkit* (2 iron, 2 plank blocks) and *Reinforced toolkit*
   (4 iron, 1 cog, 2 plank blocks). Store them in a weapon rack, then right-click the rack with a worker: he takes the
   best toolkit. A worker carrying one uses tinted tools and chops, digs and mines 1.5 times faster (iron) or 2 times
-  faster (reinforced), and also builds faster by default. Settings in section `[Outils améliorés]`: `Activer`,
-  `MultiplicateurFer`, `MultiplicateurRenforce`, `AccelererConstruction`.
+  faster (reinforced), and also builds faster by default. Between two tasks of the same priority, a toolkit carrier
+  picks the one that needs a tool (chopping, mining, digging; building and repairing too when construction is sped up).
+  Settings in section `[Outils améliorés]`: `Activer`, `MultiplicateurFer`, `MultiplicateurRenforce`,
+  `AccelererConstruction`, `PrioriteTachesOutil`.
 
 ## Installation
 - **Want every mod at once?** The [Complete Pack](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_CompletePack/) installs all the published Castle Story Rework mods, with BepInEx, in one go.
@@ -84,8 +86,10 @@ récent). Jusqu'à la version 0.40.1, ce contenu était dans le plugin IA (aujou
   *Trousse d'outils renforcés* (4 fer, 1 engrenage, 2 blocs de planches). Rangez-les au râtelier, puis clic droit sur le
   râtelier avec un ouvrier : il prend la meilleure trousse. Un ouvrier qui en porte une utilise des outils teintés et
   abat, creuse et mine 1,5 fois plus vite (fer) ou 2 fois plus vite (renforcée), et construit aussi plus vite par
-  défaut. Réglages de la section `[Outils améliorés]` : `Activer`, `MultiplicateurFer`, `MultiplicateurRenforce`,
-  `AccelererConstruction`.
+  défaut. Entre deux tâches de même priorité, un porteur de trousse choisit celle qui demande un outil (abattre, miner,
+  creuser ; construire et réparer aussi quand la construction est accélérée). Réglages de la section
+  `[Outils améliorés]` : `Activer`, `MultiplicateurFer`, `MultiplicateurRenforce`, `AccelererConstruction`,
+  `PrioriteTachesOutil`.
 
 ### Installation
 - **Tous les mods d'un coup ?** Le [Complete Pack](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_CompletePack/) installe en une fois tous les mods Castle Story Rework publiés, avec BepInEx.

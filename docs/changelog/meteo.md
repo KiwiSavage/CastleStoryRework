@@ -1,9 +1,28 @@
 # Journal détaillé : Weather
 
 Page générée par `python outils/Generer-Versions.py` à partir de [docs/CHANGELOG.md](../CHANGELOG.md) (toutes les
-entrées dont le titre nomme Weather) : ne pas la modifier à la main. Version actuelle : **0.2.0**.
+entrées dont le titre nomme Weather) : ne pas la modifier à la main. Version actuelle : **0.2.1**.
 Résumé pour les joueurs : [CHANGELOG de publication](../../mods/Meteo/publication/CHANGELOG.md) ; versions et
 liens « comparer » : [VERSIONS.md](../../VERSIONS.md#weather).
+
+## Weather 0.2.1 — orages moins bruyants
+
+Retour de l'utilisateur du 21/12/2026 : « le son de l'orage est trop fort ».
+
+- `MeteoSon` : tonnerre et souffle des rafales d'orage à 50 % de leur volume d'avant ; boucle de pluie de l'orage à 0,6
+  au lieu de 0,9, comme la pluie simple. Le réglage `VolumeSons` (0,7) ne change pas et s'applique par-dessus.
+- Non concernés : pluie simple, rafales hors orage, et tonnerre de repli (son du jeu, quand l'audio Unity ne joue pas).
+- **Non testé en jeu.**
+
+Relecture générale du 21/12/2026 (usage par le plus grand nombre) : nouveau `Commun/Ecran.cs` (échelle = hauteur de
+l'écran / 1080, entre 0,75 et 2, et une rangée par plugin pour les bandeaux du haut de l'écran).
+- Bandeau des annonces (`MeteoBandeau`) : police et taille à l'échelle de l'écran (16 px à 1080p), à la même place.
+
+## Complete Pack 0.3.5 — Smarter Bricktrons 0.43.2, Wardrobe 0.1.3, Arcane 0.3.4, Logistics 0.2.3, Performance 0.11.0, Weather 0.2.1
+
+- Dépendances `KiwiSavage-CastleStoryRework_SmarterBricktrons-0.43.2`, `KiwiSavage-CastleStoryRework_Wardrobe-0.1.3`, `KiwiSavage-CastleStoryRework_Arcane-0.3.4`,
+  `KiwiSavage-CastleStoryRework_Logistics-0.2.3`, `KiwiSavage-CastleStoryRework_Performance-0.11.0` et `KiwiSavage-CastleStoryRework_Weather-0.2.1`, tableau du README, liens de la source du ConfigManager au tag
+  `pack-v0.3.5`.
 
 ## Weather 0.2.0 — renommage anglais (anciennement Météo)
 

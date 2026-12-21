@@ -10,9 +10,11 @@ using System.Reflection;
 using Brix.Engine;
 using Brix.Game.AI;
 using Brix.Game.AI.Pathfinding;
+using Brix.Engine.Nature;
 using Brix.Pathfinding.Test;
 using HarmonyLib;
 using UnityEngine;
+using UnityEngine.Networking;
 
 namespace CastleStoryRework.AI
 {
@@ -196,7 +198,47 @@ namespace CastleStoryRework.AI
         class Snap { public int n; public float since, dernier = -100f, boucleDebut = -100f; public int boucle; }
         static readonly Dictionary<Locomotion4, Snap> _snaps = new Dictionary<Locomotion4, Snap>();
         static MethodInfo _nearest;
-        static int _unstuck, _bouclesNotees;
+        static int _unstuck, _bouclesNotees, _remontesNotes;
+        const int RemonteeMax = 48;   // cases au plus au-dessus du Bricktron enterré
+
+        // Bricktron dans un bloc plein : sa case (au niveau des hanches) est pleine. Relecture : pas « non ouverte »,
+        // vrai aussi sur une marche ou un bloc partiel sous un plafond bas (escaliers, blocs partiels et échelles ne
+        // sont jamais pleins).
+        static bool Enterre(Vector3 p)
+        {
+            try { return Voxel.IsFull(XYZ.FromVector3(p + Vector3.up * 0.5f)); } catch { return false; }
+        }
+
+        // Personnage porté, en l'air, mort ou parenté à autre chose (collider de chute) : le déplacer serait écrasé
+        // par son parent ou fausserait sa position (même test que MeteoGouttes.Porte, sans allocation).
+        static bool Porte(Locomotion4 l)
+        {
+            if (l.IsGrabbed || l.IsAirborne || l.IsDead) return true;
+            Transform p = l.ParentAtCreation;
+            return p != null && l.transform.parent != p;
+        }
+
+        // Première case au-dessus qui a un nœud de chemin praticable et deux cases d'air (Voxel.IsOpen teste déjà la
+        // case et celle du dessus), sans rocher ni minerai (comme FloorPicker.IsOpen) : le jeu y trouve alors une place
+        // libre, ou on prend la case elle-même, posée sur sa surface.
+        static bool Remonter(Locomotion4 l, Vector3 from, out Vector3 to)
+        {
+            to = from;
+            XYZ c = XYZ.FromVector3(from + Vector3.up * 0.5f);
+            for (int k = 1; k <= RemonteeMax; k++)
+            {
+                XYZ v = new XYZ(c.x, c.y + k, c.z);
+                if (!Voxel.IsOpen(v) || NatureRegistry.HasNatureBlockerAt(v)) continue;
+                WalkablePathNode n = PathNodeRegistry.At(v);
+                if (n == null || n.IsEmpty) continue;
+                Vector3 pos = v.ToVector3();
+                pos.y = n.GetSurfaceHeight(pos);
+                object r = _nearest.Invoke(l, new object[] { pos });
+                to = r is Vector3 && (Vector3)r != Vector3.zero ? (Vector3)r : pos;
+                return true;
+            }
+            return false;
+        }
         static void Unstick(Locomotion4 l)
         {
             if (!Plugin.Unstick.Value) return;   // (le compteur de CheckSnapToFloor dit déjà que c'est un échec de sol)
@@ -212,6 +254,7 @@ namespace CastleStoryRework.AI
             s.n = 0; s.since = now;
             if (now - s.dernier < 10f) return;          // dégagé il y a moins de 10 s : on laisse le jeu recalculer
             if (LiensChemin.Pilote(l)) return;          // montée d'échelle en cours : surtout pas
+            s.dernier = now;                            // relecture : même si la suite échoue (pas de message toutes les 3 s)
             try
             {
                 if (_nearest == null) _nearest = AccessTools.Method(typeof(Locomotion4), "GetNearestFreePosition");
@@ -219,11 +262,26 @@ namespace CastleStoryRework.AI
                 object r = _nearest.Invoke(l, new object[] { l.transform.position });
                 if (!(r is Vector3)) return;
                 Vector3 to = (Vector3)r;
-                if (to == Vector3.zero || (to - l.transform.position).sqrMagnitude > 25f) return;
                 Vector3 from = l.transform.position;
+                // 0.43.2 (journal du 21/12 : Kobalt et Bulba projetés par un coup, « BricktronFlailingCollider », retombés
+                // 9 et 13 cases sous la surface, dans la terre) : le jeu ne cherche une case libre qu'à 5 cases autour et
+                // rend la position d'origine s'il n'en trouve pas ; le dégagement « replaçait » alors le Bricktron sur
+                // place, en boucle. Enterré : on le remonte par sa colonne jusqu'à la première case praticable.
+                bool remonte = false;
+                // Relecture : seulement le vrai « rien trouvé » (FloorPicker rend alors l'origine telle quelle ; == de Unity
+                // tolère 1e-5), chez l'hôte (seul à décider des déplacements), pour un Bricktron qui marche lui-même.
+                if (to == from && NetworkServer.active && !Porte(l) && Enterre(from))
+                {
+                    Vector3 haut;
+                    if (!Remonter(l, from, out haut)) return;
+                    to = haut; remonte = true;
+                }
+                if (to == Vector3.zero || (!remonte && (to - from).sqrMagnitude > 25f)) return;
                 l.transform.position = to;
                 _unstuck++;
-                s.dernier = now;
+                if (remonte && _remontesNotes++ < 10)
+                    Plugin.Log.LogWarning("[Arrêts] " + l.name + " enterré en " + from.ToString("F1") + " (sous le sol, sans case libre autour) : remonté en "
+                        + to.ToString("F1") + ".");
                 if (now - s.boucleDebut > 60f) { s.boucleDebut = now; s.boucle = 0; }
                 if (++s.boucle == 3 && _bouclesNotees++ < 10)
                     Plugin.Log.LogWarning("[Arrêts] " + l.name + " dégagé 3 fois en moins d'une minute (dernier : " + from.ToString("F1") + " → " + to.ToString("F1")

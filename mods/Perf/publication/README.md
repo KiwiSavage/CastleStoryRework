@@ -17,6 +17,9 @@ alone or with the other Castle Story Rework mods.
 - **Faster loading and menus**: menu elements are kept instead of being destroyed and recreated, created objects are
   stored faster, a useless cleanup at startup is skipped.
 - **GameAnalytics disabled**: the statistics server no longer exists.
+- **Smoother multiplayer for guests**: for players who join a game, units move at a steady speed instead of in small
+  jerks between two positions received from the host, and the body of a unit that dies no longer falls through the
+  ground. Only the joining player needs the mod for this.
 - **Save thumbnail**: smaller screenshot when saving (640 px wide by default).
 
 ## Installation
@@ -61,6 +64,9 @@ ou avec les autres mods Castle Story Rework.
 - **Chargement et menus plus rapides** : les éléments des menus sont gardés au lieu d'être détruits puis recréés, les
   objets créés sont rangés plus vite, un nettoyage inutile au démarrage est sauté.
 - **GameAnalytics coupé** : le serveur de statistiques n'existe plus.
+- **Multijoueur plus fluide chez l'invité** : chez les joueurs qui rejoignent une partie, les unités avancent à vitesse
+  constante au lieu d'avancer par à-coups entre deux positions reçues de l'hôte, et le corps d'une unité tuée ne passe
+  plus à travers le sol. Seul l'invité a besoin du mod pour cela.
 - **Miniature de sauvegarde** : capture plus petite à l'enregistrement (640 px de large par défaut).
 
 ### Installation

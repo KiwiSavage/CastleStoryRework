@@ -1,10 +1,10 @@
 {
   "name": "CastleStoryRework_Wardrobe",
-  "version_number": "0.1.2",
+  "version_number": "0.1.3",
   "website_url": "https://github.com/KiwiSavage/CastleStoryRework",
   "description": "Wardrobe for Castle Story v1.8.8: earn points by playing and dress your Bricktrons with hats, tints and bags from the game's own assets. Cosmetic only. Requires Smarter Bricktrons.",
   "dependencies": [
     "BepInEx-BepInExPack-5.4.2305",
-    "KiwiSavage-CastleStoryRework_SmarterBricktrons-0.43.1"
+    "KiwiSavage-CastleStoryRework_SmarterBricktrons-0.43.2"
   ]
 }

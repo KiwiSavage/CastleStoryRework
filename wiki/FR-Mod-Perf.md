@@ -21,6 +21,8 @@ Téléchargements : [Thunderstore](https://thunderstore.io/c/castle-story/p/Kiwi
 - **Chargements et menus plus rapides** : les éléments de menu sont gardés au lieu d'être détruits et recréés, un
   nettoyage inutile au lancement est sauté.
 - **GameAnalytics coupé** : le serveur de statistiques n'existe plus.
+- **Multijoueur plus fluide chez l'invité** : chez les joueurs qui rejoignent une partie, les unités avancent à vitesse
+  constante au lieu d'avancer par à-coups entre deux positions reçues de l'hôte. Seul l'invité a besoin du mod pour cela.
 - **Miniature de sauvegarde** : capture plus petite à la sauvegarde (640 px de large par défaut).
 
 Chaque fonction se désactive dans les réglages ; −1 veut dire « automatique ».

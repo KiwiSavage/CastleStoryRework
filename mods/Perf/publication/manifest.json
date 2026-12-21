@@ -1,6 +1,6 @@
 {
   "name": "CastleStoryRework_Performance",
-  "version_number": "0.10.0",
+  "version_number": "0.11.0",
   "website_url": "https://github.com/KiwiSavage/CastleStoryRework",
   "description": "Performance fixes without gameplay changes: growable Lua heap (~180 MB less for the GC), dead Lua references cleanup, faster loading and menus, dead analytics server disabled. Castle Story v1.8.8.",
   "dependencies": [

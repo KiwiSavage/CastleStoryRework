@@ -25,7 +25,8 @@
 //    gagnés sont rendus une fois (reprise) et tous les paliers sont à racheter ; prix PrixMode1..5.
 // Outils et sacs (lot A de docs/design/apparence-outils-sacs.md, OutilsSacs.cs) : socle des futures variantes d'outils et
 //  de sacs de la garde-robe (lot D), sans aucun style par défaut ; relevé des matériaux au journal.
-// Multijoueur : chacun voit seulement ses propres apparences (réseau 9441/9442 prévu, pas encore écrit).
+// Multijoueur (GarderobeNet.cs) : l'hôte envoie à chaque invité ses blocs, ressources et vagues (9443), après l'annonce de
+//  l'invité (9442) ; chacun voit seulement ses propres apparences (réseau 9441 prévu, pas encore écrit).
 using System;
 using BepInEx;
 using BepInEx.Configuration;
@@ -39,7 +40,7 @@ namespace CastleStoryRework.Garderobe
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "fr.kiwisavage.castlestoryrework.garderobe";
-        public const string Version = "0.1.2";
+        public const string Version = "0.1.3";
         const string Section = "Garde-robe";
 
         /// <summary>Type de points crédité dans les modes sans type (bac à sable, Grab the Gems, rttt, mode inconnu).</summary>
@@ -82,7 +83,7 @@ namespace CastleStoryRework.Garderobe
                 new ConfigDescription("Remplacé par PointsVagueInvasion (refonte des paliers) : n'est plus lu.",
                 new AcceptableValueRange<int>(0, 500)));
             PointsVagueInvasion = Config.Bind(Section, "PointsVagueInvasion", 40,
-                new ConfigDescription("Points d'Invasion pour une vague de Corruptrons repoussée (hôte ou solo). " +
+                new ConfigDescription("Points d'Invasion pour une vague de Corruptrons repoussée. " +
                 "Version 0.1.1 : 25. Jeu d'origine : 0. 0 = désactivé.", new AcceptableValueRange<int>(0, 500)));
             PointsCristalConquete = Config.Bind(Section, "PointsCristalConquete", 40,
                 new ConfigDescription("Points de Conquête pour la première prise de chaque cristal par votre faction dans une " +
@@ -161,7 +162,7 @@ namespace CastleStoryRework.Garderobe
 
             RemettreAZero.SettingChanged += (s, e) => Points.DemandeRemiseAZero();
             RetirerToutesTenues.SettingChanged += (s, e) => CaseRetirerToutesTenues();
-            ToutDebloquer.SettingChanged += (s, e) => Apparence.Reappliquer();
+            ToutDebloquer.SettingChanged += (s, e) => { Points.ReglageToutDebloquer(); Apparence.Reappliquer(); };
             Activer.SettingChanged += (s, e) => { Apparence.ActivationChangee(); OutilsSacs.ReglageChange(); };
 
             Demarre = true;
@@ -214,6 +215,7 @@ namespace CastleStoryRework.Garderobe
             try { GarderobeFenetre.Tick(); } catch (Exception e) { Erreur(1, "fenêtre (Tick)", e); }
             try { BoutonTitre.Tick(); } catch (Exception e) { Erreur(256, "bouton du menu titre (Tick)", e); }
             try { Sources.Tick(); } catch (Exception e) { Erreur(2, "points (Tick)", e); }
+            try { GarderobeNet.Tick(); } catch (Exception e) { Erreur(1024, "réseau (Tick)", e); }
             try { GarderobeRoue.Tick(); } catch (Exception e) { Erreur(4, "roue (Tick)", e); }
             try { Apparence.Tick(); } catch (Exception e) { Erreur(8, "apparences (Tick)", e); }
             try { Compagnon.Tick(); } catch (Exception e) { Erreur(16, "sauvegarde (Tick)", e); }

@@ -1,8 +1,8 @@
 [[English|Settings-Garderobe]] · **Français**
 
-# Réglages — Wardrobe 0.1.2
+# Réglages — Wardrobe 0.1.3
 
-<!-- Page générée par outils/Generer-Wiki.py depuis mods/Garderobe/Plugin.cs (Garderobe 0.1.2) : ne pas modifier à la main. -->
+<!-- Page générée par outils/Generer-Wiki.py depuis mods/Garderobe/Plugin.cs (Garderobe 0.1.3) : ne pas modifier à la main. -->
 
 Mod : [[Wardrobe|FR-Mod-Garderobe]]
 
@@ -16,7 +16,7 @@ Ces réglages se changent en jeu avec **F1** (menu de configuration), ou dans le
 | `PointsParBloc` | entier | `1` | 0 – 10 | Points pour un bloc terminé par vos Bricktrons (un bloc reposé au même endroit le même jour ne compte qu'une fois). Jeu d'origine : 0. 0 = les blocs ne rapportent rien. |
 | `RessourcesParPoint` | entier | `5` | 0 – 100 | Unités de ressources déposées dans vos stocks pour gagner 1 point. Jeu d'origine : 0. 0 = les ressources ne rapportent rien. |
 | `PointsParVague` | entier | `25` | 0 – 500 | Remplacé par PointsVagueInvasion (refonte des paliers) : n'est plus lu. |
-| `PointsVagueInvasion` | entier | `40` | 0 – 500 | Points d'Invasion pour une vague de Corruptrons repoussée (hôte ou solo). Version 0.1.1 : 25. Jeu d'origine : 0. 0 = désactivé. |
+| `PointsVagueInvasion` | entier | `40` | 0 – 500 | Points d'Invasion pour une vague de Corruptrons repoussée. Version 0.1.1 : 25. Jeu d'origine : 0. 0 = désactivé. |
 | `PointsCristalConquete` | entier | `40` | 0 – 500 | Points de Conquête pour la première prise de chaque cristal par votre faction dans une partie (le reprendre après l'avoir perdu ne rapporte rien ; les cristaux de départ ne comptent pas). Jeu d'origine : 0. 0 = désactivé. |
 | `PointsVictoireConquete` | entier | `300` | 0 – 5000 | Points de Conquête pour une victoire en Conquête, une fois par partie, s'il y avait au moins un adversaire au début (rien pour une défaite). Jeu d'origine : 0. 0 = désactivé. |
 | `PointsParJour` | entier | `10` | 0 – 500 | Points à chaque aube atteinte. Jeu d'origine : 0. 0 = désactivé. |

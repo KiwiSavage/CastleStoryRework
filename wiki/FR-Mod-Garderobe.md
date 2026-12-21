@@ -52,9 +52,9 @@ tout retirer pour tous (cliquer encore dans les 8 s) et débloquer le palier sui
 Bricktron porte un casque ou un chapeau de métier, un sac quand sa place est prise. La roue se ferme après chaque clic.
 
 ## Compatibilité
-- **Multijoueur** : les apparences ne se voient que sur votre écran. Chaque joueur gagne ses propres points : les
-  blocs, les ressources et les vagues ne sont comptés que chez l'hôte ; les aubes, les cristaux et les victoires en
-  Conquête chez chaque joueur qui a le mod.
+- **Multijoueur** : les apparences ne se voient que sur votre écran. Chaque joueur qui a le mod gagne ses propres
+  points. L'hôte doit aussi avoir la version 0.1.3 ou plus récente : sans elle, les invités ne gagnent que les aubes, les
+  cristaux et les victoires en Conquête.
 - **Sauvegardes** : les apparences sont sauvées à côté de chaque sauvegarde, dans `csr_garderobe.json` ; la sauvegarde
   du jeu n'est pas modifiée. Sans le mod, la partie se charge avec les Bricktrons habituels. Au rechargement, les
   apparences sont rendues selon la position : un Bricktron qui a beaucoup bougé depuis la sauvegarde peut perdre la

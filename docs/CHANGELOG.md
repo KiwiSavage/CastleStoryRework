@@ -1,5 +1,395 @@
 # Journal des modifications de work/
 
+## Smarter Bricktrons 0.43.2 — chantiers Bâtir qui ne s'ouvraient plus, marques de réparation chez l'invité, raccourcis par portail, Bricktrons enterrés
+
+Retour de l'utilisateur du 21/12/2026 : « ni l'invité ni moi, pouvons maintenant priorisé les batir, les batir ne
+s'ouvrent plus pour pouvoir le faire ».
+
+- Cause (barre des tâches du jeu, `Menu_TaskList.lua`) : chaque chantier reçoit un panneau d'une réserve de taille fixe
+  (`PanelPooler`, 20 par défaut). Les évènements « projet créé / supprimé » (`hk_OnProjectStarted` /
+  `hk_OnProjectDeleted`) ne sont écoutés que barre ouverte (`ConnectWhen(..., MenuState.Opened)`) : un chantier
+  supprimé pendant qu'elle est fermée garde son panneau, un chantier créé n'en reçoit pas (le journal du 21/12 montre
+  9 `PanelPooler:Release() Unexpected nil argument`, désenregistrements de chantiers jamais enregistrés). Le ménage des
+  chantiers vides (`[Chantiers] SupprimerVidesApresSecondes`, 55 suppressions dans la partie) se fait toutes les 2 s
+  chez l'hôte, à tout moment, et multiplie ces restes ; la barre ne recharge sa réserve (`Reload`) que si le nombre de
+  chantiers vivants l'atteint. La réserve pleine de restes, les nouveaux chantiers n'ont plus de panneau :
+  `OnSelectProject` ne trouve pas `_projectPanels[dstPanelId]` et ferme la fenêtre au lieu de l'ouvrir, donc plus de
+  réglage de priorité, chez l'hôte comme chez l'invité.
+- Nouvelle fonction Lua `_m.CsrResync` (blocs 4 à 7 de `Menu_TaskList.lua`) : désenregistre les chantiers disparus,
+  enregistre les chantiers existants absents (hors chantier en cours de placement ou de type inconnu), redonne un
+  panneau aux chantiers qui n'en ont pas, puis rafraîchit la barre. Appelée à l'ouverture de la barre, avant
+  l'enregistrement d'un nouveau chantier, et quand on sélectionne un chantier sans panneau (la fenêtre s'ouvre alors
+  normalement).
+- Relecture : au-delà de 18 chantiers (réserve de 20 panneaux, dont Inactif et l'opérable ; l'IA en permet 30),
+  `PanelPooler._Request` lève une erreur au lieu de refuser (`#pool` vaut un de plus que la réserve) : `CsrResync`
+  ne demande plus de panneau réserve pleine et recharge alors la barre (`_m.Reload`, comme `OnProjectStarted`, une
+  seule fois, sous `pcall`), ce qui agrandit la réserve. Les chantiers disparus sont aussi repérés par leur absence de
+  `GetAll()`, et les panneaux redonnés suivent l'ordre des chantiers.
+- **Non testé en jeu** : après une longue partie (beaucoup de chantiers créés puis supprimés), cliquer un chantier Bâtir
+  doit toujours ouvrir sa fenêtre et permettre de changer sa priorité, chez l'hôte et chez l'invité.
+
+Retour de l'utilisateur du 21/12/2026 : « l'invité voit toujours des blocs violets alors qu'ils sont réparés ».
+
+- Cause : avec `[Reparation] SurTouteLaCarte`, le volume donné à `RepairGoalProvider.SetVolume` (`DamagedVolume`) ne
+  contient que les briques abîmées et son `Contains` répondait toujours vrai. Le jeu ne retire le goal (`RepairGoal`,
+  avec son cube `visual`, créé localement sur chaque machine) d'une case que si le parcours la revoit sans dégâts
+  (`VoxelGoalProvider.FeedSpawnerSome`) ou si le volume ne la contient plus (`RemoveOutsideBounds`). Une brique
+  réparée sortant de la liste, aucun des deux n'arrivait : chez l'hôte le goal est libéré par l'ouvrier qui termine
+  le travail, chez l'invité (aucun ouvrier) il restait affiché indéfiniment.
+- `DamagedVolume.Contains` ne répond vrai que pour une brique encore abîmée au dernier parcours (ensemble relu à chaque
+  `GetEnumerator`, que `PrepareLoop` appelle juste avant `RemoveOutsideBounds`) : le goal d'une brique réparée est
+  retiré au rafraîchissement suivant, sur les deux machines.
+- `Snapshot` saute en plus une brique restée dans `DamagedBlocks` mais qui n'est plus abîmée (`IVoxel.IsDamaged`).
+- Hors réglage (zone d'origine), rien ne change. **Non testé en jeu** (deux joueurs) : un bloc abîmé, réparé par les
+  Bricktrons de l'hôte, ne doit plus garder sa marque chez l'invité quelques secondes après. Reste à confirmer que le
+  « violet » vu par l'utilisateur est bien ce cube de réparation (et non la texture des dégâts).
+
+Retour de l'utilisateur du 21/12/2026 : « Il arrive pas mal de fois où les bricktrons devraient utiliser le portail et ils
+préfèrent y aller à pied ».
+
+- Cause (calcul de chemin du jeu, `Brix.Pathfinding`) : `PathBuilder.ComputePathLength` ajoute à la longueur d'un chemin
+  la distance de Manhattan entre les deux nœuds d'une branche ; pour le lien entrée A → entrée B d'un portail, toute la
+  distance A → B était comptée comme marchée (147 cases pour les portails du journal du 13/12). Surtout, la recherche
+  (`SearchPathRequest.AStarQueue.Evaluate`, aussi pour l'amélioration du chemin) range les nœuds par
+  45 × distance au but + 10 × longueur + 2 × poids : l'estimation compte 4,5 fois plus que le chemin fait, la recherche
+  fonce vers le but et n'explore presque jamais un nœud qui s'en éloigne. Un portail dont l'entrée n'est pas sur le
+  trajet n'était donc pris que si la marche directe était bouchée. La détection du passage (`Portail.TryTeleport`) n'est
+  pas en cause : elle ne réagit qu'à un chemin qui contient le lien.
+- Point d'extension `SourceLiens.CoutTrajet` (-1 par défaut : calcul du jeu, gardé pour les échelles de Logistics) et
+  nouvelle classe `LiensRaccourcis` : postfixe de `ComputePathLength` (une branche A → B, ou entre les nœuds grossiers
+  qui contiennent A et B, compte le coût du lien plus la marche jusqu'à A et depuis B, jamais plus que le calcul du jeu)
+  et de `AStarQueue.Evaluate` (estimation = min(distance directe, distance jusqu'à une entrée + coût + distance de
+  l'autre bout au but)). Sortie immédiate sans portail, aucune allocation ; paires relues une fois par seconde.
+- Journal : `Patch OK : PathBuilder.ComputePathLength …`, `Patch OK : SearchPathRequest.AStarQueue.Evaluate …`,
+  `[Liens] raccourcis de chemin : N lien(s) …` quand le réseau change, bilan `[Liens] raccourcis en 5 min : …`.
+- **Non testé en jeu.** À observer : avec deux portails éloignés, un Bricktron envoyé travailler près du second portail
+  depuis le premier (même si le portail est derrière lui) le traverse ; lignes `[Portail] trajet autonome` plus nombreuses ;
+  pas de saccade nouvelle pendant les calculs de chemin (F8 de Diagnostics) ; sans portail, rien ne change.
+
+Relecture générale du 21/12/2026 (usage par le plus grand nombre) : nouveau `Commun/Ecran.cs` (échelle = hauteur de
+l'écran / 1080, entre 0,75 et 2, et une rangée par plugin pour les bandeaux du haut de l'écran).
+- Bouton « Bricktrons bloqués » (`Bloques`) : police et taille à l'échelle de l'écran (16 px à 1080p, 32 px en 4K) et
+  largeur au texte (460 px au moins à 1080p) : un nom de touche long ou l'anglais ne débordent plus.
+
+Retour de l'utilisateur du 21/12/2026 : « un autre bricktron sous la map (Kobalt) ».
+- Constat (journal du profil Thunderstore du 21/12) : Kobalt et Bulba, projetés par un coup (hiérarchie
+  `BricktronFlailingCollider (n)/<nom>`, pendant l'attaque des Corruptrons sur Bulba), retombent dans la terre, en
+  493, 124, 642 et 495, 120, 633 (surface vers y 133). La chute à travers le terrain vient de la physique du jeu.
+- Le dégagement (`Arrets.Unstick`) ne les sortait pas : `Locomotion4.GetNearestFreePosition` (`FloorPicker`, 5 cases
+  autour, ±5 en hauteur, cases hors du sol seulement) rend la position d'origine quand il ne trouve rien ; le Bricktron
+  était « replacé » sur place, en boucle (`dégagé 3 fois en moins d'une minute (dernier : A → A)`).
+- Correctif : si la case rendue est la même et que le Bricktron est dans un bloc plein (`Voxel.IsOpen` faux à hauteur de
+  hanches), il est remonté par sa colonne (48 cases au plus) jusqu'à la première case à nœud de chemin praticable avec
+  deux cases d'air, puis placé sur la case libre que le jeu y trouve (ou sur la surface de cette case). La limite de 5 m
+  du dégagement ne s'applique pas à cette remontée. Journal : `[Arrêts] <nom> enterré en … : remonté en …` (10 fois au
+  plus par partie).
+- Relecture : la remontée ne se fait que si le jeu n'a vraiment rien trouvé (position rendue identique), si la case des
+  hanches est pleine (`Voxel.IsFull` : une marche d'escalier sous un plafond bas ne compte plus comme « enterré »),
+  chez l'hôte seulement, et pas pour un Bricktron porté, en l'air, mort ou encore dans son collider de chute. La case
+  d'arrivée ne demande plus trois cases d'air (un rez-de-chaussée de hauteur 2 était sauté) et exclut rochers et
+  minerais. Un dégagement qui échoue n'est plus retenté (ni journalisé) toutes les 3 s.
+- **Non testé en jeu.**
+
+## Logistics 0.2.3 — roue d'une brouette sans la sélectionner, chute en haut des échelles
+
+Retour de l'utilisateur du 21/12/2026 : « on est obligé de sélectionner la brouette avant de faire clic droit pour avoir
+le menu contextuel (roue) ».
+
+- Cause (lue dans le menu et le code du jeu) : dans `PieMenu_Menus.txt`, la branche `Hover` de la brouette testait
+  `Condition_ActorIsMine`, qui ne regarde que la sélection ; les autres objets y testent `Condition_TargetIsMine`.
+- Superposition : nouveau bloc 13 (`Condition_TargetIsMine` en survol), valable aussi sur une copie déjà patchée ;
+  `@DEJA` ajouté au bloc 2. La branche `Sel` (brouette sélectionnée) ne change pas.
+- `Brouette.CibleRouePostfix` (`RadialLayoutGroup.GetTarget`) : un clic droit sur une partie de la brouette vise la
+  brouette entière, seule à porter la faction et le `Recepteur`.
+- Avec des Bricktrons sélectionnés, la roue reste celle des Bricktrons, comme pour les autres objets.
+- **Non testé en jeu.**
+- À observer : rien de sélectionné, clic droit maintenu sur une brouette, vide puis chargée : la roue s'ouvre, et ses
+  ordres s'appliquent à cette brouette. Journal : `[Brouette] clic droit : cible de la roue…`.
+
+Question de l'utilisateur du 21/12/2026 : « est-il possible de vider la brouette sans voir les flèches bleues de
+déplacement ? »
+
+- Cause (lue dans le code du jeu) : les marches du vidage passent par `Deplacer.MoveTo`, c'est-à-dire l'ordre « se
+  déplacer » du joueur (`DirectOrderProject.AddMoveToGoal`) ; sa tâche porte l'icône `IconKeys.MoveTo`, que le jeu
+  affiche sur l'ouvrier (`Task.WrapNode` → `CurrentIconKey`) tant qu'il marche.
+- `Deplacer.MoveTo(…, sansIcone: true)` pour les six marches du vidage (vers la brouette, vers le stockage, relances,
+  retours entre deux charges) : `SendOrderPrefix` retire l'icône de la tâche (`IconKey = null`, valeur que le jeu remet
+  lui-même à la fin d'un travail). La marche ne change pas ; « Déplacer » demandé par le joueur garde ses flèches.
+- Hypothèse à confirmer : que ces flèches soient bien cette icône d'ordre. Sinon, remplacer `AddMoveToGoal` par un envoi
+  direct de `Order.Move.RunToward` chez l'hôte (retirerait aussi le son d'acquiescement). **Non testé en jeu.**
+- À observer : « Vider » sur une brouette chargée : l'ouvrier va à la brouette puis au stockage sans flèches bleues.
+
+Retour de l'utilisateur du 21/12/2026 : « les bricktrons n'arrivent pas à monter à l'échelle, une fois arrivé en haut
+l'animation les fait reculer et tomber ».
+
+- Journal de cette partie : « arrivé en haut » puis nouvelle montée depuis le bas, en boucle, sur la même colonne ;
+  l'IA dégage un Bricktron en (475.1, 143.1, 623.0), exactement le point visé par l'échelle du jeu, devant le mur.
+- Cause (lue dans le code du jeu, concordante avec ce journal) : à l'arrivée, l'état Échelle du jeu et son déplacement
+  (`TargetMatcher`) visaient encore ce point. Dès que le mod rendait la main, le jeu y ramenait le Bricktron, dans le vide.
+- `EchelleChemin.LacherEchelle` : dès le dernier pas, la destination de l'échelle du jeu devient le point d'arrivée et ses
+  deux paramètres d'animation sont baissés, chez les autres joueurs aussi. À l'arrivée, le déplacement en cours est
+  annulé (`TargetMatcher.Cancel`) et l'accrochage au sol toujours rétabli. Même chose en descente.
+- **Non testé en jeu.**
+- À observer : des Bricktrons qui montent, avec et sans charge, restent en haut et continuent leur trajet ; idem en
+  descente. Journal : un seul « arrivé en haut » par montée, sans « monte » du même Bricktron aussitôt après.
+
+Retour de l'utilisateur du 21/12/2026 : « l'invité voit tous les bricktrons qui ont utilisé l'échelle en animation de
+grimpage alors qu'ils ne grimpent plus du tout ».
+
+- Cause (lue dans le code du jeu) : `UseLadder` lève `IsGrabbingLadderFromBottom` (montée) par le contrôleur du jeu, qui
+  l'écrit aussi dans l'état réseau (`UNetAnimator`). L'échelle du jeu ne baisse d'elle-même que l'autre paramètre
+  (`FromTop` en montée), et le mod ne baissait le premier que sur l'Animator de l'hôte : chez l'invité, il restait levé.
+- `LacherEchelle` baisse désormais toujours les deux paramètres par le contrôleur du jeu (le test `Get()`, qui lit
+  l'Animator de l'hôte déjà baissé, est retiré), et `LadderAnim` passe par lui pour lâcher l'échelle.
+- L'hôte doit avoir cette version ; rien à faire chez l'invité. **Non testé en jeu.**
+- À observer chez l'invité : un Bricktron arrivé en haut ou en bas d'une échelle reprend aussitôt sa marche.
+
+Retour de l'utilisateur du 21/12/2026 : « en attendant de pouvoir utiliser l'échelle occupée, le bricktron continue de
+courir ».
+
+- Cause : pendant l'attente de son tour (un grimpeur à la fois par colonne), le mod suspend le déplacement du jeu
+  (`ComputeAnimatorMotion`) mais l'Animator gardait son cycle de marche ou de course : il courait sur place.
+- `EchelleChemin.Arreter` / `Reprendre` : à l'entrée en file, `IsWalkCycling` et `IsRunCycling` sont baissés par le
+  contrôleur du jeu (diffusés aux invités) ; à la sortie (départ, chemin changé, attente purgée), ils sont remis à leur
+  valeur d'avant, pour que le jeu reprenne la marche là où il l'avait laissée.
+- **Non testé en jeu** ; la pose prise par l'Animator avec les deux cycles baissés (arrêt ou attente sur place) n'a pas
+  pu être lue dans le code.
+- À observer : plusieurs Bricktrons envoyés à la même échelle ; ceux qui attendent restent immobiles, puis grimpent
+  chacun à leur tour, et reprennent leur marche en haut ; idem chez l'invité.
+
+Retour de l'utilisateur du 21/12/2026 : « les bricktrons ne veulent pas tout le temps obéir et utiliser l'échelle pour
+monter ».
+
+- Journal de cette partie (versions publiées) : jusqu'à 196 « chemins bloqués » en 2 min au bout de l'échelle, dont 161
+  sur la case du haut (474, 144, 623), tous venus de `Locomotion4.CheckSnapToFloor`, sur des Bricktrons hors montée et
+  hors attente (chargés 97 %, autre Bricktron à moins d'un mètre 43 %). Le jeu arrête alors le Bricktron et peut lui faire
+  abandonner son ordre ou sa tâche.
+- Causes probables : le retour en arrière en haut de l'échelle (corrigé plus haut, `TargetMatcher.Cancel`) et l'accrochage
+  au sol qui échoue juste après l'arrivée (pieds posés d'office, parfois 0,5 au-dessus du sol : 26 arrivées à 144,01 au
+  lieu de 143,51).
+- `EchelleChemin.End` : pendant 1,5 s après l'arrivée, `PathBlockedAt` est ignoré pour ce Bricktron (`_arrivee`, lu par
+  `Retenu`, purgé chaque seconde) ; s'il est vraiment coincé, le jeu reprend la main ensuite.
+- À savoir, sans changement : une échelle qui n'atteint pas le dessus du mur n'a pas de lien (le lien n'apparaît qu'avec
+  la dernière échelle) ; avec `GrimpeursParColonne = 1`, les suivants attendent leur tour (jusqu'à 22 attentes en 2 min) ;
+  aucun ordre « emprunte l'échelle » (clic sur l'échelle) n'apparaît dans ce journal.
+- **Non testé en jeu.**
+- À observer : rapport `[Arrêts]` sans (ou avec peu de) blocages sur les cases de l'échelle ; les Bricktrons envoyés en
+  haut y arrivent et poursuivent leur ordre.
+
+Demande de l'utilisateur du 21/12/2026 : « les bricktrons qui possèdent une trousse d'outils doivent prendre en priorité
+les tâches qui nécessitent un outil ».
+
+- Lu dans le code du jeu : `Labor.RefreshAvailableProjects` trie les projets proposés à l'ouvrier par score décroissant
+  (`PriorityInput · PriorityWeights` : priorité du joueur, 4 par cran, taille d'équipe, distance…), puis ajoute le projet
+  oisif en dernier ; `TryWorkInProject` les essaie dans cet ordre.
+- Nouvelle classe `PrioriteOutils` (postfix de `RefreshAvailableProjects`) : si l'ouvrier porte une trousse
+  (`OutilsAmeliores.Palier > 0`, donc réglage `Activer`, mage bâtisseur exclu), les projets à outil reçoivent un bonus
+  et la liste est triée de nouveau (tri par insertion stable, tableaux réutilisés, projet oisif laissé en dernier).
+- Projets à outil : carrière (`MineProject`), tunnel, terrassement, récolte d'arbres ou de roches (`HarvestProject` dont
+  `AcceptedTypes` ne se limite pas aux plantes) ; construction et réparation si `AccelererConstruction`.
+- Nouveau réglage `Outils améliorés / PrioriteTachesOutil` (3 par défaut, 0 à 12, 0 = désactivé) : sous 4, les
+  priorités du joueur restent devant ; à priorité égale, le porteur de trousse choisit la tâche à outil. Hôte seulement
+  (l'IA ne décide que chez l'hôte).
+- **Non testé en jeu.**
+- À observer : un porteur de trousse au milieu d'un chantier de construction et d'un abattage de même priorité (avec
+  `AccelererConstruction = false`) part abattre ; un ouvrier sans trousse garde le choix du jeu.
+
+Relecture générale du 21/12/2026 (usage par le plus grand nombre) : nouveau `Commun/Ecran.cs` (échelle = hauteur de
+l'écran / 1080, entre 0,75 et 2, et une rangée par plugin pour les bandeaux du haut de l'écran).
+- Bandeau des ordres de la brouette (`BrouetteOrdres`) : à l'échelle de l'écran, largeur au texte, et rangée des
+  réponses aux ordres (126 px à 1080p, avant 88) : il recouvrait les annonces de la Garde-robe (86 px).
+
+## Performance 0.11.0 — déplacements fluides chez l'invité
+
+Retour de l'utilisateur du 21/12/2026 : « il manque de fluidité de jeu en multijoueur, le jeu saccade beaucoup chez
+l'invité ».
+
+- Cause lue dans le code du jeu d'origine (non mesurée en jeu) : `UNetTransform` envoie au plus 6 positions par seconde,
+  et l'invité rejoint chacune par `Lerp(position, cible, 9 × deltaTime)` : départ rapide puis freinage, à chaque envoi.
+- Nouveau `FluiditeInvite.cs` : préfixe de `UNetTransform.BrixUpdate` (qui ne tourne que chez l'invité). Le taux est
+  recalculé à chaque image pour une vitesse constante, sur 1,3 fois l'intervalle moyen entre deux positions reçues. Les
+  objets physiques (`UpdateOnlyOnSleep`) gardent le taux du jeu. (Première version : remplacée, voir plus bas.)
+- Simulation du calcul (hors du jeu, marche à vitesse 1, 5 envois/s, 60 images/s) : vitesse affichée de 0,33 à 2,10 avec
+  le jeu, de 1,00 à 1,02 avec la correction ; retard sur l'hôte de 0,19 à 0,24 s.
+- Aucun message réseau, rien ne change chez l'hôte : à installer chez l'invité, même si l'hôte ne l'a pas.
+- Réglage `Multijoueur / DeplacementsFluidesInvite` (activé par défaut).
+- **Non testé en jeu.** Ne corrige pas d'éventuels gels d'image chez l'invité (aucun journal de l'invité à ce jour).
+- Retour de l'utilisateur du 21/12/2026 : « l'invité voit un bricktron passer à travers le sol ». Cause probable (lue dans
+  le code, non mesurée) : la première version gardait la ligne droite du jeu vers la dernière position reçue, en
+  ralentissant seulement. Arrivée en retard, l'unité n'avait pas encore atteint la position précédente quand la suivante
+  arrivait, et coupait en diagonale vers elle, à travers l'arête du bloc quand elle montait ou descendait une marche (le
+  jeu d'origine coupe aussi, mais moins, car il rattrape vite). `FluiditeInvite` fait maintenant le déplacement lui-même
+  et saute la méthode d'origine : l'unité suit à vitesse constante le chemin des positions reçues (8 points au plus),
+  et un pas avec plus de 0,2 m de dénivelé se fait en deux temps (montée : s'élever puis avancer ; descente : avancer
+  puis descendre ; un déplacement presque vertical, échelle ou chute, reste droit). La téléportation au-delà de 10 m,
+  les objets physiques (`UpdateOnlyOnSleep`) et les objets que le jeu ne déplace pas (`_updateToggle` faux) restent à
+  la méthode d'origine. À observer chez l'invité : une unité qui monte, descend ou passe une échelle ne traverse plus
+  le sol ; pour comparer, `DeplacementsFluidesInvite = false` remet le déplacement du jeu.
+- Relecture : comparaisons sans allocation (Unity 5.6 n'a pas `Vector3.Equals(Vector3)`) ; un objet non vu depuis
+  0,5 s (rendu à la réserve du jeu puis resservi avec le même identifiant) repart de sa position, sans aller-retour
+  vers celle de l'ancienne unité ; le pas en deux temps est réservé aux vraies marches (dénivelé ≤ 1,1 m, avance
+  ≤ 1,5 m) : une chute ou une projection reste en ligne droite ; taux du jeu relu à chaque image.
+- Retour de l'utilisateur du 21/12/2026 : « on suppose que le bricktron devait mourir mais son icone est resté au sol et
+  à traverser ». Cause probable (lue dans l'IL, non mesurée) : `Locomotion4.RpcDie` s'exécute chez chaque joueur et
+  `Corpse.Spawn` crée le cadavre à la position **affichée** de l'unité (copie du transform et de ses os), puis rend ses
+  pièces physiques (`ApplyRigidbodyForces`). Chez l'invité, cette position a du retard sur l'hôte (jeu d'origine comme
+  ce mod) et peut tomber dans l'arête d'un bloc : des pièces nées dans le sol le traversent, et le cadavre reste
+  3 s (`debrisDelay`) avant de disparaître. Nouveau préfixe de `Locomotion4.RpcDie`, chez l'invité seulement (même
+  réglage `DeplacementsFluidesInvite`) : l'unité est replacée à `NetworkLastServerPosition` / `Rotation` avant la
+  création du cadavre ; rien si `IsCorpse`, si aucune position n'est reçue, ou si l'unité n'a pas de `UNetTransform`
+  (une ligne d'information dans le journal, une fois). À observer chez l'invité : `Patch OK : Locomotion4.RpcDie…`,
+  et un Bricktron tué qui s'effondre sur le sol au lieu de passer au travers.
+- À observer chez l'invité : `Patch OK : UNetTransform.BrixUpdate…` dans le journal, et des Bricktrons qui marchent
+  d'un pas régulier ; comparer avec le réglage désactivé.
+
+### Poses en double pendant un lag
+
+Retour de l'utilisateur du 21/12/2026 : « l'invité a beaucoup de lags qui peuvent influencer la pose des blocs. Pose 2
+blocs au lieu d'un pendant un lag par exemple ».
+
+- Cause probable, lue dans le code du jeu d'origine (non mesurée en jeu) : l'invité pose un plan par la commande réseau
+  `UNetBlueprint.CmdSpawnPlacedBlueprint`. Pendant un lag, rien n'apparaît chez lui et il clique de nouveau ; l'hôte
+  reçoit alors plusieurs commandes identiques dans la même image, et ne refuse un plan que si sa place est « obstruée »
+  (`ValidatorComponent.Validate`), ce qu'un plan créé dans la même image ne garantit pas : deux plans au même endroit.
+- Nouveau `DoublonsPose.cs`, chez l'hôte : préfixe de `CmdSpawnPlacedBlueprint` qui refuse la commande quand un plan du
+  même modèle, posé par cette commande il y a moins de 3 s à la même position demandée, est toujours là (actif, pas
+  déplacé : un plan annulé ou rendu à la réserve ne bloque rien). Le plan créé est relevé par un postfixe de
+  `_PrepareSpawnBlueprint`. Une ligne « Pose en double refusée : … » dans le journal à chaque refus (20 premières, puis
+  une sur 50).
+- Réglage `Multijoueur / RefusPosesEnDoubleSecondes` (3 ; 0 = désactivé). Seul l'hôte a besoin de cette version.
+- Relecture : l'orientation du plan est comparée aussi (deux plans tournés différemment au même endroit restent
+  permis), les entrées expirées sont retirées en tête de liste, et les appels Unity ne se font qu'en cas de
+  ressemblance. Les poses de l'hôte lui-même passent par le même filtre.
+- Non corrigé : un gel d'image de l'invité pendant un clic peut décaler d'une case la fin du clic par rapport à son
+  début, et le jeu pose alors une ligne de deux blocs (glisser volontaire et accidentel ne se distinguent pas).
+- **Non testé en jeu.** À observer chez l'hôte : `Patch OK : UNetBlueprint.CmdSpawnPlacedBlueprint…` et, quand
+  l'invité lagge, des lignes « Pose en double refusée » sans plan en double à l'écran.
+
+## Wardrobe 0.1.3 — points des invités en multijoueur
+
+Retour de l'utilisateur du 21/12/2026 : « la collecte de points ne fonctionne pas en multijoueur ».
+
+- Cause : les blocs terminés (`Blueprint.MorphToObject`), les dépôts de ressources (`CompoundRecepteur.AddRessource`) et
+  les vagues (`_OnRemoveRaid`) ne se voient que chez l'hôte, et n'y étaient crédités qu'à la faction de l'hôte. Un invité
+  ne gagnait que les aubes, les cristaux et la victoire de Conquête. Journal de l'hôte de cette partie : 109 points
+  comptés normalement (55 blocs, 54 ressources).
+- Nouveau `GarderobeNet.cs` : l'invité s'annonce à l'hôte (message n° 9442, vide), l'hôte répond puis lui envoie ses
+  événements au plus une fois par seconde (n° 9443 : positions des blocs, unités déposées, vagues). L'invité les crédite
+  avec ses propres réglages, son type de points et ses plafonds. Rien n'est envoyé à une connexion non annoncée. Le
+  n° 9441 reste réservé aux apparences.
+- Ressources d'un invité : le stock commun (`FactionStorage`) ne contient que les palettes du joueur local ; l'hôte lit
+  donc `Recepteur.SetResourceAdded` sur les palettes de la faction de l'invité (une fois par objet et par jour).
+- Les réglages de l'hôte (`Activer`, barème) ne changent rien aux points des invités. Joueurs d'une même faction : chacun
+  est payé. Vagues : tous les joueurs annoncés, sauf les spectateurs.
+- Hôte sans Wardrobe 0.1.3 : après 75 s, avertissement dans le journal et bandeau chez l'invité.
+- Tous les joueurs doivent avoir la 0.1.3, l'hôte compris. **Non testé en jeu.**
+- À observer, à deux : chez l'hôte, `réseau : la connexion n° … a la Garde-robe` puis `faction « … »` ; chez l'invité,
+  `réseau : l'hôte envoie les points…`, et ses points montent quand SES Bricktrons terminent un bloc ou déposent une
+  ressource, et à chaque vague repoussée ; ceux de l'hôte ne montent pas pour le travail de l'invité (factions séparées).
+
+### Annonce « Assez de points pour débloquer »
+
+Demande de l'utilisateur du 21/12/2026 : « Il faudrait un message pour dire que j'ai obtenu assez de points pour
+débloquer une personnalisation de la garde-robe ».
+
+- L'annonce existait (« Nouvel objet abordable », 4 s), mais elle passait inaperçue. Elle ne regardait que la voie du
+  mode en cours : avec `ReserveCommune`, l'autre voie n'était jamais annoncée. Un gain de vague, de cristal ou de victoire
+  arrivé juste après la remplaçait. Le texte ne disait pas quoi faire.
+- `Points.SignalerAbordables` (après chaque gain, hôte ou invité) contrôle les deux voies. Elle annonce une fois chaque
+  palier qui devient abordable : « Assez de points pour débloquer : Chapeau… (palier 2, voie Invasion), ouvrez la
+  garde-robe ». Un palier redevenu trop cher (réserve commune dépensée dans l'autre voie) est réarmé. Rien au chargement
+  des points ni avec `ToutDebloquer`.
+- `Bandeau` : annonce prioritaire de 8 s. Les gains qui arrivent pendant qu'elle est affichée attendent le bandeau groupé
+  suivant, au lieu de la remplacer.
+- **Non testé en jeu.** À observer : la ligne `Palier N de la voie … abordable` au journal, au moment où le bandeau
+  s'affiche.
+
+Relecture générale du 21/12/2026 (usage par le plus grand nombre) : nouveau `Commun/Ecran.cs` (échelle = hauteur de
+l'écran / 1080, entre 0,75 et 2, et une rangée par plugin pour les bandeaux du haut de l'écran).
+- Bandeau des annonces : rangée lue dans `Commun.Ecran` (même place qu'avant, 86 px à 1080p).
+
+## Weather 0.2.1 — orages moins bruyants
+
+Retour de l'utilisateur du 21/12/2026 : « le son de l'orage est trop fort ».
+
+- `MeteoSon` : tonnerre et souffle des rafales d'orage à 50 % de leur volume d'avant ; boucle de pluie de l'orage à 0,6
+  au lieu de 0,9, comme la pluie simple. Le réglage `VolumeSons` (0,7) ne change pas et s'applique par-dessus.
+- Non concernés : pluie simple, rafales hors orage, et tonnerre de repli (son du jeu, quand l'audio Unity ne joue pas).
+- **Non testé en jeu.**
+
+Relecture générale du 21/12/2026 (usage par le plus grand nombre) : nouveau `Commun/Ecran.cs` (échelle = hauteur de
+l'écran / 1080, entre 0,75 et 2, et une rangée par plugin pour les bandeaux du haut de l'écran).
+- Bandeau des annonces (`MeteoBandeau`) : police et taille à l'échelle de l'écran (16 px à 1080p), à la même place.
+
+## Arcane 0.3.4 — icônes du kit de mage bâtisseur réduites, baguette lâchée qui disparaissait
+
+Retour de l'utilisateur du 21/12/2026 : « les icônes du kit de mage bâtisseur sont trop grosses, il faudra les réduire ».
+
+- Mesuré sur la capture du 20/12 (menu Fabriquer de l'autel) : cristaux du jeu 38 px de haut, portrait du mage 44 px, soit
+  75 % d'une case d'environ 60 px. Les pièces de la file occupaient 56/64 de l'image, contour compris.
+- `IconesMagique.MageDuJeu` : carré de 1,6 × max(w, H) au lieu de 4/3 ; le portrait occupe 63 % de la case.
+- `IconesMagique.Reduire` : baguette, cape et chapeau dessinés à 70 % autour du centre (40/64 avec le contour, 63 %).
+- Retour du même jour : « l'icône du cristal purifié dans la fournaise magique doit être réduite un peu ». Nouvelle icône
+  `purifieRecette` (`IconesMagique.PurifieRecette`) : la même image à 85 %, utilisée par la seule recette
+  `CsrRecipeCristal` (superposition des recettes). La liste des ressources et le survol gardent `purifie`, inchangée.
+- **Non testé en jeu.**
+
+Retour de l'utilisateur du 21/12/2026 : « la baguette du mage bâtisseur a disparu lors d'une demande de déséquipement ».
+
+- Journal de cette partie : le mage reçoit une épée (équipement de soldat) ; le jeu lâche alors les pièces du kit
+  (`DropUnrelatedTools`, aucune ligne de rangement du mod). Relevé suivant : cape et chapeau au sol vers y = 134, baguette
+  à y = 86 ; 20 s plus tard, cape et chapeau sont rangés au râtelier, la baguette n'apparaît plus jamais. Elle a très
+  probablement traversé le terrain puis été détruite (déduction, non prouvée).
+- `PiecesEgarees.Chutes` (hôte, toutes les 0,5 s) : chaque pièce retient son dernier endroit sûr (porteur, râtelier, ou
+  premier relevé au sol) ; une pièce au sol plus de 4 m en dessous **et** plus d'1 m sous le sol à cet endroit (premier
+  obstacle fixe trouvé par un rayon vers le bas) est arrêtée (`isKinematic`) et reposée sur ce sol (sans sol : à
+  l'endroit sûr), où le relevé habituel la range au râtelier. Relecture : une chute normale (mur démoli, porteur tombé)
+  n'est plus reprise, la pièce ne reste plus figée en l'air. Une pièce détruite est désormais signalée dans le journal.
+- La baguette déjà perdue se refabrique seule à l'autel. **Non testé en jeu.**
+- À observer : équiper un mage d'une arme de soldat ; ses trois pièces finissent au râtelier ; journal `[Mage] pièce …
+  passée sous le sol … reposée` si une pièce passe sous le terrain.
+- À vérifier en multijoueur : l'invité voit-il la pièce reposée (position des objets physiques envoyée à l'arrêt) ?
+
+Retour de l'utilisateur du 21/12/2026 : « le mage batisseur coupe des trons sans hache ».
+
+- Journal Thunderstore de cette partie : Spencer, mage, tourne autour de « ChoppingBlock (1) » (il en fait voler les
+  planches). Le billot est un atelier (`CraftingStation`, recette `Recipe.Planks`) : son travail ne passe par aucun
+  `Goal.IsMatchFor` et échappait aux refus du mage (`TreeGoal` et `TransformGoal` sont déjà refusés). Le mage y
+  travaillait avec l'animation de la hache, ses outils de travailleur étant cachés (`OutilsCaches`).
+- Postfix `CraftingStation.CanWork` (`AtelierPostfix`, priorité basse) : faux pour un mage, quel que soit `Specialise`.
+  `DecideWhatToDo` → `HasWorkFor` ne lui proposent plus le travail à l'atelier (billot, forge, métier à tisser…) ;
+  apporter les ingrédients et ranger la production restent permis. Description de `Specialise` complétée.
+- Relecture : chaque ordre de l'atelier inscrit l'ouvrier comme opérateur (`CraftingStation.Hire`) et `HasRoomFor`
+  n'admet que lui ; un mage qui avait apporté les troncs bloquait donc le billot pour tous. Postfix
+  `CraftingStation.HasRoomFor` (`AtelierPlacePostfix`) : un ouvrier ordinaire peut remplacer un mage opérateur (son
+  `Hire` congédie le mage sans annuler ses ordres en cours).
+- **Non testé en jeu.** À observer : un mage près d'un billot chargé de troncs ne s'y met plus ; un ouvrier prend la
+  place ; un mage sans chantier qui apporte des troncs au billot ne reste pas assigné au billot, un ouvrier fait ensuite
+  les planches.
+
+Retour de l'utilisateur du 21/12/2026 : « Il arrive pas mal de fois où les bricktrons devraient utiliser le portail et ils
+préfèrent y aller à pied ».
+
+- Cause : le calcul de chemin du jeu comptait toute la distance entre les deux portails comme une marche, et son estimation
+  fonçait vers le but sans voir un portail situé dans une autre direction (détail dans Smarter Bricktrons 0.43.2).
+- Nouveau réglage `[Portails] PortailCoutTrajet` (3 cases de marche ; -1 = calcul d'avant) donné au calcul de chemin par
+  `Portail.Source.CoutTrajet` ; le poids du lien (30) ne change pas. Demande Smarter Bricktrons 0.43.2
+  (`BepInDependency` et manifeste).
+- **Non testé en jeu.** À observer : les Bricktrons prennent le portail quand il raccourcit le trajet, y compris pour leurs
+  tâches autonomes ; ils ne font pas de détour par un portail pour un trajet court ; `PortailCoutTrajet = -1` redonne
+  l'ancien comportement.
+
+Relecture générale du 21/12/2026 (usage par le plus grand nombre) : nouveau `Commun/Ecran.cs` (échelle = hauteur de
+l'écran / 1080, entre 0,75 et 2, et une rangée par plugin pour les bandeaux du haut de l'écran).
+- Bandeau des messages du portail (`PortailOrdre`) : à l'échelle de l'écran, largeur au texte, et rangée des réponses
+  aux ordres (126 px à 1080p) : il était à la même place que les annonces de la Météo (48 px) et les recouvrait.
+
+## Complete Pack 0.3.5 — Smarter Bricktrons 0.43.2, Wardrobe 0.1.3, Arcane 0.3.4, Logistics 0.2.3, Performance 0.11.0, Weather 0.2.1
+
+- Dépendances `KiwiSavage-CastleStoryRework_SmarterBricktrons-0.43.2`, `KiwiSavage-CastleStoryRework_Wardrobe-0.1.3`, `KiwiSavage-CastleStoryRework_Arcane-0.3.4`,
+  `KiwiSavage-CastleStoryRework_Logistics-0.2.3`, `KiwiSavage-CastleStoryRework_Performance-0.11.0` et `KiwiSavage-CastleStoryRework_Weather-0.2.1`, tableau du README, liens de la source du ConfigManager au tag
+  `pack-v0.3.5`.
+
 ## Logistics 0.2.2 — « Tenir sa position » respecté par les brouettes et les wagons, déséquipement d'un porteur de trousse
 
 Retour de l'utilisateur du 20/12/2026 : « en demandant de ne pas bouger à côté d'une brouette, il a foncé dessus ».

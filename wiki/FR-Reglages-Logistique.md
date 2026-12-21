@@ -1,8 +1,8 @@
 [[English|Settings-Logistique]] · **Français**
 
-# Réglages — Logistics 0.2.2
+# Réglages — Logistics 0.2.3
 
-<!-- Page générée par outils/Generer-Wiki.py depuis mods/Logistique/Plugin.cs (Logistique 0.2.2) : ne pas modifier à la main. -->
+<!-- Page générée par outils/Generer-Wiki.py depuis mods/Logistique/Plugin.cs (Logistique 0.2.3) : ne pas modifier à la main. -->
 
 Mod : [[Logistics|FR-Mod-Logistique]]
 
@@ -33,4 +33,5 @@ Ces réglages se changent en jeu avec **F1** (menu de configuration), ou dans le
 | `MultiplicateurFer` | décimal | `1.5` | 1 – 3 | Vitesse des gestes de travail (abattre, miner, creuser, terrasser) d'un ouvrier portant la trousse de fer. 1 = aucun effet. Jeu d'origine : 1 ; Logistique 0.1.1 : pas d'outils améliorés. Même valeur pour tous les joueurs. |
 | `MultiplicateurRenforce` | décimal | `2` | 1 – 4 | Vitesse des gestes de travail d'un ouvrier portant la trousse renforcée. 1 = aucun effet. Jeu d'origine : 1 ; Logistique 0.1.1 : pas d'outils améliorés. Même valeur pour tous les joueurs. |
 | `AccelererConstruction` | booléen | `true` |  | Accélère aussi les coups de marteau (construction, réparation) et le travail aux engins de siège. false = seulement la hache et la pioche. Jeu d'origine : false ; Logistique 0.1.1 : pas d'outils améliorés. |
+| `PrioriteTachesOutil` | décimal | `3` | 0 – 12 | Bonus de priorité qu'un ouvrier portant une trousse donne aux tâches qui demandent un outil accéléré par la trousse (abattre, miner, creuser, terrasser ; construire et réparer si AccelererConstruction) quand il choisit son travail. Un cran de priorité du joueur (basse, moyenne, haute) vaut 4 : sous 4, les priorités du joueur passent avant ; 8 ou plus les dépasse. 0 = désactivé. Jeu d'origine : 0 (pas de trousse) ; Logistique 0.2.2 : 0. Hôte seulement. |
 

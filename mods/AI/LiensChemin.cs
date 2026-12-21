@@ -38,6 +38,10 @@ namespace CastleStoryRework.AI
         /// de son tour, départ imminent) : le dégagement des Bricktrons coincés et le diagnostic des arrêts (Arrets) le
         /// laissent alors tranquille. Appelé à chaque « chemin bloqué » : doit rester bon marché.</summary>
         public virtual bool Pilote(Locomotion4 l) { return false; }
+        /// <summary>0.43.2 : longueur, en cases de marche, comptée pour franchir un lien de cette source dans le calcul de
+        /// chemin, à la place de la distance entre ses deux bouts ; l'estimation de la distance restante passe aussi par ces
+        /// liens (LiensRaccourcis). -1 = calcul du jeu (échelle : la hauteur de la colonne). Lu une fois par seconde.</summary>
+        public virtual int CoutTrajet { get { return -1; } }
     }
 
     public static class LiensChemin
@@ -75,6 +79,9 @@ namespace CastleStoryRework.AI
                 Plugin.Log.LogInfo("Patch OK : TerrainPathNode.Init (liens de chemin : échelles, portails)");
             }
             catch (Exception e) { Plugin.Log.LogError("Patch liens de chemin : " + e); }
+            // 0.43.2 : coût réduit des liens de portail et estimation de distance par ces liens (patchs séparés)
+            try { LiensRaccourcis.Patcher(new Harmony("fr.kiwisavage.castlestoryrework.ai.raccourcis")); }
+            catch (Exception e) { Plugin.Log.LogError("Patch raccourcis de chemin : " + e); }
             LiensRegions.Init();
             LiensChantiers.Init();
             try
@@ -152,6 +159,7 @@ namespace CastleStoryRework.AI
 
         void LateUpdate()
         {
+            LiensRaccourcis.Tick();   // 0.43.2 : relevé des liens de portail (une fois par seconde)
             List<SourceLiens> src = LiensChemin.Sources;
             bool actif = false;
             for (int i = 0; i < src.Count; i++) if (!src[i].Vide || src[i].Occupe) { actif = true; break; }

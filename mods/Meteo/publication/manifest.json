@@ -1,6 +1,6 @@
 {
   "name": "CastleStoryRework_Weather",
-  "version_number": "0.2.0",
+  "version_number": "0.2.1",
   "website_url": "https://github.com/KiwiSavage/CastleStoryRework",
   "description": "Weather for Castle Story v1.8.8: rain, storms with lightning, winter snow, fog, low mist in hollows and wet footprints, with smooth transitions. Snow and storms slow characters a little. Every player needs the mod.",
   "dependencies": [

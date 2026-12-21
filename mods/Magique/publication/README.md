@@ -30,6 +30,7 @@ Until 0.40.1, this content was inside the AI plugin (now Smarter Bricktrons). Wi
   veil and fireflies. A Bricktron going through stops in front of the veil while fireflies are drawn into it (0.6 s,
   setting *PortailDelaiPassage*, 0 = instant), then reappears at the other portal; fireflies and a spawn sound at both
   ends, seen by every player.
+  Bricktrons take a portal on their own whenever it shortens their trip (setting *PortailCoutTrajet*).
 - **Send Bricktrons through a portal**: click the arch (or use *Move to* in its wheel) with Bricktrons selected (host
   only in multiplayer), or hold
   right click on it and choose **Cross the Portal** (every player). With several destinations, a click sends them to
@@ -102,6 +103,7 @@ récent). Jusqu'à la version 0.40.1, ce contenu était dans le plugin IA (aujou
   cristaux incrustés, voile bleu animé et lucioles. Un Bricktron qui passe s'arrête devant le voile pendant que les
   lucioles y sont aspirées (0,6 s, réglage *PortailDelaiPassage*, 0 = immédiat), puis réapparaît à l'autre portail ;
   lucioles et son d'apparition aux deux bouts, vus par tous les joueurs.
+  Les Bricktrons prennent d'eux-mêmes un portail dès qu'il raccourcit leur trajet (réglage *PortailCoutTrajet*).
 - **Faire traverser un portail** : clic sur l'arche (ou *Se déplacer vers* de sa roue) avec des Bricktrons sélectionnés
   (hôte seulement en multijoueur), ou
   clic droit maintenu dessus puis **Traverser le portail** (tous les joueurs). Avec plusieurs destinations, le clic les

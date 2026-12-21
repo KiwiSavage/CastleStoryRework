@@ -824,6 +824,10 @@ namespace CastleStoryRework.Magique
         internal static string MessageTexte, MessageAnglais;
         internal static float MessageJusque;
         static GUIStyle _bandeau;
+        static int _versionEcran = -1;   // échelle de l'écran du style en cache (Commun.Ecran)
+        static readonly GUIContent _contenuBandeau = new GUIContent();
+        static string _texteMesure;        // texte dont la largeur est en cache (Langue.T rend une chaîne existante)
+        static float _largeurBandeau = -1f;
 
         internal static void Message(string fr, string en) { MessageTexte = fr; MessageAnglais = en; MessageJusque = Time.realtimeSinceStartup + 4f; }
 
@@ -831,14 +835,26 @@ namespace CastleStoryRework.Magique
         {
             if (MessageTexte == null || Time.realtimeSinceStartup >= MessageJusque) return;
             PortailMenuStyle.Preparer();
-            if (_bandeau == null)
+            if (_bandeau == null || _versionEcran != CastleStoryRework.Commun.Ecran.Version)
             {
-                _bandeau = new GUIStyle(GUI.skin.label) { fontSize = 17, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, font = PortailMenuStyle.Police };
+                // police et taille suivent la hauteur de l'écran (17 px à 1080p)
+                _versionEcran = CastleStoryRework.Commun.Ecran.Version;
+                _bandeau = new GUIStyle(GUI.skin.label) { fontSize = CastleStoryRework.Commun.Ecran.Police(17), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, font = PortailMenuStyle.Police };
                 _bandeau.normal.textColor = new Color(1f, 0.85f, 0.3f);
+                _largeurBandeau = -1f;
             }
-            Rect rb = new Rect((Screen.width - 600f) / 2f, 48f, 600f, 36f);
+            // rangée des réponses aux ordres (avant : la même que la Météo, les deux bandeaux se recouvraient)
+            string texte = CastleStoryRework.Commun.Langue.T(MessageTexte, MessageAnglais);
+            if (_largeurBandeau < 0f || !ReferenceEquals(texte, _texteMesure))
+            {
+                // mesuré une fois par texte, pas à chaque événement OnGUI
+                _texteMesure = texte;
+                _contenuBandeau.text = texte;
+                _largeurBandeau = CastleStoryRework.Commun.Ecran.Largeur(_bandeau, _contenuBandeau, 600f);
+            }
+            Rect rb = CastleStoryRework.Commun.Ecran.Bandeau(CastleStoryRework.Commun.Ecran.RangeeOrdres, _largeurBandeau, 36f);
             if (Event.current.type == EventType.Repaint) PortailMenuStyle.Cadre(rb, PortailMenuStyle.Fond, PortailMenuStyle.CouleurFond);
-            GUI.Label(rb, CastleStoryRework.Commun.Langue.T(MessageTexte, MessageAnglais), _bandeau);
+            GUI.Label(rb, _contenuBandeau, _bandeau);
         }
 
         // composant détruit (fin du jeu, rechargement du plugin) : plus de surbrillance ni de message

@@ -3,6 +3,19 @@
 Player-facing summary. Full technical log: `docs/CHANGELOG.md` in the GitHub repository.
 Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans le dépôt GitHub.
 
+## 0.1.3
+### Fixed / Corrigé
+- Multiplayer: players who join a game now earn points for their own blocks and resources, and for waves repelled.
+  Until now only the host did. Every player, host included, needs version 0.1.3.
+  Multijoueur : les joueurs qui rejoignent une partie gagnent maintenant des points pour leurs propres blocs et
+  ressources, et pour les vagues repoussées. Jusqu'ici, seul l'hôte en gagnait. Tous les joueurs, hôte compris, doivent
+  avoir la version 0.1.3.
+### Changed / Modifié
+- A clearer message, shown for 8 seconds, when you have enough points to unlock the next tier: "Enough points to unlock:
+  … open the wardrobe". It now covers both tracks when the points are shared.
+  Message plus clair, affiché 8 secondes, quand on a assez de points pour débloquer le palier suivant : « Assez de points
+  pour débloquer : … ouvrez la garde-robe ». Il couvre maintenant les deux voies quand les points sont communs.
+
 ## 0.1.2
 ### Added / Ajouté
 - Wardrobe window: one tab per game mode with its points and its five tiers, unlock the next one, from the title

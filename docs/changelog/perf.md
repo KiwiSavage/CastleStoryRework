@@ -1,9 +1,81 @@
 # Journal détaillé : Performance
 
 Page générée par `python outils/Generer-Versions.py` à partir de [docs/CHANGELOG.md](../CHANGELOG.md) (toutes les
-entrées dont le titre nomme Performance) : ne pas la modifier à la main. Version actuelle : **0.10.0**.
+entrées dont le titre nomme Performance) : ne pas la modifier à la main. Version actuelle : **0.11.0**.
 Résumé pour les joueurs : [CHANGELOG de publication](../../mods/Perf/publication/CHANGELOG.md) ; versions et
 liens « comparer » : [VERSIONS.md](../../VERSIONS.md#performance).
+
+## Performance 0.11.0 — déplacements fluides chez l'invité
+
+Retour de l'utilisateur du 21/12/2026 : « il manque de fluidité de jeu en multijoueur, le jeu saccade beaucoup chez
+l'invité ».
+
+- Cause lue dans le code du jeu d'origine (non mesurée en jeu) : `UNetTransform` envoie au plus 6 positions par seconde,
+  et l'invité rejoint chacune par `Lerp(position, cible, 9 × deltaTime)` : départ rapide puis freinage, à chaque envoi.
+- Nouveau `FluiditeInvite.cs` : préfixe de `UNetTransform.BrixUpdate` (qui ne tourne que chez l'invité). Le taux est
+  recalculé à chaque image pour une vitesse constante, sur 1,3 fois l'intervalle moyen entre deux positions reçues. Les
+  objets physiques (`UpdateOnlyOnSleep`) gardent le taux du jeu. (Première version : remplacée, voir plus bas.)
+- Simulation du calcul (hors du jeu, marche à vitesse 1, 5 envois/s, 60 images/s) : vitesse affichée de 0,33 à 2,10 avec
+  le jeu, de 1,00 à 1,02 avec la correction ; retard sur l'hôte de 0,19 à 0,24 s.
+- Aucun message réseau, rien ne change chez l'hôte : à installer chez l'invité, même si l'hôte ne l'a pas.
+- Réglage `Multijoueur / DeplacementsFluidesInvite` (activé par défaut).
+- **Non testé en jeu.** Ne corrige pas d'éventuels gels d'image chez l'invité (aucun journal de l'invité à ce jour).
+- Retour de l'utilisateur du 21/12/2026 : « l'invité voit un bricktron passer à travers le sol ». Cause probable (lue dans
+  le code, non mesurée) : la première version gardait la ligne droite du jeu vers la dernière position reçue, en
+  ralentissant seulement. Arrivée en retard, l'unité n'avait pas encore atteint la position précédente quand la suivante
+  arrivait, et coupait en diagonale vers elle, à travers l'arête du bloc quand elle montait ou descendait une marche (le
+  jeu d'origine coupe aussi, mais moins, car il rattrape vite). `FluiditeInvite` fait maintenant le déplacement lui-même
+  et saute la méthode d'origine : l'unité suit à vitesse constante le chemin des positions reçues (8 points au plus),
+  et un pas avec plus de 0,2 m de dénivelé se fait en deux temps (montée : s'élever puis avancer ; descente : avancer
+  puis descendre ; un déplacement presque vertical, échelle ou chute, reste droit). La téléportation au-delà de 10 m,
+  les objets physiques (`UpdateOnlyOnSleep`) et les objets que le jeu ne déplace pas (`_updateToggle` faux) restent à
+  la méthode d'origine. À observer chez l'invité : une unité qui monte, descend ou passe une échelle ne traverse plus
+  le sol ; pour comparer, `DeplacementsFluidesInvite = false` remet le déplacement du jeu.
+- Relecture : comparaisons sans allocation (Unity 5.6 n'a pas `Vector3.Equals(Vector3)`) ; un objet non vu depuis
+  0,5 s (rendu à la réserve du jeu puis resservi avec le même identifiant) repart de sa position, sans aller-retour
+  vers celle de l'ancienne unité ; le pas en deux temps est réservé aux vraies marches (dénivelé ≤ 1,1 m, avance
+  ≤ 1,5 m) : une chute ou une projection reste en ligne droite ; taux du jeu relu à chaque image.
+- Retour de l'utilisateur du 21/12/2026 : « on suppose que le bricktron devait mourir mais son icone est resté au sol et
+  à traverser ». Cause probable (lue dans l'IL, non mesurée) : `Locomotion4.RpcDie` s'exécute chez chaque joueur et
+  `Corpse.Spawn` crée le cadavre à la position **affichée** de l'unité (copie du transform et de ses os), puis rend ses
+  pièces physiques (`ApplyRigidbodyForces`). Chez l'invité, cette position a du retard sur l'hôte (jeu d'origine comme
+  ce mod) et peut tomber dans l'arête d'un bloc : des pièces nées dans le sol le traversent, et le cadavre reste
+  3 s (`debrisDelay`) avant de disparaître. Nouveau préfixe de `Locomotion4.RpcDie`, chez l'invité seulement (même
+  réglage `DeplacementsFluidesInvite`) : l'unité est replacée à `NetworkLastServerPosition` / `Rotation` avant la
+  création du cadavre ; rien si `IsCorpse`, si aucune position n'est reçue, ou si l'unité n'a pas de `UNetTransform`
+  (une ligne d'information dans le journal, une fois). À observer chez l'invité : `Patch OK : Locomotion4.RpcDie…`,
+  et un Bricktron tué qui s'effondre sur le sol au lieu de passer au travers.
+- À observer chez l'invité : `Patch OK : UNetTransform.BrixUpdate…` dans le journal, et des Bricktrons qui marchent
+  d'un pas régulier ; comparer avec le réglage désactivé.
+
+### Poses en double pendant un lag
+
+Retour de l'utilisateur du 21/12/2026 : « l'invité a beaucoup de lags qui peuvent influencer la pose des blocs. Pose 2
+blocs au lieu d'un pendant un lag par exemple ».
+
+- Cause probable, lue dans le code du jeu d'origine (non mesurée en jeu) : l'invité pose un plan par la commande réseau
+  `UNetBlueprint.CmdSpawnPlacedBlueprint`. Pendant un lag, rien n'apparaît chez lui et il clique de nouveau ; l'hôte
+  reçoit alors plusieurs commandes identiques dans la même image, et ne refuse un plan que si sa place est « obstruée »
+  (`ValidatorComponent.Validate`), ce qu'un plan créé dans la même image ne garantit pas : deux plans au même endroit.
+- Nouveau `DoublonsPose.cs`, chez l'hôte : préfixe de `CmdSpawnPlacedBlueprint` qui refuse la commande quand un plan du
+  même modèle, posé par cette commande il y a moins de 3 s à la même position demandée, est toujours là (actif, pas
+  déplacé : un plan annulé ou rendu à la réserve ne bloque rien). Le plan créé est relevé par un postfixe de
+  `_PrepareSpawnBlueprint`. Une ligne « Pose en double refusée : … » dans le journal à chaque refus (20 premières, puis
+  une sur 50).
+- Réglage `Multijoueur / RefusPosesEnDoubleSecondes` (3 ; 0 = désactivé). Seul l'hôte a besoin de cette version.
+- Relecture : l'orientation du plan est comparée aussi (deux plans tournés différemment au même endroit restent
+  permis), les entrées expirées sont retirées en tête de liste, et les appels Unity ne se font qu'en cas de
+  ressemblance. Les poses de l'hôte lui-même passent par le même filtre.
+- Non corrigé : un gel d'image de l'invité pendant un clic peut décaler d'une case la fin du clic par rapport à son
+  début, et le jeu pose alors une ligne de deux blocs (glisser volontaire et accidentel ne se distinguent pas).
+- **Non testé en jeu.** À observer chez l'hôte : `Patch OK : UNetBlueprint.CmdSpawnPlacedBlueprint…` et, quand
+  l'invité lagge, des lignes « Pose en double refusée » sans plan en double à l'écran.
+
+## Complete Pack 0.3.5 — Smarter Bricktrons 0.43.2, Wardrobe 0.1.3, Arcane 0.3.4, Logistics 0.2.3, Performance 0.11.0, Weather 0.2.1
+
+- Dépendances `KiwiSavage-CastleStoryRework_SmarterBricktrons-0.43.2`, `KiwiSavage-CastleStoryRework_Wardrobe-0.1.3`, `KiwiSavage-CastleStoryRework_Arcane-0.3.4`,
+  `KiwiSavage-CastleStoryRework_Logistics-0.2.3`, `KiwiSavage-CastleStoryRework_Performance-0.11.0` et `KiwiSavage-CastleStoryRework_Weather-0.2.1`, tableau du README, liens de la source du ConfigManager au tag
+  `pack-v0.3.5`.
 
 ## Performance 0.10.0 — renommage anglais (anciennement Perf)
 
