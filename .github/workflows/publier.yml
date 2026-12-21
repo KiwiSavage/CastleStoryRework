@@ -200,12 +200,20 @@ jobs:
   # zips), en même temps que celles des mods. Après chaque mod publié sur Thunderstore, ce job lit les dépendances du
   # manifest du pack sur main ; si le brouillon pack-v<v> existe et que toutes ses dépendances sont en ligne sur
   # Thunderstore, il publie le brouillon puis lance ce workflow sur pack-v<v> (une release publiée avec le jeton du
-  # workflow ne déclenche pas « release: published », d'où le lancement explicite). Sinon il ne fait rien : le
-  # dernier mod publié s'en chargera. Le groupe de concurrence évite deux lancements quand deux mods finissent ensemble.
+  # workflow ne déclenche pas « release: published », d'où le lancement explicite).
+  #
+  # Publications groupées (plusieurs mods publiés à quelques secondes d'intervalle) : le groupe de concurrence fait
+  # passer ces jobs un par un, mais GitHub n'y garde qu'un job en attente et annule les autres (« higher priority
+  # waiting request ») ; rien ne garantit que celui qui reste soit le dernier mod publié (pack 0.3.5, 21/12/2026). Le
+  # job qui tourne attend donc lui-même la fin de l'étape Thunderstore de toutes les autres publications en cours
+  # avant de décider : quel que soit le job qui survit, il voit la série entière. L'API Thunderstore par version peut
+  # répondre 404 plusieurs minutes après la mise en ligne : une dépendance compte aussi comme présente quand c'est la
+  # dernière version du paquet.
   pack:
     needs: [preparer, thunderstore]
     runs-on: ubuntu-latest
     if: needs.preparer.outputs.mod != 'Pack' && needs.thunderstore.result == 'success'
+    timeout-minutes: 60
     permissions:
       contents: write
       actions: write
@@ -224,34 +232,62 @@ jobs:
           VERSION=$(python3 -c "import json;print(json.load(open('mods/Pack/publication/manifest.json',encoding='utf-8-sig'))['version_number'])")
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Version du pack invalide"; exit 1; }
           TAG="pack-v$VERSION"
-          BROUILLON=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft -q .isDraft 2>/dev/null || echo absent)
+          brouillon() { gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft -q .isDraft 2>/dev/null || echo absent; }
+          BROUILLON=$(brouillon)
           if [ "$BROUILLON" != "true" ]; then
             echo "Pas de brouillon $TAG (état : $BROUILLON) : rien à faire."; exit 0
           fi
-          # Dépendances Auteur-Nom-X.Y.Z, attendues jusqu'à 10 min (l'API Thunderstore met un moment à indexer).
+
+          # 1. Attendre la fin de l'étape Thunderstore des autres publications en cours (40 min au plus). Seule cette
+          # étape compte : attendre la fin des runs entiers bloquerait sur leur propre job « pack », en attente dans le
+          # même groupe de concurrence.
+          for essai in $(seq 1 80); do
+            ACTIFS=""
+            for RUN in $(gh run list --repo "$GITHUB_REPOSITORY" --workflow publier.yml --limit 40 \
+                           --json databaseId,status -q '.[] | select(.status != "completed") | .databaseId'); do
+              [ "$RUN" = "$GITHUB_RUN_ID" ] && continue
+              # Étape Thunderstore pas encore créée (preparer en cours) ou pas terminée : publication en cours.
+              ETAT=$(gh run view "$RUN" --repo "$GITHUB_REPOSITORY" --json jobs \
+                       -q '[.jobs[] | select(.name == "thunderstore") | .status] | first // "absent"')
+              [ "$ETAT" = completed ] || ACTIFS="$ACTIFS $RUN"
+            done
+            [ -z "$ACTIFS" ] && break
+            [ "$essai" = 80 ] && { echo "Publications toujours en cours après 40 min :$ACTIFS"; exit 1; }
+            echo "Autres publications en cours (essai $essai) :$ACTIFS"
+            sleep 30
+          done
+          [ "$(brouillon)" = "true" ] || { echo "Déjà publié entre-temps."; exit 0; }
+
+          # 2. Dépendances Auteur-Nom-X.Y.Z, attendues jusqu'à 10 min (l'API Thunderstore met un moment à indexer).
           DEPS=$(python3 -c "import json;print('\n'.join(json.load(open('mods/Pack/publication/manifest.json',encoding='utf-8-sig'))['dependencies']))")
+          present() {
+            local CODE DERNIERE
+            CODE=$(curl -s -o /dev/null -w '%{http_code}' "https://thunderstore.io/api/experimental/package/$1/$2/$3/")
+            [ "$CODE" = 200 ] && return 0
+            DERNIERE=$(curl -s "https://thunderstore.io/api/experimental/package/$1/$2/" | python3 -c "
+          import json,sys
+          try: print(json.load(sys.stdin)['latest']['version_number'])
+          except Exception: print('')")
+            [ "$DERNIERE" = "$3" ]
+          }
           for essai in $(seq 1 20); do
             MANQUE=""
             for DEP in $DEPS; do
               [[ "$DEP" =~ ^([A-Za-z0-9_]+)-([A-Za-z0-9_]+)-([0-9]+\.[0-9]+\.[0-9]+)$ ]] || { echo "Dépendance mal formée : $DEP"; exit 1; }
-              CODE=$(curl -s -o /dev/null -w '%{http_code}' \
-                "https://thunderstore.io/api/experimental/package/${BASH_REMATCH[1]}/${BASH_REMATCH[2]}/${BASH_REMATCH[3]}/")
-              [ "$CODE" = 200 ] || MANQUE="$MANQUE $DEP"
+              present "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}" "${BASH_REMATCH[3]}" || MANQUE="$MANQUE $DEP"
             done
             [ -z "$MANQUE" ] && break
-            # Une dépendance d'un mod pas encore publié dans cette série : inutile d'attendre, son tour viendra.
             echo "En attente (essai $essai) :$MANQUE"
-            if [ "$essai" = 1 ]; then
-              for DEP in $MANQUE; do
-                case "$DEP" in *"${{ needs.preparer.outputs.paquet }}-${{ needs.preparer.outputs.version }}") ;; *BepInEx*) ;; *)
-                  echo "Le mod $DEP n'est pas encore publié : le pack attend sa publication."; exit 0 ;;
-                esac
-              done
-            fi
             sleep 30
           done
-          [ -z "$MANQUE" ] || { echo "Toujours absentes de Thunderstore :$MANQUE"; exit 1; }
-          # L'API par version répond 200 même pour un paquet rejeté par la modération (cas du ConfigurationManager,
+          # Plus aucune publication en cours : une dépendance absente est un mod dont la release n'est pas encore
+          # publiée. Le pack reste en brouillon ; la publication de ce mod le relancera.
+          if [ -n "$MANQUE" ]; then
+            echo "::notice::Absentes de Thunderstore :$MANQUE ; $TAG reste en brouillon jusqu'à leur publication."
+            exit 0
+          fi
+
+          # 3. L'API par version répond 200 même pour un paquet rejeté par la modération (cas du ConfigurationManager,
           # pack 0.3.0 et 0.3.1) : un paquet rejeté dans la communauté castle-story bloque la publication du pack.
           REJETES=""
           for DEP in $DEPS; do
@@ -265,7 +301,7 @@ jobs:
           done
           [ -z "$REJETES" ] || { echo "Rejetés par la modération Thunderstore (castle-story) :$REJETES ; brouillon $TAG laissé en brouillon."; exit 1; }
           # Nouvelle lecture juste avant de publier : un autre job a pu le faire entre-temps.
-          [ "$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft -q .isDraft)" = "true" ] || { echo "Déjà publié."; exit 0; }
+          [ "$(brouillon)" = "true" ] || { echo "Déjà publié."; exit 0; }
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false
           gh workflow run publier.yml --repo "$GITHUB_REPOSITORY" --ref main -f tag="$TAG" -f plateformes=les-deux
           echo "Brouillon $TAG publié, publication du pack lancée."
