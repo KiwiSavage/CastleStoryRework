@@ -133,6 +133,7 @@ function Recoller-Lignes([string] $md) {
     $sortie = New-Object System.Collections.Generic.List[string]
     $dansCode = $false
     $joindre = $false     # la ligne précédente accepte une suite
+    $citation = $false    # la ligne précédente est une citation « > »
     $deuxPoints = ': '; $pointVirgule = '; '
     for ($n = 0; $n -lt $lignes.Count; $n++) {
         $l = $lignes[$n]
@@ -158,8 +159,14 @@ function Recoller-Lignes([string] $md) {
             continue
         }
 
+        # Citation : une seule phrase suivie, sans le « > » (le BBCode ne le connaît pas).
+        $estCitation = $l -match '^\s*>'
+        $suite = $estCitation -and $citation
+        if ($estCitation) { $l = $l -replace '^\s*>\s?', '' }
+        $citation = $estCitation
+
         $seule = $l -match '^\s*$|^#|^\s*---+\s*$|^\s*!\[[^\]]*\]\([^)]+\)\s*$'
-        $debut = $l -match '^\s*([-*]|\d+\.)\s+|^\s*>'
+        $debut = $l -match '^\s*([-*]|\d+\.)\s+' -or ($estCitation -and -not $suite)
         if ($joindre -and -not $seule -and -not $debut) { $sortie[$sortie.Count - 1] = $sortie[$sortie.Count - 1].TrimEnd() + ' ' + $l.Trim() }
         else { $sortie.Add($l) }
         $joindre = -not $seule -and $l -notmatch '(  |\\)$'
