@@ -125,6 +125,48 @@ $ImagesNexus = @{ Magique = 1 }
 # Clé : nom du paquet sans « CastleStoryRework_ » (nom anglais depuis le renommage).
 $PagesNexus = @{ SmarterBricktrons = 5; Logistics = 6; Arcane = 7; Performance = 8; Diagnostics = 9; Weather = 10; CompletePack = 11; Wardrobe = 12 }
 
+# Prépare le Markdown pour Nexus : le BBCode affiche chaque retour à la ligne, donc les lignes d'un même paragraphe (ou
+# d'une même puce) sont recollées ; les tableaux de texte deviennent des listes « **1re cellule** — Colonne : valeur ».
+# Un tableau qui contient des images (Complete Pack) est laissé tel quel.
+function Recoller-Lignes([string] $md) {
+    $lignes = $md -split "`r?`n"
+    $sortie = New-Object System.Collections.Generic.List[string]
+    $dansCode = $false
+    $joindre = $false     # la ligne précédente accepte une suite
+    $deuxPoints = ': '; $pointVirgule = '; '
+    for ($n = 0; $n -lt $lignes.Count; $n++) {
+        $l = $lignes[$n]
+        if ($l -match '^\s*```') { $dansCode = -not $dansCode; $sortie.Add($l); $joindre = $false; continue }
+        if ($dansCode) { $sortie.Add($l); continue }
+        if ($l -match '^#+\s+Français\s*$') { $deuxPoints = ' : '; $pointVirgule = ' ; ' }
+
+        if ($l -match '^\s*\|.*\|\s*$') {
+            $table = @()
+            while ($n -lt $lignes.Count -and $lignes[$n] -match '^\s*\|.*\|\s*$') { $table += $lignes[$n]; $n++ }
+            $n--
+            $joindre = $false
+            if ($table.Count -lt 3 -or ($table -join '') -match '!\[') { foreach ($x in $table) { $sortie.Add($x) }; continue }
+            $titres = @($table[0].Trim().Trim('|') -split '\|' | ForEach-Object { $_.Trim() })
+            foreach ($x in $table[2..($table.Count - 1)]) {
+                $c = @(($x.Trim() -replace '^\||\|$', '') -split '\|' | ForEach-Object { $_.Trim() })
+                $tete = if ($c[0] -match '^\d+$') { "$($titres[0]) $($c[0])" } else { $c[0] }
+                $reste = @(for ($k = 1; $k -lt $c.Count; $k++) {
+                    if ($c[$k] -ne '') { if ($titres[$k]) { $titres[$k] + $deuxPoints + $c[$k].TrimEnd('.') } else { $c[$k].TrimEnd('.') } }
+                })
+                $sortie.Add("- **$($tete -replace '\*\*', '')**" + $(if ($reste.Count) { ' — ' + ($reste -join $pointVirgule) }))
+            }
+            continue
+        }
+
+        $seule = $l -match '^\s*$|^#|^\s*---+\s*$|^\s*!\[[^\]]*\]\([^)]+\)\s*$'
+        $debut = $l -match '^\s*([-*]|\d+\.)\s+|^\s*>'
+        if ($joindre -and -not $seule -and -not $debut) { $sortie[$sortie.Count - 1] = $sortie[$sortie.Count - 1].TrimEnd() + ' ' + $l.Trim() }
+        else { $sortie.Add($l) }
+        $joindre = -not $seule -and $l -notmatch '(  |\\)$'
+    }
+    return ($sortie -join "`n")
+}
+
 function Markdown-Vers-BBCode([string] $md, [int] $imagesMax = -1) {
     $sortie = New-Object System.Collections.Generic.List[string]
     $dansListe = $false
@@ -132,7 +174,7 @@ function Markdown-Vers-BBCode([string] $md, [int] $imagesMax = -1) {
     $images = 0
     $sauterVide = $false
     $grasOuvert = $false
-    foreach ($l in ($md -split "`r?`n")) {
+    foreach ($l in ((Recoller-Lignes $md) -split "`r?`n")) {
         # Image seule sur sa ligne au-delà de la limite : retirée, avec la ligne vide qui la suit.
         if ($sauterVide) { $sauterVide = $false; if ($l -match '^\s*$') { continue } }
         if (-not $dansCode -and $l -match '^\s*!\[[^\]]*\]\([^)]+\)\s*$') {
