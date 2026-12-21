@@ -164,6 +164,91 @@
 >		_data._projectNumbers[id] = n
 >		return n
 @FIN
+@BLOC 4
+<--popup setter/resetter
+>-- [CastleStoryRework] resynchronise la barre avec les projets reels. Les evenements projet cree / supprime ne sont
+>-- ecoutes que barre ouverte : un chantier supprime pendant qu'elle etait fermee gardait son panneau, un chantier cree
+>-- n'en recevait pas. Une fois la reserve de panneaux pleine de ces restes, les nouveaux chantiers n'avaient plus de
+>-- panneau : un clic ne les ouvrait plus et on ne pouvait plus regler leur priorite.
+>-- Reserve pleine (plus de chantiers que de panneaux) : PanelPooler._Request leverait une erreur au lieu de refuser ;
+>-- on recharge la barre comme OnProjectStarted (une seule fois : le rechargement agrandit la reserve).
+>local _csrRecharge = false
+>local _CsrPlein = || _panelPooler._poolRequestedCount >= _m.MaxProjectCount()
+>_m.CsrResync =
+>	function()
+>		local changed = false
+>		local idle = Data.Project:GetIdle()
+>		local projects = Data.Project:GetAll() or {}
+>		local alive = {}
+>		for i = 1, #projects do if projects[i] then alive[projects[i]] = true end end
+>		local dead = {}
+>		for o, target in pairs(_objectRegistry.targets) do
+>			if type(o) ~= "table" and o ~= idle and (IsNilOrReleased(o) or not alive[o]) then table.insert(dead, o) end
+>		end
+>		for i = 1, #dead do
+>			_objectRegistry._Unregister(dead[i])
+>			changed = true
+>		end
+>		for i = 1, #projects do
+>			local p = projects[i]
+>			if p and not IsNilOrReleased(p) and not _objectRegistry.targets[p]
+>				and Data.Project:TypeExists(p.type) and not Project.IsBeingPlaced(p) then
+>				if _CsrPlein() then
+>					if not _csrRecharge and _m.Reload then
+>						_csrRecharge = true
+>						pcall(_m.Reload)
+>						_csrRecharge = false
+>					end
+>					return false
+>				end
+>				_objectRegistry._Register(p)
+>				changed = true
+>			end
+>		end
+>		-- panneaux redonnes dans l'ordre des chantiers, puis aux autres cibles (Inactif, operable)
+>		for i = 1, #projects do
+>			local target = projects[i] and _objectRegistry.targets[projects[i]]
+>			if target and not target.panelId and not _CsrPlein() and _panelPooler._Request(target) then changed = true end
+>		end
+>		for o, target in pairs(_objectRegistry.targets) do
+>			if not target.panelId and not _CsrPlein() and _panelPooler._Request(target) then changed = true end
+>		end
+>		if changed then
+>			for id = 1, _m.MaxProjectCount() do _m._RefreshTaskPanels(id) end
+>			_RefreshButtonForAllProjects()
+>		end
+>		return changed
+>	end
+>
+>--popup setter/resetter
+@FIN
+@BLOC 5
+<		local dstPanelId = _objectRegistry:GetPanelIdForObject(dstProject)
+>		local dstPanelId = _objectRegistry:GetPanelIdForObject(dstProject)
+>		-- [CastleStoryRework] projet sans panneau : resynchroniser avant d'abandonner l'ouverture
+>		if not dstPanelId and dstProject and not IsNilOrReleased(dstProject) and _m.CsrResync() then
+>			srcPanelId = _objectRegistry:GetPanelIdForObject(srcProject)
+>			dstPanelId = _objectRegistry:GetPanelIdForObject(dstProject)
+>		end
+@FIN
+@BLOC 6
+<_m._OnOpen =
+<	function()
+<		Data.Operable.ev_onSetSelected:AddListener(_OnSetSelectedOperable)
+>_m._OnOpen =
+>	function()
+>		Data.Operable.ev_onSetSelected:AddListener(_OnSetSelectedOperable)
+>		_m.CsrResync()   -- [CastleStoryRework] evenements manques pendant que la barre etait fermee
+@FIN
+@BLOC 7
+<			_m.RegisterOne(project)
+<		end
+<	 end
+>			_m.CsrResync()   -- [CastleStoryRework] libere les panneaux des chantiers disparus
+>			_m.RegisterOne(project)
+>		end
+>	 end
+@FIN
 @FICHIER Info/Lua/LUI/Menus/GameMenu.lua
 @BLOC 1
 @DEJA CsrSpeedLabel

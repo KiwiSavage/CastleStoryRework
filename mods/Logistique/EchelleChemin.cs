@@ -638,7 +638,7 @@ namespace CastleStoryRework.Logistique
         }
 
         // ---------------------------------------------------------------- mouvement
-        class Climb { public Vector3[] pts; public int seg; public Quaternion face; public float since; public bool snap, up, animOn; public string name; public Vector3 pos; public Animator anim; public int prevState; public bool hadPrev; public object graph; public string clipName; public float holdUntil, endSpeed; public int phase;
+        class Climb { public Vector3[] pts; public int seg; public Quaternion face; public float since; public bool up, animOn, lache; public string name; public Vector3 pos; public Animator anim; public int prevState; public bool hadPrev; public object graph; public string clipName; public float holdUntil, endSpeed; public int phase;
             public float colX, colZ; public XYZ dest; }
         static readonly Dictionary<Locomotion4, Climb> _climbing = new Dictionary<Locomotion4, Climb>();
         static int _climbs;
@@ -646,13 +646,20 @@ namespace CastleStoryRework.Logistique
         // 0.1.2 (rapport du 18/12 : 1812 puis 402 chemins bloqués en 2 min aux deux bouts de la première échelle) : un seul
         // grimpeur à la fois par colonne (réglage GrimpeursParColonne) ; les suivants attendent sur place au bout de
         // l'échelle, sans être comptés bloqués ni dégagés par l'IA, et partent dans l'ordre d'arrivée.
-        class Attente { public Link link; public XYZ start, next; public float since, colX, colZ; public Vector3 pos; public string name; }
+        class Attente { public Link link; public XYZ start, next; public float since, colX, colZ; public Vector3 pos; public string name; public bool arret, marche, course; }
         static readonly Dictionary<Locomotion4, Attente> _attente = new Dictionary<Locomotion4, Attente>();
         static readonly List<Locomotion4> _morts = new List<Locomotion4>();
         static int _attentes, _attentesForcees, _grimpeursMax, _lignesPassage;
         static float _nextPurge, _nextArriveeLog;
         static bool _forcerScan;
         const float AttenteMax = 30f;
+        // 0.2.3 (retour du 21/12 : « les bricktrons ne veulent pas tout le temps obéir et utiliser l'échelle pour monter » ;
+        // journal : jusqu'à 196 « chemins bloqués » en 2 min, presque tous sur la case du haut de l'échelle, par
+        // Locomotion4.CheckSnapToFloor et PopOutOfGround, via PathBlockedAt) : juste après l'arrivée, l'accrochage au sol du jeu peut échouer une image ou deux
+        // (pieds posés d'office, autre Bricktron à moins d'un mètre) ; le jeu déclarait alors le chemin bloqué, arrêtait le
+        // Bricktron et pouvait lui faire abandonner son ordre. « Chemin bloqué » ignoré pendant ce court délai.
+        static readonly Dictionary<Locomotion4, float> _arrivee = new Dictionary<Locomotion4, float>();
+        const float DelaiArrivee = 1.5f;
 
         public static bool SkipWhileClimbing(Locomotion4 __instance) { return !_climbing.ContainsKey(__instance); }
         public static bool SkipMotion(Locomotion4 __instance)
@@ -667,6 +674,8 @@ namespace CastleStoryRework.Logistique
         {
             if (_climbing.ContainsKey(l)) return true;
             if (_attente.Count > 0 && _attente.ContainsKey(l)) return true;
+            float fin;
+            if (_arrivee.Count > 0 && _arrivee.TryGetValue(l, out fin) && Time.time < fin) return true;
             if (_links.Count == 0) return false;
             try
             {
@@ -729,6 +738,40 @@ namespace CastleStoryRework.Logistique
             return true;
         }
 
+        // Logistics 0.2.3 (retour du 21/12 : « en attendant de pouvoir utiliser l'échelle occupée, le bricktron continue de
+        // courir ») : le déplacement est suspendu pendant l'attente, mais l'Animator gardait son cycle de marche ou de
+        // course. Les deux paramètres sont baissés par le contrôleur du jeu (diffusés aux invités) et remis tels quels à la
+        // fin de l'attente, pour que le jeu reprenne le déplacement là où il l'avait laissé.
+        static bool _arretErreur;
+        static void Arreter(Locomotion4 l, Attente a)
+        {
+            try
+            {
+                GridLocomotionControllerInterface c = l.controller;
+                if (c == null || c.IsWalkCycling == null || c.IsRunCycling == null) return;
+                a.marche = c.IsWalkCycling.Get();
+                a.course = c.IsRunCycling.Get();
+                if (a.marche) c.IsWalkCycling.Set(false);
+                if (a.course) c.IsRunCycling.Set(false);
+                a.arret = true;
+            }
+            catch (Exception e) { if (!_arretErreur) { _arretErreur = true; Plugin.Log.LogWarning("[Échelle] arrêt pendant l'attente : " + e.Message); } }
+        }
+        static void Reprendre(Locomotion4 l, Attente a)
+        {
+            if (a == null || !a.arret) return;
+            a.arret = false;
+            try
+            {
+                if (l == null) return;
+                GridLocomotionControllerInterface c = l.controller;
+                if (c == null) return;
+                if (a.marche && c.IsWalkCycling != null) c.IsWalkCycling.Set(true);
+                if (a.course && c.IsRunCycling != null) c.IsRunCycling.Set(true);
+            }
+            catch (Exception e) { if (!_arretErreur) { _arretErreur = true; Plugin.Log.LogWarning("[Échelle] reprise après l'attente : " + e.Message); } }
+        }
+
         static bool Patienter(Locomotion4 l, Attente a)
         {
             try
@@ -739,6 +782,7 @@ namespace CastleStoryRework.Logistique
                 if (!(l.PositionNext == a.next) || !_links.TryGetValue(a.start, out link) || !(link.other == a.next))
                 {
                     _attente.Remove(l);
+                    Reprendre(l, a);
                     return false;
                 }
                 float attendu = Time.time - a.since;
@@ -746,6 +790,7 @@ namespace CastleStoryRework.Logistique
                 if (libre || attendu > AttenteMax)
                 {
                     _attente.Remove(l);
+                    Reprendre(l, a);
                     if (!libre)
                     {
                         _attentesForcees++;
@@ -757,7 +802,7 @@ namespace CastleStoryRework.Logistique
                 t.position = a.pos;   // reste sur place
                 return true;
             }
-            catch (Exception e) { _attente.Remove(l); Plugin.Log.LogWarning("[Échelle] attente : " + e.Message); return false; }
+            catch (Exception e) { _attente.Remove(l); Reprendre(l, a); Plugin.Log.LogWarning("[Échelle] attente : " + e.Message); return false; }
         }
 
         // clés de Bricktrons disparus (morts, partie quittée), chaque seconde, sans allocation
@@ -770,7 +815,17 @@ namespace CastleStoryRework.Logistique
             float now = Time.time;
             foreach (KeyValuePair<Locomotion4, Attente> kv in _attente)
                 if (kv.Key == null || now - kv.Value.since > 2f * AttenteMax) _morts.Add(kv.Key);
-            for (int i = 0; i < _morts.Count; i++) _attente.Remove(_morts[i]);
+            for (int i = 0; i < _morts.Count; i++)
+            {
+                Attente a;
+                if (_morts[i] != null && _attente.TryGetValue(_morts[i], out a)) Reprendre(_morts[i], a);
+                _attente.Remove(_morts[i]);
+            }
+            _morts.Clear();
+            if (_arrivee.Count == 0) return;
+            foreach (KeyValuePair<Locomotion4, float> kv in _arrivee)
+                if (kv.Key == null || now >= kv.Value) _morts.Add(kv.Key);
+            for (int i = 0; i < _morts.Count; i++) _arrivee.Remove(_morts[i]);
             _morts.Clear();
         }
 
@@ -782,7 +837,7 @@ namespace CastleStoryRework.Logistique
             if (Time.realtimeSinceStartup >= _nextPurge)
             {
                 _nextPurge = Time.realtimeSinceStartup + 1f;
-                if (_climbing.Count > 0 || _attente.Count > 0) Purger();
+                if (_climbing.Count > 0 || _attente.Count > 0 || _arrivee.Count > 0) Purger();
             }
             if (!Plugin.LadderEnabled.Value) return;
             EchelleMemoire.Tick();
@@ -845,8 +900,10 @@ namespace CastleStoryRework.Logistique
                 // (un nouvel arrivant passe aussi en file si d'autres attendent déjà cette colonne : ordre d'arrivée)
                 if (!ColonneLibre(link.climbX, link.climbZ) || AttenteSur(link.climbX, link.climbZ))
                 {
-                    _attente[l] = new Attente { link = link, start = start, next = next, since = Time.time, colX = link.climbX, colZ = link.climbZ, pos = from, name = ((Component)(object)l).name };
+                    Attente nouvelle = new Attente { link = link, start = start, next = next, since = Time.time, colX = link.climbX, colZ = link.climbZ, pos = from, name = ((Component)(object)l).name };
+                    _attente[l] = nouvelle;
                     _attentes++;
+                    Arreter(l, nouvelle);
                     return true;
                 }
                 return Begin(l, link, start, from);
@@ -895,7 +952,7 @@ namespace CastleStoryRework.Logistique
                     // clip d'arrivée ; en descente, il passe le bord en se baissant d'autant avant de saisir l'échelle
                     ? new[] { from, entry, new Vector3(rail.x, entry.y, rail.z), new Vector3(rail.x, to.y - 0.45f, rail.z), to }
                     : new[] { from, entry, new Vector3(rail.x, entry.y - 0.45f, rail.z), new Vector3(rail.x, to.y, rail.z), to };
-                var c = new Climb { pts = pts, seg = 0, face = Quaternion.LookRotation(link.wallDir, Vector3.up), since = Time.time, pos = from, snap = GetSnap(l), up = up, name = ((Component)(object)l).name, colX = link.climbX, colZ = link.climbZ, dest = link.other };
+                var c = new Climb { pts = pts, seg = 0, face = Quaternion.LookRotation(link.wallDir, Vector3.up), since = Time.time, pos = from, up = up, name = ((Component)(object)l).name, colX = link.climbX, colZ = link.climbZ, dest = link.other };
                 SetSnap(l, false);
                 SetLadder(l, true);
                 _climbing[l] = c;
@@ -927,6 +984,8 @@ namespace CastleStoryRework.Logistique
             // 0.1.2 : le premier segment (jusqu'au bout de l'échelle, parfois une case plus haut ou plus bas) se fait en marchant
             bool vertical = c.seg > 0 && Mathf.Abs(target.y - c.pts[c.seg].y) > 0.5f;
             bool last = c.seg == c.pts.Length - 2;
+            // 0.2.3 : dès le dernier pas, l'échelle du jeu est lâchée, pour qu'elle soit déjà quittée à l'arrivée
+            if (last && !c.lache) { c.lache = true; LacherEchelle(l, c); }
             if (vertical && !c.animOn) LadderAnim(l, c, true, target);                // saisie de l'échelle
             else if (!vertical && c.animOn && c.phase != 3)
             {
@@ -953,16 +1012,22 @@ namespace CastleStoryRework.Logistique
 
         static void End(Locomotion4 l, Climb c, Transform t)
         {
+            LacherEchelle(l, c);   // avant LadderAnim, qui baisse les paramètres sans prévenir les autres joueurs
             if (c.animOn) LadderAnim(l, c, false, Vector3.zero);
             bool timeout = c.seg < c.pts.Length - 1;
             t.position = c.pts[c.pts.Length - 1];
+            // 0.2.3 (retour du 21/12 : « une fois arrivé en haut l'animation les fait reculer et tomber ») : le déplacement du
+            // jeu visait encore le haut de l'échelle, devant le mur. On l'annule : il repart de la position d'arrivée.
+            try { if (l.targetMatcher != null) l.targetMatcher.Cancel(); }
+            catch (Exception e) { Plugin.Log.LogWarning("[Échelle] arrivée : " + e.Message); }
             Plugin.Log.LogInfo("[Échelle] " + c.name + (c.up ? " arrivé en haut" : " arrivé en bas") + (timeout ? " (temps dépassé, placé d'office)" : "") + " en " + (Time.time - c.since).ToString("F1") + " s.");
-            SetSnap(l, c.snap);
+            SetSnap(l, true);   // 0.2.3 : comme la sortie de l'échelle du jeu (l'état du départ pouvait être « sans accrochage »)
             SetLadder(l, false);
             _climbing.Remove(l);
             // 0.1.2 : case d'arrivée devenue impraticable (mur modifié, objet posé) : nouveau balayage des colonnes tout de
             // suite, pour retirer ou déplacer le lien avant que d'autres Bricktrons ne l'empruntent
             string refus = Refus(c.dest);
+            if (refus == null) _arrivee[l] = Time.time + DelaiArrivee;   // case d'arrivée praticable seulement
             if (refus != null)
             {
                 _forcerScan = true;
@@ -976,12 +1041,6 @@ namespace CastleStoryRework.Logistique
         }
 
         static System.Reflection.FieldInfo _snapField;
-        static bool GetSnap(Locomotion4 l)
-        {
-            if (_snapField == null) _snapField = AccessTools.Field(typeof(Locomotion4), "AutoSnapToFloor");
-            object v = _snapField == null ? null : _snapField.GetValue(l);
-            return !(v is bool) || (bool)v;
-        }
         // Animation : le contrôleur d'animation des Bricktrons a gardé l'échelle du studio (paramètres
         // « IsGrabbingLadderFromBottom » / « IsGrabbingLadderFromTop », utilisés par l'ancien état Ladder du jeu).
         // On les active pendant la partie verticale ; s'ils n'existent pas, on le note et le Bricktron garde sa marche.
@@ -1018,7 +1077,7 @@ namespace CastleStoryRework.Logistique
                 if (on && !c.hadPrev) { c.prevState = a.GetCurrentAnimatorStateInfo(0).fullPathHash; c.hadPrev = true; }
                 if (!on)
                 {
-                    a.SetBool(_fromBottom, false); a.SetBool(_fromTop, false);
+                    LacherEchelle(l, c);   // par le contrôleur du jeu : l'invité est prévenu aussi
                     StopCycle(c);   // le contrôleur d'animation du jeu reprend la main
                     return;
                 }
@@ -1034,6 +1093,45 @@ namespace CastleStoryRework.Logistique
                 if (!on) { a.SetBool(_fromBottom, false); a.SetBool(_fromTop, false); }
             }
             catch (Exception e) { Plugin.Log.LogWarning("[Échelle] animation : " + e.Message); }
+        }
+
+        // 0.2.3 : l'échelle du jeu vise désormais le point d'arrivée, et ses deux paramètres d'animation sont baissés (par le
+        // contrôleur du jeu, qui prévient aussi les autres joueurs ; à défaut, sur l'Animator)
+        static System.Reflection.FieldInfo _ladderDest, _ctrlBottom, _ctrlTop;
+        static System.Reflection.PropertyInfo _ladderCtrl;
+        static bool _lacherErreur;
+        static void LacherEchelle(Locomotion4 l, Climb c)
+        {
+            try
+            {
+                object mv = _movementProp == null ? null : _movementProp.GetValue(l, null);
+                object ls = mv == null || _ladderStateField == null ? null : _ladderStateField.GetValue(mv);
+                if (ls != null)
+                {
+                    if (_ladderDest == null) _ladderDest = AccessTools.Field(ls.GetType(), "LadderDestination");
+                    if (_ladderDest != null) _ladderDest.SetValue(ls, c.pts[c.pts.Length - 1]);
+                    if (_ladderCtrl == null) _ladderCtrl = AccessTools.Property(ls.GetType(), "controller");
+                    object ctrl = _ladderCtrl == null ? null : _ladderCtrl.GetValue(ls, null);
+                    if (ctrl != null)
+                    {
+                        if (_ctrlBottom == null) _ctrlBottom = AccessTools.Field(ctrl.GetType(), "IsGrabbingLadderFromBottom");
+                        if (_ctrlTop == null) _ctrlTop = AccessTools.Field(ctrl.GetType(), "IsGrabbingLadderFromTop");
+                        BoolParameter bas = _ctrlBottom == null ? null : _ctrlBottom.GetValue(ctrl) as BoolParameter;
+                        BoolParameter haut = _ctrlTop == null ? null : _ctrlTop.GetValue(ctrl) as BoolParameter;
+                        // toujours envoyés (retour du 21/12 : « l'invité voit tous les bricktrons qui ont utilisé l'échelle en
+                        // animation de grimpage ») : Get() lit l'Animator de l'hôte, déjà baissé sans prévenir le réseau ; le
+                        // drapeau réseau (UNetAnimator) restait levé. L'échelle du jeu ne baisse d'elle-même que l'autre
+                        // paramètre (« FromTop » en montée), jamais celui qu'elle a levé.
+                        if (bas != null) bas.Set(false);
+                        if (haut != null) haut.Set(false);
+                    }
+                }
+                if (c.anim != null && _animOk) { c.anim.SetBool(_fromBottom, false); c.anim.SetBool(_fromTop, false); }
+            }
+            catch (Exception e)
+            {
+                if (!_lacherErreur) { _lacherErreur = true; Plugin.Log.LogWarning("[Échelle] fin de montée : " + (e.InnerException ?? e).Message); }
+            }
         }
 
         static System.Reflection.PropertyInfo _movementProp;
@@ -1154,7 +1252,7 @@ namespace CastleStoryRework.Logistique
         {
             try { if (_ladderField == null) _ladderField = AccessTools.Field(typeof(Locomotion4), "IsUsingLadder"); if (_ladderField != null && _ladderField.FieldType == typeof(bool)) _ladderField.SetValue(l, v); } catch { }
         }
-        static void SetSnap(Locomotion4 l, bool v) { try { if (_snapField != null) _snapField.SetValue(l, v); } catch { } }
+        static void SetSnap(Locomotion4 l, bool v) { try { if (_snapField == null) _snapField = AccessTools.Field(typeof(Locomotion4), "AutoSnapToFloor"); if (_snapField != null) _snapField.SetValue(l, v); } catch { } }
 
         float _nextReport;
         void ReportTick()

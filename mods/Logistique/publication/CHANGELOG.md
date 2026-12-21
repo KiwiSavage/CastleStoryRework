@@ -3,6 +3,29 @@
 Player-facing summary. Full technical log: `docs/CHANGELOG.md` in the GitHub repository.
 Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans le dépôt GitHub.
 
+## 0.2.3
+### Fixed / Corrigé
+- Hold right-click on a wheelbarrow to open its wheel menu: it no longer has to be selected first.
+  Un clic droit maintenu sur une brouette ouvre sa roue : il n'est plus nécessaire de la sélectionner d'abord.
+- Emptying a wheelbarrow no longer shows the blue move arrows over the Bricktron doing it.
+  Vider une brouette n'affiche plus les flèches bleues de déplacement sur le Bricktron qui s'en charge.
+- Bricktrons no longer slide back and fall once they reach the top of a ladder.
+  Les Bricktrons ne reculent plus pour tomber une fois arrivés en haut d'une échelle.
+- In multiplayer, players who joined no longer see Bricktrons stuck in the climbing animation after using a ladder (the
+  host needs this version).
+  En multijoueur, les joueurs qui ont rejoint ne voient plus les Bricktrons rester en animation de grimpe après une
+  échelle (l'hôte doit avoir cette version).
+- A Bricktron waiting for its turn at a busy ladder stands still instead of running on the spot.
+  Un Bricktron qui attend son tour devant une échelle occupée reste immobile au lieu de courir sur place.
+- Bricktrons arriving at the top of a ladder are no longer stopped as "path blocked" and keep following their orders.
+  Les Bricktrons qui arrivent en haut d'une échelle ne sont plus arrêtés comme « chemin bloqué » et poursuivent leur ordre.
+### Changed / Modifié
+- Bricktrons carrying a toolkit now prefer tasks that need a tool (chopping, mining, digging, terraforming; building and
+  repairing if *AccelererConstruction* is on). Setting *PrioriteTachesOutil* (0 = off); player priorities still come first.
+  Les Bricktrons qui portent une trousse préfèrent désormais les tâches à outil (abattre, miner, creuser, terrasser ;
+  construire et réparer si *AccelererConstruction* est activé). Réglage *PrioriteTachesOutil* (0 = désactivé) ; les
+  priorités du joueur passent toujours avant.
+
 ## 0.2.2
 ### Fixed / Corrigé
 - A Bricktron told to *Hold Position* next to a wheelbarrow no longer rushes to it: wheelbarrows (and rail wagons) never

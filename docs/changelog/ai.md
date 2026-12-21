@@ -1,11 +1,107 @@
 # Journal détaillé : Smarter Bricktrons
 
 Page générée par `python outils/Generer-Versions.py` à partir de [docs/CHANGELOG.md](../CHANGELOG.md) (toutes les
-entrées dont le titre nomme Smarter Bricktrons) : ne pas la modifier à la main. Version actuelle : **0.43.1**.
+entrées dont le titre nomme Smarter Bricktrons) : ne pas la modifier à la main. Version actuelle : **0.43.2**.
 Résumé pour les joueurs : [CHANGELOG de publication](../../mods/AI/publication/CHANGELOG.md) ; versions et
 liens « comparer » : [VERSIONS.md](../../VERSIONS.md#smarter-bricktrons).
 
 Avant la 0.41.0, l'IA contenait aussi la brouette, les échelles, le cristal bleu et les portails, repris depuis par Logistique et Magique.
+
+## Smarter Bricktrons 0.43.2 — chantiers Bâtir qui ne s'ouvraient plus, marques de réparation chez l'invité, raccourcis par portail, Bricktrons enterrés
+
+Retour de l'utilisateur du 21/12/2026 : « ni l'invité ni moi, pouvons maintenant priorisé les batir, les batir ne
+s'ouvrent plus pour pouvoir le faire ».
+
+- Cause (barre des tâches du jeu, `Menu_TaskList.lua`) : chaque chantier reçoit un panneau d'une réserve de taille fixe
+  (`PanelPooler`, 20 par défaut). Les évènements « projet créé / supprimé » (`hk_OnProjectStarted` /
+  `hk_OnProjectDeleted`) ne sont écoutés que barre ouverte (`ConnectWhen(..., MenuState.Opened)`) : un chantier
+  supprimé pendant qu'elle est fermée garde son panneau, un chantier créé n'en reçoit pas (le journal du 21/12 montre
+  9 `PanelPooler:Release() Unexpected nil argument`, désenregistrements de chantiers jamais enregistrés). Le ménage des
+  chantiers vides (`[Chantiers] SupprimerVidesApresSecondes`, 55 suppressions dans la partie) se fait toutes les 2 s
+  chez l'hôte, à tout moment, et multiplie ces restes ; la barre ne recharge sa réserve (`Reload`) que si le nombre de
+  chantiers vivants l'atteint. La réserve pleine de restes, les nouveaux chantiers n'ont plus de panneau :
+  `OnSelectProject` ne trouve pas `_projectPanels[dstPanelId]` et ferme la fenêtre au lieu de l'ouvrir, donc plus de
+  réglage de priorité, chez l'hôte comme chez l'invité.
+- Nouvelle fonction Lua `_m.CsrResync` (blocs 4 à 7 de `Menu_TaskList.lua`) : désenregistre les chantiers disparus,
+  enregistre les chantiers existants absents (hors chantier en cours de placement ou de type inconnu), redonne un
+  panneau aux chantiers qui n'en ont pas, puis rafraîchit la barre. Appelée à l'ouverture de la barre, avant
+  l'enregistrement d'un nouveau chantier, et quand on sélectionne un chantier sans panneau (la fenêtre s'ouvre alors
+  normalement).
+- Relecture : au-delà de 18 chantiers (réserve de 20 panneaux, dont Inactif et l'opérable ; l'IA en permet 30),
+  `PanelPooler._Request` lève une erreur au lieu de refuser (`#pool` vaut un de plus que la réserve) : `CsrResync`
+  ne demande plus de panneau réserve pleine et recharge alors la barre (`_m.Reload`, comme `OnProjectStarted`, une
+  seule fois, sous `pcall`), ce qui agrandit la réserve. Les chantiers disparus sont aussi repérés par leur absence de
+  `GetAll()`, et les panneaux redonnés suivent l'ordre des chantiers.
+- **Non testé en jeu** : après une longue partie (beaucoup de chantiers créés puis supprimés), cliquer un chantier Bâtir
+  doit toujours ouvrir sa fenêtre et permettre de changer sa priorité, chez l'hôte et chez l'invité.
+
+Retour de l'utilisateur du 21/12/2026 : « l'invité voit toujours des blocs violets alors qu'ils sont réparés ».
+
+- Cause : avec `[Reparation] SurTouteLaCarte`, le volume donné à `RepairGoalProvider.SetVolume` (`DamagedVolume`) ne
+  contient que les briques abîmées et son `Contains` répondait toujours vrai. Le jeu ne retire le goal (`RepairGoal`,
+  avec son cube `visual`, créé localement sur chaque machine) d'une case que si le parcours la revoit sans dégâts
+  (`VoxelGoalProvider.FeedSpawnerSome`) ou si le volume ne la contient plus (`RemoveOutsideBounds`). Une brique
+  réparée sortant de la liste, aucun des deux n'arrivait : chez l'hôte le goal est libéré par l'ouvrier qui termine
+  le travail, chez l'invité (aucun ouvrier) il restait affiché indéfiniment.
+- `DamagedVolume.Contains` ne répond vrai que pour une brique encore abîmée au dernier parcours (ensemble relu à chaque
+  `GetEnumerator`, que `PrepareLoop` appelle juste avant `RemoveOutsideBounds`) : le goal d'une brique réparée est
+  retiré au rafraîchissement suivant, sur les deux machines.
+- `Snapshot` saute en plus une brique restée dans `DamagedBlocks` mais qui n'est plus abîmée (`IVoxel.IsDamaged`).
+- Hors réglage (zone d'origine), rien ne change. **Non testé en jeu** (deux joueurs) : un bloc abîmé, réparé par les
+  Bricktrons de l'hôte, ne doit plus garder sa marque chez l'invité quelques secondes après. Reste à confirmer que le
+  « violet » vu par l'utilisateur est bien ce cube de réparation (et non la texture des dégâts).
+
+Retour de l'utilisateur du 21/12/2026 : « Il arrive pas mal de fois où les bricktrons devraient utiliser le portail et ils
+préfèrent y aller à pied ».
+
+- Cause (calcul de chemin du jeu, `Brix.Pathfinding`) : `PathBuilder.ComputePathLength` ajoute à la longueur d'un chemin
+  la distance de Manhattan entre les deux nœuds d'une branche ; pour le lien entrée A → entrée B d'un portail, toute la
+  distance A → B était comptée comme marchée (147 cases pour les portails du journal du 13/12). Surtout, la recherche
+  (`SearchPathRequest.AStarQueue.Evaluate`, aussi pour l'amélioration du chemin) range les nœuds par
+  45 × distance au but + 10 × longueur + 2 × poids : l'estimation compte 4,5 fois plus que le chemin fait, la recherche
+  fonce vers le but et n'explore presque jamais un nœud qui s'en éloigne. Un portail dont l'entrée n'est pas sur le
+  trajet n'était donc pris que si la marche directe était bouchée. La détection du passage (`Portail.TryTeleport`) n'est
+  pas en cause : elle ne réagit qu'à un chemin qui contient le lien.
+- Point d'extension `SourceLiens.CoutTrajet` (-1 par défaut : calcul du jeu, gardé pour les échelles de Logistics) et
+  nouvelle classe `LiensRaccourcis` : postfixe de `ComputePathLength` (une branche A → B, ou entre les nœuds grossiers
+  qui contiennent A et B, compte le coût du lien plus la marche jusqu'à A et depuis B, jamais plus que le calcul du jeu)
+  et de `AStarQueue.Evaluate` (estimation = min(distance directe, distance jusqu'à une entrée + coût + distance de
+  l'autre bout au but)). Sortie immédiate sans portail, aucune allocation ; paires relues une fois par seconde.
+- Journal : `Patch OK : PathBuilder.ComputePathLength …`, `Patch OK : SearchPathRequest.AStarQueue.Evaluate …`,
+  `[Liens] raccourcis de chemin : N lien(s) …` quand le réseau change, bilan `[Liens] raccourcis en 5 min : …`.
+- **Non testé en jeu.** À observer : avec deux portails éloignés, un Bricktron envoyé travailler près du second portail
+  depuis le premier (même si le portail est derrière lui) le traverse ; lignes `[Portail] trajet autonome` plus nombreuses ;
+  pas de saccade nouvelle pendant les calculs de chemin (F8 de Diagnostics) ; sans portail, rien ne change.
+
+Relecture générale du 21/12/2026 (usage par le plus grand nombre) : nouveau `Commun/Ecran.cs` (échelle = hauteur de
+l'écran / 1080, entre 0,75 et 2, et une rangée par plugin pour les bandeaux du haut de l'écran).
+- Bouton « Bricktrons bloqués » (`Bloques`) : police et taille à l'échelle de l'écran (16 px à 1080p, 32 px en 4K) et
+  largeur au texte (460 px au moins à 1080p) : un nom de touche long ou l'anglais ne débordent plus.
+
+Retour de l'utilisateur du 21/12/2026 : « un autre bricktron sous la map (Kobalt) ».
+- Constat (journal du profil Thunderstore du 21/12) : Kobalt et Bulba, projetés par un coup (hiérarchie
+  `BricktronFlailingCollider (n)/<nom>`, pendant l'attaque des Corruptrons sur Bulba), retombent dans la terre, en
+  493, 124, 642 et 495, 120, 633 (surface vers y 133). La chute à travers le terrain vient de la physique du jeu.
+- Le dégagement (`Arrets.Unstick`) ne les sortait pas : `Locomotion4.GetNearestFreePosition` (`FloorPicker`, 5 cases
+  autour, ±5 en hauteur, cases hors du sol seulement) rend la position d'origine quand il ne trouve rien ; le Bricktron
+  était « replacé » sur place, en boucle (`dégagé 3 fois en moins d'une minute (dernier : A → A)`).
+- Correctif : si la case rendue est la même et que le Bricktron est dans un bloc plein (`Voxel.IsOpen` faux à hauteur de
+  hanches), il est remonté par sa colonne (48 cases au plus) jusqu'à la première case à nœud de chemin praticable avec
+  deux cases d'air, puis placé sur la case libre que le jeu y trouve (ou sur la surface de cette case). La limite de 5 m
+  du dégagement ne s'applique pas à cette remontée. Journal : `[Arrêts] <nom> enterré en … : remonté en …` (10 fois au
+  plus par partie).
+- Relecture : la remontée ne se fait que si le jeu n'a vraiment rien trouvé (position rendue identique), si la case des
+  hanches est pleine (`Voxel.IsFull` : une marche d'escalier sous un plafond bas ne compte plus comme « enterré »),
+  chez l'hôte seulement, et pas pour un Bricktron porté, en l'air, mort ou encore dans son collider de chute. La case
+  d'arrivée ne demande plus trois cases d'air (un rez-de-chaussée de hauteur 2 était sauté) et exclut rochers et
+  minerais. Un dégagement qui échoue n'est plus retenté (ni journalisé) toutes les 3 s.
+- **Non testé en jeu.**
+
+## Complete Pack 0.3.5 — Smarter Bricktrons 0.43.2, Wardrobe 0.1.3, Arcane 0.3.4, Logistics 0.2.3, Performance 0.11.0, Weather 0.2.1
+
+- Dépendances `KiwiSavage-CastleStoryRework_SmarterBricktrons-0.43.2`, `KiwiSavage-CastleStoryRework_Wardrobe-0.1.3`, `KiwiSavage-CastleStoryRework_Arcane-0.3.4`,
+  `KiwiSavage-CastleStoryRework_Logistics-0.2.3`, `KiwiSavage-CastleStoryRework_Performance-0.11.0` et `KiwiSavage-CastleStoryRework_Weather-0.2.1`, tableau du README, liens de la source du ConfigManager au tag
+  `pack-v0.3.5`.
 
 ## Smarter Bricktrons 0.43.1 — point d'extension `Ouvriers.TientPosition`, matériaux variantes (Fabrique), touche X juste après le chargement
 

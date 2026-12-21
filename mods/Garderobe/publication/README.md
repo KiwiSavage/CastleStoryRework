@@ -102,8 +102,8 @@ Points and unlocked tiers are in `BepInEx\config\castlestoryrework.garderobe.poi
 - **Castle Story v1.8.8** (Steam), Windows, **BepInEx 5.4.x**, *CastleStoryRework_SmarterBricktrons* 0.43.1 or later. Works with the
   other Castle Story Rework plugins.
 - **Multiplayer**: appearances are only visible on your own screen (other players see the usual Bricktrons, with or
-  without the mod). Each player earns their own points: blocks, resources and waves are counted by the host only; dawns,
-  crystals and Conquest victories by every player who has the mod. The window never pauses a multiplayer game.
+  without the mod). Each player who has the mod earns their own points. The host must have version 0.1.3 or later too: without
+  it, players who join only earn points for dawns, crystals and Conquest victories. The window never pauses a multiplayer game.
 - **Saves**: without this plugin, a save loads as usual and Bricktrons have their original look; `csr_garderobe.json`
   is simply ignored.
 
@@ -220,9 +220,9 @@ Les points et les paliers débloqués sont dans `BepInEx\config\castlestoryrewor
 - **Castle Story v1.8.8** (Steam), Windows, **BepInEx 5.4.x**, *CastleStoryRework_SmarterBricktrons* 0.43.1 ou plus récent. Fonctionne
   avec les autres plugins Castle Story Rework.
 - **Multijoueur** : les apparences ne se voient que sur votre écran (les autres joueurs voient les Bricktrons habituels,
-  avec ou sans le mod). Chaque joueur gagne ses propres points : les blocs, les ressources et les vagues ne sont comptés
-  que chez l'hôte ; les aubes, les cristaux et les victoires en Conquête chez chaque joueur qui a le mod. La fenêtre ne
-  met jamais une partie multijoueur en pause.
+  avec ou sans le mod). Chaque joueur qui a le mod gagne ses propres points. L'hôte doit aussi avoir la version
+  0.1.3 ou plus récente : sans elle, les invités ne gagnent que les aubes, les cristaux et les victoires en Conquête. La
+  fenêtre ne met jamais une partie multijoueur en pause.
 - **Sauvegardes** : sans ce plugin, une sauvegarde se charge normalement et les Bricktrons ont leur apparence d'origine ;
   `csr_garderobe.json` est simplement ignoré.
 

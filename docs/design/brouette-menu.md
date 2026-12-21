@@ -126,7 +126,7 @@ Les messages sont affichés dans la langue du jeu (`I2.Loc.LocalizationManager.C
 - À chaque ordre : `Brouette <id> : mode Attendre pleine` / `mode normal` / `laissée ici (x,y,z)` / `vidage demandé (n objets)`.
 
 ## Critères d'acceptation
-1. Clic droit sur une brouette (sélectionnée, ou survolée avec des Bricktrons sélectionnés) : la roue montre
+1. Clic droit sur une brouette (sélectionnée, ou survolée sans rien de sélectionné ; Bricktrons sélectionnés = leur propre roue) : la roue montre
    « Déplacer », « Attendre qu'elle soit pleine », « Laisser ici », « Vider », avec les infobulles FR.
 2. Après « Attendre qu'elle soit pleine », la roue de la même brouette affiche « Vider dès que possible ».
 3. En mode Attendre, une brouette avec 3 blocs reste posée plus de 60 s sans partir vider.

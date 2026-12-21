@@ -19,6 +19,8 @@ Downloads: [Thunderstore](https://thunderstore.io/c/castle-story/p/KiwiSavage/Ca
 - **Faster loading and menus**: menu elements are kept instead of being destroyed and recreated, a useless cleanup at
   startup is skipped.
 - **GameAnalytics disabled**: the statistics server no longer exists.
+- **Smoother multiplayer for guests**: for players who join a game, units move at a steady speed instead of in small
+  jerks between two positions received from the host. Only the joining player needs the mod for this.
 - **Save thumbnail**: smaller screenshot when saving (640 px wide by default).
 
 Every feature can be turned off in the settings; −1 means "automatic".

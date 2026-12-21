@@ -3,6 +3,23 @@
 Player-facing summary. Full technical log: `docs/CHANGELOG.md` in the GitHub repository.
 Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans le dépôt GitHub.
 
+## 0.43.2
+### Fixed / Corrigé
+- With Arcane portals: Bricktrons now take a portal when it shortens their trip, even if it lies in another direction,
+  instead of walking all the way.
+  Avec les portails d'Arcane : les Bricktrons prennent un portail quand il raccourcit leur trajet, même s'il est dans une
+  autre direction, au lieu de tout faire à pied.
+- Multiplayer, with *Repair on the whole map*: players who join a game no longer keep seeing repair markers on blocks
+  the host's Bricktrons have already repaired.
+  Multijoueur, avec *Réparation sur toute la carte* : les joueurs qui rejoignent une partie ne voient plus de marques de
+  réparation sur les blocs déjà réparés par les Bricktrons de l'hôte.
+- In long games, clicking a Build task in the task bar opens its window again, so its priority can be changed (new
+  tasks stopped opening once many tasks had been created and deleted).
+  Dans les longues parties, cliquer une tâche Bâtir dans la barre des tâches ouvre de nouveau sa fenêtre et permet de
+  régler sa priorité (les nouvelles tâches ne s'ouvraient plus après beaucoup de tâches créées puis supprimées).
+- A Bricktron knocked into the ground (fallen under the map) is brought back up to the surface instead of staying stuck.
+  Un Bricktron projeté dans le sol (tombé sous la carte) est remonté à la surface au lieu de rester coincé.
+
 ## 0.43.1
 ### Fixed / Corrigé
 - Pressing X (*Back to work*) right after loading a save now works the first time: soldiers put their equipment away

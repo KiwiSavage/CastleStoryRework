@@ -37,7 +37,7 @@ namespace CastleStoryRework.Meteo
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "fr.kiwisavage.castlestoryrework.meteo";
-        public const string Version = "0.2.0";
+        public const string Version = "0.2.1";
 
         internal static BepInEx.Logging.ManualLogSource Log;
 

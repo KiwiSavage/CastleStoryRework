@@ -17,6 +17,8 @@ namespace CastleStoryRework.Magique
                 ? Journal(Icones.Draw("CsrAutelIcon", AutelPx), "autel de cristal (fournaise magique)")
                 : Badge(Icones.FromGame("_Furnace", WarmToBlue), 0.42f) ?? Icones.Draw("CsrFournaiseIcon", FurnacePx));
             Icones.Enregistrer("purifie", () => Icones.FromGame("_Raw_Blue_Crystal", Purify, Sparkles) ?? Icones.Draw("CsrPurifieIcon", CrystalPx));
+            // Arcane 0.3.4 : la même, un peu plus petite, pour la recette de la fournaise magique seulement
+            Icones.Enregistrer("purifieRecette", PurifieRecette);
             Icones.Enregistrer("portail", () => PortailArche.Construite
                 ? Journal(Icones.Draw("CsrArchePierreIcon", ArchePierrePx), "arche de pierre (portail)")
                 : Badge(Portal(), 0.38f) ?? Portal());   // v0.33.1 : arche dessinée + petit cristal
@@ -29,9 +31,27 @@ namespace CastleStoryRework.Magique
             // retour du 20/12 (« faire des icônes qui ressemblent aux éléments du mage ») : les icônes du jeu teintées
             // (_Staff, _Fabric, _Artificer_Hat) ne ressemblaient pas aux pièces et débordaient de la case ; dessins 64 × 64
             // aux couleurs des pièces 3D (tissu bleu nuit, liseré bleu cristal, bois, cristal), marge comme le jeu
-            Icones.Enregistrer("mageBaguette", () => Journal(Icones.Draw("CsrMageBaguetteIcon", BaguettePx), "baguette du mage"));
-            Icones.Enregistrer("mageCape", () => Journal(Icones.Draw("CsrMageCapeIcon", CapePx), "cape du mage"));
-            Icones.Enregistrer("mageChapeau", () => Journal(Icones.Draw("CsrMageChapeauIcon", ChapeauPx), "chapeau du mage"));
+            Icones.Enregistrer("mageBaguette", () => Journal(Icones.Draw("CsrMageBaguetteIcon", Reduire(BaguettePx)), "baguette du mage"));
+            Icones.Enregistrer("mageCape", () => Journal(Icones.Draw("CsrMageCapeIcon", Reduire(CapePx)), "cape du mage"));
+            Icones.Enregistrer("mageChapeau", () => Journal(Icones.Draw("CsrMageChapeauIcon", Reduire(ChapeauPx)), "chapeau du mage"));
+        }
+
+        // icône du cristal purifié réduite à 85 % : même image, centrée sur un carré transparent plus grand
+        const float EchelleRecette = 0.85f;
+        static Sprite PurifieRecette()
+        {
+            int w, h;
+            Color[] src = Icones.ReadIcon("_Raw_Blue_Crystal", out w, out h);
+            if (src == null)
+                return Icones.Draw("CsrPurifieRecetteIcon", (x, y) => CrystalPx(32f + (x - 32f) / EchelleRecette, 32f + (y - 32f) / EchelleRecette));
+            for (int i = 0; i < src.Length; i++) if (src[i].a > 0f) src[i] = Purify(src[i]);
+            Sparkles(src, w, h);
+            int C = Mathf.CeilToInt(Mathf.Max(w, h) / EchelleRecette), dx = (C - w) / 2, dy = (C - h) / 2;
+            var carre = new Color[C * C];
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                    carre[(y + dy) * C + x + dx] = src[y * w + x];
+            return Icones.Make("CsrPurifieRecetteIcon", carre, C, C);
         }
 
         // ---- mage bâtisseur à partir du portrait d'artificier du jeu (bricktron jaune, chapeau rouge, bâton à cristal)
@@ -130,8 +150,9 @@ namespace CastleStoryRework.Magique
             // w x H, plus haute que large, était mise à la largeur des autres et débordait en hauteur. On la pose, centrée,
             // sur un carré de côté max(w, H) : même proportions que les icônes du jeu. Retour suivant (« l'icone du mage
             // dépasse toujours ») : le menu étire l'image dans une case carrée, et les icônes du jeu y gardent une marge
-            // transparente ; le portrait, lui, touchait les bords. Marge de 1/8 de chaque côté : il occupe 75 % de la case.
-            int C = Mathf.CeilToInt(Mathf.Max(w, H) * 4f / 3f), dx0 = (C - w) / 2, dy0 = (C - H) / 2;
+            // transparente ; le portrait, lui, touchait les bords. Marge de 1/8 de chaque côté : il occupait 75 % de la case.
+            // Arcane 0.3.4 (« trop grosses ») : côté de 1,6 × max(w, H), soit 63 % de la case, comme les cristaux du jeu.
+            int C = Mathf.CeilToInt(Mathf.Max(w, H) * 1.6f), dx0 = (C - w) / 2, dy0 = (C - H) / 2;
             var carre = new Color[C * C];
             for (int y = 0; y < H; y++)
                 for (int x = 0; x < w; x++)
@@ -287,6 +308,18 @@ namespace CastleStoryRework.Magique
         }
 
         // ---- pièces du kit de mage (repère 64 × 64, y vers le bas ; contenu dans 6..58, Draw ajoute le contour)
+        // Arcane 0.3.4 (retour du 21/12 : icônes du kit « trop grosses ») : dessins réduits autour du centre. Avec le contour,
+        // 52 × 0,7 + 4 = 40 px sur 64, soit 63 % de la case, comme les cristaux du jeu (mesurés sur une capture)
+        const float EchellePieces = 0.7f;
+        static Func<float, float, Color32> Reduire(Func<float, float, Color32> f)
+        {
+            return (x, y) =>
+            {
+                float u = 32f + (x - 32f) / EchellePieces, v = 32f + (y - 32f) / EchellePieces;
+                return u < 0f || v < 0f || u > 64f || v > 64f ? new Color32(0, 0, 0, 0) : f(u, v);
+            };
+        }
+
         static Color32 TissuPx(float ombre) { return Icones.C(0.16f - 0.06f * ombre, 0.20f - 0.08f * ombre, 0.50f - 0.22f * ombre); }
         static Color32 LiserePx(float ombre) { return Icones.C(0.55f - 0.15f * ombre, 0.80f - 0.15f * ombre, 1f - 0.1f * ombre); }
 

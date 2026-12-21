@@ -15,6 +15,10 @@
 //    s'il y avait au moins un foyer adverse au niveau prêt (CsrGarderobeEnnemis(n), décision du 20/12/2026).
 //    Limite : un invité ne relit pas le fichier compagnon de l'hôte ; un cristal perdu puis repris après un
 //    rechargement, ou une victoire déjà payée avant la sauvegarde, peuvent lui être payés de nouveau.
+// Multijoueur : blocs, ressources et vagues ne se voient que chez l'hôte, qui les observe aussi pour la faction de chaque
+// invité (_observe, sans dépendre de ses propres réglages) et les lui envoie (GarderobeNet) ; l'invité les crédite avec son
+// barème (GainsDeLHote). Le stock commun (FactionStorage) ne contient que les palettes du joueur LOCAL, quelle que soit la
+// faction : les dépôts d'un invité se lisent sur Recepteur.SetResourceAdded des palettes de sa faction.
 // Type de points de la partie (Points.TypeCourant, refonte du 20/12/2026) : invasion → Invasion, conquest → Conquête,
 // partie Rival (mode « rival » ou sv_Settings.csrRival, signalé par CsrGarderobeRival) → Rival, autres modes (bac à
 // sable, Grab the Gems…) → réglage PointsAutresModes (Aucun par défaut).
@@ -26,6 +30,7 @@ using Brix.Engine;
 using Brix.Game;
 using Brix.Game.AI;
 using Brix.Game.Components;
+using Brix.Game.Semantique;
 using Brix.Game.Storage;
 using Brix.Lua;
 using CastleStoryRework.Commun;
@@ -43,6 +48,8 @@ namespace CastleStoryRework.Garderobe
         static Journee _journee;
         static float _pretDepuis;
         static bool _modeInterdit, _actif, _jourLu, _jourPrecedent;
+        static bool _observe;                                        // partie en cours comptable, réglages du joueur mis à part
+        static readonly HashSet<long> _objetsInvites = new HashSet<long>();   // hôte : (faction, objet) déjà envoyés du jour
         static int _unitesRessources;                                // unités pas encore converties en point
         static readonly HashSet<int> _objetsComptes = new HashSet<int>();
         static bool _avertiBloc, _avertiRessource, _avertiVague;
@@ -103,6 +110,13 @@ namespace CastleStoryRework.Garderobe
             catch (Exception e) { Plugin.Log.LogError("Garderobe.Sources : patch CompoundRecepteur.AddRessource échoué (pas de points de ressources) : " + e.Message); }
             try
             {
+                h.Patch(AccessTools.Method(typeof(Recepteur), "SetResourceAdded"),
+                    postfix: new HarmonyMethod(typeof(Sources).GetMethod("SetResourceAddedPostfix")));
+                Plugin.Log.LogInfo("Patch OK : Garderobe.Sources (Recepteur.SetResourceAdded : ressources déposées par les invités)");
+            }
+            catch (Exception e) { Plugin.Log.LogError("Garderobe.Sources : patch Recepteur.SetResourceAdded échoué (pas de points de ressources pour les invités) : " + e.Message); }
+            try
+            {
                 h.Patch(AccessTools.Method(typeof(Project), "RegisterClass", new[] { typeof(Script) }),
                     postfix: new HarmonyMethod(typeof(Sources).GetMethod("RegisterClassPostfix")));
                 Plugin.Log.LogInfo("Patch OK : Garderobe.Sources (Project.RegisterClass : CsrGarderobeVague, CsrGarderobeCristal, CsrGarderobeVictoire, CsrGarderobeEnnemis, CsrGarderobeRival)");
@@ -133,18 +147,16 @@ namespace CastleStoryRework.Garderobe
 
         public static void MorphToObjectPostfix(Blueprint __instance, GameObject __result)
         {
-            if (!_actif || _construction <= 0 || __result == null || __instance == null) return;
+            if (!_observe || _construction <= 0 || __result == null || __instance == null) return;
             try
             {
                 if (__instance.IsAnti) return;
                 Faction f = __instance.faction;
-                if (f == null || f != FactionLocale()) return;
-                int n = Plugin.PointsParBloc.Value;
-                if (n <= 0) return;
+                if (f == null) return;
                 Vector3 p = __result.transform.position;
                 long cle = Cle(p.x, p.y, p.z);
-                if (!Points.BlocNouveau(cle)) return;
-                Points.Gagner(Points.Blocs, n);
+                if (UnityEngine.Networking.NetworkServer.active && GarderobeNet.AInvites) GarderobeNet.Bloc(f, cle);
+                if (_actif && f == FactionLocale()) CrediterBloc(cle);
             }
             catch (Exception e)
             {
@@ -154,12 +166,19 @@ namespace CastleStoryRework.Garderobe
             }
         }
 
+        static void CrediterBloc(long cle)
+        {
+            int n = Plugin.PointsParBloc.Value;
+            if (n <= 0 || !Points.BlocNouveau(cle)) return;
+            Points.Gagner(Points.Blocs, n);
+        }
+
         // ------------------------------------------------------------------ ressources
         static readonly System.Reflection.FieldInfo _champStock = AccessTools.Field(typeof(FactionStorage), "storage");
         static FactionStorage _stockFaction;
         static CompoundRecepteur _stockCompose;
 
-        public static void AddRessourcePostfix(CompoundRecepteur __instance, Brix.Game.Semantique.IDescriptor __0)
+        public static void AddRessourcePostfix(CompoundRecepteur __instance, IDescriptor __0)
         {
             if (!_actif || __instance == null || __0 == null) return;
             // comme pour les blocs : compté chez l'hôte ou en solo seulement (le dépôt est décidé par le serveur)
@@ -183,10 +202,7 @@ namespace CastleStoryRework.Garderobe
                     if (_objetsComptes.Count >= MaxObjetsRetenus) _objetsComptes.Clear();
                     if (!_objetsComptes.Add(go.GetInstanceID())) return;
                 }
-                _unitesRessources++;
-                if (_unitesRessources < parPoint) return;
-                _unitesRessources = 0;
-                Points.Gagner(Points.Ressources, 1);
+                CrediterRessources(1);
             }
             catch (Exception e)
             {
@@ -194,6 +210,54 @@ namespace CastleStoryRework.Garderobe
                 _avertiRessource = true;
                 Plugin.Log.LogWarning("[Garde-robe] point de ressource : " + e.Message);
             }
+        }
+
+        static void CrediterRessources(int unites)
+        {
+            int parPoint = Plugin.RessourcesParPoint.Value;
+            if (parPoint <= 0 || unites <= 0) return;
+            _unitesRessources += unites;
+            int points = _unitesRessources / parPoint;
+            if (points == 0) return;
+            _unitesRessources %= parPoint;
+            Points.Gagner(Points.Ressources, points);
+        }
+
+        /// <summary>Hôte : objet arrivé dans une palette de la faction d'un invité (une fois par objet et par jour).</summary>
+        public static void SetResourceAddedPostfix(Recepteur __instance, IDescriptor __0)
+        {
+            if (!_observe || !GarderobeNet.AInvites || __0 == null) return;
+            try
+            {
+                if (!UnityEngine.Networking.NetworkServer.active || __instance.AssetKey != Brix.External.Factories.ObjetsDynamiques.Palette) return;
+                AffiliationComponent a = __instance.GetComponent<AffiliationComponent>();
+                Faction f = a == null ? null : a.faction;
+                if (f == null || !GarderobeNet.Concerne(f)) return;
+                GameObject go = __0.GameObject;
+                if (go != null)
+                {
+                    if (_objetsInvites.Count >= MaxObjetsRetenus) _objetsInvites.Clear();
+                    if (!_objetsInvites.Add(((long)f.GetInstanceID() << 32) | (uint)go.GetInstanceID())) return;
+                }
+                GarderobeNet.Ressource(f);
+            }
+            catch (Exception e)
+            {
+                if (_avertiRessource) return;
+                _avertiRessource = true;
+                Plugin.Log.LogWarning("[Garde-robe] ressource d'un invité : " + e.Message);
+            }
+        }
+
+        // ------------------------------------------------------------------ gains envoyés par l'hôte (invité)
+        /// <summary>Crédite les événements reçus de l'hôte avec les réglages, le type de points et les plafonds de ce joueur.
+        /// Début de niveau, pause et éditeur sont déjà écartés par l'hôte.</summary>
+        internal static void GainsDeLHote(GarderobeGainsMsg m)
+        {
+            if (_journee == null || _modeInterdit || !Plugin.Activer.Value || Points.TypeCourant == Points.Aucun) return;
+            for (int i = 0; i < m.blocs.Count; i++) CrediterBloc(m.blocs[i]);
+            CrediterRessources(m.unites);
+            CrediterVagues(m.vagues, m.derniereVague);
         }
 
         // ------------------------------------------------------------------ vagues (Lua)
@@ -265,7 +329,7 @@ namespace CastleStoryRework.Garderobe
         // attente et payée 2 s plus tard seulement si le même niveau est toujours prêt
         static void Vague(int numero)
         {
-            if (!_actif || Journee.instance == null || !ReferenceEquals(Journee.instance, _journee)) return;
+            if (!_observe || Journee.instance == null || !ReferenceEquals(Journee.instance, _journee)) return;
             if (_vaguesEnAttente == 0) _payerVagueA = Time.realtimeSinceStartup + DelaiVague;
             _vaguesEnAttente++;
             _niveauVague = NumeroNiveau;
@@ -290,10 +354,16 @@ namespace CastleStoryRework.Garderobe
             if (_vaguesEnAttente == 0 || Time.realtimeSinceStartup < _payerVagueA) return;
             int nb = _vaguesEnAttente;
             _vaguesEnAttente = 0;
-            if (_journee == null || _niveauVague != NumeroNiveau || !_actif) return;
-            if (Points.TypeCourant != Points.Invasion) return;
+            if (_journee == null || _niveauVague != NumeroNiveau) return;
+            if (UnityEngine.Networking.NetworkServer.active) GarderobeNet.Vagues(nb, _derniereVague);
+            if (Plugin.Activer.Value) CrediterVagues(nb, _derniereVague);
+        }
+
+        static void CrediterVagues(int nb, int derniere)
+        {
+            if (nb <= 0 || Points.TypeCourant != Points.Invasion) return;
             int n = Plugin.PointsVagueInvasion.Value;
-            if (n > 0) Points.Gagner(Points.Vague, n * nb, _derniereVague);
+            if (n > 0) Points.Gagner(Points.Vague, n * nb, derniere);
         }
 
         // ------------------------------------------------------------------ cristaux et victoire (Conquête)
@@ -403,15 +473,16 @@ namespace CastleStoryRework.Garderobe
         {
             VerifierNiveau();
 
-            bool actif = false;
-            if (_journee != null && Plugin.Activer.Value && !_modeInterdit && Points.TypeCourant != Points.Aucun
+            bool observe = false;
+            if (_journee != null && !_modeInterdit
                 && Time.realtimeSinceStartup - _pretDepuis >= DelaiDebutNiveau && Time.timeScale > 0f)
             {
                 bool pause = false, editeur = false;
                 try { pause = _journee.IsPaused; editeur = Journee.PausedByWorldEditor; } catch { }
-                actif = !pause && !editeur;
+                observe = !pause && !editeur;
             }
-            _actif = actif;
+            _observe = observe;
+            _actif = observe && Plugin.Activer.Value && Points.TypeCourant != Points.Aucun;
             if (_journee == null) return;
             PayerVagues();
 
@@ -424,6 +495,7 @@ namespace CastleStoryRework.Garderobe
             if (!jour) return;
             Points.NouveauJour();
             _objetsComptes.Clear();
+            _objetsInvites.Clear();
             if (!_actif || Apparence.NombreBricktrons == 0) return;
             int n = Plugin.PointsParJour.Value;
             if (n > 0) Points.Gagner(Points.Jour, n);
@@ -443,6 +515,7 @@ namespace CastleStoryRework.Garderobe
                 _jourLu = false;
                 _unitesRessources = 0;
                 _objetsComptes.Clear();
+                _objetsInvites.Clear();
                 Points.NouveauJour();
                 LireMode();
             }
@@ -452,7 +525,7 @@ namespace CastleStoryRework.Garderobe
                 _vaguesEnAttente = 0;
                 Points.EcrireSiChange();
                 Points.TypeCourant = Points.Aucun;
-                _actif = false;
+                _actif = _observe = false;
             }
         }
 

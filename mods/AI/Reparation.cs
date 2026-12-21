@@ -5,6 +5,10 @@
 // Ici : SetVolume reçoit une énumération paresseuse des positions de BlockEngine.BlockTracker.DamagedBlocks (la liste
 // des briques abîmées tenue par le jeu), réévaluée à chaque tour de la boucle du jeu ; IsInRange renvoie vrai.
 // Coût : proportionnel au nombre de briques abîmées, pas à la taille de la carte.
+// Contains ne répond vrai que pour une brique encore abîmée au dernier parcours : le jeu retire les goals (cubes de
+// réparation) d'une case que le volume ne contient plus (VoxelGoalProvider.RemoveOutsideBounds). Une brique réparée
+// sortant de l'énumération, son goal n'était sinon jamais retiré là où personne ne le termine (chez l'invité : cube
+// de réparation affiché sur une brique réparée par l'hôte, 0.43.2).
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -74,13 +78,28 @@ namespace CastleStoryRework.AI
         class DamagedVolume : IVoxelVolume
         {
             static readonly VoxelBounds Huge = new VoxelBounds(new XYZ(-100000, -100000, -100000), new XYZ(100000, 100000, 100000));
-            public IEnumerable<XYZ> Voxels { get { return Snapshot(); } }
+            HashSet<XYZ> _abimees;
+            public IEnumerable<XYZ> Voxels { get { return Lire(); } }
             public IEnumerable<Brix.Engine.Volumes.VoxelSurfaceElement> Surface { get { return new Brix.Engine.Volumes.VoxelSurfaceElement[0]; } }
             public VoxelBounds Bounds { get { return Huge; } }
             public VoxelBounds MinimalBounds { get { return Huge; } }
             public Bounds VectorBounds { get { return new Bounds(Vector3.zero, Vector3.one * 200000f); } }
-            public bool Contains(XYZ p) { return true; }
-            public IEnumerator<XYZ> GetEnumerator() { return Snapshot().GetEnumerator(); }
+            // Dernier parcours (relu par PrepareLoop juste avant RemoveOutsideBounds) ; relu ici s'il n'y en a pas eu.
+            public bool Contains(XYZ p)
+            {
+                if (_abimees == null) Lire();
+                return _abimees.Contains(p);
+            }
+            public IEnumerator<XYZ> GetEnumerator() { return Lire().GetEnumerator(); }
+            List<XYZ> Lire()
+            {
+                List<XYZ> l = Snapshot();
+                // parcours interrompu : l'ancien ensemble est gardé (un ensemble partiel ferait retirer les marques de
+                // briques encore abîmées, même en cours de réparation)
+                if (l == null) { if (_abimees == null) _abimees = new HashSet<XYZ>(); return new List<XYZ>(_abimees); }
+                _abimees = new HashSet<XYZ>(l);
+                return l;
+            }
             IEnumerator IEnumerable.GetEnumerator() { return GetEnumerator(); }
         }
 
@@ -98,14 +117,23 @@ namespace CastleStoryRework.AI
                 foreach (object bd in blocks)
                 {
                     if (bd == null) continue;
+                    // Une brique déjà réparée mais restée dans la liste (soin reçu de l'hôte sans signal) n'est pas reprise.
+                    IVoxel v = bd as IVoxel;
+                    if (v != null && !v.IsDamaged) continue;
+                    if (v != null) { list.Add(v.Position); continue; }
                     if (_position == null) _position = AccessTools.Property(bd.GetType(), "Position");
                     object pos = _position == null ? null : _position.GetValue(bd, null);
                     if (pos is XYZ) list.Add((XYZ)pos);
                     else if (pos is Vector3) list.Add(XYZ.FromVector3((Vector3)pos));
                 }
             }
-            catch { }
+            catch (Exception e)
+            {
+                if (!_erreurSignalee) { _erreurSignalee = true; Plugin.Log.LogWarning("[Réparation] liste des briques abîmées illisible : " + e.Message); }
+                return null;
+            }
             return list;
         }
+        static bool _erreurSignalee;
     }
 }

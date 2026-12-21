@@ -3,6 +3,29 @@
 Player-facing summary. Full technical log: `docs/CHANGELOG.md` in the GitHub repository.
 Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans le dépôt GitHub.
 
+## 0.3.4
+### Changed / Modifié
+- Portals: Bricktrons use them more often instead of walking (new *PortailCoutTrajet* setting). Requires Smarter
+  Bricktrons 0.43.2.
+  Portails : les Bricktrons les prennent plus souvent au lieu de marcher (nouveau réglage *PortailCoutTrajet*). Demande
+  Smarter Bricktrons 0.43.2.
+- Builder mage kit: smaller icons in the altar's craft menu and queue, the same size as the game's crystals.
+  Kit de mage bâtisseur : icônes plus petites dans le menu Fabriquer et la file de l'autel, à la taille des cristaux du
+  jeu.
+- Magic furnace: slightly smaller icon for the purified crystal recipe.
+  Fournaise magique : icône un peu plus petite pour la recette du cristal purifié.
+### Fixed / Corrigé
+- A builder mage kit piece dropped on the ground (for example when the mage takes a soldier's weapon) no longer falls
+  through the terrain and vanishes: it is put back on the ground where it was dropped, then into a tool rack. A lost wand can be
+  crafted again on its own at the altar.
+  Une pièce du kit de mage bâtisseur lâchée au sol (par exemple quand le mage prend une arme de soldat) ne traverse plus
+  le terrain pour disparaître : elle est reposée sur le sol où elle a été lâchée, puis au râtelier. Une baguette perdue se refabrique
+  seule à l'autel.
+- The builder mage no longer works at workshops (chopping block, forge, loom…) with his tools hidden: he leaves that
+  to workers.
+  Le mage bâtisseur ne travaille plus aux ateliers (billot, forge, métier à tisser…) avec ses outils cachés : il laisse
+  ce travail aux ouvriers.
+
 ## 0.3.3
 ### Changed / Modifié
 - The builder mage now shows « Builder mage » under his name, above his head (on hover, when selected, or with the

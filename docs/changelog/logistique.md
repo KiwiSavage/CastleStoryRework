@@ -1,9 +1,124 @@
 # Journal détaillé : Logistics
 
 Page générée par `python outils/Generer-Versions.py` à partir de [docs/CHANGELOG.md](../CHANGELOG.md) (toutes les
-entrées dont le titre nomme Logistics) : ne pas la modifier à la main. Version actuelle : **0.2.2**.
+entrées dont le titre nomme Logistics) : ne pas la modifier à la main. Version actuelle : **0.2.3**.
 Résumé pour les joueurs : [CHANGELOG de publication](../../mods/Logistique/publication/CHANGELOG.md) ; versions et
 liens « comparer » : [VERSIONS.md](../../VERSIONS.md#logistics).
+
+## Logistics 0.2.3 — roue d'une brouette sans la sélectionner, chute en haut des échelles
+
+Retour de l'utilisateur du 21/12/2026 : « on est obligé de sélectionner la brouette avant de faire clic droit pour avoir
+le menu contextuel (roue) ».
+
+- Cause (lue dans le menu et le code du jeu) : dans `PieMenu_Menus.txt`, la branche `Hover` de la brouette testait
+  `Condition_ActorIsMine`, qui ne regarde que la sélection ; les autres objets y testent `Condition_TargetIsMine`.
+- Superposition : nouveau bloc 13 (`Condition_TargetIsMine` en survol), valable aussi sur une copie déjà patchée ;
+  `@DEJA` ajouté au bloc 2. La branche `Sel` (brouette sélectionnée) ne change pas.
+- `Brouette.CibleRouePostfix` (`RadialLayoutGroup.GetTarget`) : un clic droit sur une partie de la brouette vise la
+  brouette entière, seule à porter la faction et le `Recepteur`.
+- Avec des Bricktrons sélectionnés, la roue reste celle des Bricktrons, comme pour les autres objets.
+- **Non testé en jeu.**
+- À observer : rien de sélectionné, clic droit maintenu sur une brouette, vide puis chargée : la roue s'ouvre, et ses
+  ordres s'appliquent à cette brouette. Journal : `[Brouette] clic droit : cible de la roue…`.
+
+Question de l'utilisateur du 21/12/2026 : « est-il possible de vider la brouette sans voir les flèches bleues de
+déplacement ? »
+
+- Cause (lue dans le code du jeu) : les marches du vidage passent par `Deplacer.MoveTo`, c'est-à-dire l'ordre « se
+  déplacer » du joueur (`DirectOrderProject.AddMoveToGoal`) ; sa tâche porte l'icône `IconKeys.MoveTo`, que le jeu
+  affiche sur l'ouvrier (`Task.WrapNode` → `CurrentIconKey`) tant qu'il marche.
+- `Deplacer.MoveTo(…, sansIcone: true)` pour les six marches du vidage (vers la brouette, vers le stockage, relances,
+  retours entre deux charges) : `SendOrderPrefix` retire l'icône de la tâche (`IconKey = null`, valeur que le jeu remet
+  lui-même à la fin d'un travail). La marche ne change pas ; « Déplacer » demandé par le joueur garde ses flèches.
+- Hypothèse à confirmer : que ces flèches soient bien cette icône d'ordre. Sinon, remplacer `AddMoveToGoal` par un envoi
+  direct de `Order.Move.RunToward` chez l'hôte (retirerait aussi le son d'acquiescement). **Non testé en jeu.**
+- À observer : « Vider » sur une brouette chargée : l'ouvrier va à la brouette puis au stockage sans flèches bleues.
+
+Retour de l'utilisateur du 21/12/2026 : « les bricktrons n'arrivent pas à monter à l'échelle, une fois arrivé en haut
+l'animation les fait reculer et tomber ».
+
+- Journal de cette partie : « arrivé en haut » puis nouvelle montée depuis le bas, en boucle, sur la même colonne ;
+  l'IA dégage un Bricktron en (475.1, 143.1, 623.0), exactement le point visé par l'échelle du jeu, devant le mur.
+- Cause (lue dans le code du jeu, concordante avec ce journal) : à l'arrivée, l'état Échelle du jeu et son déplacement
+  (`TargetMatcher`) visaient encore ce point. Dès que le mod rendait la main, le jeu y ramenait le Bricktron, dans le vide.
+- `EchelleChemin.LacherEchelle` : dès le dernier pas, la destination de l'échelle du jeu devient le point d'arrivée et ses
+  deux paramètres d'animation sont baissés, chez les autres joueurs aussi. À l'arrivée, le déplacement en cours est
+  annulé (`TargetMatcher.Cancel`) et l'accrochage au sol toujours rétabli. Même chose en descente.
+- **Non testé en jeu.**
+- À observer : des Bricktrons qui montent, avec et sans charge, restent en haut et continuent leur trajet ; idem en
+  descente. Journal : un seul « arrivé en haut » par montée, sans « monte » du même Bricktron aussitôt après.
+
+Retour de l'utilisateur du 21/12/2026 : « l'invité voit tous les bricktrons qui ont utilisé l'échelle en animation de
+grimpage alors qu'ils ne grimpent plus du tout ».
+
+- Cause (lue dans le code du jeu) : `UseLadder` lève `IsGrabbingLadderFromBottom` (montée) par le contrôleur du jeu, qui
+  l'écrit aussi dans l'état réseau (`UNetAnimator`). L'échelle du jeu ne baisse d'elle-même que l'autre paramètre
+  (`FromTop` en montée), et le mod ne baissait le premier que sur l'Animator de l'hôte : chez l'invité, il restait levé.
+- `LacherEchelle` baisse désormais toujours les deux paramètres par le contrôleur du jeu (le test `Get()`, qui lit
+  l'Animator de l'hôte déjà baissé, est retiré), et `LadderAnim` passe par lui pour lâcher l'échelle.
+- L'hôte doit avoir cette version ; rien à faire chez l'invité. **Non testé en jeu.**
+- À observer chez l'invité : un Bricktron arrivé en haut ou en bas d'une échelle reprend aussitôt sa marche.
+
+Retour de l'utilisateur du 21/12/2026 : « en attendant de pouvoir utiliser l'échelle occupée, le bricktron continue de
+courir ».
+
+- Cause : pendant l'attente de son tour (un grimpeur à la fois par colonne), le mod suspend le déplacement du jeu
+  (`ComputeAnimatorMotion`) mais l'Animator gardait son cycle de marche ou de course : il courait sur place.
+- `EchelleChemin.Arreter` / `Reprendre` : à l'entrée en file, `IsWalkCycling` et `IsRunCycling` sont baissés par le
+  contrôleur du jeu (diffusés aux invités) ; à la sortie (départ, chemin changé, attente purgée), ils sont remis à leur
+  valeur d'avant, pour que le jeu reprenne la marche là où il l'avait laissée.
+- **Non testé en jeu** ; la pose prise par l'Animator avec les deux cycles baissés (arrêt ou attente sur place) n'a pas
+  pu être lue dans le code.
+- À observer : plusieurs Bricktrons envoyés à la même échelle ; ceux qui attendent restent immobiles, puis grimpent
+  chacun à leur tour, et reprennent leur marche en haut ; idem chez l'invité.
+
+Retour de l'utilisateur du 21/12/2026 : « les bricktrons ne veulent pas tout le temps obéir et utiliser l'échelle pour
+monter ».
+
+- Journal de cette partie (versions publiées) : jusqu'à 196 « chemins bloqués » en 2 min au bout de l'échelle, dont 161
+  sur la case du haut (474, 144, 623), tous venus de `Locomotion4.CheckSnapToFloor`, sur des Bricktrons hors montée et
+  hors attente (chargés 97 %, autre Bricktron à moins d'un mètre 43 %). Le jeu arrête alors le Bricktron et peut lui faire
+  abandonner son ordre ou sa tâche.
+- Causes probables : le retour en arrière en haut de l'échelle (corrigé plus haut, `TargetMatcher.Cancel`) et l'accrochage
+  au sol qui échoue juste après l'arrivée (pieds posés d'office, parfois 0,5 au-dessus du sol : 26 arrivées à 144,01 au
+  lieu de 143,51).
+- `EchelleChemin.End` : pendant 1,5 s après l'arrivée, `PathBlockedAt` est ignoré pour ce Bricktron (`_arrivee`, lu par
+  `Retenu`, purgé chaque seconde) ; s'il est vraiment coincé, le jeu reprend la main ensuite.
+- À savoir, sans changement : une échelle qui n'atteint pas le dessus du mur n'a pas de lien (le lien n'apparaît qu'avec
+  la dernière échelle) ; avec `GrimpeursParColonne = 1`, les suivants attendent leur tour (jusqu'à 22 attentes en 2 min) ;
+  aucun ordre « emprunte l'échelle » (clic sur l'échelle) n'apparaît dans ce journal.
+- **Non testé en jeu.**
+- À observer : rapport `[Arrêts]` sans (ou avec peu de) blocages sur les cases de l'échelle ; les Bricktrons envoyés en
+  haut y arrivent et poursuivent leur ordre.
+
+Demande de l'utilisateur du 21/12/2026 : « les bricktrons qui possèdent une trousse d'outils doivent prendre en priorité
+les tâches qui nécessitent un outil ».
+
+- Lu dans le code du jeu : `Labor.RefreshAvailableProjects` trie les projets proposés à l'ouvrier par score décroissant
+  (`PriorityInput · PriorityWeights` : priorité du joueur, 4 par cran, taille d'équipe, distance…), puis ajoute le projet
+  oisif en dernier ; `TryWorkInProject` les essaie dans cet ordre.
+- Nouvelle classe `PrioriteOutils` (postfix de `RefreshAvailableProjects`) : si l'ouvrier porte une trousse
+  (`OutilsAmeliores.Palier > 0`, donc réglage `Activer`, mage bâtisseur exclu), les projets à outil reçoivent un bonus
+  et la liste est triée de nouveau (tri par insertion stable, tableaux réutilisés, projet oisif laissé en dernier).
+- Projets à outil : carrière (`MineProject`), tunnel, terrassement, récolte d'arbres ou de roches (`HarvestProject` dont
+  `AcceptedTypes` ne se limite pas aux plantes) ; construction et réparation si `AccelererConstruction`.
+- Nouveau réglage `Outils améliorés / PrioriteTachesOutil` (3 par défaut, 0 à 12, 0 = désactivé) : sous 4, les
+  priorités du joueur restent devant ; à priorité égale, le porteur de trousse choisit la tâche à outil. Hôte seulement
+  (l'IA ne décide que chez l'hôte).
+- **Non testé en jeu.**
+- À observer : un porteur de trousse au milieu d'un chantier de construction et d'un abattage de même priorité (avec
+  `AccelererConstruction = false`) part abattre ; un ouvrier sans trousse garde le choix du jeu.
+
+Relecture générale du 21/12/2026 (usage par le plus grand nombre) : nouveau `Commun/Ecran.cs` (échelle = hauteur de
+l'écran / 1080, entre 0,75 et 2, et une rangée par plugin pour les bandeaux du haut de l'écran).
+- Bandeau des ordres de la brouette (`BrouetteOrdres`) : à l'échelle de l'écran, largeur au texte, et rangée des
+  réponses aux ordres (126 px à 1080p, avant 88) : il recouvrait les annonces de la Garde-robe (86 px).
+
+## Complete Pack 0.3.5 — Smarter Bricktrons 0.43.2, Wardrobe 0.1.3, Arcane 0.3.4, Logistics 0.2.3, Performance 0.11.0, Weather 0.2.1
+
+- Dépendances `KiwiSavage-CastleStoryRework_SmarterBricktrons-0.43.2`, `KiwiSavage-CastleStoryRework_Wardrobe-0.1.3`, `KiwiSavage-CastleStoryRework_Arcane-0.3.4`,
+  `KiwiSavage-CastleStoryRework_Logistics-0.2.3`, `KiwiSavage-CastleStoryRework_Performance-0.11.0` et `KiwiSavage-CastleStoryRework_Weather-0.2.1`, tableau du README, liens de la source du ConfigManager au tag
+  `pack-v0.3.5`.
 
 ## Logistics 0.2.2 — « Tenir sa position » respecté par les brouettes et les wagons, déséquipement d'un porteur de trousse
 

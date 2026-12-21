@@ -9,6 +9,8 @@
 //    les mortes : ~1 070 000 WeakReference après une partie, dont la grande majorité mortes. Le ramasse-miettes
 //    de Unity 5.6 traite chaque référence faible à chaque passage. On retire régulièrement les mortes
 //    (seuls Register*, Deregister* et _Kill utilisent ces listes, sans mémoriser de position).
+// 4. Multijoueur : déplacements à vitesse constante chez l'invité (FluiditeInvite.cs), poses en double refusées
+//    chez l'hôte pendant un lag (DoublonsPose.cs).
 // Réglages : BepInEx\config\fr.kiwisavage.castlestoryrework.perf.cfg
 using System;
 using System.Collections;
@@ -25,7 +27,7 @@ namespace CastleStoryRework.Perf
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "fr.kiwisavage.castlestoryrework.perf";
-        public const string Version = "0.10.0";
+        public const string Version = "0.11.0";
 
         ConfigEntry<bool> _luaHeapEnabled;
         ConfigEntry<int> _luaHeapInitial;
@@ -36,6 +38,8 @@ namespace CastleStoryRework.Perf
         static ConfigEntry<int> _thumbWidth;
         ConfigEntry<int> _freeMarginMb;
         static ConfigEntry<bool> _skipStartCollect;
+        static ConfigEntry<bool> _fluidite;
+        static ConfigEntry<float> _doublonsPose;
         static ConfigEntry<bool> _fastFactory;
         static ConfigEntry<bool> _reuseMenu;
         internal static bool FastFactory { get { return _fastFactory != null && _fastFactory.Value; } }
@@ -102,6 +106,15 @@ namespace CastleStoryRework.Perf
                 "Le « Vidangeur » du jeu lance un grand nettoyage (Resources.UnloadUnusedAssets, vidage des réserves d'objets, " +
                 "GC.Collect) juste quand la partie devient prête : plusieurs secondes de gel, alors que rien n'est à jeter juste " +
                 "après un chargement. Les nettoyages périodiques (toutes les 5-15 min, caméra immobile) sont conservés.");
+            _fluidite = Config.Bind("Multijoueur", "DeplacementsFluidesInvite", true,
+                "Chez l'invité d'une partie multijoueur, les unités avancent à vitesse constante en passant par chaque position " +
+                "reçue de l'hôte (une marche se franchit sans couper à travers le bloc) ; à sa mort, une unité est replacée à la dernière position de l'hôte avant que son cadavre apparaisse, pour qu'il ne naisse pas dans le sol. Jeu d'origine : elles partent vite puis freinent à chaque position reçue (au plus 6 par seconde), donc " +
+                "avancent par à-coups. Sans effet chez l'hôte et en solo ; l'hôte n'a pas besoin du mod. Redémarrage nécessaire.");
+            _doublonsPose = Config.Bind("Multijoueur", "RefusPosesEnDoubleSecondes", 3f,
+                "Chez l'hôte : refuse la pose d'un plan identique, au même endroit et dans la même orientation, qu'un plan posé " +
+                "il y a moins de ce nombre de secondes et toujours là (poses de l'hôte lui-même comprises). Pendant un lag, l'invité ne voit pas son bloc apparaître, clique de nouveau, et l'hôte " +
+                "reçoit plusieurs ordres de pose identiques à la fois. Jeu d'origine : ils peuvent tous passer et deux plans " +
+                "se retrouvent au même endroit. 0 = désactivé. Seul l'hôte a besoin du mod. Redémarrage nécessaire.");
             Log = Logger;
             Logger.LogInfo(string.Format("RAM du PC : {0} Mo → marge libre {1} Mo, tas maximal {2} Mo.",
                 SystemInfo.systemMemorySize, MarginMb(), MaxHeapMb()));
@@ -123,6 +136,16 @@ namespace CastleStoryRework.Perf
             {
                 try { Usine.Init(new HarmonyLib.Harmony(Guid + ".usine")); Logger.LogInfo("Usine : rangement rapide des objets créés (menus)."); }
                 catch (Exception e) { Logger.LogWarning("Usine : " + e.Message); }
+            }
+            if (_fluidite.Value)
+            {
+                try { FluiditeInvite.Init(new HarmonyLib.Harmony(Guid + ".fluidite")); Logger.LogInfo("Patch OK : UNetTransform.BrixUpdate (déplacements fluides chez l'invité)"); }
+                catch (Exception e) { Logger.LogWarning("Déplacements chez l'invité : " + e.Message); }
+            }
+            if (_doublonsPose.Value > 0f)
+            {
+                try { DoublonsPose.Init(new HarmonyLib.Harmony(Guid + ".doublons"), _doublonsPose.Value); Logger.LogInfo("Patch OK : UNetBlueprint.CmdSpawnPlacedBlueprint (poses en double refusées chez l'hôte)"); }
+                catch (Exception e) { Logger.LogWarning("Poses en double : " + e.Message); }
             }
         }
 

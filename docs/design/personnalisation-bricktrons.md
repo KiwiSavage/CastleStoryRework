@@ -1170,11 +1170,11 @@ six anciens paliers, seulement leurs prix et la réserve unique.
 | Message de reprise | Garde-robe : les paliers ont changé. Vos {g} points gagnés sont rendus : {i} points d'Invasion et {c} points de Conquête. Les tenues sont à racheter. | Wardrobe: tiers have changed. Your {g} earned points are refunded: {i} Invasion points and {c} Conquest points. Outfits must be bought again. |
 
 ### Multijoueur, sauvegardes, performances
-- **Multijoueur** : les points restent locaux à chaque joueur (fichier sur sa machine). Blocs et ressources ne se
-  comptent toujours que chez l'hôte (inchangé) ; les cristaux et la victoire de Conquête sont vus **par chaque client**
+- **Multijoueur** : les points restent locaux à chaque joueur (fichier sur sa machine). Blocs, ressources
+  et vagues ne se voient que chez l'hôte, qui les envoie à chaque invité depuis la 0.1.3 (`GarderobeNet.cs`) ; les cristaux et la victoire de Conquête sont vus **par chaque client**
   (`clientside.lua`) : un invité gagne donc enfin des points de Conquête propres. Les cristaux comptent pour la faction
-  du joueur (`new == clientFaction`) : en équipe, chaque coéquipier est payé pour une prise de sa faction. Aucun
-  nouveau message réseau ; 9441/9442 restent prévus pour les apparences.
+  du joueur (`new == clientFaction`) : en équipe, chaque coéquipier est payé pour une prise de sa faction. Messages
+  réseau : 9442 (annonce de l'invité), 9443 (gains) ; 9441 reste prévu pour les apparences.
 - **Fichier des points** : nouveau fichier `castlestoryrework.garderobe.points-modes.json` (format v2), à clés plates
   préfixées (`invasion_total`, `invasion_paliers`, `invasion_blocs`, … `conquete_…`, `rival_…`, `reprise_v1`, `date`)
   car le lecteur minimal de `Points.cs` cherche la première occurrence d'une clé et ne gère pas les objets imbriqués.

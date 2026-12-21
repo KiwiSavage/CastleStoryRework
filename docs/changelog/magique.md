@@ -1,9 +1,78 @@
 # Journal détaillé : Arcane
 
 Page générée par `python outils/Generer-Versions.py` à partir de [docs/CHANGELOG.md](../CHANGELOG.md) (toutes les
-entrées dont le titre nomme Arcane) : ne pas la modifier à la main. Version actuelle : **0.3.3**.
+entrées dont le titre nomme Arcane) : ne pas la modifier à la main. Version actuelle : **0.3.4**.
 Résumé pour les joueurs : [CHANGELOG de publication](../../mods/Magique/publication/CHANGELOG.md) ; versions et
 liens « comparer » : [VERSIONS.md](../../VERSIONS.md#arcane).
+
+## Arcane 0.3.4 — icônes du kit de mage bâtisseur réduites, baguette lâchée qui disparaissait
+
+Retour de l'utilisateur du 21/12/2026 : « les icônes du kit de mage bâtisseur sont trop grosses, il faudra les réduire ».
+
+- Mesuré sur la capture du 20/12 (menu Fabriquer de l'autel) : cristaux du jeu 38 px de haut, portrait du mage 44 px, soit
+  75 % d'une case d'environ 60 px. Les pièces de la file occupaient 56/64 de l'image, contour compris.
+- `IconesMagique.MageDuJeu` : carré de 1,6 × max(w, H) au lieu de 4/3 ; le portrait occupe 63 % de la case.
+- `IconesMagique.Reduire` : baguette, cape et chapeau dessinés à 70 % autour du centre (40/64 avec le contour, 63 %).
+- Retour du même jour : « l'icône du cristal purifié dans la fournaise magique doit être réduite un peu ». Nouvelle icône
+  `purifieRecette` (`IconesMagique.PurifieRecette`) : la même image à 85 %, utilisée par la seule recette
+  `CsrRecipeCristal` (superposition des recettes). La liste des ressources et le survol gardent `purifie`, inchangée.
+- **Non testé en jeu.**
+
+Retour de l'utilisateur du 21/12/2026 : « la baguette du mage bâtisseur a disparu lors d'une demande de déséquipement ».
+
+- Journal de cette partie : le mage reçoit une épée (équipement de soldat) ; le jeu lâche alors les pièces du kit
+  (`DropUnrelatedTools`, aucune ligne de rangement du mod). Relevé suivant : cape et chapeau au sol vers y = 134, baguette
+  à y = 86 ; 20 s plus tard, cape et chapeau sont rangés au râtelier, la baguette n'apparaît plus jamais. Elle a très
+  probablement traversé le terrain puis été détruite (déduction, non prouvée).
+- `PiecesEgarees.Chutes` (hôte, toutes les 0,5 s) : chaque pièce retient son dernier endroit sûr (porteur, râtelier, ou
+  premier relevé au sol) ; une pièce au sol plus de 4 m en dessous **et** plus d'1 m sous le sol à cet endroit (premier
+  obstacle fixe trouvé par un rayon vers le bas) est arrêtée (`isKinematic`) et reposée sur ce sol (sans sol : à
+  l'endroit sûr), où le relevé habituel la range au râtelier. Relecture : une chute normale (mur démoli, porteur tombé)
+  n'est plus reprise, la pièce ne reste plus figée en l'air. Une pièce détruite est désormais signalée dans le journal.
+- La baguette déjà perdue se refabrique seule à l'autel. **Non testé en jeu.**
+- À observer : équiper un mage d'une arme de soldat ; ses trois pièces finissent au râtelier ; journal `[Mage] pièce …
+  passée sous le sol … reposée` si une pièce passe sous le terrain.
+- À vérifier en multijoueur : l'invité voit-il la pièce reposée (position des objets physiques envoyée à l'arrêt) ?
+
+Retour de l'utilisateur du 21/12/2026 : « le mage batisseur coupe des trons sans hache ».
+
+- Journal Thunderstore de cette partie : Spencer, mage, tourne autour de « ChoppingBlock (1) » (il en fait voler les
+  planches). Le billot est un atelier (`CraftingStation`, recette `Recipe.Planks`) : son travail ne passe par aucun
+  `Goal.IsMatchFor` et échappait aux refus du mage (`TreeGoal` et `TransformGoal` sont déjà refusés). Le mage y
+  travaillait avec l'animation de la hache, ses outils de travailleur étant cachés (`OutilsCaches`).
+- Postfix `CraftingStation.CanWork` (`AtelierPostfix`, priorité basse) : faux pour un mage, quel que soit `Specialise`.
+  `DecideWhatToDo` → `HasWorkFor` ne lui proposent plus le travail à l'atelier (billot, forge, métier à tisser…) ;
+  apporter les ingrédients et ranger la production restent permis. Description de `Specialise` complétée.
+- Relecture : chaque ordre de l'atelier inscrit l'ouvrier comme opérateur (`CraftingStation.Hire`) et `HasRoomFor`
+  n'admet que lui ; un mage qui avait apporté les troncs bloquait donc le billot pour tous. Postfix
+  `CraftingStation.HasRoomFor` (`AtelierPlacePostfix`) : un ouvrier ordinaire peut remplacer un mage opérateur (son
+  `Hire` congédie le mage sans annuler ses ordres en cours).
+- **Non testé en jeu.** À observer : un mage près d'un billot chargé de troncs ne s'y met plus ; un ouvrier prend la
+  place ; un mage sans chantier qui apporte des troncs au billot ne reste pas assigné au billot, un ouvrier fait ensuite
+  les planches.
+
+Retour de l'utilisateur du 21/12/2026 : « Il arrive pas mal de fois où les bricktrons devraient utiliser le portail et ils
+préfèrent y aller à pied ».
+
+- Cause : le calcul de chemin du jeu comptait toute la distance entre les deux portails comme une marche, et son estimation
+  fonçait vers le but sans voir un portail situé dans une autre direction (détail dans Smarter Bricktrons 0.43.2).
+- Nouveau réglage `[Portails] PortailCoutTrajet` (3 cases de marche ; -1 = calcul d'avant) donné au calcul de chemin par
+  `Portail.Source.CoutTrajet` ; le poids du lien (30) ne change pas. Demande Smarter Bricktrons 0.43.2
+  (`BepInDependency` et manifeste).
+- **Non testé en jeu.** À observer : les Bricktrons prennent le portail quand il raccourcit le trajet, y compris pour leurs
+  tâches autonomes ; ils ne font pas de détour par un portail pour un trajet court ; `PortailCoutTrajet = -1` redonne
+  l'ancien comportement.
+
+Relecture générale du 21/12/2026 (usage par le plus grand nombre) : nouveau `Commun/Ecran.cs` (échelle = hauteur de
+l'écran / 1080, entre 0,75 et 2, et une rangée par plugin pour les bandeaux du haut de l'écran).
+- Bandeau des messages du portail (`PortailOrdre`) : à l'échelle de l'écran, largeur au texte, et rangée des réponses
+  aux ordres (126 px à 1080p) : il était à la même place que les annonces de la Météo (48 px) et les recouvrait.
+
+## Complete Pack 0.3.5 — Smarter Bricktrons 0.43.2, Wardrobe 0.1.3, Arcane 0.3.4, Logistics 0.2.3, Performance 0.11.0, Weather 0.2.1
+
+- Dépendances `KiwiSavage-CastleStoryRework_SmarterBricktrons-0.43.2`, `KiwiSavage-CastleStoryRework_Wardrobe-0.1.3`, `KiwiSavage-CastleStoryRework_Arcane-0.3.4`,
+  `KiwiSavage-CastleStoryRework_Logistics-0.2.3`, `KiwiSavage-CastleStoryRework_Performance-0.11.0` et `KiwiSavage-CastleStoryRework_Weather-0.2.1`, tableau du README, liens de la source du ConfigManager au tag
+  `pack-v0.3.5`.
 
 ## Complete Pack 0.3.4 — Arcane 0.3.3, Logistics 0.2.2, Smarter Bricktrons 0.43.1, Wardrobe 0.1.2
 

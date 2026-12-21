@@ -222,7 +222,9 @@
 >
 >MENU Project	
 @FIN
+# @DEJA du bloc 2 : le bloc 13 change ensuite sa sortie (0.2.3).
 @BLOC 2
+@DEJA 			Else: Brouette
 <				Menu: New Task
 >				Menu: New Task
 >			Else: Brouette
@@ -336,8 +338,8 @@
 >	Else: CsrPassage
 >		Menu: ArcherMain
 @FIN
-# Blocs 10 à 12 (0.1.2) : roue du wagon (étiquette CsrWagon), après la branche Palette (les blocs 2 et 3,
-# sans @DEJA, doivent garder leur sortie d'un seul tenant).
+# Blocs 10 à 12 (0.1.2) : roue du wagon (étiquette CsrWagon), après la branche Palette (le bloc 3,
+# sans @DEJA, doit garder sa sortie d'un seul tenant).
 @BLOC 10
 @DEJA Else: CsrWagon
 <			Menu: PaletteAnywhere
@@ -385,6 +387,14 @@
 >	Hole
 >
 >MENU Furnace
+@FIN
+# Bloc 13 (0.2.3) : brouette survolée sans être sélectionnée. Condition_ActorIsMine ne regarde que la sélection :
+# la roue ne s'ouvrait pas. À part du bloc 2 pour corriger aussi une copie déjà patchée sur le disque.
+@BLOC 13
+<			Else: Brouette
+<				If: Condition_ActorIsMine
+>			Else: Brouette
+>				If: Condition_TargetIsMine
 @FIN
 @FICHIER Info/Languages/English/language.csv
 @BLOC 1

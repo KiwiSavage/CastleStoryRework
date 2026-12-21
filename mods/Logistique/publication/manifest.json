@@ -1,6 +1,6 @@
 {
   "name": "CastleStoryRework_Logistics",
-  "version_number": "0.2.2",
+  "version_number": "0.2.3",
   "website_url": "https://github.com/KiwiSavage/CastleStoryRework",
   "description": "Ladders Bricktrons climb even while carrying, wheelbarrows, improved toolkits (faster chopping and mining). Requires Smarter Bricktrons. Castle Story v1.8.8.",
   "dependencies": [

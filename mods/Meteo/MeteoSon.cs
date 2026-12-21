@@ -23,6 +23,10 @@ namespace CastleStoryRework.Meteo
         static GameObject _emetteurRepli;
         static readonly System.Random _rnd = new System.Random(7);
 
+        // Weather 0.2.1 (retour du 21/12 : « le son de l'orage est trop fort ») : pluie d'orage au niveau de la pluie simple
+        // (0,9 avant), tonnerre et rafales de l'orage de moitié
+        const float PluieOrage = 0.6f, VolumeTonnerre = 0.5f, RafaleOrage = 0.5f;
+
         static float VolumeBoucle()
         {
             if (!Meteo.EnJeu || Time.timeScale <= 0f) return 0f;
@@ -30,7 +34,7 @@ namespace CastleStoryRework.Meteo
             switch (Meteo.Actuel)
             {
                 case Phenomene.Pluie: return Plugin.VolumeSons.Value * 0.6f * i;
-                case Phenomene.Orage: return Plugin.VolumeSons.Value * 0.9f * i;
+                case Phenomene.Orage: return Plugin.VolumeSons.Value * PluieOrage * i;
             }
             return 0f;
         }
@@ -243,7 +247,7 @@ namespace CastleStoryRework.Meteo
             float vol = Plugin.VolumeSons.Value * volume * Mathf.Lerp(1f, 0.4f, Mathf.Clamp01((distance - 60f) / 200f));
             if (vol <= 0.001f || Time.timeScale <= 0f) return;
             if (_repli) { TonnerreJeu(position); return; }
-            vol = Mathf.Min(1f, vol);   // claquement proche (× 1,4) plafonné
+            vol = Mathf.Min(1f, vol) * VolumeTonnerre;   // claquement proche (× 1,4) plafonné
             if (_tonnerres[0] == null && !Creer()) { _repli = true; TonnerreJeu(position); return; }
             ControlerEcouteur();
             AudioSource s = _tonnerres[_tonnerreSuivant];
@@ -272,7 +276,7 @@ namespace CastleStoryRework.Meteo
         // l'audio Unity fonctionne (pas de repli Wwise : le paramètre de vent du jeu n'est pas écrit). Renvoie vrai si joué.
         internal static bool Souffle(float pitch, float force)
         {
-            float vol = Plugin.VolumeSons.Value * (0.35f + 0.6f * force);
+            float vol = Plugin.VolumeSons.Value * (0.35f + 0.6f * force) * (Meteo.Actuel == Phenomene.Orage ? RafaleOrage : 1f);
             if (_repli || vol <= 0.001f || Time.timeScale <= 0f) return false;
             try
             {

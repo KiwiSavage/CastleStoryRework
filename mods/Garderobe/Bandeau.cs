@@ -4,6 +4,8 @@
 //  - gains de points, coupés par BandeauGains = false : vague, cristal et victoire tout de suite (« +40 points
 //    d'Invasion (vague 12) », « Cristal capturé : +40 points de Conquête ») ; blocs, ressources et jours au plus un
 //    toutes les 10 s, cumulés entre deux (« +12 points de Conquête : blocs posés ») ; en Rival « (tenues à venir) ».
+// Annonce prioritaire (« Assez de points pour débloquer… », 8 s) : un gain qui arrive pendant qu'elle est affichée ne
+// la remplace pas, il attend le bandeau groupé suivant.
 // Les deux langues sont gardées et le texte est choisi au dessin (Commun/Langue) : un changement de langue est suivi.
 // Netteté (20/12/2026) : police et dimensions à l'échelle de l'écran (Habillage.Echelle, comme la fenêtre), rectangle
 // arrondi au pixel entier.
@@ -15,11 +17,13 @@ namespace CastleStoryRework.Garderobe
     internal static class Bandeau
     {
         const float Duree = 4f, IntervalleGains = 10f;
+        internal const float DureeAnnonce = 8f;
 
         static string _fr, _en;
         static GUIContent _contenu;
         static int _versionLangue = -1;
         static float _largeur = -1f, _jusqua, _prochainGain;
+        static bool _prioritaire;
         static GUIStyle _style;
         static int _versionStyle = -1;
 
@@ -29,9 +33,12 @@ namespace CastleStoryRework.Garderobe
 
         internal static void Message(string fr, string en) { Message(fr, en, Duree); }
 
-        internal static void Message(string fr, string en, float duree)
+        internal static void Message(string fr, string en, float duree) { Message(fr, en, duree, false); }
+
+        internal static void Message(string fr, string en, float duree, bool prioritaire)
         {
             _fr = fr; _en = en;
+            _prioritaire = prioritaire;
             _versionLangue = -1;
             _jusqua = Time.realtimeSinceStartup + duree;
         }
@@ -40,7 +47,8 @@ namespace CastleStoryRework.Garderobe
         internal static void Gain(int type, int source, int n, int detail)
         {
             if (n <= 0 || source < 0 || source >= _enAttente.Length) return;
-            if (source == Points.Vague || source == Points.Cristal || source == Points.Victoire)
+            bool annonceAffichee = _prioritaire && _fr != null && Time.realtimeSinceStartup < _jusqua;
+            if (!annonceAffichee && (source == Points.Vague || source == Points.Cristal || source == Points.Victoire))
             {
                 if (!Plugin.BandeauGains.Value) return;
                 string fr = Points.TextePointsFr(type, n), en = Points.TextePointsEn(type, n);
@@ -104,7 +112,8 @@ namespace CastleStoryRework.Garderobe
             }
             float k = Habillage.Echelle;
             if (_largeur < 0f) _largeur = Mathf.Ceil(Mathf.Max(260f * k, _style.CalcSize(_contenu).x + 40f * k));
-            GUI.Box(new Rect(Mathf.Round((Screen.width - _largeur) / 2f), Mathf.Round(86f * k), _largeur, Mathf.Round(34f * k)), _contenu, _style);
+            // même rectangle que les autres bandeaux (largeur ramenée à celle de l'écran)
+            GUI.Box(Ecran.Bandeau(Ecran.RangeeGarderobe, _largeur, 34f), _contenu, _style);
         }
     }
 }

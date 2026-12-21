@@ -1,8 +1,8 @@
 [[English|Settings-Perf]] · **Français**
 
-# Réglages — Performance 0.10.0
+# Réglages — Performance 0.11.0
 
-<!-- Page générée par outils/Generer-Wiki.py depuis mods/Perf/Plugin.cs (Perf 0.10.0) : ne pas modifier à la main. -->
+<!-- Page générée par outils/Generer-Wiki.py depuis mods/Perf/Plugin.cs (Perf 0.11.0) : ne pas modifier à la main. -->
 
 Mod : [[Performance|FR-Mod-Perf]]
 
@@ -49,4 +49,11 @@ Ces réglages se changent en jeu avec **F1** (menu de configuration), ou dans le
 | `RangementRapideDesObjetsCrees` | booléen | `true` |  | Chaque objet créé par le jeu (dont les 25 000 éléments des menus au chargement) était rangé deux fois avec un calcul de position monde et une vérification de chemin coûteuse. Version rapide quand le dossier par défaut est à l'origine (résultat identique). |
 | `GarderLesElementsDesMenus` | booléen | `true` |  | À chaque ouverture d'un menu, le jeu détruisait puis recréait tous ses éléments déjà créés (mesuré : ~2,8 s de destructions par menu au chargement d'une partie, plus la re-création). Les éléments existants sont gardés et simplement réinitialisés. Désactiver si un menu s'affiche mal. |
 | `SauterNettoyageDeDemarrage` | booléen | `true` |  | Le « Vidangeur » du jeu lance un grand nettoyage (Resources.UnloadUnusedAssets, vidage des réserves d'objets, GC.Collect) juste quand la partie devient prête : plusieurs secondes de gel, alors que rien n'est à jeter juste après un chargement. Les nettoyages périodiques (toutes les 5-15 min, caméra immobile) sont conservés. |
+
+## Multijoueur
+
+| Clé | Type | Défaut | Plage | Description |
+|---|---|---|---|---|
+| `DeplacementsFluidesInvite` | booléen | `true` |  | Chez l'invité d'une partie multijoueur, les unités avancent à vitesse constante en passant par chaque position reçue de l'hôte (une marche se franchit sans couper à travers le bloc) ; à sa mort, une unité est replacée à la dernière position de l'hôte avant que son cadavre apparaisse, pour qu'il ne naisse pas dans le sol. Jeu d'origine : elles partent vite puis freinent à chaque position reçue (au plus 6 par seconde), donc avancent par à-coups. Sans effet chez l'hôte et en solo ; l'hôte n'a pas besoin du mod. Redémarrage nécessaire. |
+| `RefusPosesEnDoubleSecondes` | décimal | `3` |  | Chez l'hôte : refuse la pose d'un plan identique, au même endroit et dans la même orientation, qu'un plan posé il y a moins de ce nombre de secondes et toujours là (poses de l'hôte lui-même comprises). Pendant un lag, l'invité ne voit pas son bloc apparaître, clique de nouveau, et l'hôte reçoit plusieurs ordres de pose identiques à la fois. Jeu d'origine : ils peuvent tous passer et deux plans se retrouvent au même endroit. 0 = désactivé. Seul l'hôte a besoin du mod. Redémarrage nécessaire. |
 

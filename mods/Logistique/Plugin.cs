@@ -18,7 +18,7 @@ namespace CastleStoryRework.Logistique
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "fr.kiwisavage.castlestoryrework.logistique";
-        public const string Version = "0.2.2";
+        public const string Version = "0.2.3";
 
         internal static ConfigEntry<bool> LadderEnabled;
         internal static ConfigEntry<float> LadderClimbSpeed;
@@ -27,7 +27,7 @@ namespace CastleStoryRework.Logistique
         internal static ConfigEntry<int> SeuilBrouette;
         internal static ConfigEntry<bool> OrdresBrouette, AttendrePleineDefaut;
         internal static ConfigEntry<bool> OutilsActiver, AccelererConstruction;
-        internal static ConfigEntry<float> MultiplicateurFer, MultiplicateurRenforce;
+        internal static ConfigEntry<float> MultiplicateurFer, MultiplicateurRenforce, PrioriteTachesOutil;
 #if CSR_ESSAI   // pont-levis, herse, rails et wagons : version d'essai seulement (non testés en jeu, pas publiés)
         internal static ConfigEntry<bool> PassagesActiver;
         internal static ConfigEntry<float> PassagesDuree, PassagesAttente;
@@ -87,6 +87,12 @@ namespace CastleStoryRework.Logistique
             AccelererConstruction = Config.Bind("Outils améliorés", "AccelererConstruction", true,
                 "Accélère aussi les coups de marteau (construction, réparation) et le travail aux engins de siège. " +
                 "false = seulement la hache et la pioche. Jeu d'origine : false ; Logistique 0.1.1 : pas d'outils améliorés.");
+            PrioriteTachesOutil = Config.Bind("Outils améliorés", "PrioriteTachesOutil", 3f,
+                new ConfigDescription("Bonus de priorité qu'un ouvrier portant une trousse donne aux tâches qui demandent un outil " +
+                "accéléré par la trousse (abattre, miner, creuser, terrasser ; construire et réparer si AccelererConstruction) " +
+                "quand il choisit son travail. Un cran de priorité du joueur (basse, moyenne, haute) vaut 4 : sous 4, les priorités " +
+                "du joueur passent avant ; 8 ou plus les dépasse. 0 = désactivé. Jeu d'origine : 0 (pas de trousse) ; " +
+                "Logistique 0.2.2 : 0. Hôte seulement.", new AcceptableValueRange<float>(0f, 12f)));
 #if CSR_ESSAI
             PassagesActiver = Config.Bind("Pont-levis et herse", "Activer", true,
                 "Ajoute deux structures au menu, à côté de la porte lourde : le pont-levis (franchit un fossé, se lève depuis sa " +
@@ -146,6 +152,7 @@ namespace CastleStoryRework.Logistique
             BrouetteSurvol.Init(h);   // 0.1.2 : survol des brouettes et wagons (tout le contenu) ; try/catch interne
             try { BrouetteOrdres.Init(h); } catch (Exception e) { Logger.LogError("Brouette : ordres de la roue, initialisation échouée : " + e.Message); }   // 0.1.2 : commandes de la roue enregistrées au plus tard au test du tag « Brouette »
             gameObject.AddComponent<BrouetteBandeau>();   // 0.1.2 : messages des ordres de la roue (BrouetteOrdres)
+            try { PrioriteOutils.Init(h); } catch (Exception e) { Logger.LogError("Outils améliorés : priorité des porteurs de trousse : " + e.Message); }
             try { OutilsAmeliores.Init(h); } catch (Exception e) { Logger.LogError("Outils améliorés : initialisation échouée : " + e.Message); }
 #if CSR_ESSAI
             // Marqueur lu par outils\Construire-Paquets.ps1, qui refuse de mettre cette DLL dans un paquet.

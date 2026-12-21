@@ -263,6 +263,15 @@ namespace CastleStoryRework.Magique
             string[] specialise = { "CleanUpGoal", "LitterGoal", "TransformGoal", "RepairGoal" };
             foreach (string n in specialise)
                 Patch(h, AccessTools.TypeByName("Brix.Game.AI." + n), "IsMatchFor", null, "SpecialisePostfix", "refus " + n + " (Specialise)", Priority.Low);
+            // ateliers (billot, forge, métier à tisser…) : le mage ne manie pas l'outil de l'atelier, ses outils de
+            // travailleur sont cachés (OutilsCaches) ; retour du 21/12/2026 « le mage batisseur coupe des trons sans
+            // hache ». CanWork décide seul du travail à l'atelier (DecideWhatToDo → HasWorkFor) : aller chercher les
+            // ingrédients et ranger la production restent permis.
+            Patch(h, typeof(CraftingStation), "CanWork", null, "AtelierPostfix", "pas de travail aux ateliers", Priority.Low);
+            // chaque ordre de l'atelier (apporter, ranger) inscrit l'ouvrier comme opérateur (Hire) et HasRoomFor n'admet
+            // que lui : un mage qui a apporté les troncs bloquait le billot. Un ouvrier ordinaire peut le remplacer
+            // (son Hire congédie le mage sans annuler ses ordres en cours).
+            Patch(h, typeof(CraftingStation), "HasRoomFor", null, "AtelierPlacePostfix", "atelier rendu aux ouvriers", Priority.Low);
 
             try
             {
@@ -2142,6 +2151,18 @@ namespace CastleStoryRework.Magique
         {
             if (!__result || labor == null) return;
             try { if (EstMage(labor)) __result = false; } catch { }
+        }
+
+        public static void AtelierPostfix(Labor __0, ref bool __result)
+        {
+            if (!__result || __0 == null) return;
+            try { if (EstMage(__0)) __result = false; } catch { }
+        }
+
+        public static void AtelierPlacePostfix(CraftingStation __instance, Labor __0, ref bool __result)
+        {
+            if (__result || __0 == null || __instance == null) return;
+            try { if (EstMage(__instance.Operator) && !EstMage(__0)) __result = true; } catch { }
         }
 
         public static void SpecialisePostfix(Labor labor, ref bool __result)

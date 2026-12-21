@@ -15,6 +15,7 @@ namespace CastleStoryRework.Meteo
         static float _largeur = -1f;
         static float _jusqua;
         static GUIStyle _style;
+        static int _versionEcran = -1;   // échelle de l'écran du style en cache (Commun.Ecran)
 
         static void Afficher(string fr, string en, bool toujours)
         {
@@ -109,14 +110,17 @@ namespace CastleStoryRework.Meteo
                 _contenu.text = Langue.T(_fr, _en);
                 _largeur = -1f;
             }
-            if (_style == null)
+            if (_style == null || _versionEcran != Ecran.Version)
             {
-                _style = new GUIStyle(GUI.skin.button) { fontSize = 16, fontStyle = FontStyle.Bold };
+                // police et taille suivent la hauteur de l'écran (16 px à 1080p) : lisible en 4K comme en 768p
+                _versionEcran = Ecran.Version;
+                _style = new GUIStyle(GUI.skin.button) { fontSize = Ecran.Police(16), fontStyle = FontStyle.Bold };
                 _style.normal.textColor = new Color(1f, 0.85f, 0.3f);
                 _style.hover.textColor = _style.normal.textColor;
+                _largeur = -1f;
             }
-            if (_largeur < 0f) _largeur = Mathf.Max(260f, _style.CalcSize(_contenu).x + 40f);
-            GUI.Box(new Rect((Screen.width - _largeur) / 2f, 48f, _largeur, 34f), _contenu, _style);
+            if (_largeur < 0f) _largeur = Ecran.Largeur(_style, _contenu, 260f);
+            GUI.Box(Ecran.Bandeau(Ecran.RangeeMeteo, _largeur, 34f), _contenu, _style);
         }
     }
 }

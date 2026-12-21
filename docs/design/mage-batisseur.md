@@ -82,9 +82,12 @@ modèle de clonage d'accessoire) ; « mains vides » réglable par d'autres plug
 ### 2. Ce que fait le mage
 - **Mage = ouvrier spécialisé** (`Specialise = true`) : il ne prend que les **chantiers de construction** (`BuildGoal` non
   « anti ») et ce qu'il faut pour ranger ce qu'il porte. Il refuse démolition, creusage, abattage, minage, récolte,
-  ateliers, rangement général, poussée et vidage de brouette. Avec `Specialise = false`, il fait tout ce que fait un
-  ouvrier, mais seuls les chantiers profitent de la lévitation ; creuser/abattre/miner restent interdits (ils lui feraient
-  lâcher sa baguette, `Labor.cs:525`).
+  rangement général, poussée et vidage de brouette. Avec `Specialise = false`, il fait tout ce que fait un ouvrier, mais
+  seuls les chantiers profitent de la lévitation ; creuser/abattre/miner restent interdits (ils lui feraient lâcher sa
+  baguette, `Labor.cs:525`).
+- **Ateliers** (billot, forge, métier à tisser…), quel que soit `Specialise` (0.3.4, retour du 21/12/2026) : le mage n'y
+  travaille jamais (ses outils sont cachés, il coupait les troncs « sans hache ») ; il peut y apporter les ingrédients et
+  en ranger la production, et un ouvrier ordinaire le remplace toujours comme opérateur.
 - Les **ordres directs** du joueur (prendre ici, ranger là, aller à) restent ceux d'un ouvrier : marche normale.
 - Face au danger : comme un ouvrier (la baguette ne donne aucune attaque).
 - Sa vitesse de course, sa capacité de port et ses priorités de chantier sont celles d'un ouvrier (règles de
@@ -266,7 +269,7 @@ Descriptions F1 (FR) :
 8. Palette à plus de 14 cases : le mage va chercher à pied, la charge flotte au-dessus de sa baguette (rien dans ses
    mains), et le journal écrit `va chercher à pied`. Avec `HorsPortee = 1`, il laisse ce chantier et un ouvrier le prend.
 9. Une brouette garée pleine près du chantier sert de source ; une brouette en mouvement jamais.
-10. Avec `Specialise = true`, un mage sans chantier n'abat pas, ne creuse pas, ne range pas, n'opère pas d'atelier et
+10. Avec `Specialise = true`, un mage sans chantier n'abat pas, ne creuse pas, ne range pas, ne travaille pas à un atelier et
     n'est jamais choisi pour pousser ou vider une brouette ; il attend.
 11. Annuler le plan pendant un vol : les objets reviennent vers le mage, aucune brique n'est perdue ni dupliquée (compte
     palette + mage + chantiers identique avant et après).

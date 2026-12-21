@@ -1,8 +1,8 @@
 [[English|Settings-Meteo]] · **Français**
 
-# Réglages — Weather 0.2.0
+# Réglages — Weather 0.2.1
 
-<!-- Page générée par outils/Generer-Wiki.py depuis mods/Meteo/Plugin.cs (Meteo 0.2.0) : ne pas modifier à la main. -->
+<!-- Page générée par outils/Generer-Wiki.py depuis mods/Meteo/Plugin.cs (Meteo 0.2.1) : ne pas modifier à la main. -->
 
 Mod : [[Weather|FR-Mod-Meteo]]
 

@@ -51,8 +51,9 @@ next hat, tint and bag (unlocked items only), apply to all, remove all, remove a
 slot is used. The wheel closes after each click.
 
 ## Compatibility
-- **Multiplayer**: looks are only visible on your own screen. Each player earns their own points: blocks, resources
-  and waves are counted by the host only; dawns, crystals and Conquest victories by every player who has the mod.
+- **Multiplayer**: looks are only visible on your own screen. Each player who has the mod earns their own points. The
+  host must have version 0.1.3 or later too: without it, players who join only earn points for dawns, crystals and
+  Conquest victories.
 - **Saves**: looks are saved next to each save in `csr_garderobe.json`; the game save is not changed. Without the mod,
   the save loads with the usual Bricktrons. On reload, looks are given back by position: a Bricktron that moved a lot
   since the save may lose its look.
