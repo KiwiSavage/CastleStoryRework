@@ -11,15 +11,15 @@ changé dans le dépôt entre deux versions d'un mod.
 |---|---|---|---|---|
 | [Smarter Bricktrons](#smarter-bricktrons) | [0.43.2](https://github.com/KiwiSavage/CastleStoryRework/tree/smarter-v0.43.2) | — | [joueurs](mods/AI/publication/CHANGELOG.md) · [détaillé](docs/changelog/ai.md) | [README](mods/AI/publication/README.md) |
 | [Logistics](#logistics) | [0.2.3](https://github.com/KiwiSavage/CastleStoryRework/tree/logistics-v0.2.3) | Smarter Bricktrons 0.43.2 ou plus récente | [joueurs](mods/Logistique/publication/CHANGELOG.md) · [détaillé](docs/changelog/logistique.md) | [README](mods/Logistique/publication/README.md) |
-| [Arcane](#arcane) | [0.3.4](https://github.com/KiwiSavage/CastleStoryRework/tree/arcane-v0.3.4) | Smarter Bricktrons 0.43.2 ou plus récente | [joueurs](mods/Magique/publication/CHANGELOG.md) · [détaillé](docs/changelog/magique.md) | [README](mods/Magique/publication/README.md) |
+| [Arcane](#arcane) | [0.3.5](https://github.com/KiwiSavage/CastleStoryRework/tree/arcane-v0.3.5) | Smarter Bricktrons 0.43.2 ou plus récente | [joueurs](mods/Magique/publication/CHANGELOG.md) · [détaillé](docs/changelog/magique.md) | [README](mods/Magique/publication/README.md) |
 | [Performance](#performance) | [0.11.0](https://github.com/KiwiSavage/CastleStoryRework/tree/performance-v0.11.0) | — | [joueurs](mods/Perf/publication/CHANGELOG.md) · [détaillé](docs/changelog/perf.md) | [README](mods/Perf/publication/README.md) |
 | [Diagnostics](#diagnostics) | [0.15.0](https://github.com/KiwiSavage/CastleStoryRework/tree/diagnostics-v0.15.0) | — | [joueurs](mods/Diag/publication/CHANGELOG.md) · [détaillé](docs/changelog/diag.md) | [README](mods/Diag/publication/README.md) |
-| [Weather](#weather) | [0.2.1](https://github.com/KiwiSavage/CastleStoryRework/tree/weather-v0.2.1) | — | [joueurs](mods/Meteo/publication/CHANGELOG.md) · [détaillé](docs/changelog/meteo.md) | [README](mods/Meteo/publication/README.md) |
+| [Weather](#weather) | [0.2.2](https://github.com/KiwiSavage/CastleStoryRework/tree/weather-v0.2.2) | — | [joueurs](mods/Meteo/publication/CHANGELOG.md) · [détaillé](docs/changelog/meteo.md) | [README](mods/Meteo/publication/README.md) |
 | [Farming](#farming) | [0.1.1](https://github.com/KiwiSavage/CastleStoryRework/tree/farming-v0.1.1) | Smarter Bricktrons 0.43.2 ou plus récente | [joueurs](mods/Agriculture/publication/CHANGELOG.md) · [détaillé](docs/changelog/agriculture.md) | [README](mods/Agriculture/publication/README.md) |
 | [Enemies](#enemies) | [0.1.1](https://github.com/KiwiSavage/CastleStoryRework/tree/enemies-v0.1.1) | Smarter Bricktrons 0.43.2 ou plus récente | [joueurs](mods/Ennemis/publication/CHANGELOG.md) · [détaillé](docs/changelog/ennemis.md) | [README](mods/Ennemis/publication/README.md) |
 | [Rival](#rival) | [0.1.1](https://github.com/KiwiSavage/CastleStoryRework/tree/rival-v0.1.1) | Smarter Bricktrons 0.43.2 ou plus récente | [joueurs](mods/Rival/publication/CHANGELOG.md) · [détaillé](docs/changelog/rival.md) | [README](mods/Rival/publication/README.md) |
 | [Wardrobe](#wardrobe) | [0.1.3](https://github.com/KiwiSavage/CastleStoryRework/tree/wardrobe-v0.1.3) | Smarter Bricktrons 0.43.2 ou plus récente | [joueurs](mods/Garderobe/publication/CHANGELOG.md) · [détaillé](docs/changelog/garderobe.md) | [README](mods/Garderobe/publication/README.md) |
-| [Complete Pack](#complete-pack) | [0.3.5](https://github.com/KiwiSavage/CastleStoryRework/tree/pack-v0.3.5) | mods publiés ([composition](mods/Pack/composition.json)) | [joueurs](mods/Pack/publication/CHANGELOG.md) | [README](mods/Pack/publication/README.md) |
+| [Complete Pack](#complete-pack) | [0.3.6](https://github.com/KiwiSavage/CastleStoryRework/tree/pack-v0.3.6) | mods publiés ([composition](mods/Pack/composition.json)) | [joueurs](mods/Pack/publication/CHANGELOG.md) | [README](mods/Pack/publication/README.md) |
 | [Configuration Manager](#configuration-manager) | [19.1.0](https://github.com/KiwiSavage/CastleStoryRework/tree/configmanager-v19.1.0) | — | [joueurs](mods/ConfigManager/publication/CHANGELOG.md) | [README](mods/ConfigManager/publication/README.md) |
 
 ## Smarter Bricktrons
@@ -56,6 +56,7 @@ changé dans le dépôt entre deux versions d'un mod.
 
 | Version | Contenu | Dans le dépôt |
 |---|---|---|
+| 0.3.5 | le mage bâtisseur travaille aux ateliers, outil en main | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/arcane-v0.3.5) · [comparer avec 0.3.4](https://github.com/KiwiSavage/CastleStoryRework/compare/arcane-v0.3.4...arcane-v0.3.5) |
 | 0.3.4 | icônes du kit de mage bâtisseur réduites, baguette lâchée qui disparaissait | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/arcane-v0.3.4) · [comparer avec 0.3.3](https://github.com/KiwiSavage/CastleStoryRework/compare/arcane-v0.3.3...arcane-v0.3.4) |
 | 0.3.3 | nom « Mage bâtisseur » affiché, mage exclu des trousses et des brouettes, déséquipement d'un porteur de trousse | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/arcane-v0.3.3) · [comparer avec 0.3.2](https://github.com/KiwiSavage/CastleStoryRework/compare/arcane-v0.3.2...arcane-v0.3.3) |
 | 0.3.2 | portrait du mage bâtisseur recadré, kit du mage pièce par pièce | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/arcane-v0.3.2) · [comparer avec 0.3.1](https://github.com/KiwiSavage/CastleStoryRework/compare/arcane-v0.3.1...arcane-v0.3.2) |
@@ -92,6 +93,7 @@ changé dans le dépôt entre deux versions d'un mod.
 
 | Version | Contenu | Dans le dépôt |
 |---|---|---|
+| 0.2.2 | volume de la météo en tête du menu F1 | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/weather-v0.2.2) · [comparer avec 0.2.1](https://github.com/KiwiSavage/CastleStoryRework/compare/weather-v0.2.1...weather-v0.2.2) |
 | 0.2.1 | orages moins bruyants | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/weather-v0.2.1) · [comparer avec 0.2.0](https://github.com/KiwiSavage/CastleStoryRework/compare/weather-v0.2.0...weather-v0.2.1) |
 | 0.2.0 | renommage anglais (anciennement Météo) | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/weather-v0.2.0) · [comparer avec 0.1.3](https://github.com/KiwiSavage/CastleStoryRework/compare/meteo-v0.1.3...weather-v0.2.0) |
 | 0.1.3 | lien vers le Complete Pack dans la description | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/meteo-v0.1.3) · [comparer avec 0.1.2](https://github.com/KiwiSavage/CastleStoryRework/compare/meteo-v0.1.2...meteo-v0.1.3) |
@@ -133,6 +135,7 @@ changé dans le dépôt entre deux versions d'un mod.
 
 | Version | Contenu | Dans le dépôt |
 |---|---|---|
+| 0.3.6 | Changed / Modifié | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/pack-v0.3.6) · [comparer avec 0.3.5](https://github.com/KiwiSavage/CastleStoryRework/compare/pack-v0.3.5...pack-v0.3.6) |
 | 0.3.5 | Fixed / Corrigé, Changed / Modifié | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/pack-v0.3.5) · [comparer avec 0.3.4](https://github.com/KiwiSavage/CastleStoryRework/compare/pack-v0.3.4...pack-v0.3.5) |
 | 0.3.4 | Added / Ajouté, Changed / Modifié | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/pack-v0.3.4) · [comparer avec 0.3.3](https://github.com/KiwiSavage/CastleStoryRework/compare/pack-v0.3.3...pack-v0.3.4) |
 | 0.3.3 | Changed / Modifié | [tag](https://github.com/KiwiSavage/CastleStoryRework/tree/pack-v0.3.3) · [comparer avec 0.3.2](https://github.com/KiwiSavage/CastleStoryRework/compare/pack-v0.3.2...pack-v0.3.3) |

@@ -5,6 +5,13 @@ changed in it.
 Résumé pour les joueurs. Le pack change de version dès que l'un de ses mods change ; le journal de chaque mod dit ce
 qui a changé dans ce mod.
 
+## 0.3.6
+### Changed / Modifié
+- Weather 0.2.2: the weather volume is now the first setting of Weather in the F1 menu.
+  Weather 0.2.2 : le volume de la météo est désormais le premier réglage de Weather dans le menu F1.
+- Arcane 0.3.5: the builder mage works at workshops again, holding the workshop's tool, then takes his wand back.
+  Arcane 0.3.5 : le mage bâtisseur travaille de nouveau aux ateliers, l'outil de l'atelier en main, puis reprend sa baguette.
+
 ## 0.3.5
 ### Fixed / Corrigé
 - Wardrobe 0.1.3: in multiplayer, players who join a game now earn points for their blocks, resources and waves

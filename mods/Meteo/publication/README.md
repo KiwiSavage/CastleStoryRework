@@ -57,6 +57,11 @@ Weather plugin for **Castle Story v1.8.8** (BepInEx 5). It works alone or with t
 [BepInEx.ConfigurationManager](https://github.com/BepInEx/BepInEx.ConfigurationManager). Setting names are in French;
 the tables below give them by section, with their default value. "Local" settings only change your own screen.
 
+**Son** (sound, local)
+| Setting | Default | Range | Effect |
+|---|---|---|---|
+| `VolumeSons` | 0.7 | 0 to 1 | Volume of all weather sounds: rain, thunder and wind gusts (0 = silent). Applies at once. |
+
 **Meteo** (general)
 | Setting | Default | Range | Effect |
 |---|---|---|---|
@@ -97,7 +102,6 @@ the tables below give them by section, with their default value. "Local" setting
 | `EclairsFlash` | on | | Lightning flash: **turn off for photosensitivity** (the bolt stays). |
 | `EclairsRamifies` / `EclairsDansLesNuages` | on | | Branching lightning, lightning inside the clouds. |
 | `EclairsProches` | 15 | 0 to 50 % | Share of close strikes. |
-| `VolumeSons` | 0.7 | 0 to 1 | Volume of rain and thunder. |
 | `Annonces` | on | | 5 s banner at the start and end of each episode. |
 
 **Interface** (local)
@@ -216,6 +220,11 @@ Plugin de météo pour **Castle Story v1.8.8** (BepInEx 5). Il s'utilise seul ou
 [BepInEx.ConfigurationManager](https://github.com/BepInEx/BepInEx.ConfigurationManager). Les tableaux donnent les
 réglages par section, avec leur valeur par défaut. Les réglages « locaux » ne changent que votre écran.
 
+**Son** (local)
+| Réglage | Défaut | Plage | Effet |
+|---|---|---|---|
+| `VolumeSons` | 0,7 | 0 à 1 | Volume de tous les sons de la météo : pluie, tonnerre et rafales (0 = silence). Appliqué tout de suite. |
+
 **Meteo** (général)
 | Réglage | Défaut | Plage | Effet |
 |---|---|---|---|
@@ -256,7 +265,6 @@ réglages par section, avec leur valeur par défaut. Les réglages « locaux » 
 | `EclairsFlash` | oui | | Flash des éclairs : **à couper en cas de photosensibilité** (l'éclair reste visible). |
 | `EclairsRamifies` / `EclairsDansLesNuages` | oui | | Éclairs ramifiés, éclairs dans les nuages. |
 | `EclairsProches` | 15 | 0 à 50 % | Part des impacts proches. |
-| `VolumeSons` | 0,7 | 0 à 1 | Volume de la pluie et du tonnerre. |
 | `Annonces` | oui | | Bandeau de 5 s au début et à la fin de chaque épisode. |
 
 **Interface** (local)

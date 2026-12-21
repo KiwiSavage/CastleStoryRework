@@ -1,9 +1,46 @@
 # Journal détaillé : Arcane
 
 Page générée par `python outils/Generer-Versions.py` à partir de [docs/CHANGELOG.md](../CHANGELOG.md) (toutes les
-entrées dont le titre nomme Arcane) : ne pas la modifier à la main. Version actuelle : **0.3.4**.
+entrées dont le titre nomme Arcane) : ne pas la modifier à la main. Version actuelle : **0.3.5**.
 Résumé pour les joueurs : [CHANGELOG de publication](../../mods/Magique/publication/CHANGELOG.md) ; versions et
 liens « comparer » : [VERSIONS.md](../../VERSIONS.md#arcane).
+
+## Arcane 0.3.5 — le mage bâtisseur travaille aux ateliers, outil en main
+
+Demande de l'utilisateur du 21/12/2026 : « Le mage batisseur peut travailler aux ateliers mais il doit avoir l'outil
+associé en main le temps de faire puis reprend sa baguette ».
+
+- Retrait du postfix `CraftingStation.CanWork` (`AtelierPostfix`, Arcane 0.3.4) : le mage reprend le travail aux ateliers
+  (billot, forge, métier à tisser…). `AtelierPlacePostfix` (`HasRoomFor`) reste : un ouvrier ordinaire peut toujours
+  remplacer un mage opérateur.
+- Lu dans le jeu : au début du travail, `AnimationNodes.Work` équipe un outil « magique » (créé pour l'occasion,
+  `Toolbag.EquipMagicalTool(Working.RecommendedTools[animation])` : hache pour l'animation de la hache, marteau pour la
+  forge et les établis), seulement si la main n'a pas déjà un vrai outil. Sur un mage, `OutilsCaches` le cachait.
+- Postfix `CraftingState.RefreshWorking` (`TravailAtelierPostfix`) : crochet de la variable synchronisée « travail en
+  cours », appelé chez l'hôte et chez chaque invité ; tient la liste des ateliers au travail.
+- La baguette (`Tenir`, chaque image) cherche toutes les 0,25 s si son porteur est l'opérateur d'un atelier au travail
+  (`AuTravailAtelier`) : outils du jeu rallumés et visuel de la baguette rangé (`BasculerAtelier`) ; `OutilsCaches` ne
+  cache plus rien pendant ce temps. À la fin du travail : outil recaché, baguette reprise. Pièce rangée, lâchée ou
+  désactivée, mage désactivé : baguette remontrée (`SortirAtelier`). Journal : `[Mage] … travaille à un atelier` et
+  `… a fini à l'atelier` (relevés uniques).
+- Description de `Specialise` (et `wiki/sources/reglages-en.json`) : le travail aux ateliers n'est plus refusé.
+- **Non testé en jeu.** À observer : un mage au billot tient une hache, à la forge un marteau, sans baguette ; il la
+  reprend à la fin ; même chose vue par un invité, y compris un invité arrivé pendant un travail déjà commencé.
+- **Relecture** (21/12/2026) :
+  - `AtelierPlacePostfix` : un ouvrier ne prend plus l'atelier au mage pendant que celui-ci y travaille
+    (`OpereAtelierAuTravail`) ; avant, deux Bricktrons se retrouvaient sur la même recette et la baguette du mage
+    revenait en plein travail. Il le remplace toujours entre deux travaux.
+  - `Tenir` : hors travail à l'atelier, un visuel de baguette resté caché est rallumé (le `SetActive(true)` de
+    `SortirAtelier`, appelé par `OnDisable` → `Restaurer` pendant la désactivation de la hiérarchie, peut être refusé par
+    Unity : baguette invisible pour de bon).
+  - Début du travail : chaque baguette relit la liste à l'image suivante (`_versionAteliers`), au lieu d'attendre
+    jusqu'à 0,25 s pendant lesquelles l'outil de l'atelier restait caché.
+  - Postfix `CraftingState.OnDeserialize` (`EtatInitialAtelierPostfix`) : l'état initial reçu par un invité écrit
+    « travail en cours » sans appeler le crochet ; un atelier déjà au travail est ajouté à la liste (limite levée).
+  - Liste vidée au changement de scène ; ateliers rendus à la réserve (`!isActiveAndEnabled`, `WrapNode` saute alors
+    `WorkEnded`) retirés ; nom du porteur construit seulement quand le relevé unique est écrit.
+  - À observer en plus : un ouvrier ne coupe pas le travail d'un mage au billot ; la baguette ne disparaît jamais après
+    qu'un mage a été désactivé puis réactivé.
 
 ## Arcane 0.3.4 — icônes du kit de mage bâtisseur réduites, baguette lâchée qui disparaissait
 

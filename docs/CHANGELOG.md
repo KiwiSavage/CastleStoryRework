@@ -1,5 +1,65 @@
 # Journal des modifications de work/
 
+## Arcane 0.3.5 — le mage bâtisseur travaille aux ateliers, outil en main
+
+Demande de l'utilisateur du 21/12/2026 : « Le mage batisseur peut travailler aux ateliers mais il doit avoir l'outil
+associé en main le temps de faire puis reprend sa baguette ».
+
+- Retrait du postfix `CraftingStation.CanWork` (`AtelierPostfix`, Arcane 0.3.4) : le mage reprend le travail aux ateliers
+  (billot, forge, métier à tisser…). `AtelierPlacePostfix` (`HasRoomFor`) reste : un ouvrier ordinaire peut toujours
+  remplacer un mage opérateur.
+- Lu dans le jeu : au début du travail, `AnimationNodes.Work` équipe un outil « magique » (créé pour l'occasion,
+  `Toolbag.EquipMagicalTool(Working.RecommendedTools[animation])` : hache pour l'animation de la hache, marteau pour la
+  forge et les établis), seulement si la main n'a pas déjà un vrai outil. Sur un mage, `OutilsCaches` le cachait.
+- Postfix `CraftingState.RefreshWorking` (`TravailAtelierPostfix`) : crochet de la variable synchronisée « travail en
+  cours », appelé chez l'hôte et chez chaque invité ; tient la liste des ateliers au travail.
+- La baguette (`Tenir`, chaque image) cherche toutes les 0,25 s si son porteur est l'opérateur d'un atelier au travail
+  (`AuTravailAtelier`) : outils du jeu rallumés et visuel de la baguette rangé (`BasculerAtelier`) ; `OutilsCaches` ne
+  cache plus rien pendant ce temps. À la fin du travail : outil recaché, baguette reprise. Pièce rangée, lâchée ou
+  désactivée, mage désactivé : baguette remontrée (`SortirAtelier`). Journal : `[Mage] … travaille à un atelier` et
+  `… a fini à l'atelier` (relevés uniques).
+- Description de `Specialise` (et `wiki/sources/reglages-en.json`) : le travail aux ateliers n'est plus refusé.
+- **Non testé en jeu.** À observer : un mage au billot tient une hache, à la forge un marteau, sans baguette ; il la
+  reprend à la fin ; même chose vue par un invité, y compris un invité arrivé pendant un travail déjà commencé.
+- **Relecture** (21/12/2026) :
+  - `AtelierPlacePostfix` : un ouvrier ne prend plus l'atelier au mage pendant que celui-ci y travaille
+    (`OpereAtelierAuTravail`) ; avant, deux Bricktrons se retrouvaient sur la même recette et la baguette du mage
+    revenait en plein travail. Il le remplace toujours entre deux travaux.
+  - `Tenir` : hors travail à l'atelier, un visuel de baguette resté caché est rallumé (le `SetActive(true)` de
+    `SortirAtelier`, appelé par `OnDisable` → `Restaurer` pendant la désactivation de la hiérarchie, peut être refusé par
+    Unity : baguette invisible pour de bon).
+  - Début du travail : chaque baguette relit la liste à l'image suivante (`_versionAteliers`), au lieu d'attendre
+    jusqu'à 0,25 s pendant lesquelles l'outil de l'atelier restait caché.
+  - Postfix `CraftingState.OnDeserialize` (`EtatInitialAtelierPostfix`) : l'état initial reçu par un invité écrit
+    « travail en cours » sans appeler le crochet ; un atelier déjà au travail est ajouté à la liste (limite levée).
+  - Liste vidée au changement de scène ; ateliers rendus à la réserve (`!isActiveAndEnabled`, `WrapNode` saute alors
+    `WorkEnded`) retirés ; nom du porteur construit seulement quand le relevé unique est écrit.
+  - À observer en plus : un ouvrier ne coupe pas le travail d'un mage au billot ; la baguette ne disparaît jamais après
+    qu'un mage a été désactivé puis réactivé.
+
+## Weather 0.2.2 — volume de la météo en tête du menu F1
+
+Demande de l'utilisateur du 21/12/2026 : « ajoute dans le configManager la possibilité de régler le volume de la météo ».
+Le réglage existait (`[Rendu] VolumeSons`), mais perdu au milieu des réglages de rendu.
+
+- `Plugin.cs` : `VolumeSons` passe dans une nouvelle section `[Son]`, liée en premier : c'est la première section de
+  Weather dans le menu F1 (curseur 0 à 1, « Volume des sons »). Description : pluie, tonnerre et rafales, appliqué tout
+  de suite.
+- Reprise unique de l'ancienne valeur : `ReprendreAncienVolume` lit `[Rendu] VolumeSons` dans les entrées orphelines
+  de BepInEx (`ConfigFile.OrphanedEntries`, par réflexion), la recopie, la retire puis enregistre le fichier
+  (ligne `Volume des sons repris de l'ancienne section [Rendu] : …`).
+- Relecture : reprise seulement si `[Son] VolumeSons` est encore à sa valeur par défaut (retour à 0.2.1 puis 0.2.2, qui
+  recrée `[Rendu]`), avertissement si l'ancienne valeur est illisible ; README de publication (tableau « Son ») et fiche
+  `docs/design/meteo.md` à jour. L'ordre « Son en tête » vaut pour le menu F1 de ConfigurationManager ; le `.cfg` (et
+  l'éditeur de r2modman) range les sections par ordre alphabétique. Weather installé seul : la section partagée
+  « Rapport de bug », liée avant, s'affiche au-dessus.
+- **Non testé en jeu.**
+
+## Complete Pack 0.3.6 — Weather 0.2.2
+
+- Dépendance `KiwiSavage-CastleStoryRework_Weather-0.2.2`, tableau du README, liens de la source du ConfigManager au tag
+  `pack-v0.3.6`.
+
 ## Smarter Bricktrons 0.43.2 — chantiers Bâtir qui ne s'ouvraient plus, marques de réparation chez l'invité, raccourcis par portail, Bricktrons enterrés
 
 Retour de l'utilisateur du 21/12/2026 : « ni l'invité ni moi, pouvons maintenant priorisé les batir, les batir ne

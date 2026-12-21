@@ -1,12 +1,18 @@
 [[English|Settings-Meteo]] · **Français**
 
-# Réglages — Weather 0.2.1
+# Réglages — Weather 0.2.2
 
-<!-- Page générée par outils/Generer-Wiki.py depuis mods/Meteo/Plugin.cs (Meteo 0.2.1) : ne pas modifier à la main. -->
+<!-- Page générée par outils/Generer-Wiki.py depuis mods/Meteo/Plugin.cs (Meteo 0.2.2) : ne pas modifier à la main. -->
 
 Mod : [[Weather|FR-Mod-Meteo]]
 
 Ces réglages se changent en jeu avec **F1** (menu de configuration), ou dans le fichier `BepInEx/config/fr.kiwisavage.castlestoryrework.meteo.cfg`. La plupart s'appliquent tout de suite. Les descriptions indiquent la valeur du jeu d'origine ; « 0 » ou « -1 » veut souvent dire « désactivé ».
+
+## Son
+
+| Clé | Type | Défaut | Plage | Description |
+|---|---|---|---|---|
+| `VolumeSons` | décimal | `0.7` | 0 – 1 | Volume de tous les sons de la météo : pluie, tonnerre et rafales de vent. 0 = silence, 1 = le plus fort. Appliqué tout de suite, sans relancer la partie. Réglage local. |
 
 ## Meteo
 
@@ -60,7 +66,6 @@ Ces réglages se changent en jeu avec **F1** (menu de configuration), ou dans le
 | `EclairsRamifies` | booléen | `true` |  | Éclairs avec des branches (1 à 3 par éclair au sol). Désactivé : un trait simple. Jeu d'origine : pas d'éclairs. Réglage local. |
 | `EclairsDansLesNuages` | booléen | `true` |  | Certains éclairs (environ un sur trois) illuminent seulement les nuages, sans trait au sol, avec un tonnerre plus sourd ; invisible si EclairsFlash est coupé (seul le tonnerre reste). Jeu d'origine : pas d'éclairs. Réglage local. |
 | `EclairsProches` | entier | `15` | 0 – 50 | Part des éclairs (en %) qui tombent près de la caméra (25 à 60 blocs du point visé, jamais à moins de 20 blocs de la caméra), avec un tonnerre immédiat. Purement visuel : rien n'est touché. 0 = jamais. Jeu d'origine : pas d'éclairs. Réglage local. |
-| `VolumeSons` | décimal | `0.7` | 0 – 1 | Volume de la pluie et du tonnerre. 0 = silence. Réglage local. |
 | `Annonces` | booléen | `true` |  | Bandeau de 5 s en haut de l'écran au début et à la fin de chaque épisode. Réglage local. |
 
 ## Interface

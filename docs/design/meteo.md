@@ -345,7 +345,7 @@ Clés et sections sans accents, comme les autres plugins (`Deplacements`, `Porta
 | `Rendu` | `DensiteParticules` | `1.0` | sans objet | 0 à 2 (0 = aucune) | L |
 | `Rendu` | `Assombrissement` | `1.0` | sans objet | 0 à 1 | L |
 | `Rendu` | `EclairsFlash` | `true` | sans objet | bool | L |
-| `Rendu` | `VolumeSons` | `0.7` | sans objet | 0 à 1 | L |
+| `Son` | `VolumeSons` | `0.7` | sans objet | 0 à 1 | L |
 | `Rendu` | `Annonces` | `true` | sans objet | bool | L |
 | `Test` | `ForcerMeteo` | `Auto` | `Auto` | Auto, Clair, Pluie, Orage, Neige, Brouillard | H |
 | `Test` | `ToucheMeteoSuivante` | `Ctrl+F7` | aucune | raccourci | H |
