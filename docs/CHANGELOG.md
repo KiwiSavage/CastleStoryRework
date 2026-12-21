@@ -1,5 +1,28 @@
 # Journal des modifications de work/
 
+## Arcane 0.3.5 — le mage bâtisseur travaille aux ateliers, outil en main
+
+Demande de l'utilisateur du 21/12/2026 : « Le mage batisseur peut travailler aux ateliers mais il doit avoir l'outil
+associé en main le temps de faire puis reprend sa baguette ».
+
+- Retrait du postfix `CraftingStation.CanWork` (`AtelierPostfix`, Arcane 0.3.4) : le mage reprend le travail aux ateliers
+  (billot, forge, métier à tisser…). `AtelierPlacePostfix` (`HasRoomFor`) reste : un ouvrier ordinaire peut toujours
+  remplacer un mage opérateur.
+- Lu dans le jeu : au début du travail, `AnimationNodes.Work` équipe un outil « magique » (créé pour l'occasion,
+  `Toolbag.EquipMagicalTool(Working.RecommendedTools[animation])` : hache pour l'animation de la hache, marteau pour la
+  forge et les établis), seulement si la main n'a pas déjà un vrai outil. Sur un mage, `OutilsCaches` le cachait.
+- Postfix `CraftingState.RefreshWorking` (`TravailAtelierPostfix`) : crochet de la variable synchronisée « travail en
+  cours », appelé chez l'hôte et chez chaque invité ; tient la liste des ateliers au travail.
+- La baguette (`Tenir`, chaque image) cherche toutes les 0,25 s si son porteur est l'opérateur d'un atelier au travail
+  (`AuTravailAtelier`) : outils du jeu rallumés et visuel de la baguette rangé (`BasculerAtelier`) ; `OutilsCaches` ne
+  cache plus rien pendant ce temps. À la fin du travail : outil recaché, baguette reprise. Pièce rangée, lâchée ou
+  désactivée, mage désactivé : baguette remontrée (`SortirAtelier`). Journal : `[Mage] … travaille à un atelier` et
+  `… a fini à l'atelier` (relevés uniques).
+- Description de `Specialise` (et `wiki/sources/reglages-en.json`) : le travail aux ateliers n'est plus refusé.
+- **Non testé en jeu.** À observer : un mage au billot tient une hache, à la forge un marteau, sans baguette ; il la
+  reprend à la fin ; même chose vue par un invité. Limite connue : un invité arrivé pendant un travail déjà commencé
+  voit la baguette jusqu'au prochain travail (pas de crochet sur l'état initial).
+
 ## Weather 0.2.2 — volume de la météo en tête du menu F1
 
 Demande de l'utilisateur du 21/12/2026 : « ajoute dans le configManager la possibilité de régler le volume de la météo ».

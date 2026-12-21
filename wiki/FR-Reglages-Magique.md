@@ -1,8 +1,8 @@
 [[English|Settings-Magique]] · **Français**
 
-# Réglages — Arcane 0.3.4
+# Réglages — Arcane 0.3.5
 
-<!-- Page générée par outils/Generer-Wiki.py depuis mods/Magique/Plugin.cs (Magique 0.3.4) : ne pas modifier à la main. -->
+<!-- Page générée par outils/Generer-Wiki.py depuis mods/Magique/Plugin.cs (Magique 0.3.5) : ne pas modifier à la main. -->
 
 Mod : [[Arcane|FR-Mod-Magique]]
 
@@ -59,7 +59,7 @@ Ces réglages se changent en jeu avec **F1** (menu de configuration), ou dans le
 | `SouplesseCape` | décimal | `0.6` | 0 – 1 | Souplesse de la cape du mage : 0 = rigide (forme de repos, sans simulation), 1 = très souple. Elle flotte derrière lui quand il marche ou tourne et retombe au repos ; calcul seulement si elle est visible et à moins de 60 m. Visuel local, sur chaque machine qui a le plugin. Jeu d'origine : sans objet (pas de cape). |
 | `VitesseVol` | décimal | `6` | 2 – 20 | Vitesse des matériaux en vol (cases par seconde). Jeu d'origine : sans objet. |
 | `HorsPortee` | entier | `0` | 0 – 1 | Aucun stockage à portée : 0 = il va chercher à pied, 1 = il laisse le chantier aux ouvriers. Jeu d'origine : sans objet (à pied). |
-| `Specialise` | booléen | `true` |  | Le mage ne fait que construire : il refuse aussi le rangement, les détritus, la transformation et la réparation (désactivé : il fait ces travaux d'ouvrier). Dans les deux cas, il refuse toujours le terrassement (creuser, miner, aplanir), la récolte (abattre, cueillir), le travail aux ateliers (billot, forge, métier à tisser…), les escaliers (BuildStairsGoal) et les démolitions de plan. Jeu d'origine : désactivé (un ouvrier fait tout). |
+| `Specialise` | booléen | `true` |  | Le mage ne fait que construire : il refuse aussi le rangement, les détritus, la transformation et la réparation (désactivé : il fait ces travaux d'ouvrier). Il travaille aux ateliers (billot, forge, métier à tisser…) avec l'outil de l'atelier en main, puis reprend sa baguette. Dans les deux cas, il refuse toujours le terrassement (creuser, miner, aplanir), la récolte (abattre, cueillir), les escaliers (BuildStairsGoal) et les démolitions de plan. Jeu d'origine : désactivé (un ouvrier fait tout). |
 | `LigneDeVue` | booléen | `false` |  | Le stockage doit être visible depuis le mage (aucun bloc entre les deux). Jeu d'origine : sans objet. Désactivé par défaut. |
 | `KitCristauxPurifies` | entier | `2` | 1 – 10 | Coût du kit de mage bâtisseur (cristaux purifiés). Les trois coûts font au moins 3 ingrédients (un par pièce : baguette, cape, chapeau) ; s'il en manque, des planches sont ajoutées (journal). Prochain lancement ; multijoueur : même valeur pour tous. Jeu d'origine : sans objet. |
 | `KitPlanches` | entier | `1` | 0 – 10 | Coût du kit de mage bâtisseur (planches, 0 = aucune). Les trois coûts font au moins 3 ingrédients (un par pièce : baguette, cape, chapeau) ; s'il en manque, des planches sont ajoutées (journal). Prochain lancement ; multijoueur : même valeur pour tous. Jeu d'origine : sans objet. |

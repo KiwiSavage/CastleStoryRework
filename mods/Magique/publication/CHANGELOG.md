@@ -3,6 +3,13 @@
 Player-facing summary. Full technical log: `docs/CHANGELOG.md` in the GitHub repository.
 Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans le dépôt GitHub.
 
+## 0.3.5
+### Changed / Modifié
+- The builder mage works at workshops again (chopping block, forge, loom…): he holds the workshop's tool while working,
+  then takes his wand back.
+  Le mage bâtisseur travaille de nouveau aux ateliers (billot, forge, métier à tisser…) : il tient l'outil de l'atelier
+  le temps du travail, puis reprend sa baguette.
+
 ## 0.3.4
 ### Changed / Modifié
 - Portals: Bricktrons use them more often instead of walking (new *PortailCoutTrajet* setting). Requires Smarter

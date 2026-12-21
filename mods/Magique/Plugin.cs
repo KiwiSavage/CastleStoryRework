@@ -15,7 +15,7 @@ namespace CastleStoryRework.Magique
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "fr.kiwisavage.castlestoryrework.magique";
-        public const string Version = "0.3.4";
+        public const string Version = "0.3.5";
 
         internal static ConfigEntry<bool> BlueCrystals;
         internal static ConfigEntry<float> BlueCrystalThreshold;
@@ -146,8 +146,8 @@ namespace CastleStoryRework.Magique
                     "Jeu d'origine : sans objet (à pied).", new AcceptableValueRange<int>(0, 1)));
             MageSpecialise = Config.Bind(M, "Specialise", true,
                 "Le mage ne fait que construire : il refuse aussi le rangement, les détritus, la transformation et la réparation " +
-                "(désactivé : il fait ces travaux d'ouvrier). Dans les deux cas, il refuse toujours le terrassement (creuser, miner, aplanir), " +
-                "la récolte (abattre, cueillir), le travail aux ateliers (billot, forge, métier à tisser…), les escaliers (BuildStairsGoal) et les démolitions de plan. " +
+                "(désactivé : il fait ces travaux d'ouvrier). Il travaille aux ateliers (billot, forge, métier à tisser…) avec l'outil de l'atelier en main, puis reprend sa baguette. Dans les deux cas, il refuse toujours le terrassement (creuser, miner, aplanir), " +
+                "la récolte (abattre, cueillir), les escaliers (BuildStairsGoal) et les démolitions de plan. " +
                 "Jeu d'origine : désactivé (un ouvrier fait tout).");
             MageLigneDeVue = Config.Bind(M, "LigneDeVue", false,
                 "Le stockage doit être visible depuis le mage (aucun bloc entre les deux). Jeu d'origine : sans objet. Désactivé par défaut.");

@@ -70,6 +70,9 @@ namespace CastleStoryRework.Magique
         [NonSerialized] internal Vector3 RepPos, RepEch, PieceEch, DernierePos;
         [NonSerialized] internal Quaternion RepRot;
         [NonSerialized] internal Toolbag Sac;
+        // baguette : porteur au travail à un atelier (outil de l'atelier montré, visuel de la baguette rangé), relu à ProchainAtelier
+        [NonSerialized] internal bool Atelier;
+        [NonSerialized] internal float ProchainAtelier;
         // relecture finale : porteur désactivé puis réactivé, OnDisable a oublié le porteur (Restaurer) et aucun
         // OnEquipTool ne viendra ; la pièce encore équipée est reprise à la première image (LateUpdate : pas de
         // changement de hiérarchie pendant l'activation)
@@ -263,11 +266,15 @@ namespace CastleStoryRework.Magique
             string[] specialise = { "CleanUpGoal", "LitterGoal", "TransformGoal", "RepairGoal" };
             foreach (string n in specialise)
                 Patch(h, AccessTools.TypeByName("Brix.Game.AI." + n), "IsMatchFor", null, "SpecialisePostfix", "refus " + n + " (Specialise)", Priority.Low);
-            // ateliers (billot, forge, métier à tisser…) : le mage ne manie pas l'outil de l'atelier, ses outils de
-            // travailleur sont cachés (OutilsCaches) ; retour du 21/12/2026 « le mage batisseur coupe des trons sans
-            // hache ». CanWork décide seul du travail à l'atelier (DecideWhatToDo → HasWorkFor) : aller chercher les
-            // ingrédients et ranger la production restent permis.
-            Patch(h, typeof(CraftingStation), "CanWork", null, "AtelierPostfix", "pas de travail aux ateliers", Priority.Low);
+            // ateliers (billot, forge, métier à tisser…) : demande du 21/12/2026 « Le mage batisseur peut travailler aux
+            // ateliers mais il doit avoir l'outil associé en main le temps de faire puis reprend sa baguette ». Le refus
+            // de CanWork (Arcane 0.3.4) est retiré. Le jeu met lui-même l'outil de l'atelier en main au début du travail
+            // (AnimationNodes.Work → Toolbag.EquipMagicalTool(Working.RecommendedTools[animation]) : hache au billot,
+            // marteau à la forge) ; OutilsCaches le cachait sur un mage. CraftingState.RefreshWorking (crochet de la
+            // variable synchronisée « travail en cours », appelé chez l'hôte et chez chaque invité) tient la liste des
+            // ateliers au travail ; la baguette (Tenir, chaque image) y cherche son porteur : outil montré, baguette
+            // rangée, puis l'inverse à la fin du travail.
+            Patch(h, typeof(CraftingState), "RefreshWorking", null, "TravailAtelierPostfix", "outil de l'atelier en main, baguette rangée pendant le travail");
             // chaque ordre de l'atelier (apporter, ranger) inscrit l'ouvrier comme opérateur (Hire) et HasRoomFor n'admet
             // que lui : un mage qui a apporté les troncs bloquait le billot. Un ouvrier ordinaire peut le remplacer
             // (son Hire congédie le mage sans annuler ses ordres en cours).
@@ -1846,6 +1853,7 @@ namespace CastleStoryRework.Magique
 
         internal static void Restaurer(CsrApparenceMage app)
         {
+            SortirAtelier(app);
             app.Porteur = null; app.Sac = null; app.PoseCalee = false;
             if (!app.PoseNotee) return;
             if (app.Rep == null)
@@ -1992,8 +2000,17 @@ namespace CastleStoryRework.Magique
                 Rallumer(app); Restaurer(app);
                 return;
             }
-            if (!Actif) { Rallumer(app); return; }
+            if (!Actif) { SortirAtelier(app); Rallumer(app); return; }
             if (app.Piece != 0) return;
+            // travail à un atelier : relu toutes les 0,25 s ; pendant le travail, l'outil reste visible et la baguette rangée
+            float t = Time.time;
+            if (t >= app.ProchainAtelier)
+            {
+                app.ProchainAtelier = t + 0.25f;
+                bool a = AuTravailAtelier(app.Sac);
+                if (a != app.Atelier) BasculerAtelier(app, a);
+            }
+            if (app.Atelier) { if (app.Caches.Count > 0) Rallumer(app); return; }
             if (app.Visuel != null)
             {
                 Vector3 avant = Devant(app.Porteur);
@@ -2040,6 +2057,7 @@ namespace CastleStoryRework.Magique
             }
             if (b == null) return;
             if (!EstMage(tb)) { Rallumer(b); return; }   // mage inactif, ou tireur (arc, arbalète) : outils visibles
+            if (b.Atelier) { Rallumer(b); return; }      // au travail à un atelier : l'outil de l'atelier reste en main
             // rallumer ce qui n'est plus porté
             for (int i = b.Caches.Count - 1; i >= 0; i--)
             {
@@ -2153,10 +2171,56 @@ namespace CastleStoryRework.Magique
             try { if (EstMage(labor)) __result = false; } catch { }
         }
 
-        public static void AtelierPostfix(Labor __0, ref bool __result)
+        // ---------------------------------------------------------------- travail aux ateliers (demande du 21/12)
+        // ateliers dont le travail est en cours, vus localement (hôte et invités : crochet de la variable synchronisée)
+        static readonly List<CraftingState> _ateliersAuTravail = new List<CraftingState>();
+        static readonly HashSet<string> _relevesAtelier = new HashSet<string>();
+
+        public static void TravailAtelierPostfix(CraftingState __instance, bool __0)
         {
-            if (!__result || __0 == null) return;
-            try { if (EstMage(__0)) __result = false; } catch { }
+            if (__instance == null) return;
+            try
+            {
+                if (__0) { if (!_ateliersAuTravail.Contains(__instance)) _ateliersAuTravail.Add(__instance); }
+                else _ateliersAuTravail.Remove(__instance);
+            }
+            catch { }
+        }
+
+        // le porteur de ce sac est-il l'opérateur d'un atelier au travail ? (ateliers détruits ou arrêtés retirés au passage)
+        static bool AuTravailAtelier(Toolbag sac)
+        {
+            if (sac == null) return false;
+            for (int i = _ateliersAuTravail.Count - 1; i >= 0; i--)
+            {
+                CraftingState st = _ateliersAuTravail[i];
+                if (st == null || !st.Working) { _ateliersAuTravail.RemoveAt(i); continue; }
+                Labor op = st.Operator;
+                if (op != null && op.toolbag == sac) return true;
+            }
+            return false;
+        }
+
+        // début du travail : outils du jeu rallumés (l'outil de l'atelier en main), baguette rangée ; fin : l'inverse
+        static void BasculerAtelier(CsrApparenceMage app, bool auTravail)
+        {
+            app.Atelier = auTravail;
+            if (app.Visuel != null) app.Visuel.gameObject.SetActive(!auTravail);
+            if (auTravail) Rallumer(app);
+            else if (app.Sac != null) OutilsCaches(app.Sac);
+            string qui = app.Porteur != null ? app.Porteur.name : "?";
+            if (_relevesAtelier.Add(auTravail ? "debut" : "fin"))
+                Plugin.Log.LogInfo(auTravail
+                    ? "[Mage] " + qui + " travaille à un atelier : outil de l'atelier en main, baguette rangée (relevé unique)."
+                    : "[Mage] " + qui + " a fini à l'atelier : outil caché, baguette reprise (relevé unique).");
+        }
+
+        // baguette montrée de nouveau (pièce rangée, lâchée, désactivée, mage désactivé)
+        internal static void SortirAtelier(CsrApparenceMage app)
+        {
+            if (!app.Atelier) return;
+            app.Atelier = false;
+            if (app.Visuel != null) app.Visuel.gameObject.SetActive(true);
         }
 
         public static void AtelierPlacePostfix(CraftingStation __instance, Labor __0, ref bool __result)
