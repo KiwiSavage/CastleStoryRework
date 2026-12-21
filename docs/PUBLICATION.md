@@ -92,6 +92,10 @@ un fichier inattendu se trouve dans `publication/`. Il ne publie rien. Résultat
    concurrence), mais celui qui tourne attend la fin de l'étape Thunderstore de toutes les autres publications en cours
    avant de décider (corrigé après le pack 0.3.5, publié à la main le 21/12/2026). Si le pack reste malgré tout en
    brouillon : `gh release edit pack-v<v> --draft=false`, puis `gh workflow run publier.yml --ref main -f tag=pack-v<v> -f plateformes=les-deux`.
+   À savoir : les jobs « pack » annulés par le groupe de concurrence apparaissent en gris (« cancelled ») sans être une
+   erreur ; un job vert peut finir sur l'avis « reste en brouillon » (un mod du pack pas encore publié) : vérifier
+   l'état du brouillon (`gh release view pack-v<v> --json isDraft`), pas la couleur de l'exécution. Un job rouge
+   « publiées mais toujours absentes de Thunderstore » est un retard d'indexation : relancer ce job (Re-run) plus tard.
 
 Réglages du dépôt GitHub (Settings > Secrets and variables > Actions). Une plateforme dont la variable est vide est
 sautée ; si la variable est remplie mais le secret absent, le job échoue avec un message clair :

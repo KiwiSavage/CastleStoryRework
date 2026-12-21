@@ -232,8 +232,18 @@ jobs:
           VERSION=$(python3 -c "import json;print(json.load(open('mods/Pack/publication/manifest.json',encoding='utf-8-sig'))['version_number'])")
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Version du pack invalide"; exit 1; }
           TAG="pack-v$VERSION"
-          brouillon() { gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft -q .isDraft 2>/dev/null || echo absent; }
+          # true = brouillon, false = publié, absent = pas de release, erreur = API GitHub injoignable (réessayée).
+          brouillon() {
+            local R i
+            for i in 1 2 3; do
+              if R=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft -q .isDraft 2>&1); then echo "$R"; return; fi
+              case "$R" in *"release not found"*) echo absent; return ;; esac
+              sleep 10
+            done
+            echo erreur
+          }
           BROUILLON=$(brouillon)
+          [ "$BROUILLON" = erreur ] && { echo "::error::Lecture de la release $TAG impossible."; exit 1; }
           if [ "$BROUILLON" != "true" ]; then
             echo "Pas de brouillon $TAG (état : $BROUILLON) : rien à faire."; exit 0
           fi
@@ -241,30 +251,44 @@ jobs:
           # 1. Attendre la fin de l'étape Thunderstore des autres publications en cours (40 min au plus). Seule cette
           # étape compte : attendre la fin des runs entiers bloquerait sur leur propre job « pack », en attente dans le
           # même groupe de concurrence.
-          for essai in $(seq 1 80); do
-            ACTIFS=""
-            for RUN in $(gh run list --repo "$GITHUB_REPOSITORY" --workflow publier.yml --limit 40 \
-                           --json databaseId,status -q '.[] | select(.status != "completed") | .databaseId'); do
-              [ "$RUN" = "$GITHUB_RUN_ID" ] && continue
-              # Étape Thunderstore pas encore créée (preparer en cours) ou pas terminée : publication en cours.
-              ETAT=$(gh run view "$RUN" --repo "$GITHUB_REPOSITORY" --json jobs \
-                       -q '[.jobs[] | select(.name == "thunderstore") | .status] | first // "absent"')
-              [ "$ETAT" = completed ] || ACTIFS="$ACTIFS $RUN"
-            done
-            [ -z "$ACTIFS" ] && break
-            [ "$essai" = 80 ] && { echo "Publications toujours en cours après 40 min :$ACTIFS"; exit 1; }
+          # Une erreur de l'API GitHub ne vaut jamais « rien en cours » : liste illisible = nouvel essai, run illisible =
+          # compté comme actif. Borné par une heure de fin (le job a 60 min en tout).
+          FIN=$(( $(date +%s) + 40*60 ))
+          essai=0
+          while :; do
+            essai=$((essai + 1))
+            if RUNS=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow publier.yml --limit 40 \
+                        --json databaseId,status -q '.[] | select(.status != "completed") | .databaseId'); then
+              ACTIFS=""
+              for RUN in $RUNS; do
+                [ "$RUN" = "$GITHUB_RUN_ID" ] && continue
+                # Étape Thunderstore pas encore créée (preparer en cours) ou pas terminée : publication en cours.
+                ETAT=$(gh run view "$RUN" --repo "$GITHUB_REPOSITORY" --json jobs \
+                         -q '[.jobs[] | select(.name == "thunderstore") | .status] | first // "absent"' 2>/dev/null) || ETAT=erreur
+                [ "$ETAT" = completed ] || ACTIFS="$ACTIFS $RUN"
+              done
+              [ -z "$ACTIFS" ] && break
+            else
+              ACTIFS=" (liste des publications illisible)"
+              echo "::warning::gh run list a échoué, nouvel essai."
+            fi
+            [ "$(date +%s)" -ge "$FIN" ] && { echo "::error::Publications toujours en cours après 40 min :$ACTIFS"; exit 1; }
             echo "Autres publications en cours (essai $essai) :$ACTIFS"
             sleep 30
           done
-          [ "$(brouillon)" = "true" ] || { echo "Déjà publié entre-temps."; exit 0; }
+          case "$(brouillon)" in
+            true) ;;
+            erreur) echo "::error::Lecture de la release $TAG impossible."; exit 1 ;;
+            *) echo "Déjà publié entre-temps."; exit 0 ;;
+          esac
 
           # 2. Dépendances Auteur-Nom-X.Y.Z, attendues jusqu'à 10 min (l'API Thunderstore met un moment à indexer).
           DEPS=$(python3 -c "import json;print('\n'.join(json.load(open('mods/Pack/publication/manifest.json',encoding='utf-8-sig'))['dependencies']))")
           present() {
             local CODE DERNIERE
-            CODE=$(curl -s -o /dev/null -w '%{http_code}' "https://thunderstore.io/api/experimental/package/$1/$2/$3/")
+            CODE=$(curl -s --max-time 20 -o /dev/null -w '%{http_code}' "https://thunderstore.io/api/experimental/package/$1/$2/$3/")
             [ "$CODE" = 200 ] && return 0
-            DERNIERE=$(curl -s "https://thunderstore.io/api/experimental/package/$1/$2/" | python3 -c "
+            DERNIERE=$(curl -s --max-time 20 "https://thunderstore.io/api/experimental/package/$1/$2/" | python3 -c "
           import json,sys
           try: print(json.load(sys.stdin)['latest']['version_number'])
           except Exception: print('')")
@@ -280,10 +304,25 @@ jobs:
             echo "En attente (essai $essai) :$MANQUE"
             sleep 30
           done
-          # Plus aucune publication en cours : une dépendance absente est un mod dont la release n'est pas encore
-          # publiée. Le pack reste en brouillon ; la publication de ce mod le relancera.
+          # Dépendance toujours absente : si la release GitHub du mod est publiée, c'est un retard d'indexation de
+          # Thunderstore (cas certain pour un paquet publié pour la première fois) : échec, un « Re-run » suffira.
+          # Sinon (release encore en brouillon ou pas créée), le pack attend : la publication de ce mod le relancera.
           if [ -n "$MANQUE" ]; then
-            echo "::notice::Absentes de Thunderstore :$MANQUE ; $TAG reste en brouillon jusqu'à leur publication."
+            PUBLIEES=""
+            for DEP in $MANQUE; do
+              [[ "$DEP" =~ ^[A-Za-z0-9_]+-([A-Za-z0-9_]+)-([0-9.]+)$ ]]
+              TAGDEP=$(python3 -c "
+          import sys; sys.path.insert(0, 'outils'); import versions_mods as v
+          print(next((v.PREFIXE_TAG[m] + '-v' + sys.argv[2] for m in v.IDENT if v.paquet(m) == sys.argv[1]), ''))" "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}")
+              if [ -z "$TAGDEP" ]; then PUBLIEES="$PUBLIEES $DEP"; continue; fi   # paquet extérieur (BepInExPack) : anormal
+              ETATDEP=$(gh release view "$TAGDEP" --repo "$GITHUB_REPOSITORY" --json isDraft -q .isDraft 2>/dev/null) || ETATDEP=absent
+              [ "$ETATDEP" = false ] && PUBLIEES="$PUBLIEES $DEP"
+            done
+            if [ -n "$PUBLIEES" ]; then
+              echo "::error::Publiées mais toujours absentes de Thunderstore après 10 min :$PUBLIEES ; relancer ce job (Re-run) plus tard."
+              exit 1
+            fi
+            echo "::warning::Pas encore publiées :$MANQUE ; $TAG reste en brouillon jusqu'à leur publication."
             exit 0
           fi
 
@@ -292,7 +331,7 @@ jobs:
           REJETES=""
           for DEP in $DEPS; do
             [[ "$DEP" =~ ^([A-Za-z0-9_]+)-([A-Za-z0-9_]+)-[0-9.]+$ ]]
-            ETAT=$(curl -s "https://thunderstore.io/api/experimental/package/${BASH_REMATCH[1]}/${BASH_REMATCH[2]}/" | python3 -c "
+            ETAT=$(curl -s --max-time 20 "https://thunderstore.io/api/experimental/package/${BASH_REMATCH[1]}/${BASH_REMATCH[2]}/" | python3 -c "
           import json,sys
           try: d=json.load(sys.stdin)
           except Exception: print('illisible'); sys.exit()
@@ -301,7 +340,11 @@ jobs:
           done
           [ -z "$REJETES" ] || { echo "Rejetés par la modération Thunderstore (castle-story) :$REJETES ; brouillon $TAG laissé en brouillon."; exit 1; }
           # Nouvelle lecture juste avant de publier : un autre job a pu le faire entre-temps.
-          [ "$(brouillon)" = "true" ] || { echo "Déjà publié."; exit 0; }
+          case "$(brouillon)" in
+            true) ;;
+            erreur) echo "::error::Lecture de la release $TAG impossible."; exit 1 ;;
+            *) echo "Déjà publié."; exit 0 ;;
+          esac
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false
           gh workflow run publier.yml --repo "$GITHUB_REPOSITORY" --ref main -f tag="$TAG" -f plateformes=les-deux
           echo "Brouillon $TAG publié, publication du pack lancée."
