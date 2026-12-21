@@ -151,7 +151,7 @@
   "Meteo/Rendu/EclairsRamifies": "Lightning bolts with branches (1 to 3 per ground strike). Off: a single line. Original game: no lightning. Local setting.",
   "Meteo/Rendu/EclairsDansLesNuages": "Some lightning (about one in three) only lights up the clouds, without a bolt to the ground, with a duller thunder; invisible if EclairsFlash is off (only the thunder remains). Original game: no lightning. Local setting.",
   "Meteo/Rendu/EclairsProches": "Share of lightning (in %) striking near the camera (25 to 60 blocks from the aimed point, never less than 20 blocks from the camera), with immediate thunder. Purely visual: nothing is hit. 0 = never. Original game: no lightning. Local setting.",
-  "Meteo/Rendu/VolumeSons": "Volume of rain and thunder. 0 = silence. Local setting.",
+  "Meteo/Son/VolumeSons": "Volume of all weather sounds: rain, thunder and wind gusts. 0 = silence, 1 = loudest. Applied at once, without restarting the game. Local setting.",
   "Meteo/Rendu/Annonces": "5 s banner at the top of the screen at the start and end of each episode. Local setting.",
   "Meteo/Interface/IconeMeteo": "Small icon at the top right of the screen while the weather changes Bricktron behaviour (slowdown, lanterns); on hover, the current weather, its exact effects and the time left. Original game: none. Local setting.",
   "Meteo/Interface/IconeDecalageX": "Horizontal offset of the icon, in pixels (negative = to the left). 0 = just left of the game's icon bar on the right edge. Local setting.",

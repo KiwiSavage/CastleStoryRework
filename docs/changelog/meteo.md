@@ -1,9 +1,27 @@
 # Journal détaillé : Weather
 
 Page générée par `python outils/Generer-Versions.py` à partir de [docs/CHANGELOG.md](../CHANGELOG.md) (toutes les
-entrées dont le titre nomme Weather) : ne pas la modifier à la main. Version actuelle : **0.2.1**.
+entrées dont le titre nomme Weather) : ne pas la modifier à la main. Version actuelle : **0.2.2**.
 Résumé pour les joueurs : [CHANGELOG de publication](../../mods/Meteo/publication/CHANGELOG.md) ; versions et
 liens « comparer » : [VERSIONS.md](../../VERSIONS.md#weather).
+
+## Weather 0.2.2 — volume de la météo en tête du menu F1
+
+Demande de l'utilisateur du 21/12/2026 : « ajoute dans le configManager la possibilité de régler le volume de la météo ».
+Le réglage existait (`[Rendu] VolumeSons`), mais perdu au milieu des réglages de rendu.
+
+- `Plugin.cs` : `VolumeSons` passe dans une nouvelle section `[Son]`, liée en premier : c'est la première section de
+  Weather dans le menu F1 (curseur 0 à 1, « Volume des sons »). Description : pluie, tonnerre et rafales, appliqué tout
+  de suite.
+- Reprise unique de l'ancienne valeur : `ReprendreAncienVolume` lit `[Rendu] VolumeSons` dans les entrées orphelines
+  de BepInEx (`ConfigFile.OrphanedEntries`, par réflexion), la recopie, la retire puis enregistre le fichier
+  (ligne `Volume des sons repris de l'ancienne section [Rendu] : …`).
+- **Non testé en jeu.**
+
+## Complete Pack 0.3.6 — Weather 0.2.2
+
+- Dépendance `KiwiSavage-CastleStoryRework_Weather-0.2.2`, tableau du README, liens de la source du ConfigManager au tag
+  `pack-v0.3.6`.
 
 ## Weather 0.2.1 — orages moins bruyants
 

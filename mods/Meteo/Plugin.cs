@@ -37,7 +37,7 @@ namespace CastleStoryRework.Meteo
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "fr.kiwisavage.castlestoryrework.meteo";
-        public const string Version = "0.2.1";
+        public const string Version = "0.2.2";
 
         internal static BepInEx.Logging.ManualLogSource Log;
 
@@ -79,6 +79,29 @@ namespace CastleStoryRework.Meteo
         // Résultat des patchs, repris dans la ligne de chargement
         internal static string EtatVitesse = "non appliqué", EtatLanternes = "non appliqué";
 
+        // Reprend une seule fois VolumeSons réglé dans l'ancienne section [Rendu] (Weather 0.2.1 et avant) : BepInEx garde
+        // les entrées non liées dans OrphanedEntries (propriété protégée, lue par réflexion).
+        void ReprendreAncienVolume()
+        {
+            try
+            {
+                var prop = AccessTools.Property(typeof(ConfigFile), "OrphanedEntries");
+                var orphelins = prop?.GetValue(Config, null) as System.Collections.Generic.Dictionary<ConfigDefinition, string>;
+                var ancien = new ConfigDefinition("Rendu", "VolumeSons");
+                string v;
+                if (orphelins == null || !orphelins.TryGetValue(ancien, out v)) return;
+                orphelins.Remove(ancien);
+                float f;
+                if (float.TryParse(v, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out f))
+                {
+                    VolumeSons.Value = Mathf.Clamp01(f);
+                    Logger.LogInfo("Volume des sons repris de l'ancienne section [Rendu] : " + VolumeSons.Value);
+                }
+                Config.Save();
+            }
+            catch (Exception e) { Logger.LogWarning("Reprise de l'ancien volume impossible : " + e.Message); }
+        }
+
         void Awake()
         {
             Commun.Rapport.Initialiser(this, Logger, "Weather", Version);
@@ -86,6 +109,12 @@ namespace CastleStoryRework.Meteo
             useGUILayout = false;   // bandeau dessiné par GUI.Box seul : pas de passe de mise en page IMGUI
 
             const string H = " En multijoueur, c'est la valeur de l'hôte qui compte.";
+            // Weather 0.2.2 : le volume a sa propre section « Son », liée en premier pour s'afficher en tête du menu F1
+            // (l'ordre des sections du menu est celui des Config.Bind) ; l'ancienne valeur de [Rendu] est reprise.
+            VolumeSons = Config.Bind("Son", "VolumeSons", 0.7f, new ConfigDescription(
+                "Volume de tous les sons de la météo : pluie, tonnerre et rafales de vent. 0 = silence, 1 = le plus fort. " +
+                "Appliqué tout de suite, sans relancer la partie. Réglage local.", new AcceptableValueRange<float>(0f, 1f)));
+            ReprendreAncienVolume();
             MeteoActive = Config.Bind("Meteo", "MeteoActive", true,
                 "Pluie, orage, neige et brouillard passent de temps en temps, avec des transitions progressives. " +
                 "Désactivé (jeu d'origine) : ciel du jeu sans aucune météo." + H);
@@ -191,8 +220,6 @@ namespace CastleStoryRework.Meteo
                 "Part des éclairs (en %) qui tombent près de la caméra (25 à 60 blocs du point visé, jamais à moins de " +
                 "20 blocs de la caméra), avec un tonnerre immédiat. Purement visuel : rien n'est touché. 0 = jamais. Jeu " +
                 "d'origine : pas d'éclairs. Réglage local.", new AcceptableValueRange<int>(0, 50)));
-            VolumeSons = Config.Bind("Rendu", "VolumeSons", 0.7f, new ConfigDescription(
-                "Volume de la pluie et du tonnerre. 0 = silence. Réglage local.", new AcceptableValueRange<float>(0f, 1f)));
             Annonces = Config.Bind("Rendu", "Annonces", true,
                 "Bandeau de 5 s en haut de l'écran au début et à la fin de chaque épisode. Réglage local.");
 

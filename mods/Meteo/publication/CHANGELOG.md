@@ -3,6 +3,13 @@
 Player-facing summary. Full technical log: `docs/CHANGELOG.md` in the GitHub repository.
 Résumé pour les joueurs. Journal technique complet : `docs/CHANGELOG.md` dans le dépôt GitHub.
 
+## 0.2.2
+### Changed / Modifié
+- The weather volume is now the first setting of Weather in the F1 menu (new *Son* section), and applies at once.
+  Your previous value is kept.
+  Le volume de la météo est désormais le premier réglage de Weather dans le menu F1 (nouvelle section *Son*), appliqué
+  tout de suite. La valeur déjà réglée est conservée.
+
 ## 0.2.1
 ### Changed / Modifié
 - Quieter storms: thunder and gusts are half as loud, and storm rain is no louder than ordinary rain. The volume can
