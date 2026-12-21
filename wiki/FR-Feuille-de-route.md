@@ -9,11 +9,7 @@ détail est suivi sur GitHub : le [tableau du projet](https://github.com/users/K
 
 ## Publié
 [[Smarter Bricktrons|FR-Mod-IA]], [[Logistics|FR-Mod-Logistique]], [[Arcane|FR-Mod-Magique]], [[Weather|FR-Mod-Meteo]],
-[[Performance|FR-Mod-Perf]], [[Diagnostics|FR-Mod-Diag]] et le [[Complete Pack|FR-Complete-Pack]].
-
-## Première version prête, bientôt disponible
-- [[Wardrobe|FR-Mod-Garderobe]] : des points gagnés en jouant (Invasion, Conquête) débloquent deux voies de cinq tenues,
-  chapeaux, teintes et sacs tirés des assets du jeu, pour vos Bricktrons. Purement visuel. Il rejoindra le Complete Pack.
+[[Performance|FR-Mod-Perf]], [[Diagnostics|FR-Mod-Diag]], [[Wardrobe|FR-Mod-Garderobe]] et le [[Complete Pack|FR-Complete-Pack]].
 
 ## Écrit, en attente du test en jeu
 - **Agriculture** : un plan *Champ* sur l'herbe ou la terre ; les plantes poussent en 8 minutes environ (plus vite sous

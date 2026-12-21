@@ -9,11 +9,7 @@ tested in game. The detailed plan is tracked on GitHub: the
 
 ## Published
 [[Smarter Bricktrons|Mod-AI]], [[Logistics|Mod-Logistique]], [[Arcane|Mod-Magique]], [[Weather|Mod-Meteo]], [[Performance|Mod-Perf]],
-[[Diagnostics|Mod-Diag]] and the [[Complete Pack|Complete-Pack]].
-
-## First version ready, coming soon
-- [[Wardrobe|Mod-Garderobe]]: points earned by playing (Invasion, Conquest) unlock two paths of five outfits, hats,
-  tints and bags from the game's own assets, for your Bricktrons. Cosmetic only. It will join the Complete Pack.
+[[Diagnostics|Mod-Diag]], [[Wardrobe|Mod-Garderobe]] and the [[Complete Pack|Complete-Pack]].
 
 ## Written, waiting for in-game testing
 - **Farming**: a *Field* blueprint on grass or dirt; plants grow in about 8 minutes (faster in the rain, not under

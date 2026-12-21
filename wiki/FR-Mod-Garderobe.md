@@ -2,15 +2,14 @@
 
 # Wardrobe — habillez vos Bricktrons
 
-*Première version prête, bientôt disponible : pas encore en ligne.*
-
 Un mod purement visuel : des points gagnés en jouant débloquent chapeaux, teintes et sacs pour vos Bricktrons. Tout
 vient des fichiers du jeu (chapeaux d'Halloween 2016 livrés avec le jeu, sacs et écharpe du jeu). Aucun objet ne change
-les capacités d'un Bricktron. Il **nécessite [[Smarter Bricktrons|FR-Mod-IA]]** (0.43.1 ou plus récent) et fera
+les capacités d'un Bricktron. Il **nécessite [[Smarter Bricktrons|FR-Mod-IA]]** (0.43.1 ou plus récent) et fait
 partie du [[Complete Pack|FR-Complete-Pack]].
 
-Téléchargements : Thunderstore, Nexus Mods et [Releases](https://github.com/KiwiSavage/CastleStoryRework/releases) dès
-sa publication — [[Tous les réglages|FR-Reglages-Garderobe]]
+Téléchargements : [Thunderstore](https://thunderstore.io/c/castle-story/p/KiwiSavage/CastleStoryRework_Wardrobe/) ·
+[Nexus Mods](https://www.nexusmods.com/castlestory/mods/12) ·
+[Releases](https://github.com/KiwiSavage/CastleStoryRework/releases) — [[Tous les réglages|FR-Reglages-Garderobe]]
 
 ![Un Bricktron coiffé du chapeau de cowboy](https://raw.githubusercontent.com/KiwiSavage/CastleStoryRework/main/docs/captures/wardrobe-chapeau-cowboy.jpg)
 
