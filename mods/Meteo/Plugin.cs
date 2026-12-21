@@ -92,11 +92,15 @@ namespace CastleStoryRework.Meteo
                 if (orphelins == null || !orphelins.TryGetValue(ancien, out v)) return;
                 orphelins.Remove(ancien);
                 float f;
-                if (float.TryParse(v, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out f))
+                // [Son] déjà réglé (retour à 0.2.1 puis de nouveau 0.2.2, qui recrée [Rendu]) : la valeur de [Son] l'emporte.
+                if (!Equals(VolumeSons.Value, VolumeSons.DefaultValue))
+                    Logger.LogInfo("Ancienne entrée [Rendu] VolumeSons ignorée : [Son] VolumeSons est déjà réglé.");
+                else if (float.TryParse(v, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out f))
                 {
                     VolumeSons.Value = Mathf.Clamp01(f);
                     Logger.LogInfo("Volume des sons repris de l'ancienne section [Rendu] : " + VolumeSons.Value);
                 }
+                else Logger.LogWarning("Ancienne valeur [Rendu] VolumeSons illisible (« " + v + " ») : valeur par défaut gardée.");
                 Config.Save();
             }
             catch (Exception e) { Logger.LogWarning("Reprise de l'ancien volume impossible : " + e.Message); }

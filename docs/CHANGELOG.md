@@ -11,6 +11,11 @@ Le réglage existait (`[Rendu] VolumeSons`), mais perdu au milieu des réglages 
 - Reprise unique de l'ancienne valeur : `ReprendreAncienVolume` lit `[Rendu] VolumeSons` dans les entrées orphelines
   de BepInEx (`ConfigFile.OrphanedEntries`, par réflexion), la recopie, la retire puis enregistre le fichier
   (ligne `Volume des sons repris de l'ancienne section [Rendu] : …`).
+- Relecture : reprise seulement si `[Son] VolumeSons` est encore à sa valeur par défaut (retour à 0.2.1 puis 0.2.2, qui
+  recrée `[Rendu]`), avertissement si l'ancienne valeur est illisible ; README de publication (tableau « Son ») et fiche
+  `docs/design/meteo.md` à jour. L'ordre « Son en tête » vaut pour le menu F1 de ConfigurationManager ; le `.cfg` (et
+  l'éditeur de r2modman) range les sections par ordre alphabétique. Weather installé seul : la section partagée
+  « Rapport de bug », liée avant, s'affiche au-dessus.
 - **Non testé en jeu.**
 
 ## Complete Pack 0.3.6 — Weather 0.2.2
