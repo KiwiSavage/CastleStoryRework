@@ -123,7 +123,7 @@ $ImagesNexus = @{ Magique = 1 }
 # joueur Thunderstore reste sur Thunderstore ; la description Nexus remplace ces liens par la page Nexus du même mod
 # (décision de l'utilisateur du 19/12/2026). Un mod absent d'ici garde son lien Thunderstore (avertissement).
 # Clé : nom du paquet sans « CastleStoryRework_ » (nom anglais depuis le renommage).
-$PagesNexus = @{ SmarterBricktrons = 5; Logistics = 6; Arcane = 7; Performance = 8; Diagnostics = 9; Weather = 10; CompletePack = 11 }
+$PagesNexus = @{ SmarterBricktrons = 5; Logistics = 6; Arcane = 7; Performance = 8; Diagnostics = 9; Weather = 10; CompletePack = 11; Wardrobe = 12 }
 
 function Markdown-Vers-BBCode([string] $md, [int] $imagesMax = -1) {
     $sortie = New-Object System.Collections.Generic.List[string]

@@ -14,7 +14,7 @@
 - [[Weather|Mod-Meteo]] ([[⚙|Settings-Meteo]])
 - [[Performance|Mod-Perf]] ([[⚙|Settings-Perf]])
 - [[Diagnostics|Mod-Diag]] ([[⚙|Settings-Diag]])
-- [[Wardrobe|Mod-Garderobe]] ([[⚙|Settings-Garderobe]]), coming soon
+- [[Wardrobe|Mod-Garderobe]] ([[⚙|Settings-Garderobe]])
 
 **Developers**
 - [[Developers|Developers]]

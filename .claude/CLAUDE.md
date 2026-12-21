@@ -161,7 +161,7 @@ Pour une recherche de fichiers, la lecture d'un journal, un résumé de code ou 
 - `python outils\Verifier-Depot.py --base origin/main` contrôle tout cela (la CI le lance sur chaque pull request).
 
 ## Publication
-- Six paquets (Smarter Bricktrons, Logistics, Arcane, Weather, Performance, Diagnostics), plus le Complete Pack et le
+- Sept paquets (Smarter Bricktrons, Logistics, Arcane, Weather, Performance, Diagnostics, Wardrobe), plus le Complete Pack et le
   Configuration Manager (GitHub ; paquet Thunderstore rejeté), pour Thunderstore, GitHub Releases et Nexus Mods ; checklist et questions ouvertes dans
   `docs/PUBLICATION.md`. Aucune mise en ligne ni `git push` sans l'accord explicite de l'utilisateur.
 - `mods/<Mod>/publication/` : `manifest.json` (Thunderstore), `README.md` anglais puis français, `CHANGELOG.md` court pour
